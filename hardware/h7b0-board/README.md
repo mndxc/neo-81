@@ -9,6 +9,7 @@ The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was
 - **Display bus: 8080 16-bit through FMC** (not RGB/LTDC). Pin assignments: [`PIN_PLAN.md`](PIN_PLAN.md)
 
 - Design notes: [`docs/PCB_DESIGN.md`](../../docs/PCB_DESIGN.md)
+- Full component BOM (every part, values, JLCPCB numbers, open decisions): [`BOM_DRAFT.md`](BOM_DRAFT.md)
 - Parts check, footprint swaps and the open charger/USB items: [`PARTS_VERIFICATION.md`](PARTS_VERIFICATION.md)
 - Datasheets: `_reference/datasheets/` (local only)
 

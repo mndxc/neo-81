@@ -9,11 +9,11 @@ The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Econ
 | Item | Cost |
 |---|---|
 | Display carrier: 5 boards, 2 assembled | **≈ $21** |
-| Main board: 5 boards (6-layer), 2 assembled | **≈ $122** |
+| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $131** |
 | FFC cables, 5 (LCSC) | $0.94 |
-| **Total** | **≈ $144 + shipping** (≈ $114 with the High-Layer $30 coupon) |
+| **Total** | **≈ $153 + shipping** (≈ $123 with the High-Layer $30 coupon) |
 
-Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet), keypad domes or overlay (not specified yet), and the ER-TFT028A2-4 panels (3 already owned).
+Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
 
 ## Display carrier (exact BOM)
 
@@ -29,40 +29,42 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 | SMT joints | 102 per board × 2 × $0.0016 | $0.33 |
 | **Total** | | **≈ $21.36** |
 
-## Main board (parts chosen so far; no schematic yet)
+## Main board (full component BOM, 2026-11-27; no schematic yet)
 
-The parts list comes from `docs/PCB_DESIGN.md`, `h7b0-board/PARTS_VERIFICATION.md` and `h7b0-board/PIN_PLAN.md`. The 8 MHz HSE crystal and the two power inductors aren't chosen yet: the rows below are representative in-stock parts. Passives are an estimate.
+Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **64 fitted parts per board** (13 ICs, connectors, inductors and crystals + 51 Basic passives and an LED), 9 DNP (RT4812 5 V boost), and no BOM lines for the keypad pads or the Tag-Connect footprint.
 
-| Part | LCSC | Type | Stock | Unit price | Notes |
-|---|---|---|---|---|---|
-| STM32H743VGT6 | C730183 | Extended | 268 | $11.31 (90+: $9.08) | |
-| W25Q128JVSIQ | C97521 | **Basic** | 63,061 | $2.16 | |
-| **BQ25601RTWR** (charger) | C468236 | Extended | 5,398 | $1.22 | Replaced the RT9471GQW (C2983592: 0 stock, pre-order minimum 16 = $8.92) on 2026-11-27. Same pins |
-| RT8059GJ5 | C20542 | Extended | 39,162 | $0.17 | |
-| RT4812GJ8F | C250395 | Extended | 2,217 | $1.15 | DNF on rev 1, so $0 |
-| TPD4E05U06DQAR (TI) | C138714 | Extended | 33,911 | $0.084 | |
-| AO3401A | C15127 | **Basic** | 862,573 | $0.082 | |
-| BAT54WS-7-F | C124205 | Extended | 43,432 | $0.10 | |
-| JST S2B-PH-SM4-TB(LF)(SN) | C295747 | Extended | 12,088 | $0.20 | |
-| USB-C TYPE-C-31-M-12 | C165948 | Extended | 393,869 | $0.19 | |
-| FFC connector FPC-05F-40PH20 | C2856812 | Extended | 14,364 | $0.21 | Same part as carrier J2. The feeder fee is still charged again, because each board is a separate PCBA order |
-| 8 MHz crystal (example) | C5173449 TAITIEN 3225 | Extended | **95** | $0.35 | Not chosen. The 3225 8 MHz choice is thin at JLCPCB |
-| 32.768 kHz crystal (example) | C620155 YXC 3215 | Extended | 150,026 | $0.23 | Not chosen |
-| 2.2 µH buck inductor (example) | C83423 Sunlord SWPA4020S2R2MT | Extended | 12,041 | $0.06 | For the RT8059 |
-| 1 µH charger inductor (example) | C42193 Sunlord SWPA4030S1R0NT, 4.15 A | Extended | 1,458 | $0.06 | For the charger |
-| Passives | ~60 Basic resistors and capacitors | Basic | — | ≈ $1.50/board (estimate) | |
+| Part | LCSC | Type | Stock | Unit price |
+|---|---|---|---|---|
+| STM32H743VGT6 | C730183 | Extended | 268 | $11.3145 |
+| W25Q128JVSIQ | C97521 | **Basic** | 63,061 | $2.1584 |
+| BQ25601RTWR (charger) | C468236 | Extended | 5,398 | $1.2226 |
+| 8 MHz crystal, YXC X50328MSB2GI (5032) | C115962 | **Basic** | 508,036 | $0.2426 |
+| FPC-05F-40PH20 (FFC connector) | C2856812 | Extended | 14,364 | $0.2147 |
+| JST S2B-PH-SM4-TB (LiPo) | C295747 | Extended | 12,076 | $0.2038 |
+| AW9364DNR (backlight driver) | C401007 | Extended | 6,913 | $0.1918 |
+| TYPE-C-31-M-12 | C165948 | Extended | 393,818 | $0.1872 |
+| RT8059GJ5 (3.3 V buck) | C20542 | Extended | 39,162 | $0.1702 |
+| 32.768 kHz crystal, Epson Q13FC13500004 | C32346 | **Basic** | 223,992 | $0.1493 |
+| TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 33,943 | $0.0843 |
+| 1 µH charger inductor, FNR4030S1R0MT | C167865 | Extended | 6,990 | $0.0571 |
+| 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 117,674 | $0.0533 |
+| 51 passives + LED (all Basic) | various | **Basic** | all > 500 k | $0.3410 total |
+| **Per board** | | | | **≈ $16.59** |
+| RT4812GJ8F + its 8 parts | C250395 … | — | — | DNP: $0 |
+
+Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1) and AO3401A (no known purpose). Added: AW9364DNR. The crystals are now Basic parts.
 
 | Item | Detail | Cost for 2 assembled |
 |---|---|---|
-| PCB, 6-layer (like neo81-v1) | 72.3 × 115 mm (the TI-81 outline), qty 5, 7–8 day build | $38.40 |
-| *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build* | *$30.20* |
-| Parts | ≈ $18.0 per board × 2 (with the BQ25601) | ≈ $36.00 |
+| PCB, 6-layer, **ENIG** | 72.3 × 115 mm, qty 5, 7–8 day build. ENIG is needed for the carbon-pill keypad pads (OSP would be $38.40) | $56.00 |
+| *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build, HASL/OSP (ENIG not quoted)* | *$30.20* |
+| Parts | $16.59 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $33.20 |
 | Setup + stencil | | $9.71 |
-| Extended feeder loading | 12 Extended parts × $3.07 | $36.84 |
-| SMT joints | ≈ 300 per board × 2 × $0.0016 | ≈ $0.96 |
-| **Total (6-layer)** | | **≈ $122** |
+| Extended feeder loading | **10** Extended parts × $3.07 | $30.70 |
+| SMT joints | ≈ 333 per board × 2 × $0.0016 | ≈ $1.07 |
+| **Total (6-layer ENIG)** | | **≈ $131** |
 
-**Where the money goes:** the MCU (about $23 for two) and the **Extended feeder fees ($3.07 per unique Extended part, per order)**. Each Extended part swapped for a Basic one saves $3.07. For example, Basic versions of the crystals, inductors and diode would save about $15.
+**Where the money goes:** the MCU ($22.63 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 10 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).
 
 ## Other items
 
@@ -101,10 +103,10 @@ The account had **no unused coupons**. Coupons from the coupon center are claime
 
 Not useful here: the EasyEDA-only coupons (these boards are KiCad), the Batch coupons for orders over $1,000, the stencil coupon (the stencil is already part of the PCBA fee), the parts coupons for orders over $60 (no parts pre-order is needed if the BQ25601 replaces the RT9471), and the FPC, CNC, 3D-printing and JLCMC coupons.
 
-**Biggest win: the High-Layer PCB $30 coupon on the 6-layer main board** (about $30 off, so the ≈ $144 total drops to ≈ $114). The carrier is too small to benefit much.
+**Biggest win: the High-Layer PCB $30 coupon on the 6-layer main board** (about $30 off, so the ≈ $153 total drops to ≈ $123). The carrier is too small to benefit much.
 
 ### ENIG on the 6-layer main board (checked 2026-11-27)
 
 ENIG is **not free**, and the coupon terms don't mention it. The live quote for the main board (6-layer, 72.3 × 115 mm, qty 5, 7–8 day build) is **OSP $38.40, ENIG (1 µ") $56.00, so ENIG adds $17.60**. HASL isn't offered on 6-layer boards: the choice is only OSP or ENIG. With the High-Layer $30 coupon, the ENIG board would come to about $26.
 
-ENIG is probably worth it on the main board anyway. The keypad's contact pads sit on that board's front, and bare contact pads under domes need a gold finish: OSP is a solderability coating that wears off and lets the copper oxidise. ENIG is also flatter for the 0.5 mm-pitch LQFP, QFN and FFC parts. The carrier has no exposed contacts, so OSP or HASL is fine there.
+ENIG is probably worth it on the main board anyway. The keypad's contact pads sit on that board's front, under the reused TI-81 rubber mat (carbon pills), and bare contact pads need a gold finish: OSP is a solderability coating that wears off and lets the copper oxidise. ENIG is also flatter for the 0.5 mm-pitch LQFP, QFN and FFC parts. The carrier has no exposed contacts, so OSP or HASL is fine there.

@@ -15,7 +15,8 @@ All ICs verified available on JLCPCB:
 | STM32H743VGT6 | Main MCU LQFP100: 1 MB internal flash, 1 MB RAM (VIT6 = 2 MB drop-in) |
 | W25Q128JVSIQ | 16MB QUADSPI NOR flash: user data only (variables, programs, settings). JLCPCB Basic part C97521 |
 | BQ25601RTWR | LiPo charger with power path management (TI): I²C programmable, 3 A, USB OTG boost, WQFN-24 4×4. JLCPCB C468236, in stock. **Replaced the RT9471GQW on 2026-11-27** (out of stock); it has the same 24 pins, so the circuit is unchanged |
-| RT8059 | 3.3V main buck (R_upper=100K, R_lower=22.1K 1%) |
+| RT8059 | 3.3V main buck (R_upper=330K, R_lower=75K 1%, 10 pF feed-forward → 3.24 V; changed 2026-11-27) |
+| AW9364DNR | Backlight driver: 4 × 20 mA constant-current sources from SYS (added 2026-11-27) |
 | RT4812 | 5V boost — **DNF Rev1; reserved for Rev2 when Raspberry Pi Zero 2 W is integrated** |
 | TPD4E05U06DQAR | USB ESD protection (TI, 4-channel, USON-10 2.5×1.0 mm; TI makes no SOT-563 version) |
 
@@ -35,11 +36,11 @@ USB ──► BQ25601 (SYS rail) ──► RT8059 (buck) ──► 3.3V system r
         BAT ──────┘  (BQ25601 power path selects best source automatically)
 ```
 
-- **BQ25601 SYS rail** is a managed output — not a raw battery passthrough. Guaranteed minimum 3.5V (VSYS_MIN) while any power source is available. When USB is connected, SYS is regulated from VBUS and the system runs normally even with a fully depleted battery.
-- **RT8059** bucks the SYS rail down to 3.3V. Minimum headroom at worst case (SYS = 3.5V, VOUT = 3.3V) is 200mV — tight but workable. At 300mA load the dropout is ~100mV, well within margin.
+- **BQ25601 SYS rail** is a managed output — not a raw battery passthrough. **With USB connected**, SYS is regulated ≥ VSYS_MIN (3.5 V) from VBUS and the system runs normally even with a fully depleted battery. **On battery alone, SYS ≈ VBAT** (BATFET fully on, BQ25601 §9.3.2 and Figure 9-7), down to the 2.2–2.6 V depletion threshold. *Corrected 2026-11-27: this line used to say 3.5 V was guaranteed from any source.*
+- **RT8059** bucks the SYS rail down to 3.3V. On battery, SYS ≈ VBAT, so +3V3 stays in regulation down to VBAT ≈ 3.35 V (~0.1 V dropout at 300 mA); the ~3.6 V low-battery threshold stays above that.
 - **Low-battery threshold:** set the ADC monitor to flag at ~3.6V (battery terminal, not SYS) to ensure graceful shutdown before SYS hits its 3.5V floor.
-- **RT8059 feedback resistors:** R_upper = 100kΩ, R_lower = 22.1kΩ 1% → 3.3V output. Optionally bias to 3.28V for a few mV of extra dropout margin.
-- **BQ25601 I²C (address 0x6B):** SCL/SDA to STM32 with 10kΩ pull-ups to 3.3V. Default power-on settings are safe without firmware init, but configure AICR to 1.5A on boot for faster charging. CE pin pulled low to enable charging; INT pin to STM32 GPIO for fault notification.
+- **RT8059 feedback resistors:** R_upper = 330 kΩ, R_lower = 75 kΩ 1%, 10 pF across R_upper → 3.24 V. *Changed 2026-11-27:* the old 100 k / 22.1 k pair broke the datasheet's R2 = 60–300 kΩ rule and gave 3.315 V, above the panel's 3.3 V limit. See [BOM_DRAFT.md](../hardware/h7b0-board/BOM_DRAFT.md) block 3.
+- **BQ25601 I²C (address 0x6B):** SCL/SDA to STM32 with 10kΩ pull-ups to 3.3V. PSEL is pulled up to REGN (500 mA default input limit); firmware raises IINDPM only after reading the USB-C CC advertisement. The default charge current is 2.048 A, and a watchdog timeout restores it, so firmware must set ICHG ≤ 0.5 C and disable or kick the watchdog (see BOM_DRAFT.md block 2). CE tied to GND; INT pin to STM32 GPIO for fault notification.
 - **BQ25601 package:** WQFN-24 (RTW) 4×4 with exposed thermal pad — must be soldered to solid GND copper pour. Requires reflow; not hand-solderable.
 - **TPD4E05U06DQAR:** placed on the USB lines as close to the connector as possible. USON-10 package. ⚠️ **Under review:** an earlier version of this line said "before the RT9471 D+/D− pins", but the plain RT9471 has no D+/D− pins (only the RT9471D does). The proposal is D+/D− → STM32 PA11/PA12, 5.1 kΩ Rd on CC1/CC2 (currently missing), and PSEL high with AICR set from CC sensing. See [PARTS_VERIFICATION.md](../hardware/h7b0-board/PARTS_VERIFICATION.md#charger-usb-detection-rt9471-vs-rt9471d-evaluated-2026-11-27).
 - **RT4812 (DNF Rev1):** footprint placed but unpopulated. Reserved for Rev2 when a Raspberry Pi Zero 2 W is added — the Pi requires a 5V rail the RT4812 will provide by boosting from the LiPo.
@@ -58,10 +59,16 @@ Flash wear negligible at this scale — effectively unlimited for calculator use
 
 ## VBAT Supply
 
-No coin cell. Route LiPo BAT pin → BAT54 Schottky diode (SOD-323) → STM32 VBAT. The diode prevents back-feed into the charger's power path. VBAT draws ~1–5μA; a 1000mAh LiPo powering only VBAT would last decades. RTC survives soft power-off as long as the LiPo is installed. If LiPo is removed the RTC resets — acceptable since no timekeeping feature is planned.
+No coin cell. **VBAT is tied to +3V3** with a 100 nF cap (changed 2026-11-27). The old plan (LiPo → BAT54 → VBAT) would put ~4.0 V on VBAT, which is above its 3.6 V operating limit and at its 4.0 V absolute maximum (DS12110 §3.5.1, Table 21). +3V3 is up whenever a battery is fitted, so the RTC survives soft power-off. It resets if the LiPo is removed or the charger enters ship mode, which is acceptable since no timekeeping feature is planned.
 
 ---
 
 ## Battery Monitoring
 
-Voltage divider R1=100K / R2=82K 1% into STM32 ADC; max ADC voltage at 4.2V LiPo = 1.89V (safe for 3.3V VDDA reference).
+Voltage divider R1=100K / R2=82K 1% into STM32 ADC (PC0) with a 100 nF filter cap; max ADC voltage at 4.2V LiPo = 1.89V (safe for 3.3V VDDA reference). It draws a constant 23 µA.
+
+---
+
+## Full parts list
+
+The complete component-level BOM, with values, datasheet references, JLCPCB part numbers and open decisions, is [hardware/h7b0-board/BOM_DRAFT.md](../hardware/h7b0-board/BOM_DRAFT.md).

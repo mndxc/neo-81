@@ -108,15 +108,17 @@ Retire the Discovery: design both boards together. MCU changed from the H7B0 to 
 
 **[hardware] Display carrier: finish rev A** (`hardware/display-carrier/`). Schematic, outline, tail slot, holes and placement are done (2026-11-27; ERC 0, DRC parity 0). The tail goes through a slot and U-turns into a bottom-contact ZIF on the carrier's back. Both ZIFs (XUNPU FPC-05F-50PH20/40PH20, bottom contact, cable enters opposite the pads) were checked against the drawing and JLCPCB stock on 2026-11-27, so J1 pad n = panel pin 51 − n. Remaining, in order (details in its README "Open items"): check the depth behind J2 at the shallow post end; route; 1:1 paper test fit; FFC length once the main board outline exists.
 
-**[hardware] Backlight driver:** 4 parallel LEDs, 70–80 mA total, Vf 3.2–3.4 V. Drive from SYS with a constant-current driver or a PWM'd sink (PD12 / TIM4_CH1).
+**Keypad:** 10 × 5 + KEY_POWER copper pads on the main board's front, under the **reused original TI-81 rubber mat** (carbon pills; decided 2026-11-27), so the main board needs ENIG. **[hardware] Measure the TI-81 mat** (pill size, key pitch) before placing the `softKey` footprints. Firmware keypad driver must move from the TI-81 7 × 8 matrix.
 
-**Keypad:** own 50-key board as in `neo81-v1` (10 × 5 + KEY_POWER), keys on the main board's front side. Firmware keypad driver must move from the TI-81 7 × 8 matrix.
-
-**Firmware: STM32H743 port** — F4→H7 HAL; FMC region Device/non-cacheable in the MPU; W25Q128 QUADSPI user-data driver (indirect mode). FMC 8080 display driver replaces the LTDC/SDRAM path. LVGL flush writes through FMC to `0x60000000` (command) / `0x60020000` (data); framebuffer in internal RAM.
+**Firmware: STM32H743 port** — F4→H7 HAL; FMC region Device/non-cacheable in the MPU; W25Q128 QUADSPI user-data driver (indirect mode). FMC 8080 display driver replaces the LTDC/SDRAM path. LVGL flush writes through FMC to `0x60000000` (command) / `0x60020000` (data); framebuffer in internal RAM. Backlight: AW9364 pulse-count dimming on PD12 (GPIO, not TIM4 PWM). USB: set PWR_CR3 USB33DEN; VBUS presence from charger PG on PB7. **BQ25601 driver rules** (`hardware/h7b0-board/BOM_DRAFT.md` block 2): set ICHG ≤ 0.5 C first, raise IINDPM only from the CC1/CC2 reading (PC4/PC5), and disable or kick the watchdog, because a timeout restores the 2.048 A default charge current.
 
 #### Main board — open design items (before starting the schematic)
 
-**[hardware] USB/charger input design.** Decide between the proposals in `hardware/h7b0-board/PARTS_VERIFICATION.md`: **charger is now the BQ25601RTWR** (switched from the out-of-stock RT9471 on 2026-11-27, same pins); keep PSEL/PG (not the "D" variant); route D+/D− to STM32 PA11/PA12; add 5.1 kΩ Rd on CC1/CC2 (missing today); PSEL high, then firmware sets AICR from CC sensing. Also confirm H743 USB DFU (AN2606). Also confirm H743 USB DFU (AN2606). Then update `docs/PCB_DESIGN.md`.
+**Component-level BOM done (2026-11-27):** `hardware/h7b0-board/BOM_DRAFT.md`, 64 fitted parts, 10 unique Extended, ≈ $16.59 parts per board. USB/charger input settled there (D+/D− → PA11/PA12, 5.1 kΩ Rd on CC1/CC2, CC sense on PC4/PC5, PSEL pulled up to REGN, PG → PB7). Its "Open decisions" table lists everything still to settle; the hardware ones are below.
+
+**[hardware] Confirm H743 USB DFU on PA11/PA12** in ST AN2606 (not yet downloaded) before layout.
+
+**[hardware] Main board open decisions (BOM_DRAFT.md "Open decisions"):** LiPo size (measure the old 4×AAA compartment) and whether it has an NTC; QON/ON key wiring for ship mode; FFC cable type and J4 pin mapping (type A + mirrored J4 by default); LSE crystal (Basic 12.5 pF, trimmed in firmware, or a 7 pF part for +$3.07); HSE 8 MHz 5032 vs 12 MHz 3225; STAT LED visibility; confirm the AO3401A wasn't needed.
 
 **[hardware] Footprint swaps:** BQ25601 → KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm` (check against TI's RTW land pattern); JST PH → KiCad `JST_PH_S2B-PH-SM4-TB`; USB-C → `libs/JP-USB-C` + EasyEDA footprint.
 

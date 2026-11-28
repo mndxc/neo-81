@@ -32,7 +32,7 @@ Both H743 parts have the **identical LQFP100 pinout**, so this plan works for ei
 | RDX ← FMC_NOE | PD4 | 85 | 35 |
 | RESX (GPIO) | PD13 | 60 | 10 |
 | TE (EXTI6) | PD6 | 87 | 39 |
-| Backlight PWM (TIM4_CH1) | PD12 | 59 | via driver → LEDK pin 1 |
+| Backlight EN (GPIO, pulse-count dimming) | PD12 | 59 | AW9364 EN → LEDA (FFC 4, 5); LEDK (FFC 2, 3) → GND on the main board. See `BOM_DRAFT.md` block 8 |
 
 All display signals are on ports D and E. Panel DB17/DB16 (FPC pins 15, 16) aren't used in 16-bit mode: tie them to GND on the carrier. A16 as D/CX puts the data register at `0x60020000` for 16-bit accesses (A16 → HADDR bit 17). Set the FMC region to **Device / non-cacheable in the MPU**. Without it, the Cortex-M7 can merge or reorder display writes.
 
@@ -67,6 +67,8 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 | USB D− / D+ (OTG_FS, internal PHY; 48 MHz from HSI48 + CRS) | PA11, PA12 | 70, 71 |
 | BQ25601 I²C1 SCL / SDA | PB8, PB9 | 95, 96 |
 | BQ25601 INT (EXTI5) | PB5 | 91 |
+| BQ25601 PG (power good = USB present) | PB7 | 93 |
+| USB-C CC1 / CC2 sense (ADC12_INP4 / INP8, TT_a, 10 kΩ series) | PC4, PC5 | 33, 34 |
 | Battery voltage (ADC123_INP10, divider) | PC0 | 15 |
 | SWDIO / SWCLK / SWO | PA13, PA14, PB3 | 72, 76, 89 |
 | HSE crystal | PH0, PH1 | 12, 13 |
@@ -76,7 +78,7 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 ## Spare GPIO (after this plan)
 
-PA2–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB0, PB1, PB4, PB7, PB15, PC1, PC4, PC5, PC11, PC12, PD2: 22 pins. Reserve SPI + UART + an interrupt line from these for the future Pi Zero 2 W link (RT4812 is DNF until then). PC2_C/PC3_C are analog-only.
+PA2–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB0, PB1, PB4, PB15, PC1, PC11, PC12, PD2: 19 pins (PC4, PC5 and PB7 went to CC sensing and charger PG on 2026-11-27). Reserve SPI + UART + an interrupt line from these for the future Pi Zero 2 W link (RT4812 is DNF until then). PC2_C/PC3_C are analog-only.
 
 ## Carrier ↔ main board FFC (40-pin 0.5 mm)
 
@@ -84,6 +86,6 @@ PA2–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB0, PB1, PB4, PB7, PB15, PC1, 
 
 ## Open items for the schematic
 
-- **Backlight driver:** 4 LEDs in parallel, Vf ≈ 3.2–3.4 V, 70–80 mA total. 3.3 V has no headroom, so drive LEDA from SYS (3.5–4.4 V). Resistor current would swing too much over that range, so use a small constant-current LED driver or a PWM'd current sink on LEDK. The driver goes on the main board.
+- **Backlight driver:** decided 2026-11-27: AW9364DNR constant-current driver from SYS (see `BOM_DRAFT.md` block 8). PD12 drives its EN pin as a GPIO, not TIM4 PWM.
 - **Panel supply:** VCI and VDDI from the 3.3 V rail (allowed range up to 3.3 V).
 - The existing open items in `PARTS_VERIFICATION.md` (USB CC/PSEL, footprint swaps) still apply. The STM32H7B0 rows there are superseded by this part change.
