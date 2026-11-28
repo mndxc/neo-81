@@ -258,13 +258,14 @@ Three behaviours drive most of the design:
 | Output current | 20 mA typ per channel (16.5–23.5 mA), matching ±5 % | [AW EC] |
 | Dropout | **50 mV typ at 20 mA** (170 mV max) | [AW EC] |
 | EN thresholds | V_IH ≥ 1.5 V, V_IL ≤ 0.3 V; internal 150 kΩ pull-down | [AW EC, pin table] |
-| Dimming | 16 steps by **counting EN rising edges** (20 → 1.25 mA per channel); pulse high ≥ 0.5 µs, low 0.5–500 µs | [AW Table 1, EC] |
+| Dimming | 16 steps by **counting EN rising edges**: I = 20 − 1.25 × (n − 1) mA per channel, so **1 edge = 20 mA (brightest), 16 edges = 1.25 mA (dimmest)**; pulse high ≥ 0.5 µs, low 0.5–500 µs | [AW Table 1, EC] |
 | Start-up / shutdown | Start-up 20 µs; EN low for the shutdown delay (800–2500 µs) turns it off | [AW EC] |
 | Thermal | 0.44 W max dissipation; OTP at 145 °C | [AW Abs Max, Over Thermal Protection] |
 
 **Gotchas:**
 - **It's a current *sink*: the LEDx pins go to LED cathodes** ("connect to the LED cathode", pin table; Figure 2 puts the anodes on VIN). The panel has one common cathode (LEDK) and four anodes **[ER pin table, §4.4]**, so the four sinks are joined on LEDK and LEDA goes to SYS. The datasheet doesn't show joined outputs. Each sink regulates its own 20 mA, so the total is 80 mA, but how the four LEDs share it depends on their Vf matching.
-- **Brightness control isn't PWM.** To change level: hold EN low long enough to shut down (> 2.5 ms to be safe), then send n rising edges, keeping each low time under 500 µs or the chip shuts down mid-sequence. Don't drive EN from a free-running TIM4 PWM.
+- **Full brightness can over-drive the panel; firmware caps it at 4 edges.** Each channel is 16.5–23.5 mA at the 20 mA setting **[AW EC]**, so the four together give 66–94 mA. The panel's forward current is 70 typ / **80 mA max** for the 4 parallel chips **[ER §4.4]**. Scaling the +17.5 % spread to each step, the brightest setting whose worst case stays ≤ 80 mA is **4 edges** (16.25 mA/ch: 65 mA typ, ≤ 76 mA worst). 3 edges (17.5 mA) can reach 82 mA, and 1 edge can reach 94 mA. So the firmware never sends fewer than 4 edges. The cost is about 19 % less light than the chip's maximum. Bench check: measure the total LEDK current at 1 edge on the real board; if it's ≤ 80 mA with margin, the cap can be relaxed for that board.
+- **Brightness control isn't PWM.** To change level: hold EN low long enough to shut down (> 2.5 ms to be safe), then send n rising edges (n = 4…16 with the cap above; more edges = dimmer), keeping each low time under 500 µs or the chip shuts down mid-sequence. Don't drive EN from a free-running TIM4 PWM.
 - **Headroom:** VIN = Vf + V_dropout (datasheet, Efficiency section): constant current only while SYS ≥ Vf + dropout ≈ 3.25–3.45 V **[ER §4.4]**. Below that the backlight dims; that's acceptable because firmware warns at ~3.6 V.
 - **Loss** = (SYS − Vf) × 80 mA ≈ 80 mW at a full cell; the exposed pad needs GND copper.
 

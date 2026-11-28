@@ -204,7 +204,7 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 | C37 | 1 µF X5R | 0603 | 50 V | VIN cap, 1 µF (AW9364 Figure 2) | C15849 | B | — | 0.0136 |
 | — | — | — | — | **LEDA (FFC 4, 5) → SYS** on the main board, the same supply as VIN, so headroom = SYS − Vf (correction 7) | — | — | — | — |
 
-⚠️ **Firmware:** the backlight is no longer driven by TIM4_CH1 PWM. To set brightness level n (1–16), hold EN low for longer than the shutdown delay, then send n rising edges (high and low times 0.5–500 µs) and leave EN high. Update PIN_PLAN (done in this change).
+⚠️ **Firmware:** the backlight is no longer driven by TIM4_CH1 PWM. To set the current, hold EN low for longer than the shutdown delay (> 2.5 ms), then send n rising edges (high ≥ 0.5 µs, low 0.5–500 µs) and leave EN high. **n = 1 is the brightest (20 mA/ch) and n = 16 the dimmest (1.25 mA/ch)** (AW9364 Table 1). **Cap: never send fewer than 4 edges.** At n = 1 the four channels can total 94 mA worst case (23.5 mA max each), over the panel's 80 mA max (ER §4.4); n = 4 (16.25 mA/ch) stays ≤ 76 mA worst case. Details: IC_GUIDE §6. Update PIN_PLAN (done in this change).
 
 ## 9. Display FFC connector
 
