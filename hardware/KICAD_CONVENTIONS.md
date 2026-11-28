@@ -27,11 +27,12 @@ These came out of the 2026-11-27 review of `neo81-v1`. Each rule names the probl
 12. **Put a board name, revision and date on the silkscreen**, using the `${REVISION}` and `${ISSUE_DATE}` text variables. *neo81-v1* has none.
 13. **Exposed pads need full thermal connections** on every plane. *neo81-v1:* the IP5310's center-pad vias have only 1 spoke on In2.Cu.
 14. **Centre the board on the page sheet.** A script that draws or places a board works from one origin offset (`OX, OY`) and sets it so the board sits near the middle of the sheet (A4 landscape: about 148.5, 105). *Current boards:* the main board was moved to the middle of the A4 sheet on 2026-11-28 (x 112.4–184.9, y 47.7–162.8; offset (+62.5, −65.0) from the neo81-v1 coordinates, which `place/place_main.py` still uses through `OX, OY`). The carrier still sits at the top left; it stays there until someone decides to move it, because moving it changes every absolute coordinate in its scripts and docs.
+15. **JLCPCB rules for slots and cutouts (checked 2026-11-28).** From JLCPCB's [PCB capabilities page](https://jlcpcb.com/capabilities/pcb-capabilities): non-plated slots at least **1.0 mm** wide, drawn on Edge.Cuts, CNC-routed, tolerance **±0.2 mm**; "rectangular holes and slots without rounded corners are not supported"; copper at least **0.2 mm** from routed edges and slots (our boards use 0.5 mm). The page gives **no inside-corner radius** and no minimum wall between cutouts. The radius comes from a JLCPCB support reply quoted on [TechOverflow](https://techoverflow.net/2023/04/12/jlcpcb-which-milling-tool-radius-is-used-for-internal-cutouts) (2023): normally a **0.5 mm tool radius** (1 mm bit). So draw inside corners at **r ≥ 0.5 mm**; anything tighter comes out at 0.5 anyway. Allow for the ±0.2 mm when anything has to pass through a slot. *Display carrier:* the tail slot uses r 0.5 corners, and its ≈ 1.3 mm a side clearance still leaves ≈ 1.1 mm at the worst tolerance. If a slot ever needs sharper corners, ask JLCPCB support when ordering or add dog-bone reliefs.
 
 ## Libraries
 
-14. Project libraries live in `hardware/libs/` and load through each board's `sym-lib-table` and `fp-lib-table` (`${KIPRJMOD}/../libs/...`). Never use absolute paths.
-15. 3D models go next to their footprint library and are referenced through `${KIPRJMOD}/../libs/...`.
+16. Project libraries live in `hardware/libs/` and load through each board's `sym-lib-table` and `fp-lib-table` (`${KIPRJMOD}/../libs/...`). Never use absolute paths.
+17. 3D models go next to their footprint library and are referenced through `${KIPRJMOD}/../libs/...`.
 
 ## Before ordering
 
