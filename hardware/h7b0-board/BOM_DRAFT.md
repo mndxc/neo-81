@@ -212,15 +212,15 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| J4 | XUNPU FPC-05F-40PH20, 40-pin 0.5 mm, flip-top, **bottom contact** | SMD right angle, 2.0 mm high | 0.5 A/pin, 50 V | Same part as carrier J2. Footprint `../libs/EasyEDA.pretty/FPC-SMD_40P-P0.50_FPC-05F-40PH20` (already imported) | C2856812 | E | 14,364 | 0.2147 |
-| (cable) | Kinghelm KH-FFC-A0.5-40P-100MM, **type A** (same-side contacts), 100 mm | — | — | Bought from LCSC, not assembled. C2859463 (`../PRICING.md`) ⚠️ length not final | — | — | — | — |
+| J4 | XUNPU FPC-05F-50PH20, 50-pin 0.5 mm, flip-top, **bottom contact** | SMD right angle, 2.0 mm high | 0.5 A/pin, 50 V | **Same part as carrier J1 and J2** (all three FFC connectors are one part since 2026-11-28). Footprint `../libs/EasyEDA.pretty/FPC-SMD_50P-P0.50_FPC-05F-50PH20`, which matches XUNPU's recommended land exactly | C2856813 | E | 9,715 | 0.2737 |
+| (cable) | **JS05A-50P-100-4-8**: 50-pin 0.5 mm, 0.3 mm thick, **same-side contacts** (type A), 100 mm | — | — | Bought from LCSC, not assembled. C2857545, 739 in stock, $0.1506 (2026-11-28). ⚠️ Length not final: the same series comes in 50/60/80/120/150/200 mm (e.g. 80 mm C5371237, 120 mm C5371238, 150 mm C2857546), and in reverse-contact (type B) as JS05B-50P-… Vendors use "A"/"B" inconsistently (Kinghelm-style FC-0.5**B** is same-side), so pick by the "Same Side" description, not the letter | — | — | — | — |
 
 **Cable type and pin numbering.** Both connectors are bottom-contact and both sit on their board's back-facing side (carrier F.Cu faces the back shell; the main board's parts are on its back). So a cable that runs from one to the other **without flipping over** presents its contacts toward the board at both ends, and that needs a **type A** (same-side) cable.
 
-With a type A cable and the two connectors' mouths facing each other (carrier J2's mouth points toward the keypad; J4's mouth would point toward the display), the connectors are rotated 180° relative to each other, so **carrier pin n lands on J4 pin 41 − n**. A straight cable keeps each conductor at the same position across its width, and the rotated connector numbers its pins from the opposite end.
+With a type A cable and the two connectors' mouths facing each other (carrier J2's mouth points toward the keypad; J4's mouth would point toward the display), the connectors are rotated 180° relative to each other, so **carrier pin n lands on J4 pin 51 − n**. A straight cable keeps each conductor at the same position across its width, and the rotated connector numbers its pins from the opposite end.
 
 Two ways to make that consistent; ⚠️ **pick one when J4 is placed:**
-1. **Type A cable, and wire J4 mirrored**: J4 pin n carries the carrier signal of pin 41 − n (J4 pin 40 = GND, 39 = LEDK, 38 = LEDK, 37 = LEDA, 36 = LEDA, …). The cable is already priced. *Recommended* if the route is a simple S-bend between the boards.
+1. **Type A cable, and wire J4 mirrored**: J4 pin n carries the carrier signal of pin 51 − n (J4 pins 1–10 = GND, 50 = GND, 49 = LEDK, 48 = LEDK, 47 = LEDA, 46 = LEDA, …). The cable is already priced. *Recommended* if the route is a simple S-bend between the boards.
 2. **Type B cable (opposite-side contacts), J4 numbered the same as the carrier**: only if the cable route **folds over once** (for example a 180° crease to run back under the carrier). The fold flips both the contact face and the left-right order, which cancels out.
 
 Either way: **label J4's nets by signal name, not by pin number**, and check them against the carrier's FFC table before ordering.
@@ -254,15 +254,15 @@ Mounting holes at the TI-81 screw positions (NPTH or plated to GND; exclude from
 | BQ25895RTWR | 1 | 1.72 |
 | AO3401A, 2N7002 ⚠️ estimated | 2 | ≈ 0.08 |
 | Crystals (Y1, Y2) | 2 | 0.3919 |
-| Connectors (USB-C, JST PH, FFC) | 3 | 0.6057 |
+| Connectors (USB-C, JST PH, FFC) | 3 | 0.6647 |
 | RT8059, AW9364, TPD4E05U06 | 3 | 0.4463 |
 | Inductors (L1, L2) | 2 | 0.1104 |
 | Passives, LED + D2 | 64 | ≈ 0.677 |
-| **Total** | **79** | **≈ 17.50** |
+| **Total** | **79** | **≈ 17.56** |
 
-JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.50. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
+JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.56. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
 
-**Unique Extended parts (10):** STM32H743VGT6, BQ25895RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-40PH20, FNR4030S1R0MT (L1), SMNR4020-2.2UH (L2) → **$30.70** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
+**Unique Extended parts (10):** STM32H743VGT6, BQ25895RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-50PH20, FNR4030S1R0MT (L1), SMNR4020-2.2UH (L2) → **$30.70** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
 
 ## Open decisions
 
@@ -273,7 +273,7 @@ Physical choices are yours; nothing below has been picked silently.
 | 1 | **LiPo cell size**: ~48 × 50 × 8 mm usable (photo estimate, 2026-11-27); ~70 × 48 × 8–9 mm once the old battery structure is Dremeled out | 804040-class, or 805060-class after the Dremel work, 2-wire with PCM, no NTC; ICHG 500 mA. Confirm the depth with a ruler before buying |
 | 2 | **Thermistor** | **Decided 2026-11-27: no NTC**, 2-wire cell with PCM, ICHG ≤ 0.5 C. TS fixed by 10 k / 10 k, so no temperature cut-off |
 | 3 | **QON / true power-off** | **Decided 2026-11-27: ON key → QON** through D2 (block 2). Firmware can enter ship mode for "storage off"; hold ON ~1.5 s to wake |
-| 4 | **FFC cable type and J4 pin mapping** (block 9) | **Frozen at the default 2026-11-27:** Type A cable, J4 wired mirrored (pin n = carrier pin 41 − n) |
+| 4 | **FFC cable type and J4 pin mapping** (block 9) | **Frozen at the default 2026-11-27:** Type A cable, J4 wired mirrored (pin n = carrier pin 51 − n since the 50-pin change, 2026-11-28) |
 | 5 | **LSE accuracy** | **Decided 2026-11-27:** Basic C32346 with 10 pF caps, trimmed with RTC smooth calibration |
 | 6 | **HSE frequency**: 8 MHz 5032 (C115962) or 12 MHz 3225 (C9002), both Basic | **Frozen at the default 2026-11-27:** 8 MHz |
 | 7 | **STAT LED** | **Decided 2026-11-27:** fitted, placed near the USB port |

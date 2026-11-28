@@ -11,7 +11,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | Area | Feature | Where it's defined |
 |---|---|---|
 | **Processor** | STM32H743VGT6 (LQFP100, 1 MB flash), firmware runs from internal flash. 400 MHz until the board is known to carry silicon rev V | BOM_DRAFT block 1 |
-| **Display** | ER-TFT028A2-4, 2.8" 240 × 320, on the display carrier fixed to the case's original 2 posts; 8080 16-bit bus over FMC; 40-pin 0.5 mm FFC, type A cable, J4 mirrored; TE line | BOM_DRAFT block 9, `display-carrier/README.md` |
+| **Display** | ER-TFT028A2-4, 2.8" 240 × 320, on the display carrier fixed to the case's original 2 posts; 8080 16-bit bus over FMC; 50-pin 0.5 mm FFC (one connector part for all three FFC connectors), type A cable, J4 mirrored; TE line | BOM_DRAFT block 9, `display-carrier/README.md` |
 | **Backlight** | AW9364 constant-current driver, pulse-count dimming from PD12 | BOM_DRAFT block 8 |
 | **Keypad** | 50 pads (49 matrix + ON) under the reused original TI-81 rubber mat; positions traced from the original board (neo81-v1); ENIG finish | BOM_DRAFT block 10 |
 | **Battery** | 1-cell LiPo in the Dremeled-out AAA compartment, ~805060 class (~2000–2500 mAh), 2-wire with protection board, **no NTC**; JST PH connector | BOM_DRAFT block 7, `enclosure/CASE_MEASUREMENTS.md` |
@@ -26,7 +26,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST) | BOM_DRAFT block 1 |
 | **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: 5 V switch from the charger's boost (PB0), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 and PB7 low until the Pi is tried | BOM_DRAFT block 4 |
 | **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
-| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 5 bare; 79 fitted parts, 10 Extended | `PRICING.md` |
+| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 2 assembled of 5 (**everything assembled by JLCPCB, nothing hand-soldered**, 2026-11-28); 79 fitted parts, 10 Extended | `PRICING.md` |
 
 **Firmware for rev 1** is a port of what already runs on the Discovery prototype, not new calculator features: H743 bring-up, FMC display driver, new keypad matrix, BQ25895 driver (rules in BOM_DRAFT block 2), QSPI user data, USB DFU entry. New calculator features keep going through CLAUDE.md "Next session priorities" as before.
 

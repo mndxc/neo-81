@@ -11,6 +11,7 @@ Route (README "Routing"):
   * Bus (DB0-15, RDX, WRX, DCX, CSX, TE; 21 lines): F.Cu fan-out from J1
     under its body to a via column at x 16.2, B.Cu down and under the slot,
     up to a via row above J2 (y 38.2), F.Cu fan-in to J2.
+  * J2 (50-pin) GND 38-50: bar under the body to the right mounting tab.
   * LEDK, LEDA, +3V3, RESX: F.Cu round the top of the slot to J2 pins 2-10.
   * +3V3 to VDDI/VCI (J1 9-11) and C1-C3: B.Cu jumper down the left edge.
 """
@@ -128,10 +129,13 @@ for k, n in enumerate(slots):
     else:
         path(F_CU, n, SIG_W, fan)
 
-# J2 38-40 GND: bar under the body to J2's right mounting tab (GND)
-for p in (38, 39, 40):
+# J2 38-50 GND: bar under the body to J2's right mounting tab (GND).
+# J2 is the 50-pin FPC-05F-50PH20 since 2026-11-28: pins 1-40 are where they
+# were (pad 1 unchanged), pins 41-50 are extra GND, and the right tab moved
+# 5 mm right (x 52.675-54.675).
+for p in range(38, 51):
     path(F_CU, 'GND', 0.2, [(j2x(p), J2Y), (j2x(p), 48.9)])
-path(F_CU, 'GND', 0.2, [(j2x(38), 48.9), (47.8, 48.9), (47.8, 49.6)])
+path(F_CU, 'GND', 0.2, [(j2x(38), 48.9), (52.8, 48.9), (52.8, 49.6)])
 
 # ---- LEDK, LEDA, +3V3, RESX round the top of the slot --------------------
 c = 0.8   # top corners (clears the board's 1 mm corner radius)

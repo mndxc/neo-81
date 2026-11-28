@@ -296,7 +296,7 @@ Three behaviours drive most of the design:
 
 ## 8. ILI9341 (on the panel): display controller
 
-**Role:** the controller inside the ER-TFT028A2-4 panel (on the display carrier). The main board drives it over the 40-pin FFC as an **8080-I, 16-bit** bus from the STM32 FMC (IM[3:0] = 0001, strapped on the carrier).
+**Role:** the controller inside the ER-TFT028A2-4 panel (on the display carrier). The main board drives it over the 50-pin FFC as an **8080-I, 16-bit** bus from the STM32 FMC (IM[3:0] = 0001, strapped on the carrier).
 
 | Item | Value | Source |
 |---|---|---|

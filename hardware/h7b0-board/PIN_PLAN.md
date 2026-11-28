@@ -82,9 +82,9 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 PA4–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB1, PB4, PB15, PC1, PC11, PC12, PD2, PD3: 16 pins (PC4, PC5 and PB7 went to CC sensing and the charger on 2026-11-27; PA2, PA3 and PB0 to the Pi Zero 2 W link the same day). PA4–PA7 (SPI1) stay free if the Pi link later needs SPI. PC2_C/PC3_C are analog-only. **Never pull PB15 to GND:** the ROM bootloader then won't connect (AN2606 Table 146).
 
-## Carrier ↔ main board FFC (40-pin 0.5 mm)
+## Carrier ↔ main board FFC (50-pin 0.5 mm)
 
-16 data + 6 control (CSX, D/CX, WRX, RDX, RESX, TE) + 3V3 ×2 + LEDA ×2 + LEDK ×2 = 28, plus 12 GND. The pin order is fixed by the carrier schematic: see the FFC table in [`../display-carrier/README.md`](../display-carrier/README.md#ffc-pinout-j2-40-pin-05-mm). The main board's J4 is wired **mirrored** (J4 pin n = carrier pin 41 − n) for the default type A cable: see `BOM_DRAFT.md` open decision 4 and the Display FFC sheet.
+16 data + 6 control (CSX, D/CX, WRX, RDX, RESX, TE) + 3V3 ×2 + LEDA ×2 + LEDK ×2 = 28, plus 22 GND (pins 41–50 of the carrier's numbering were added as GND when the link went to 50 pins, 2026-11-28). The pin order is fixed by the carrier schematic: see the FFC table in [`../display-carrier/README.md`](../display-carrier/README.md#ffc-pinout-j2-50-pin-05-mm). The main board's J4 is wired **mirrored** (J4 pin n = carrier pin 51 − n) for the default type A cable: see `BOM_DRAFT.md` open decision 4 and the Display FFC sheet.
 
 ## Open items for the schematic
 

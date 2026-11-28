@@ -12,7 +12,7 @@
 		(comment 1 "BOM_DRAFT.md block 9; carrier J2 pinout from display-carrier.kicad_sch (netlist)")
 	)
 	(lib_symbols
-		(symbol "Connector_Generic_MountingPin:Conn_01x40_MountingPin"
+		(symbol "Connector_Generic_MountingPin:Conn_01x50_MountingPin"
 			(pin_names
 				(offset 1.016)
 				(hide yes)
@@ -23,7 +23,7 @@
 			(in_pos_files yes)
 			(duplicate_pin_numbers_are_jumpers no)
 			(property "Reference" "J"
-				(at 0 50.8 0)
+				(at 0 63.5 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -32,8 +32,8 @@
 					)
 				)
 			)
-			(property "Value" "Conn_01x40_MountingPin"
-				(at 1.27 -53.34 0)
+			(property "Value" "Conn_01x50_MountingPin"
+				(at 1.27 -66.04 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(effects
@@ -65,11 +65,21 @@
 					)
 				)
 			)
-			(property "Description" "Generic connectable mounting pin connector, single row, 01x40, script generated (kicad-library-utils/schlib/autogen/connector/)"
+			(property "Description" "\"Generic connectable mounting pin connector, single row, 01x50, script generated\""
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
 				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_locked" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
 				(effects
 					(font
 						(size 1.27 1.27)
@@ -98,16 +108,71 @@
 					)
 				)
 			)
-			(symbol "Conn_01x40_MountingPin_1_1"
+			(symbol "Conn_01x50_MountingPin_1_1"
 				(rectangle
-					(start -1.27 49.53)
-					(end 1.27 -52.07)
+					(start -1.27 62.23)
+					(end 1.27 -64.77)
 					(stroke
 						(width 0.254)
 						(type default)
 					)
 					(fill
 						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 61.087)
+					(end 0 60.833)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 58.547)
+					(end 0 58.293)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 56.007)
+					(end 0 55.753)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 53.467)
+					(end 0 53.213)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 50.927)
+					(end 0 50.673)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
 					)
 				)
 				(rectangle
@@ -550,10 +615,64 @@
 						(type none)
 					)
 				)
+				(rectangle
+					(start -1.27 -53.213)
+					(end 0 -53.467)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -55.753)
+					(end 0 -56.007)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -58.293)
+					(end 0 -58.547)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -60.833)
+					(end 0 -61.087)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(rectangle
+					(start -1.27 -63.373)
+					(end 0 -63.627)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
 				(polyline
 					(pts
-						(xy -1.016 -52.832)
-						(xy 1.016 -52.832)
+						(xy -1.016 -65.532) (xy 1.016 -65.532)
 					)
 					(stroke
 						(width 0.1524)
@@ -564,7 +683,7 @@
 					)
 				)
 				(text "Mounting"
-					(at 0 -52.451 0)
+					(at 0 -65.151 0)
 					(effects
 						(font
 							(size 0.381 0.381)
@@ -572,7 +691,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 48.26 0)
+					(at -5.08 60.96 0)
 					(length 3.81)
 					(name "Pin_1"
 						(effects
@@ -590,7 +709,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 45.72 0)
+					(at -5.08 58.42 0)
 					(length 3.81)
 					(name "Pin_2"
 						(effects
@@ -608,7 +727,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 43.18 0)
+					(at -5.08 55.88 0)
 					(length 3.81)
 					(name "Pin_3"
 						(effects
@@ -626,7 +745,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 40.64 0)
+					(at -5.08 53.34 0)
 					(length 3.81)
 					(name "Pin_4"
 						(effects
@@ -644,7 +763,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 38.1 0)
+					(at -5.08 50.8 0)
 					(length 3.81)
 					(name "Pin_5"
 						(effects
@@ -662,7 +781,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 35.56 0)
+					(at -5.08 48.26 0)
 					(length 3.81)
 					(name "Pin_6"
 						(effects
@@ -680,7 +799,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 33.02 0)
+					(at -5.08 45.72 0)
 					(length 3.81)
 					(name "Pin_7"
 						(effects
@@ -698,7 +817,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 30.48 0)
+					(at -5.08 43.18 0)
 					(length 3.81)
 					(name "Pin_8"
 						(effects
@@ -716,7 +835,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 27.94 0)
+					(at -5.08 40.64 0)
 					(length 3.81)
 					(name "Pin_9"
 						(effects
@@ -734,7 +853,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 25.4 0)
+					(at -5.08 38.1 0)
 					(length 3.81)
 					(name "Pin_10"
 						(effects
@@ -752,7 +871,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 22.86 0)
+					(at -5.08 35.56 0)
 					(length 3.81)
 					(name "Pin_11"
 						(effects
@@ -770,7 +889,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 20.32 0)
+					(at -5.08 33.02 0)
 					(length 3.81)
 					(name "Pin_12"
 						(effects
@@ -788,7 +907,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 17.78 0)
+					(at -5.08 30.48 0)
 					(length 3.81)
 					(name "Pin_13"
 						(effects
@@ -806,7 +925,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 15.24 0)
+					(at -5.08 27.94 0)
 					(length 3.81)
 					(name "Pin_14"
 						(effects
@@ -824,7 +943,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 12.7 0)
+					(at -5.08 25.4 0)
 					(length 3.81)
 					(name "Pin_15"
 						(effects
@@ -842,7 +961,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 10.16 0)
+					(at -5.08 22.86 0)
 					(length 3.81)
 					(name "Pin_16"
 						(effects
@@ -860,7 +979,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 7.62 0)
+					(at -5.08 20.32 0)
 					(length 3.81)
 					(name "Pin_17"
 						(effects
@@ -878,7 +997,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 5.08 0)
+					(at -5.08 17.78 0)
 					(length 3.81)
 					(name "Pin_18"
 						(effects
@@ -896,7 +1015,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 2.54 0)
+					(at -5.08 15.24 0)
 					(length 3.81)
 					(name "Pin_19"
 						(effects
@@ -914,7 +1033,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 0 0)
+					(at -5.08 12.7 0)
 					(length 3.81)
 					(name "Pin_20"
 						(effects
@@ -932,7 +1051,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -2.54 0)
+					(at -5.08 10.16 0)
 					(length 3.81)
 					(name "Pin_21"
 						(effects
@@ -950,7 +1069,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -5.08 0)
+					(at -5.08 7.62 0)
 					(length 3.81)
 					(name "Pin_22"
 						(effects
@@ -968,7 +1087,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -7.62 0)
+					(at -5.08 5.08 0)
 					(length 3.81)
 					(name "Pin_23"
 						(effects
@@ -986,7 +1105,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -10.16 0)
+					(at -5.08 2.54 0)
 					(length 3.81)
 					(name "Pin_24"
 						(effects
@@ -1004,7 +1123,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -12.7 0)
+					(at -5.08 0 0)
 					(length 3.81)
 					(name "Pin_25"
 						(effects
@@ -1022,7 +1141,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -15.24 0)
+					(at -5.08 -2.54 0)
 					(length 3.81)
 					(name "Pin_26"
 						(effects
@@ -1040,7 +1159,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -17.78 0)
+					(at -5.08 -5.08 0)
 					(length 3.81)
 					(name "Pin_27"
 						(effects
@@ -1058,7 +1177,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -20.32 0)
+					(at -5.08 -7.62 0)
 					(length 3.81)
 					(name "Pin_28"
 						(effects
@@ -1076,7 +1195,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -22.86 0)
+					(at -5.08 -10.16 0)
 					(length 3.81)
 					(name "Pin_29"
 						(effects
@@ -1094,7 +1213,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -25.4 0)
+					(at -5.08 -12.7 0)
 					(length 3.81)
 					(name "Pin_30"
 						(effects
@@ -1112,7 +1231,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -27.94 0)
+					(at -5.08 -15.24 0)
 					(length 3.81)
 					(name "Pin_31"
 						(effects
@@ -1130,7 +1249,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -30.48 0)
+					(at -5.08 -17.78 0)
 					(length 3.81)
 					(name "Pin_32"
 						(effects
@@ -1148,7 +1267,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -33.02 0)
+					(at -5.08 -20.32 0)
 					(length 3.81)
 					(name "Pin_33"
 						(effects
@@ -1166,7 +1285,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -35.56 0)
+					(at -5.08 -22.86 0)
 					(length 3.81)
 					(name "Pin_34"
 						(effects
@@ -1184,7 +1303,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -38.1 0)
+					(at -5.08 -25.4 0)
 					(length 3.81)
 					(name "Pin_35"
 						(effects
@@ -1202,7 +1321,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -40.64 0)
+					(at -5.08 -27.94 0)
 					(length 3.81)
 					(name "Pin_36"
 						(effects
@@ -1220,7 +1339,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -43.18 0)
+					(at -5.08 -30.48 0)
 					(length 3.81)
 					(name "Pin_37"
 						(effects
@@ -1238,7 +1357,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -45.72 0)
+					(at -5.08 -33.02 0)
 					(length 3.81)
 					(name "Pin_38"
 						(effects
@@ -1256,7 +1375,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -48.26 0)
+					(at -5.08 -35.56 0)
 					(length 3.81)
 					(name "Pin_39"
 						(effects
@@ -1274,7 +1393,7 @@
 					)
 				)
 				(pin passive line
-					(at -5.08 -50.8 0)
+					(at -5.08 -38.1 0)
 					(length 3.81)
 					(name "Pin_40"
 						(effects
@@ -1292,7 +1411,187 @@
 					)
 				)
 				(pin passive line
-					(at 0 -55.88 90)
+					(at -5.08 -40.64 0)
+					(length 3.81)
+					(name "Pin_41"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "41"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -43.18 0)
+					(length 3.81)
+					(name "Pin_42"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "42"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -45.72 0)
+					(length 3.81)
+					(name "Pin_43"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "43"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -48.26 0)
+					(length 3.81)
+					(name "Pin_44"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "44"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -50.8 0)
+					(length 3.81)
+					(name "Pin_45"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "45"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -53.34 0)
+					(length 3.81)
+					(name "Pin_46"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "46"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -55.88 0)
+					(length 3.81)
+					(name "Pin_47"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "47"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -58.42 0)
+					(length 3.81)
+					(name "Pin_48"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "48"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -60.96 0)
+					(length 3.81)
+					(name "Pin_49"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "49"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -63.5 0)
+					(length 3.81)
+					(name "Pin_50"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "50"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -68.58 90)
 					(length 3.048)
 					(name "MountPin"
 						(effects
@@ -3578,8 +3877,8 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic_MountingPin:Conn_01x40_MountingPin")
-		(at 152.4 106.68 0)
+		(lib_id "Connector_Generic_MountingPin:Conn_01x50_MountingPin")
+		(at 152.4 93.98 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -3589,7 +3888,7 @@
 		(dnp no)
 		(uuid "9b274d74-622d-516e-b93f-f76c6d6d72ba")
 		(property "Reference" "J4"
-			(at 152.4 55.88 0)
+			(at 152.4 43.18 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3598,8 +3897,8 @@
 				)
 			)
 		)
-		(property "Value" "FPC-05F-40PH20"
-			(at 153.67 160.02 0)
+		(property "Value" "FPC-05F-50PH20"
+			(at 153.67 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -3609,8 +3908,8 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "EasyEDA:FPC-SMD_40P-P0.50_FPC-05F-40PH20"
-			(at 152.4 106.68 0)
+		(property "Footprint" "EasyEDA:FPC-SMD_50P-P0.50_FPC-05F-50PH20"
+			(at 152.4 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3620,8 +3919,8 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/C2856812.pdf"
-			(at 152.4 106.68 0)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C2856813.pdf"
+			(at 152.4 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3631,8 +3930,8 @@
 				)
 			)
 		)
-		(property "Description" "Generic connectable mounting pin connector, single row, 01x40, script generated (kicad-library-utils/schlib/autogen/connector/)"
-			(at 152.4 106.68 0)
+		(property "Description" ""
+			(at 152.4 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3642,8 +3941,8 @@
 				)
 			)
 		)
-		(property "LCSC" "C2856812"
-			(at 152.4 106.68 0)
+		(property "LCSC" "C2856813"
+			(at 152.4 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3653,8 +3952,8 @@
 				)
 			)
 		)
-		(property "MPN" "FPC-05F-40PH20"
-			(at 152.4 106.68 0)
+		(property "MPN" "FPC-05F-50PH20"
+			(at 152.4 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3665,7 +3964,7 @@
 			)
 		)
 		(property "Manufacturer" "XUNPU"
-			(at 152.4 106.68 0)
+			(at 152.4 93.98 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3795,6 +4094,36 @@
 		(pin "40"
 			(uuid "14d1f615-bea5-5cbf-9dc4-d3a854473631")
 		)
+		(pin "41"
+			(uuid "75dd0427-fb1b-4096-a2fc-bfe0ba32fe80")
+		)
+		(pin "42"
+			(uuid "972d7fbc-943b-4dd0-8eff-60164d54ad45")
+		)
+		(pin "43"
+			(uuid "b6bd6610-9bc8-4ff2-883b-0e49d3aa0f81")
+		)
+		(pin "44"
+			(uuid "9c6b3a4f-5880-409d-8e6f-9cfaacaac3ca")
+		)
+		(pin "45"
+			(uuid "b7b8cdbe-4c1a-4538-8ea0-cbdaf99de18d")
+		)
+		(pin "46"
+			(uuid "d1f8ae53-42b7-4d74-9566-f227af401133")
+		)
+		(pin "47"
+			(uuid "12396699-1648-48d5-b9eb-d451ab0e5398")
+		)
+		(pin "48"
+			(uuid "b5c33ae4-6bb1-47cc-b9f3-2226c087d57b")
+		)
+		(pin "49"
+			(uuid "43be85ca-5191-4907-b37f-7005f3009c11")
+		)
+		(pin "50"
+			(uuid "c5dc38c7-2b13-42df-a257-6a96c6ade496")
+		)
 		(pin "MP"
 			(uuid "fc1cfa75-88ce-5da1-adb6-e7f97368cb7f")
 		)
@@ -3845,6 +4174,280 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "b97e10a2-8b2b-55a0-9751-540aed074f74")
+	)
+	(wire
+		(pts
+			(xy 147.32 33.02)
+			(xy 139.7 33.02)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "b2fe8fb0-0b60-4cf8-bef1-784a0968207c")
+	)
+	(wire
+		(pts
+			(xy 139.7 33.02)
+			(xy 139.7 35.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "faff3b5b-b901-44b3-bead-e60c509963ed")
+	)
+	(wire
+		(pts
+			(xy 147.32 35.56)
+			(xy 139.7 35.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "dc435227-725a-470e-a3ca-71d917367bdb")
+	)
+	(wire
+		(pts
+			(xy 139.7 35.56)
+			(xy 139.7 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "21292049-7917-471a-8c12-d8141b5776f5")
+	)
+	(junction
+		(at 139.7 35.56)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "0f0c0c98-1b94-4a89-84b7-77969006ea1d")
+	)
+	(wire
+		(pts
+			(xy 147.32 38.1)
+			(xy 139.7 38.1)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d643673c-2e19-4fc9-98bd-aff404b79653")
+	)
+	(wire
+		(pts
+			(xy 139.7 38.1)
+			(xy 139.7 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "60276149-e780-4919-b2b0-39386862b5a9")
+	)
+	(junction
+		(at 139.7 38.1)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4425f502-cbe1-4c08-96cc-488e92b868b7")
+	)
+	(wire
+		(pts
+			(xy 147.32 40.64)
+			(xy 139.7 40.64)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ea271188-9ac7-4334-a95f-878a97718f9e")
+	)
+	(wire
+		(pts
+			(xy 139.7 40.64)
+			(xy 139.7 43.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2d35890d-89f6-48b5-876f-c71e9e9e06da")
+	)
+	(junction
+		(at 139.7 40.64)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "32f31a56-c135-4867-a400-0d022c97761f")
+	)
+	(wire
+		(pts
+			(xy 147.32 43.18)
+			(xy 139.7 43.18)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3ce9f8e3-2634-4634-ad43-404f28aaf3bb")
+	)
+	(wire
+		(pts
+			(xy 139.7 43.18)
+			(xy 139.7 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "810815e2-9e21-4eac-b149-5fce3e7bd43c")
+	)
+	(junction
+		(at 139.7 43.18)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "b3838bb1-e76e-4f3a-b403-0f96ba8735af")
+	)
+	(wire
+		(pts
+			(xy 147.32 45.72)
+			(xy 139.7 45.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "11b9514d-2e8a-4a12-a480-82c67f941df4")
+	)
+	(wire
+		(pts
+			(xy 139.7 45.72)
+			(xy 139.7 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6d050287-9479-40c4-9d07-ee67f0201d06")
+	)
+	(junction
+		(at 139.7 45.72)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "88fae625-3342-4bfb-a5f9-7ee29a9fa941")
+	)
+	(wire
+		(pts
+			(xy 147.32 48.26)
+			(xy 139.7 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8903bbd0-a7fc-4d0c-b7e8-2e0e4f2ad328")
+	)
+	(wire
+		(pts
+			(xy 139.7 48.26)
+			(xy 139.7 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "67033225-cadc-4112-bea5-047c8aab6571")
+	)
+	(junction
+		(at 139.7 48.26)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8ed67247-2911-4d05-9226-9fd2c254670b")
+	)
+	(wire
+		(pts
+			(xy 147.32 50.8)
+			(xy 139.7 50.8)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "38343cf3-2e5c-4e3c-b1f8-47a10d5ecc13")
+	)
+	(wire
+		(pts
+			(xy 139.7 50.8)
+			(xy 139.7 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "789dcbe0-8de1-4775-ad5f-772e4b8660df")
+	)
+	(junction
+		(at 139.7 50.8)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "2aa88941-c506-40ca-b0fd-ff88b1337bdf")
+	)
+	(wire
+		(pts
+			(xy 147.32 53.34)
+			(xy 139.7 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6b190c7c-eca7-4bcb-9b61-3e2a773df5fe")
+	)
+	(wire
+		(pts
+			(xy 139.7 53.34)
+			(xy 139.7 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2ef7c3fa-4cc3-4597-a245-005589650f28")
+	)
+	(junction
+		(at 139.7 53.34)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "6715c123-3760-4226-a2f4-05d97b56e88f")
+	)
+	(wire
+		(pts
+			(xy 147.32 55.88)
+			(xy 139.7 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "23293b0c-e23b-4e2d-b52a-a257c510a6fc")
+	)
+	(wire
+		(pts
+			(xy 139.7 55.88)
+			(xy 139.7 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ce80223e-0482-4704-af12-19332b5d72b8")
+	)
+	(junction
+		(at 139.7 55.88)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "0cdd6302-d97e-45a5-a1d8-d3bf308eacb1")
 	)
 	(junction
 		(at 139.7 60.96)

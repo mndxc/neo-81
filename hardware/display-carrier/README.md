@@ -1,8 +1,8 @@
 # Display carrier (rev A)
 
-A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 40-pin FFC. It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
+A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 50-pin FFC (the same connector part as the panel's J1). It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
 
-**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. Next: the 1:1 paper test fit (open item 4).
+**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4).
 
 ## Board
 
@@ -45,7 +45,7 @@ The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per th
 | VDDI, VCI = 40–42 | +3V3, with C1 10 µF + C2/C3 100 nF beside J1 | |
 | RESX = 10 | R1 10 kΩ pull-up | Panel stays out of reset if the FFC is unplugged |
 
-## FFC pinout (J2, 40-pin 0.5 mm)
+## FFC pinout (J2, 50-pin 0.5 mm)
 
 | Pin | Signal | Pin | Signal | Pin | Signal | Pin | Signal |
 |---|---|---|---|---|---|---|---|
@@ -60,6 +60,8 @@ The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per th
 | 9 | GND | 19 | DB0 | 29 | DB8 | 39 | GND |
 | 10 | RESX | 20 | DB1 | 30 | DB9 | 40 | GND |
 
+Pins **41–50 are all GND** (added 2026-11-28 when J2 became the 50-pin part, so pins 1–40 kept their positions and routing).
+
 WRX, the fastest strobe, has GND on both sides. Each group of four data lines is bounded by GND. **The main board's connector must use the same numbering.** Pins 12–17 were reordered on 2026-11-27 (were GND, WRX, GND, RDX, CSX, DCX) so the carrier routes without crossings: this is the order the control lines leave the panel. The main board's J4 sheet was changed to match. Which end is pin 1 at the far end depends on the FFC cable type: same-side contacts (type A) or opposite-side (type B). Pick the cable type once both connectors are placed.
 
 ## Parts
@@ -67,7 +69,7 @@ WRX, the fastest strobe, has GND on both sides. Each group of four data lines is
 | Ref | Part | LCSC | Notes |
 |---|---|---|---|
 | J1 | XUNPU FPC-05F-50PH20, 50-pin 0.5 mm, flip-top, **bottom contact**, 2.0 mm high, FPC enters on the tab side | C2856813 | Extended. JLCPCB 2026-11-27: 9,729 in stock, $0.27. Footprint and 3D model imported from EasyEDA into `../libs/EasyEDA.*`. Mounting tabs renamed `MP` |
-| J2 | XUNPU FPC-05F-40PH20, 40-pin, same family | C2856812 | Extended. JLCPCB 2026-11-27: 14,364 in stock, $0.21. Mouth at the board's bottom edge |
+| J2 | XUNPU FPC-05F-50PH20, **the same part as J1** (was the 40-pin FPC-05F-40PH20 until 2026-11-28) | C2856813 | Extended, but shares J1's feeder. Pad 1 kept at the old position, so the connector grew 5 mm to the right (right tab at bay x 52.7–54.7; H2 is at 116 mm abs, well clear). Mouth at the board's bottom edge |
 | C1 | 10 µF 0603 X5R | C19702 | Basic |
 | C2, C3 | 100 nF 0603 X7R | C14663 | Basic |
 | R1 | 10 kΩ 0603 1 % | C25804 | Basic. Placed on the top route near J2 (see Routing) |
@@ -91,7 +93,7 @@ Routed on 2026-11-27 by `route/route_carrier.py` (KiCad's Python API). The scrip
 
 | Group | Layer and path |
 |---|---|
-| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm on a 0.3 mm pitch. F.Cu fan-out **under J1's body** to a column of 21 vias at x 16.2 (between J1's mouth and the slot, under the tail); **B.Cu** left, down, and under the slot (y 46.8–52.8); up to a row of vias at y 38.2 above J2, 0.8 mm pitch; F.Cu fan-in to J2 pins 11–37. J2's interior GND pins (14, 16, 18, 23, 28, 33) run up through the via row into the F.Cu pour, with a stitching via each |
+| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm on a 0.3 mm pitch. F.Cu fan-out **under J1's body** to a column of 21 vias at x 16.2 (between J1's mouth and the slot, under the tail); **B.Cu** left, down, and under the slot (y 46.8–52.8); up to a row of vias at y 38.2 above J2, 0.8 mm pitch; F.Cu fan-in to J2 pins 11–37. J2 pins 38–50 (GND) join a bar under the body to the right mounting tab. J2's interior GND pins (14, 16, 18, 23, 28, 33) run up through the via row into the F.Cu pour, with a stitching via each |
 | **LEDK, LEDA, +3V3, RESX** | F.Cu round the **top** of the slot: out of J1's left side, up the left edge, across the top edge, down to J2 pins 2–10. LEDK, LEDA and +3V3 are 0.3 mm (backlight ≈ 80 mA). R1 (RESX pull-up) sits on the +3V3 and RESX lines at x 31.2, y 30 |
 | **+3V3 to VDDI/VCI** (J1 9–11) and C1–C3 | B.Cu jumper at x 7.65 from the J1 45 (IM0) line down to C1. C1–C3 moved to x 6, y 39.0–42.4, rotated so pad 1 (+3V3) faces J1 |
 | **GND** | Pour on both layers, stitching vias, and short bars that join each run of J1/J2 GND pads to a via or a mounting tab |
