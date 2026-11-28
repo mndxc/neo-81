@@ -120,7 +120,7 @@ Retire the Discovery: design both boards together. MCU changed from the H7B0 to 
 
 **[hardware] Main board layout prep:** the outline (72.3 × 115.05 mm, with the original's holes and notches) and keypad pads are placed; before ordering, print the front copper 1:1 and lay the original TI-81 board on it to confirm the top row and bottom margin (a photo hints at ~1 mm). Before routing: review the EasyEDA USB-C footprint (DRC: 0.1 mm VBUS–GND pad gaps, copperless PTH pegs); check the L2 footprint (KiCad FNR4020S standing in for the SXN SMNR4020); check JST pin 1 = cell + against the cell you buy. Details: `hardware/h7b0-board/PARTS_VERIFICATION.md` "Footprints used in the schematic".
 
-**[hardware] USB-C: decide where J2 goes** (which board edge, and the case opening; the original TI-81 has no port). It blocks placing U2, U6, L1 and the STAT LED. Then fix the J2 footprint (0.1 mm VBUS–GND gaps; pegs → NPTH Ø0.60). Full USB audit and remaining checks: `hardware/h7b0-board/IC_GUIDE.md` §10.
+**[hardware] USB-C J2: fix the footprint, confirm the case opening.** J2 is placed (2026-11-27) on the bottom-edge tab where a later model in a similar case has its TRS link jack, copied from neo81-v1's USBC1: (86.33, 223.78), 180°, back side. Remaining: pads A1B12/A4B9/B4A9/B1A12 to 0.60 mm wide (drawing), pegs → NPTH, rule exception for the peg-to-pad hole clearance; confirm the case opening with the 1:1 paper test. Details: `hardware/h7b0-board/IC_GUIDE.md` §10.
 
 **[hardware] Check whether the BQ25895 drives VBUS in boost mode** (RBFET on?). The datasheet is ambiguous. If yes, the USB-C VBUS pins are live whenever the Pi runs from the battery. Bench: measure J2 VBUS with OTG on and no cable. IC_GUIDE §10 item 6.
 

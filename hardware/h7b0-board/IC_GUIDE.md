@@ -435,8 +435,8 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 
 | Item | Rule | Status |
 |---|---|---|
-| **Where J2 goes on the board** | **Not decided.** The original TI-81 has no port, so the case needs a new opening. J2 is 3.26 mm tall and its mouth must sit on a board edge. The choice also places U6, U2, the charger inductor and the STAT LED ("near the USB port", decision 7) | ⚠️ **open: needs a decision before layout** |
-| Board side | Same side as all other SMT parts (single-sided assembly); the keypad pads are on the front, so J2 goes on the back | ✅ from the scope rules |
+| **Where J2 goes on the board** | **Decided 2026-11-27: bottom edge, on the outline's centre tab**: the place where a later model in almost the same case has its small TRS (link) jack. The tab (x 80.7–92.05, 2.8 mm deep, edge at y 227.8) came over with the outline from neo81-v1, where USBC1 already sat here. J2 is placed exactly as neo81-v1's USBC1: **(86.33, 223.78), 180°, back side (B.Cu)**. The rear shell slots are at y 222.07, so the drawing's 5.79 mm puts the board edge at y ≈ 227.86, which matches the tab edge; the receptacle mouth sticks out ≈ 1.1 mm past it (body front at y 228.88) to reach the case wall. The STAT LED, U6 and U2 go near it | ✅ placed; ⚠️ confirm the case opening lines up with the tab (TRS-jack position) on the 1:1 paper test |
+| Board side | Same side as all other SMT parts (single-sided assembly); the keypad pads are on the front, so J2 goes on the back. Its four shell tabs are through-hole: their solder shows on the front, under the rubber mat, ~4 mm below the bottom key row. Check the mat sits flat there | ✅ placed; ⚠️ mat check |
 | U6 | Between J2 and everything else, as close to J2 as possible; short GND path with its own vias to the GND plane | ✅ [TI-TPD §7.4] |
 | R16/R17 | After U6, close to it | 🔶 |
 | R18/R19 + C38/C39 | Near the MCU (PC4/PC5), so the long run is the 10 k-isolated side | 🔶 |
@@ -479,8 +479,8 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 ### Still to verify ⚠️
 
-1. **Decide the J2 position and case opening** (blocks placement of U2, U6, L1, STAT LED).
-2. Fix the EasyEDA J2 footprint: 0.1 mm VBUS–GND pad gaps; the two Ø0.50 locating pegs should be **NPTH Ø0.60** holes per the drawing.
+1. ~~Decide the J2 position~~: bottom-edge tab, placed 2026-11-27 (see Placement). Remaining: the case opening.
+2. Fix the EasyEDA J2 footprint (DRC on the placed part, 2026-11-27): the combined A1B12/A4B9/B4A9/B1A12 pads are ≈ 0.7 mm wide, but the HRO drawing gives **0.60 mm on 0.8 mm pitch** (0.2 mm gap, not 0.1 mm); the two locating pegs are modelled as copperless PTH and should be **NPTH**. The peg holes also sit 0.19–0.22 mm from the A1B12/A4B9 pads, below the 0.25 mm hole-clearance rule: that's the vendor land pattern, so allow it with a rule exception rather than move anything.
 3. ~~Change C18 to 4.7 µF~~: done 2026-11-27 (C1779; ERC 0, DRC parity 0).
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
 5. Confirm the copper weight with the JLCPCB stackup when ordering.
