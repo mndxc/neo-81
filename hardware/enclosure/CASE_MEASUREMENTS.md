@@ -72,6 +72,34 @@ What this means:
 - At the post end, only ~3.3 mm of front-shell depth sits behind the lip. The 2.80 mm panel uses almost all of it, so the carrier and ZIF sit at about the seam or into the back shell there. At the top end there is ~4 mm more room: a good place for the ZIF.
 - To pin the angle down: use the caliper's depth rod from the rim to the lip at both ends of the bay.
 
+## Battery compartment (photo estimate)
+
+Source: IMG_4379 (back shell, door off, empty bays, ruler beside it), checked against IMG_4383 (angled view of the empty bays). There's no caliper reading yet.
+
+Three independent scales, all at roughly the bay-floor plane:
+
+| Scale | Reading | px/mm |
+|---|---|---|
+| DL1616 backup coin cell (16.0 mm diameter) in its holder | ~242 px across | **15.1** |
+| AAA bay pitch: 4 bays at 179 px pitch; an AAA is 10.5 mm, so the pitch must be ~11–12 mm | 179 px | 15–16 |
+| Mat ruler (cm marks; mat plane, ~10 mm below the bay floor, so it reads slightly small) | 139 px/cm | 13.9 (→ ~14.5 at the floor) |
+
+At 15.1 px/mm:
+
+| Dimension | Pixels | mm | Logic check |
+|---|---|---|---|
+| AAA section, wall to wall, along the cells | ~790 | **~52** | AAA is 44.5 long; the springs are uncompressed in the photo and fill ~51 mm, as expected |
+| AAA section, across the 4 bays | ~755 | **~50** | 4 × 11.9 mm pitch + end walls |
+| Coin-cell section beside it (separated by a wall) | ~300 × 755 | ~20 × 50 | Not needed any more: VBAT comes from +3V3 (BOM_DRAFT correction 1) |
+| Whole recess including the coin-cell section | ~1145 × 780 | ~76 × 52 | |
+| Depth | — | **≥ 10.5** at the bottom of each cradle | Must hold an AAA (10.5 mm) under the door. The floor is 4 curved cradles with ribs between them, so a flat pouch gets less: **plan on 8–9 mm** after cutting the ribs |
+
+Error: about ±2 mm on the plan dimensions (scale and edge picking); depth is inferred, not measured.
+
+**Usable space for a pouch LiPo: about 48 × 50 × 8 mm** in the AAA section once the ribs between the cradles are cut flat, with the cell's protection board (PCM, ~3–4 mm) included in the length. The wires go through to the main board (J3, JST PH).
+
+**Plan (user, 2026-11-27): Dremel out everything that held the old batteries** (ribs, cradles, contacts, the coin-cell holder and the wall between the sections). That gives roughly **70 × 48 × 8–9 mm** (recess ~76 × 52 minus wall margins). Keep the recess **floor**: it is the only thing between the cell and the main board, whose parts side faces it. If the floor is cut through for depth, line it with Kapton or a thin FR4 sheet and keep tall parts out from under it.
+
 ## Case modification is allowed
 
 The user plans to cut the shell with a Dremel wherever it helps: for example, opening up the lip to show the whole active area. They will make a new window cover from other plastic if needed. So the lip opening and the original window are **not** hard limits. The bay walls, the posts and the outside of the case are.

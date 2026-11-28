@@ -167,7 +167,7 @@ Load estimate on +3V3 (⚠️ not measured): STM32H743 at 480 MHz ~150–250 mA,
 
 ⚠️ **The divider draws 23 µA all the time** (4.2 V / 182 kΩ): ~0.55 mAh/day, so ~5 years to drain a 1000 mAh cell by itself. It's acceptable, but it's the biggest Stop-mode load after the MCU. If it matters later, put the bottom resistor through a GPIO-switched N-FET.
 
-**LiPo size: still open (you'll measure the old 4×AAA compartment).** The BOM assumes a **2-wire cell with a built-in protection circuit (PCM)** and no NTC. Candidate cell sizes to check against your measurement (⚠️ capacities are typical listings, not checked):
+**LiPo size: about 48 × 50 × 8 mm of usable space** in the old 4×AAA section, estimated from photos (`../enclosure/CASE_MEASUREMENTS.md`, "Battery compartment"; the coin cell and AAA pitch agree on the scale). The ribs between the AAA cradles have to be cut flat. The BOM assumes a **2-wire cell with a built-in protection circuit (PCM)** and no NTC. **Recommended: an 804040-class cell (8 × 40 × 40 mm, ~1000–1200 mAh)**: with its PCM it's ~44 mm long, leaving ~4–6 mm margin each way. **The user plans to Dremel out all the old battery structure** (including the coin-cell wall), which gives ~70 × 48 × 8–9 mm: then a **50 × 60 mm footprint cell at 8 mm (e.g. 805060-class, ~2000–2500 mAh, ICHG ~1 A)** fits with its PCM (~64 mm long). Charging at 1 A needs IINLIM raised from the CC reading; on a 500 mA USB port it charges more slowly, which is harmless. 103040 fits in plan but at 10 mm thick only if the depth turns out ≥ 10 mm. ⚠️ Check the depth with a ruler before buying; capacities are typical listings, not checked:
 
 | Cell code | Size (T × W × L, mm) | Typical capacity | ICHG at 0.5 C |
 |---|---|---|---|
@@ -175,6 +175,9 @@ Load estimate on +3V3 (⚠️ not measured): STM32H743 at 480 MHz ~150–250 mA,
 | 103040 | 10 × 30 × 40 | ~1000–1200 mAh | 500 mA |
 | 603450 | 6 × 34 × 50 | ~1000–1100 mAh | 500 mA |
 | 104050 | 10 × 40 × 50 | ~2000 mAh | 1000 mA |
+| **804040** (recommended) | 8 × 40 × 40 | ~1000–1200 mAh | 500 mA |
+
+802540 and 804040 fit the ~48 × 50 × 8 mm space; 103040 fits in plan if the depth allows 10 mm; 603450 and 104050 are too long (50 mm + PCM) for the ~52 mm bay unless the coin-cell wall is removed.
 
 ## 8. Display backlight driver
 
@@ -263,7 +266,7 @@ Physical choices are yours; nothing below has been picked silently.
 
 | # | Decision | Default in this draft |
 |---|---|---|
-| 1 | **LiPo cell size** (measure the old battery compartment) | 2-wire cell with PCM, no NTC; ICHG set in firmware to 0.5 C |
+| 1 | **LiPo cell size**: ~48 × 50 × 8 mm usable (photo estimate, 2026-11-27); ~70 × 48 × 8–9 mm once the old battery structure is Dremeled out | 804040-class, or 805060-class after the Dremel work, 2-wire with PCM, no NTC; ICHG 500 mA. Confirm the depth with a ruler before buying |
 | 2 | **Thermistor**: with no NTC, the BQ25895 can't stop charging (or boosting from) a hot cell (TS fixed by 10 k / 10 k) | No NTC. A 3-wire 103AT cell needs a 3-pin connector and a divider recomputed from the BQ25895 TS window |
 | 3 | **QON / true power-off**: should the ON key also reach the BQ25895's QON (through a diode, so PA0 and QON don't back-feed each other)? That allows ship mode (BQ25895: 12 µA typ / 23 µA max with the BATFET off, §7.5) with ON held 1.25–2.25 s to wake. Without it, leaving ship mode needs USB plugged in | QON to a test pad only; no ship mode in firmware |
 | 4 | **FFC cable type and J4 pin mapping** (block 9) | Type A cable, J4 wired mirrored (pin n = carrier pin 41 − n) |
