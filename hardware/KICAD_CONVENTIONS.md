@@ -59,3 +59,12 @@ $K sch export bom --fields 'Reference,Value,${QUANTITY},LCSC,MPN' --group-by 'Va
 **ERC exclusions live in the `.kicad_pro`** (`erc.erc_exclusions`, as `[key, comment]` pairs), and kicad-cli applies them. The key has 8 fields: `type|x|y|mainUUID|auxUUID|sheetPath|mainPath|auxPath`. The positions are in schematic units (mm × 10000) and the paths are `/rootUUID/sheetUUID`. The easiest way to make one is to exclude the violation in the ERC dialog and save. Example: `h7b0-board` (VCAP pins).
 
 **Custom `.kicad_dru` rules can't lower clearance below the net-class value**; tested on 10.0.0 and 10.0.8. Set clearance in the net class instead.
+
+## Scripting with KiCad's Python (10.0.8)
+
+Board scripts run with the bundled Python (`/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3`). Found while writing `h7b0-board/route/layer_plan.py` (2026-11-28):
+
+- **Don't fill zones from Python.** `pcbnew.ZONE_FILLER(B).Fill(...)` segfaults on that board (it worked on the smaller display carrier). Save the board, then fill with `kicad-cli pcb drc --refill-zones --save-board …`.
+- **Don't pass a Python `SHAPE_POLY_SET` to `ZONE.SetOutline()`.** The zone takes ownership, Python frees the object as well, and `Save()` segfaults. Build the outline in place: `o = z.Outline(); o.NewOutline(); o.Append(x, y)`.
+- **The board stackup isn't wrapped** (`GetStackupDescriptor()` returns an untyped object). Write the `(stackup …)` block into `(setup …)` as text after saving.
+- Read anything you need from the board, such as `GetBoardEdgesBoundingBox()`, before deleting items. After `Remove()`/`Delete()` the wrappers can come back untyped.

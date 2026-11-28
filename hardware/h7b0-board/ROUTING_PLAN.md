@@ -1,6 +1,6 @@
 # Main board routing plan
 
-**Status: stage 0 done (2026-11-28); next: stage 1.** Placement reviewed and revised in `place/place_main.py`; nothing is routed.
+**Status: stages 0–1 done (2026-11-28); next: stage 2 ★ (power stage).** Placement revised in `place/place_main.py`; layer plan, planes and keypad via keep-outs set by `route/layer_plan.py`; nothing is routed.
 
 This plan can be paused and resumed. Work goes stage by stage; each stage ends with a commit, a DRC run and a status line in the [Progress log](#progress-log). To resume: read this file, the last log entry, and the open items it names, then start the next unchecked stage.
 
@@ -52,6 +52,27 @@ Checked and left as is:
 
 **Routing rule from this review: every via is a through via, and through vias reach F.Cu, where the keypad pads are.** Vias may only go in the gaps between keypad pads: ~3.3–4 mm between pad rows, the column gaps (e.g. x 166.45–172.68 in the bottom rows), the strip below the bottom row (y > 156.5) and the edge strips. Stage 1 should draw these as via keep-outs (rule areas on F.Cu pads' footprints) so DRC and Freerouting enforce it.
 
+## Stage 1 layer plan (2026-11-28)
+
+Set by `route/layer_plan.py` (re-runnable; it owns the zones named `PLANE_*` and `KP_NOVIA_*`). The script can't fill zones (KiCad 10.0.8's `ZONE_FILLER` segfaults from standalone Python), so after any run: `kicad-cli pcb drc --refill-zones --save-board --schematic-parity --severity-all h7b0-board.kicad_pcb`.
+
+**Stackup: JLCPCB JLC06161H-3313** (jlcpcb.com/impedance, read 2026-11-28; order it by that name). Outer copper 1 oz (0.035 mm), inner 0.5 oz (0.0152 mm, JLCPCB's default), ENIG. KiCad sums it to 1.558 mm including mask; JLCPCB sells it as 1.6 mm (±10 %).
+
+| Layer | Use | Gap to next layer |
+|---|---|---|
+| F.Cu | keypad pads; keypad matrix traces (stage 7) | 3313 prepreg 0.0994 mm, Dk 4.1 |
+| In1.Cu | **GND, solid** (reference for F.Cu) | core 0.55 mm, Dk 4.6 |
+| In2.Cu | signals, run mostly horizontal | 2116 prepreg 0.1088 mm, Dk 4.16 |
+| In3.Cu | signals, run mostly vertical; **+3V3 pour** over the whole board (priority 0) | core 0.55 mm, Dk 4.6 |
+| In4.Cu | **GND, solid** (reference for B.Cu: USB pair, parts) | 3313 prepreg 0.0994 mm, Dk 4.1 |
+| B.Cu | all parts except the keypad pads; short signals | — |
+
+- In2 and In3 are only 0.11 mm apart, so their traces should cross rather than run on top of each other.
+- Local SYS / VBAT / PMID / VBUS pours (stage 2) go on In3 or B.Cu at priority > 0, cut out of the +3V3 pour.
+- Each outer layer has a solid GND 0.1 mm below it. Keep In1 and In4 unbroken: no signal tracks on them.
+- **Net classes** (in `h7b0-board.kicad_pro`; set by schgen, checked here): Default 0.2 mm / 0.15 clearance, via 0.6/0.3. Power (GND, +3V3, SYS, SW_3V3) 0.5 mm, via 0.8/0.4. HighCurrent (VBUS, PMID, +5V, VBAT, SW_CHG) 1.0 mm, via 0.8/0.4. Stage 2 sets the final widths against the currents in `IC_GUIDE.md`. **USB** (USB_D+/USB_D−, which KiCad treats as a diff pair): 0.15 mm width, 0.16 mm gap. That is ≈ 89 Ω on B.Cu over In4 by the IPC-2141 formulas (Z0 ≈ 50 Ω), before solder mask, which lowers it by a few ohms. **Check it with JLCPCB's impedance calculator for JLC06161H-3313 at the start of stage 3.** USB full speed tolerates 90 Ω ± 15 %, so the board doesn't need ordered impedance control.
+- **Via keep-outs over the keypad pads:** 50 F.Cu rule areas `KP_NOVIA_<SW ref>`, each the convex hull of the key's two pads plus 0.15 mm. They forbid vias only (tracks, pads and fills allowed). Checked on a scratch copy: a via at SW41's centre is flagged; vias in a row gap (127.5, 97.2) and in the bottom strip (169.6, 157.5) pass. The space left between the keep-outs is ≈ 3.05 mm between rows, ≈ 5.9 mm between columns (U2's thermal-via gap x 166.6–172.5 included).
+
 ## Risks
 
 - **Placement may need changes.** Routing often shows that the first-pass placement needs reworking.
@@ -70,3 +91,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-11-28: **stage 0 done.** Charger, J3 and 3V3 buck re-placed (see Stage 0 findings). DRC: 0 placement/courtyard errors, parity 0; 369 unconnected (nothing routed), 114 silkscreen warnings (stage 9). Next: stage 1 (layer plan), including via keep-outs over the keypad pads.
 - 2026-11-28: **bring-up test pads added** (BOM_DRAFT block 11): TP6–TP34 and the unfitted header pads J6 (SWD + USART1) and J7 (spare GPIO), placed in `place/place_main.py` next to the parts their nets touch. Each needs a short stub: route them with their nets' stages (charger pads in 2, CC in 3, MCU/J6/J7 in 4, QSPI in 6, the rest in 8). DRC: 0 placement problems, parity 0; 424 unconnected; 128 silkscreen warnings. Next: stage 1.
 - 2026-11-28: **board centred on the A4 sheet**: every item moved by (+62.5, −65.0) mm, so the board now spans x 112.4–184.9, y 47.7–162.8 (it used to run off the bottom of the page). `place/place_main.py` keeps its neo81-v1-frame numbers and adds `OX, OY`; a re-run gives the same footprint positions. Coordinates in this file are now sheet coordinates. DRC unchanged (0 placement problems, parity 0, 424 unconnected, 128 silkscreen). Next: stage 1.
+- 2026-11-28: **stage 1 done** (`route/layer_plan.py`, see Stage 1 layer plan): JLC06161H-3313 stackup in the board file, GND planes on In1/In4, +3V3 pour on In3, 50 keypad via keep-outs (checked with test vias), USB class 0.15/0.16 mm. DRC: 0 errors, parity 0; 418 unconnected (the planes reach the through-hole pads); 128 silkscreen warnings (stage 9); 2 isolated-copper warnings on the +3V3 pour, which has no vias yet (they go away in stages 2/4). Next: stage 2 ★ (power stage). Check the USB width with JLCPCB's calculator at the start of stage 3.
