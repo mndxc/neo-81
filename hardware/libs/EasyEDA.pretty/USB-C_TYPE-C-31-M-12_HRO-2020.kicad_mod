@@ -61,7 +61,7 @@
 	(pad "" np_thru_hole circle (at -2.89 -1.21) (size 0.6 0.6) (drill 0.6) (layers "*.Cu" "*.Mask"))
 	(pad "" np_thru_hole circle (at 2.89 -1.21) (size 0.6 0.6) (drill 0.6) (layers "*.Cu" "*.Mask"))
 	(model "${KIPRJMOD}/../libs/EasyEDA.3dshapes/USB-C_SMD-TYPE-C-31-M-12_1.wrl"
-		(offset (xyz 0 -1.1 0.85))
+		(offset (xyz 0 -2.47 0))
 		(scale (xyz 1 1 1))
 		(rotate (xyz 0 0 180))
 	)
