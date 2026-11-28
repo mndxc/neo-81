@@ -6,16 +6,18 @@
 
 | Part | Pinout vs datasheet | Footprint | Verdict |
 |---|---|---|---|
-| STM32H7B0VBT6 | ✅ 100/100 (KiCad's own `STM32H7B0VBTx` symbol) | ✅ LQFP-100 14×14 P0.5 | Use |
+| STM32H7B0VBT6 | ✅ 100/100 (KiCad's own `STM32H7B0VBTx` symbol) | ✅ LQFP-100 14×14 P0.5 | **Superseded** by the STM32H743VGT6 (2026-11-27) |
 | W25Q128JVSIQ | ✅ 8/8, active-low /CS /WP /HOLD marked | ✅ SOIC-8 5.3×5.3 (208-mil) | Use |
 | RT8059GJ5 | ✅ EN, GND, LX, VIN, FB | ✅ TSOT-23-5 | Use (generated box symbol) |
-| RT4812GJ8F | ✅ 8/8 | ✅ TSOT-23-8 (Richtek land pattern: P 0.65, pad 1.0×0.45) | Use (generated box symbol) |
-| RT9471GQW | ✅ 25/25 (plain RT9471) | ⚠️ generated from the outline drawing; the land pattern was not read | Use the symbol. **Swap the footprint for KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm`**, which matches Richtek Option 2 (Sx = Sy = 2.60) |
+| RT4812GJ8F | ✅ 8/8 | ✅ TSOT-23-8 (Richtek land pattern: P 0.65, pad 1.0×0.45) | **Superseded**: removed with the BQ25895's boost (2026-11-27) |
+| RT9471GQW | ✅ 25/25 (plain RT9471) | ⚠️ generated from the outline drawing; the land pattern was not read | **Superseded** by the BQ25895 (2026-11-27). Was: use the symbol, swap the footprint for KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm` (Richtek Option 2) |
 | TPD4E05U06DQAR | ✅ 10/10 | ✅ USON-10 2.5×1.0 | Use. TI makes this part only in USON-10 (DQA). NC pins 6, 7, 9 and 10 are for optional straight-through routing |
 | AO3401A | ✅ G/S/D = 1/2/3 | ✅ SOT-23 | Use. S and D are typed power_in, which causes cosmetic ERC noise only |
-| BAT54WS-7-F | ✅ 1 = K, 2 = A | ✅ SOD-323 | Use |
+| BAT54WS-7-F | ✅ 1 = K, 2 = A | ✅ SOD-323 | **Superseded**: VBAT now comes from +3V3 (BOM correction 1) |
 | JST S2B-PH-SM4-TB | pins OK | ❌ none | Use KiCad `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` |
 | TYPE-C-31-M-12 | numbered 1–16, not A1–B12, no shield | ❌ none | Don't use. Use `libs/JP-USB-C.kicad_sym` with the EasyEDA footprint |
+
+**This table is the first check (2026-11-27), kept for history.** Rows marked superseded are no longer on the board; the parts actually used, and their footprints, are in the next two sections.
 
 Not in the library: the ER-TFT028A2-4 display and IP5310 (neither is on DigiKey), and AMS1117-3.3, for which only UTD's SOT-89 version is listed. Passives use KiCad's built-in symbols.
 

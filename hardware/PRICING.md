@@ -1,6 +1,6 @@
 # Neo-81 prototype pricing
 
-**Checked live on 2026-11-27** on jlcpcb.com (parts library, online PCB quote, the "PCBA Price Details" fee page updated 2026-10-22) and lcsc.com. Prices are in USD, before shipping and import duty. Prices and stock change daily, so re-check before ordering.
+**Parts re-checked live on 2026-11-28** (every JLCPCB part number and the LCSC cables). PCB quotes and coupons are from 2026-11-27; the fee page was updated 2026-10-22. Prices are in USD, before shipping and import duty. Prices and stock change daily, so re-check before ordering.
 
 The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Economic PCBA, parts on one side.
 
@@ -9,9 +9,9 @@ The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Econ
 | Item | Cost |
 |---|---|
 | Display carrier: 5 boards, 2 assembled | **≈ $18.50** |
-| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $132** |
-| FFC cables, 5 (LCSC) | $0.75 |
-| **Total** | **≈ $151 + shipping** (≈ $121 with the High-Layer $30 coupon) |
+| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $134** |
+| FFC cables, 5 (LCSC; 50–100 mm, length not chosen) | $0.56–0.76 |
+| **Total** | **≈ $153 + shipping** (≈ $123 with the High-Layer $30 coupon) |
 
 Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
 
@@ -20,7 +20,7 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 | Item | Detail | Cost for 2 assembled |
 |---|---|---|
 | PCB | 2-layer, 70.47 × 52.70 mm, 1.0 mm, qty 5, 2-day build | $4.00 |
-| J1 | XUNPU FPC-05F-50PH20, C2856813, Extended. 9,729 in stock, $0.2734 | $0.55 |
+| J1 | XUNPU FPC-05F-50PH20, C2856813, Extended. 9,655 in stock, $0.2737 (2026-11-28) | $0.55 |
 | J2 | XUNPU FPC-05F-50PH20, C2856813: **same part as J1** since 2026-11-28, $0.2737 | $0.55 |
 | C1–C3, R1 | Basic 0603 parts (C19702, C14663, C25804). Not priced individually: a few cents, plus JLCPCB's minimum part quantities | ≈ $0.20 |
 | Setup fee | Economic PCBA | $8.18 |
@@ -29,49 +29,49 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 | SMT joints | 122 per board × 2 × $0.0016 | $0.39 |
 | **Total** | | **≈ $18.47** |
 
-## Main board (full component BOM, 2026-11-27; no schematic yet)
+## Main board (full component BOM; prices read live 2026-11-28)
 
 Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **79 fitted parts per board** (15 ICs, FETs, connectors, inductors and crystals + 64 Basic passives and an LED; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
 
-| Part | LCSC | Type | Stock | Unit price |
+| Part | LCSC | Type | Stock (2026-11-28) | Unit price (1–9) |
 |---|---|---|---|---|
-| STM32H743VGT6 | C730183 | Extended | 268 | $11.3145 |
-| W25Q128JVSIQ | C97521 | **Basic** | 63,061 | $2.1584 |
-| BQ25895RTWR (charger + 5 V boost) | C80200 | Extended | 5,921 | $1.72 |
-| 8 MHz crystal, YXC X50328MSB2GI (5032) | C115962 | **Basic** | 508,036 | $0.2426 |
-| FPC-05F-50PH20 (FFC connector, same part as the carrier's J1 and J2) | C2856813 | Extended | 9,715 | $0.2737 |
-| JST S2B-PH-SM4-TB (LiPo) | C295747 | Extended | 12,076 | $0.2038 |
-| AW9364DNR (backlight driver) | C401007 | Extended | 6,913 | $0.1918 |
-| TYPE-C-31-M-12 | C165948 | Extended | 393,818 | $0.1872 |
-| RT8059GJ5 (3.3 V buck) | C20542 | Extended | 39,162 | $0.1702 |
-| 32.768 kHz crystal, Epson Q13FC13500004 | C32346 | **Basic** | 223,992 | $0.1493 |
-| TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 33,943 | $0.0843 |
+| STM32H743VGT6 | C730183 | Extended | 268, **only 65 orderable** | $11.7598 (was $11.3145) |
+| W25Q128JVSIQ | C97521 | **Basic** | 61,498 | $2.1604 |
+| BQ25895RTWR (charger + 5 V boost) | C80200 | Extended | 5,909 | $1.7257 |
+| FPC-05F-50PH20 (FFC connector, same part as the carrier's J1 and J2) | C2856813 | Extended | 9,655 | $0.2737 |
+| 8 MHz crystal, YXC X50328MSB2GI (5032) | C115962 | **Basic** | 501,547 | $0.2428 |
+| JST S2B-PH-SM4-TB (LiPo) | C295747 | Extended | 11,870 | $0.2039 |
+| AW9364DNR (backlight driver) | C401007 | Extended | 6,908 | $0.1920 |
+| TYPE-C-31-M-12 | C165948 | Extended | 391,723 | $0.1874 |
+| RT8059GJ5 (3.3 V buck) | C20542 | Extended | 39,055 | $0.1704 |
+| 32.768 kHz crystal, Epson Q13FC13500004 | C32346 | **Basic** | 217,482 | $0.1495 |
+| TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 22,012 | $0.0844 |
+| AO3401A (Pi 5 V switch) | C15127 | **Basic** ✅ | 857,109 | $0.0822 |
 | 1 µH charger inductor, FNR4030S1R0MT | C167865 | Extended | 6,990 | $0.0571 |
-| 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 117,674 | $0.0533 |
-| AO3401A (Pi 5 V switch) | C15127 | ⚠️ Basic? | ⚠️ not read | ≈ $0.06 (estimate) |
-| 2N7002 (gate driver) | C8545 | **Basic** | ⚠️ not read | ≈ $0.02 (estimate) |
-| 64 passives, LED + 1N4148W (all Basic; the 120 Ω ILIM resistor C22787 and the D2 diode C81598 are new; C18 is 4.7 µF 25 V 0805 C1779, $0.0222, 2.5 M in stock, read 2026-11-27) | various | **Basic** | > 500 k except the 120 Ω, not read | ≈ $0.68 total |
-| **Per board** | | | | **≈ $17.56** |
+| 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 116,878 | $0.0534 |
+| 2N7002 (gate driver) | C8545 | **Basic** | 5,608,538 | $0.0152 |
+| 64 passives, LED + 1N4148W (18 part numbers, all Basic; the lowest stock is 30 pF C1658 at 507 k) | various | **Basic** | ≥ 507 k each | $0.6774 total |
+| **Per board** | | | | **≈ $18.04** |
 
-Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch. ⚠️ An automated check on 2026-11-27 couldn't read live stock or price for the AO3401A, 2N7002 and 120 Ω resistor (JLCPCB rate limit); refresh them by hand before ordering. The crystals are now Basic parts.
+Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch. All three parts that couldn't be read on 2026-11-27 (AO3401A, 2N7002, 120 Ω) were read on 2026-11-28: all Basic, all in stock. The crystals are Basic parts.
 
 | Item | Detail | Cost for 2 assembled |
 |---|---|---|
 | PCB, 6-layer, **ENIG** | 72.3 × 115 mm, qty 5, 7–8 day build. ENIG is needed for the carbon-pill keypad pads (OSP would be $38.40) | $56.00 |
 | *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build, HASL/OSP (ENIG not quoted)* | *$30.20* |
-| Parts | $17.56 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $35.12 |
+| Parts | $18.04 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $36.07 |
 | Setup + stencil | | $9.71 |
 | Extended feeder loading | **10** Extended parts × $3.07 | $30.70 |
 | SMT joints | ≈ 384 per board × 2 × $0.0016 | ≈ $1.23 |
-| **Total (6-layer ENIG)** | | **≈ $132** |
+| **Total (6-layer ENIG)** | | **≈ $134** |
 
-**Where the money goes:** the MCU ($22.63 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 10 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).
+**Where the money goes:** the MCU ($23.52 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 10 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).
 
 ## Other items
 
 | Item | Source | Cost |
 |---|---|---|
-| FFC cable, **50-pin** 0.5 mm, 100 mm, **same-side contacts** (type A) | LCSC C2857545 (JS05A-50P-100-4-8), 739 in stock, $0.1506 (2026-11-28). Other lengths in the same series: 80 mm C5371237, 120 mm C5371238, 150 mm C2857546 | $0.75 for 5 |
+| FFC cable, **50-pin** 0.5 mm, **same-side contacts** (type A), min 5 | LCSC, 2026-11-28: **50 mm** C2857544 (JS05A-50P-050-4-8) 290 in stock, $0.1117; **60 mm** C18212931 (JS05A-50P-060-3-4) 895, $0.1316; **100 mm** C2857545 (JS05A-50P-100-4-8) 735, $0.1516. Others in the series: 80 mm C5371237, 120 mm C5371238, 150 mm C2857546. The carrier README's estimate points to 50 or 60 mm | $0.56–0.76 for 5 |
 | X-ray inspection | JLCPCB may charge for the BQ25895's QFN: $1.64/pc for 1–10 pcs | ≤ $3.28 |
 | Hand-soldering labour | Only if a through-hole part is added (the Pi pads J5 are wired by hand, not by JLCPCB) | $3.58/order |
 

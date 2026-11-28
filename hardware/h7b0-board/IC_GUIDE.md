@@ -82,7 +82,7 @@ Three behaviours drive most of the design:
 | LSE start-up | 2 s typ: don't block boot on it | [ST-DS T142] |
 | HSE oscillation margin | Crystal g_m,crit must stay below **Gm_crit,max = 1.5 mA/V**. This design: ≈ 0.43 mA/V | [ST-DS T141], [ST-AN2867] |
 | LSE oscillation margin | Gm_crit,max 0.5 / 0.75 / 1.7 / 2.7 µA/V for drive Low / Medium-low / Medium-high / High. This design: ≈ 0.96 µA/V → Medium-high | [ST-DS T142], [ST-AN2867] |
-| ADC source impedance | **R_AIN ≤ 1150 Ω at 12 bits**; the minimum sampling time rises with R_AIN (T185). Higher-impedance sources (battery divider 45 kΩ, CC 10 kΩ) need a **hold capacitor** at the pin and a slow sample rate | [ST-DS T184, T185] |
+| ADC source impedance | **R_AIN ≤ 1150 Ω at 12 bits**; the minimum sampling time rises with R_AIN (T185). Higher-impedance sources (battery divider 50 kΩ, CC 10 kΩ) need a **hold capacitor** at the pin and a slow sample rate | [ST-DS T184, T185] |
 | FMC → ILI9341 | See section 8: the write cycle must be ≥ 66 ns, reads much slower | [ILI §18.3.1], [ST-RM0433 FMC] |
 
 ### Gotchas
@@ -108,7 +108,7 @@ Three behaviours drive most of the design:
 
 | Pin | Part | Source |
 |---|---|---|
-| VBUS (1) | 1 µF to PGND, close to the IC | [TI-BQ5 T6-1] |
+| VBUS (1) | TI asks for 1 µF to PGND, close to the IC; **fitted as 4.7 µF 25 V (C18)** because USB needs ≥ 1 µF at 5 V bias (§10) | [TI-BQ5 T6-1], [USB2 Device Capacitance ECN] |
 | PMID (23) | ≥ 8.2 µF without OTG; **≥ 40 µF for ≤ 2.4 A boost, ≥ 60 µF for 3.1 A**. Here 3 × 22 µF, 25 V | [TI-BQ5 T6-1] |
 | REGN (22) | 4.7 µF, 10 V rated | [TI-BQ5 T6-1] |
 | BTST (21)–SW | 47 nF | [TI-BQ5 T6-1] |
@@ -319,7 +319,7 @@ Three behaviours drive most of the design:
 
 ## 9. ON key: the power button
 
-**Where it is:** the **bottom-left key** of the keypad, left of `0`, as on the original TI-81. On the board it's pad **SW101** (front copper, x = 58 mm / y = 217.25 mm: the left column and the bottom row). In the matrix numbering it takes the Row 10 / Col 1 slot, but it isn't wired to the matrix: it has its own circuit.
+**Where it is:** the **bottom-left key** of the keypad, left of `0`, as on the original TI-81. On the board it's pad **SW101** (front copper, x = 120.5 mm / y = 152.25 mm in sheet coordinates since the board was centred on the A4 sheet on 2026-11-28: the left column and the bottom row). In the matrix numbering it takes the Row 10 / Col 1 slot, but it isn't wired to the matrix: it has its own circuit.
 
 **What it does:** it's the only key that works when the calculator is off. A press does two things at once:
 
@@ -381,7 +381,7 @@ Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware shoul
 ### Circuit (from the netlist, 2026-11-27) ✅
 
 ```
-J2 VBUS (A4B9, B4A9) ── VBUS ── C18 1 µF 50 V ── U2 BQ25895 pin 1 ─(RBFET)─ PMID (66 µF) ─► SYS / Pi
+J2 VBUS (A4B9, B4A9) ── VBUS ── C18 4.7 µF 25 V ── U2 BQ25895 pin 1 ─(RBFET)─ PMID (66 µF) ─► SYS / Pi
 J2 CC1 (A5) ── U6 pin 4 ── R16 5.1 k ─ GND
                         └─ R18 10 k ── CC1_ADC ── C38 100 nF ─ GND,  U1 pin 32 (PC4)
 J2 CC2 (B5) ── U6 pin 5 ── R17 5.1 k ─ GND
@@ -427,7 +427,7 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | Higher-voltage source | The board never asks for more than 5 V: no PD controller, D+/D− open on the charger. A 9 or 12 V supply that forces it anyway is still accepted (OVP at 14–14.6 V) | ✅ [TI-BQ5 §7.5] |
 | Overcurrent from the port | The BQ25895 limits input current (IINLIM ≤ ILIM ceiling 2.67–3.25 A). Firmware sets IINLIM from the CC reading | ✅ [TI-BQ5 §8.2.12] |
 | **Drawing more than "Default" allows** | With CC at Default, a USB 2.0 port allows **100 mA until the device is configured** and 500 mA after; in suspend, 2.5 mA. The BQ25895's power-up default is **500 mA** (D+/D− open), so before firmware enumerates (and always with a flat battery) the board draws up to 5× the unconfigured limit. 1.5 A and 3 A advertisements need no enumeration. Rev 1 accepts the flat-battery case as a **known deviation** (nearly every port tolerates it); firmware must handle the rest (see Firmware) | ✅ [USB-C §2.3.4, §4.6.2.1], [USB2 §7.2.1, §7.2.3]; ⚠️ VBUS_STAT bench read |
-| Short between VBUS and GND **on this board** (before the charger) | **Nothing on the board.** It relies on the source's own current limit, which every USB port and charger must have. A fuse/PTC was left out on purpose (rev 1 scope); the real risk is a solder bridge on the footprint's **0.1 mm VBUS–GND pad gap**, so fix the footprint and inspect J2 after assembly | 🔶; ⚠️ footprint fix is open |
+| Short between VBUS and GND **on this board** (before the charger) | **Nothing on the board.** It relies on the source's own current limit, which every USB port and charger must have. A fuse/PTC was left out on purpose (rev 1 scope); the real risk is a solder bridge between the VBUS and GND pads. The footprint fix (2026-11-27) widened that gap from 0.1 to the drawing's **0.20 mm**; still inspect J2 after assembly | 🔶; ✅ footprint fixed |
 | CC shorted to VBUS (bad cable) | At 5 V: below U6's 5.5 V stand-off; R18/R19 limit PC4/PC5 injection to ≤ 0.2 mA, inside the STM32 limit. At 20 V (only a faulty PD source that ignores the protocol) U6 would conduct and may fail: accepted risk | 🔶 |
 | Flat battery, MCU unpowered, USB plugged in | PC4/PC5 clamp to the dead VDD rail (≈ 0.4 V), so some current leaks through the 10 k. Worked out with the spec's pull-ups: Default (56 k to 5 V) → CC ≈ 0.41 V; 3 A current source (330 µA) → ≈ 1.25 V; 3 A resistor (10 k to 5 V) → ≈ 1.36 V. All are inside the dead-battery window the spec requires (vRd-connected 0.249–2.181 V) and above the source's Ra threshold, so the source still turns VBUS on. The charger starts on its own (ILIM fitted, OTG pulled down) | ✅ windows [USB-C §4.8.5, T4-35, T4-37]; 🔶 the 0.4 V clamp figure |
 | Reverse plug, reverse polarity | Not possible: USB-C is keyed for power, and both D± pairs are joined | ✅ |
@@ -445,7 +445,7 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | R16/R17 | After U6, close to it | 🔶 |
 | R18/R19 + C38/C39 | Near the MCU (PC4/PC5), so the long run is the 10 k-isolated side | 🔶 |
 | C18 | At U2 pin 1, not at the connector (TI places it at the IC) | ✅ [TI-BQ5 T6-1] |
-| U2 (BQ25895) | Close to J2 so the 3 A VBUS run is short; and close to the cell connector J3 for the BAT run | 🔶 |
+| U2 (BQ25895) | Close to J2 so the 3 A VBUS run is short; and close to the cell connector J3 for the BAT run. **Routing stage 0 (2026-11-28) chose the BAT side:** U2 is at x 170.7, J3 at 158.65 (BAT run ≈ 12 mm), J2 at 148.83, so the **VBUS run is ≈ 22 mm**: route it as a pour or ≥ 1.5 mm on an outer layer (Trace widths below) | 🔶 |
 | Shell tabs and GND pins | Solder all four shell tabs (plated slots, paste-in-hole); stitch ≥ 4 GND vias around J2 to the plane | 🔶 |
 
 ### J2 footprint (fixed 2026-11-27)
@@ -461,14 +461,14 @@ J2 now uses `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` (`libs/EasyEDA.pretty/`), bu
 | Shell slots, copper | 0.90 × 2.00 rear, 0.90 × 1.70 front (0.15 mm ring) | 1.20 × 2.00 / 1.20 × 1.80 | **1.00 × 2.10 / 1.00 × 1.80**: a deliberate +0.05 mm per side over the drawing, for JLCPCB's recommended 0.20 mm ring (user's choice, 2026-11-27) |
 | Slot spacing | 8.65 across, 4.18 rear → front | ≈ ✅ | ✅ |
 | Locating pegs | Ø0.60 holes at ±2.89, 0.50 in front of the rear slots | Ø0.75 plated, no copper, ±2.90 | ✅ NPTH Ø0.60 |
-| Board edge | 5.79 in front of the rear slots | — | Fab line; on the board y = 227.86 vs tab 227.8 |
+| Board edge | 5.79 in front of the rear slots | — | Fab line; on the board y = 162.86 vs tab 162.8 (sheet coordinates since 2026-11-28) |
 | Silkscreen | — | front line 1.1 mm off the board | ✅ kept on the board; body outline on Fab |
 
 The other 19 dimensions match the drawing exactly (checked on the placed footprint (KiCad Python) ); the pin order matches the drawing's top row. Front slot copper ends 0.65 mm inside the tab edge. **JLCPCB capabilities (checked 2026-11-27):** NPTH to track 0.2 mm (pegs: 0.200 / 0.235 ✅, at the limit); non-plated hole ≥ 0.50 (✅ 0.60); plated slot ≥ 0.35 multilayer (✅ 0.60); PTH annular ring multilayer 1 oz: minimum 0.15, recommended 0.20 (✅ 0.20 on all sides after enlarging the slot copper; the drawing's own 0.90-on-0.60 gives only the 0.15 minimum); SMD pad to pad 0.15 (✅ 0.20); hole tolerance +0.13/−0.08, so a 0.60 peg hole is ≥ 0.52 for the 0.50 peg. `h7b0-board.kicad_dru` allows 0.2 mm hole clearance inside J2 only (the board rule stays 0.25 mm). DRC: no J2 violations; ERC 0; parity 0.
 
 ### Trace widths and current
 
-JLCPCB 4-layer default copper: **1 oz outer, 0.5 oz inner** ⚠️ (confirm when ordering). Widths from IPC-2221 (external layer, 1 oz) 🔶:
+Copper weight: the board is **6-layer** (JLCPCB's 6-layer default is 1 oz outer, 0.5 oz inner ⚠️; confirm with the stackup chosen in routing stage 1). Widths from IPC-2221 (external layer, 1 oz) 🔶:
 
 | Width (outer, 1 oz) | ≈ current at +10 °C | ≈ current at +20 °C |
 |---|---|---|

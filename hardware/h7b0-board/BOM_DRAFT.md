@@ -1,6 +1,6 @@
 # Main board BOM draft (STM32H743, rev 1)
 
-**Status: draft, 2026-11-27.** This is the schematic-ready parts list for every part on the main board, grouped by circuit block. The KiCad schematic (`h7b0-board.kicad_sch`, 10 sheets) was drawn from this list on 2026-11-27: ERC 0, BOM export 66 fitted / 10 Extended, which matches the tables below. **Revised the same day** for the BQ25895 charger and the Pi Zero 2 W switch (correction 8): ERC 0, BOM export **77 fitted / 10 Extended**, nothing DNP. **Rev 1 freeze (2026-11-27, `../REV1_SCOPE.md`):** ON → QON through D2, so **78 fitted**. **Correction 9 (2026-11-27):** passives consolidated and R24 added, so **79 fitted**, 15 passive part numbers instead of 19. From now on, change the schematic first and keep this file in step. Stock and prices are **live JLCPCB figures from 2026-11-27** (qty-1 price, USD). Re-check before ordering (see `../PRICING.md`, "Refreshing this page").
+**Status: draft, 2026-11-27.** This is the schematic-ready parts list for every part on the main board, grouped by circuit block. The KiCad schematic (`h7b0-board.kicad_sch`, 10 sheets) was drawn from this list on 2026-11-27: ERC 0, BOM export 66 fitted / 10 Extended, which matches the tables below. **Revised the same day** for the BQ25895 charger and the Pi Zero 2 W switch (correction 8): ERC 0, BOM export **77 fitted / 10 Extended**, nothing DNP. **Rev 1 freeze (2026-11-27, `../REV1_SCOPE.md`):** ON → QON through D2, so **78 fitted**. **Correction 9 (2026-11-27):** passives consolidated and R24 added, so **79 fitted**, 15 passive part numbers instead of 19. From now on, change the schematic first and keep this file in step. Stock and prices are **live JLCPCB figures, refreshed 2026-11-28** for every part (1–9 tier price, USD; that's the tier a 2-board order uses for every part here). Re-check before ordering (see `../PRICING.md`, "Refreshing this page").
 
 Sources: datasheets in `_reference/datasheets/` (local only, never committed): `STM32H743VG.pdf` (ST DS12110 rev 7), `BQ25601Charger.pdf` (TI SLUSCK5A, downloaded 2026-11-27; superseded), BQ25895 (TI SLUSC88, via the datasheets.md library), `RT8059Buck.pdf` (DS8059-04), `W25Q128JVSIQFlashMem.pdf`, `ER-TFT028A2-4_Datasheet.pdf`, `AW9364DNR_LEDDriver.pdf` (Awinic V2.3, downloaded 2026-11-27). Pins: [`PIN_PLAN.md`](PIN_PLAN.md). Conventions: [`../KICAD_CONVENTIONS.md`](../KICAD_CONVENTIONS.md).
 
@@ -10,11 +10,11 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 
 | | |
 |---|---|
-| Fitted parts per board | **78** (15 ICs/FETs/connectors/magnetics/crystals + 63 passives, LED and diode) |
+| Fitted parts per board | **79** (15 ICs/FETs/connectors/magnetics/crystals + 64 passives, LED and diode) |
 | DNP parts | 0 (the RT4812 boost was removed; correction 8) |
 | Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads TP1–TP34, unfitted debug headers J6/J7 (block 11) |
 | Unique Extended parts (fitted) | **10** → $30.70 feeder fees per order |
-| Parts cost per board (qty-1 prices) | **≈ $17.47** (STM32 alone is $11.31) ⚠️ AO3401A/2N7002/120 Ω prices estimated |
+| Parts cost per board (qty-1 prices) | **≈ $18.04** (STM32 alone is $11.76), all prices read live 2026-11-28 |
 | SMT joints per board | ≈ 370 |
 
 ## Corrections to earlier design notes
@@ -39,7 +39,7 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| U1 | STM32H743VGT6 | LQFP-100 14×14 | — | MCU (PIN_PLAN) | C730183 | E | 268 | 11.3145 |
+| U1 | STM32H743VGT6 | LQFP-100 14×14 | — | MCU (PIN_PLAN). ⚠️ Thinnest stock on the board: 268 in stock, **only 65 orderable** (2026-11-28) | C730183 | E | 268 | 11.7598 |
 | C1–C5 | 100 nF X7R | 0603 | 50 V | One per VDD pin, next to the pin: "N × 100 nF" (Figure 15). Same part as every other 100 nF (correction 9) | C14663 | B | 44.4 M | 0.0048 |
 | C6 | 4.7 µF X5R | 0805 | 25 V | VDD bulk, "+ 1 × 4.7 µF" (Figure 15); also covers the internal VDDLDO. Same part as C18 (correction 9) | C1779 | B | 2.50 M | 0.0222 |
 | C7, C8 | 2.2 µF X5R | 0603 | 16 V, ESR < 100 mΩ | VCAP pins 48, 73: CEXT = 2.2 µF ±20 %, ESR < 100 mΩ (Table 25). LDO only; no SMPS on this part | C23630 | B | 3.14 M | 0.0080 |
@@ -49,9 +49,9 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 | C12 | 100 nF X7R | 0603 | 50 V | VBAT pin 6, **tied to +3V3** (correction 1) | C14663 | B | — | 0.0048 |
 | C13 | 100 nF X7R | 0603 | 50 V | NRST to GND. Internal pull-up only; no external resistor | C14663 | B | 44.4 M | 0.0048 |
 | R1 | 10 kΩ 1 % | 0603 | — | BOOT0 pull-down: boot from flash. ROM DFU is reached by software jump or by shorting a pad to +3V3 | C25804 | B | 39.2 M | 0.0017 |
-| Y1 | 8 MHz, CL 20 pF, ESR 80 Ω, ±10 ppm | SMD5032-2P (5.0 × 3.2) | −40…85 °C | HSE. YXC X50328MSB2GI | C115962 | B | 508 k | 0.2426 |
+| Y1 | 8 MHz, CL 20 pF, ESR 80 Ω, ±10 ppm | SMD5032-2P (5.0 × 3.2) | −40…85 °C | HSE. YXC X50328MSB2GI | C115962 | B | 502 k | 0.2428 |
 | C14, C15 | 30 pF C0G | 0603 | 50 V | Y1 load caps (calculation below) | C1658 | B | 510 k | 0.0049 |
-| Y2 | 32.768 kHz, CL 12.5 pF, ESR 70 kΩ | SMD3215-2P | −40…85 °C | LSE (RTC). Seiko Epson Q13FC13500004 | C32346 | B | 224 k | 0.1493 |
+| Y2 | 32.768 kHz, CL 12.5 pF, ESR 70 kΩ | SMD3215-2P | −40…85 °C | LSE (RTC). Seiko Epson Q13FC13500004 | C32346 | B | 217 k | 0.1495 |
 | C16, C17 | 10 pF C0G | 0603 | 50 V | Y2 load caps (calculation below) ⚠️ | C1634 | B | 1.60 M | 0.0099 |
 | J1 | Tag-Connect TC2030-NL | footprint only | — | SWD + SWO (your choice, 2026-11-27). KiCad `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical`. Pin 1 +3V3, 2 SWDIO (PA13), 3 NRST, 4 SWCLK (PA14), 5 GND, 6 SWO (PB3). Exclude from BOM | — | — | — | — |
 
@@ -66,7 +66,7 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| U2 | BQ25895RTWR | WQFN-24 4×4, EP | 5 A charge, 3.1 A boost | Charger + NVDC power path + 5 V boost (OTG) on PMID. EP to solid GND with vias (Table 6-1 "PowerPAD") | C80200 | E | 5,921 | 1.72 |
+| U2 | BQ25895RTWR | WQFN-24 4×4, EP | 5 A charge, 3.1 A boost | Charger + NVDC power path + 5 V boost (OTG) on PMID. EP to solid GND with vias (Table 6-1 "PowerPAD") | C80200 | E | 5,909 | 1.7257 |
 | C18 | **4.7 µF** X5R | **0805** | 25 V | VBUS (pin 1) to PGND, close to the IC. TI's pin table and EVM use 1 µF, but this is also the only capacitance at the USB-C VBUS pin, and **USB requires 1.0–10 µF across 0–5.25 V** (USB 2.0 Device Capacitance ECN): a 1 µF X5R falls below 1 µF at 5 V bias. 4.7 µF stays ≈ 3 µF at 5 V and ≤ 10 µF at 0 V. *Changed from 1 µF 0603 (C15849) on 2026-11-27*; side effects checked in IC_GUIDE §10. Samsung CL21A475KAQNNNE | C1779 | B | 2.50 M | 0.0222 |
 | C19, C30, C31 | 22 µF X5R | 0805 | **25 V** | PMID (pin 23). Table 6-1: "minimum 8.2 µF if OTG is not used; **40 µF for up to 2.4 A** output, 60 µF for up to 3.1 A". 3 × 22 µF = 66 µF nominal; ⚠️ at 5 V DC bias the effective value is lower, so this is aimed at the 2.4 A class. 25 V because PMID sees VBUS. PMID is also the Pi's 5 V supply (block 4) | C45783 | B | 4.36 M | 0.0915 |
 | C20 | 4.7 µF X5R | 0805 | 25 V (≥ 10 V required) | REGN (pin 22) to GND, close to the IC (Table 6-1: "4.7-µF (10 V rating)"). Same part as C18 (correction 9) | C1779 | B | — | 0.0222 |
@@ -75,14 +75,14 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 | C22, C23, C32 | 10 µF X5R | 0603 | 10 V | SYS (pins 15/16): "Connect a 20 µF closely to the SYS pin" (Table 6-1) and "**minimum** of 20 µF" (§9.2.2.3). 30 µF nominal here, plus C26 (buck input) and C37 (backlight). There's no upper limit on this chip, unlike the BQ25601's "≤ 20 µF" | C19702 | B | 10.3 M | 0.0111 |
 | C24 | 10 µF X5R | 0603 | 10 V | BAT (pins 13/14): "Connect a 10 µF closely to the BAT pin" (Table 6-1) | C19702 | B | — | 0.0111 |
 | R2, R3 | 10 kΩ 1 % | 0603 | — | TS: **no thermistor**, so TS is held at 50 % of REGN, inside the charge and boost temperature windows. This disables temperature protection for both charging and boost ⚠️ (open decision 2). For a 3-wire 103AT cell, recompute the divider from the BQ25895 TS thresholds (§8.2.7.5) | C25804 | B | — | 0.0017 |
-| R4 | 120 Ω 1 % | 0603 | — | **ILIM (pin 10) to GND: hardware input-current ceiling**, I = K_ILIM / R with K_ILIM = 320 / 355 / 390 → **2.67 / 2.96 / 3.25 A**. The real limit is the lower of this and the IINLIM register. **ILIM open means zero input current** (§8.2.12), so this part must be fitted | C22787 | B | ⚠️ | ≈ 0.002 |
+| R4 | 120 Ω 1 % | 0603 | — | **ILIM (pin 10) to GND: hardware input-current ceiling**, I = K_ILIM / R with K_ILIM = 320 / 355 / 390 → **2.67 / 2.96 / 3.25 A**. The real limit is the lower of this and the IINLIM register. **ILIM open means zero input current** (§8.2.12), so this part must be fitted | C22787 | B | 2.39 M | 0.0019 |
 | R5 | 1 kΩ 1 % | 0603 | — | STAT LED current limit from +3V3: (3.3 − 2.0) / 1 k ≈ 1.3 mA. STAT is low while charging and blinks at 1 Hz on a fault (Table 6-1) | C21190 | B | 36.4 M | 0.0015 |
 | D1 | Red LED 615–630 nm | 0603 | 20 mA | Charge indicator. ⚠️ It must be visible through the case (or a light pipe); if not, it's still useful for bring-up | C2286 | B | 8.44 M | 0.0077 |
 | R6 | 10 kΩ 1 % | 0603 | — | INT (pin 7) open-drain pull-up to +3V3 (Table 6-1) → PB5 (EXTI5). INT is a 256 µs pulse: catch the edge | C25804 | B | — | 0.0017 |
 | R7 | 100 kΩ 1 % | 0603 | — | **OTG (pin 8) pull-down**, driven by **PB7** (CHG_OTG). The boost runs only when the OTG pin is high, OTG_CONFIG = 1 and there's no VBUS (§8.2.5). OTG_CONFIG defaults to 1 and the watchdog restores it, so the pin, not the register, has to be what keeps the boost off while the MCU is in reset | C25803 | B | 11.8 M | 0.0026 |
 | R8, R9 | 10 kΩ 1 % | 0603 | — | SCL (pin 5) → PB8, SDA (pin 6) → PB9, pull-ups to +3V3 (Table 6-1) | C25804 | B | — | 0.0017 |
 | — | — | — | — | **CE (pin 9) tied to GND**: charging enabled ("CE pin must be pulled High or Low", Table 6-1); firmware can stop charging with CHG_CONFIG | — | — | — | — |
-| D2 | 1N4148W | SOD-123 | 75 V, 150 mA | **ON key → QON** (decision 3, decided 2026-11-27). The ON pad pulls QON (pin 12, internal 200 kΩ pull-up to BAT, VIL 0.4 V, §7.5) low directly. D2, anode PA0 (KEY_POWER) / cathode QON, lets the MCU see the press (~0.45 V at the PA0 pull-up current, below VIL ≈ 1 V) and blocks QON's pull-up from back-feeding PA0 when +3V3 is off in ship mode. Silicon, not Schottky: nA leakage at 4 V. Hold ON 1.25–2.25 s to leave ship mode; 12–18 s on battery resets SYS. QON also on test pad TP3 | C81598 | B | 2.7 M | 0.0130 |
+| D2 | 1N4148W | SOD-123 | 75 V, 150 mA | **ON key → QON** (decision 3, decided 2026-11-27). The ON pad pulls QON (pin 12, internal 200 kΩ pull-up to BAT, VIL 0.4 V, §7.5) low directly. D2, anode PA0 (KEY_POWER) / cathode QON, lets the MCU see the press (~0.45 V at the PA0 pull-up current, below VIL ≈ 1 V) and blocks QON's pull-up from back-feeding PA0 when +3V3 is off in ship mode. Silicon, not Schottky: nA leakage at 4 V. Hold ON 1.25–2.25 s to leave ship mode; 12–18 s on battery resets SYS. QON also on test pad TP3 | C81598 | B | 4.11 M | 0.0123 |
 | — | — | — | — | **D+ / D− (pins 2, 3) and DSEL (pin 24) unconnected.** The USB data lines belong to the STM32 (block 6), so the charger doesn't run BC1.2 detection on them. With D+/D− open, the automatic detection ends as SDP or "unknown adapter", both **500 mA** (Table 8-3). ⚠️ Confirm on the first board by reading VBUS_STAT after plug-in | — | — | — | — |
 
 **Settings for the firmware charger driver** (no driver exists yet):
@@ -101,9 +101,9 @@ Reference: Richtek DS8059-04, Typical Application Circuit (page 2) and Applicati
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| U3 | RT8059GJ5 | TSOT-23-5 | VIN 2.8–5.5 V, 1 A | 3.3 V buck, 1.5 MHz, 100 % max duty | C20542 | E | 39,162 | 0.1702 |
+| U3 | RT8059GJ5 | TSOT-23-5 | VIN 2.8–5.5 V, 1 A | 3.3 V buck, 1.5 MHz, 100 % max duty | C20542 | E | 39,055 | 0.1704 |
 | C26 | 4.7 µF X5R | 0805 | 25 V | CIN = 4.7 µF (typical application). Same part as C18 (correction 9). Part of the BQ25895's ≥ 20 µF SYS capacitance (no upper limit) | C1779 | B | — | 0.0222 |
-| L2 | 2.2 µH, 46 mΩ, 3.4 A | 4×4×2 mm, shielded | — | L = 2.2 µH (typical application). **Check:** ripple ΔI_L = (VOUT / (f × L)) × (1 − VOUT/VIN). Worst case VIN = 4.4 V (SYS while charging): (3.18 / (1.5 MHz × 2.2 µH)) × (1 − 3.18/4.4) = 0.27 A, i.e. 0.4 × I_MAX at 0.65 A, the datasheet's starting point. Peak current at a 0.5 A load is 0.63 A, far under 3.4 A. Low DCR matters here because it eats dropout headroom on a low battery (correction 3). SXN SMNR4020-2.2UH | C135262 | E | 117,674 | 0.0533 |
+| L2 | 2.2 µH, 46 mΩ, 3.4 A | 4×4×2 mm, shielded | — | L = 2.2 µH (typical application). **Check:** ripple ΔI_L = (VOUT / (f × L)) × (1 − VOUT/VIN). Worst case VIN = 4.4 V (SYS while charging): (3.18 / (1.5 MHz × 2.2 µH)) × (1 − 3.18/4.4) = 0.27 A, i.e. 0.4 × I_MAX at 0.65 A, the datasheet's starting point. Peak current at a 0.5 A load is 0.63 A, far under 3.4 A. Low DCR matters here because it eats dropout headroom on a low battery (correction 3). SXN SMNR4020-2.2UH | C135262 | E | 116,878 | 0.0534 |
 | C27, C28 | 10 µF X5R | 0603 | 10 V | COUT = 10 µF (typical application). Two in parallel, because a 10 V 0603 part keeps only ~60 % of its capacitance at 3.3 V | C19702 | B | — | 0.0111 |
 | R10 | 330 kΩ 1 % | 0603 | — | FB upper (R1), first half: R1 = R10 + R24 = 430 kΩ. VOUT = 0.6 × (1 + 430/100) = **3.18 V** (corrections 2, 9) | C23137 | B | 691 k | 0.0017 |
 | R24 | 100 kΩ 1 % | 0603 | — | FB upper (R1), second half, in series with R10 (node FB_MID). Uses the 100 k already on the board (correction 9) | C25803 | B | — | 0.0026 |
@@ -119,8 +119,8 @@ Load estimate on +3V3 (⚠️ not measured): STM32H743 at 480 MHz ~150–250 mA,
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| Q1 | AO3401A P-MOSFET | SOT-23 | −30 V, −4 A, R_DS(on) ≈ 50 mΩ at V_GS −4.5 V | High-side switch PMID → +5V (Pi). At 2 A: ≈ 0.1 V drop, 0.2 W. The part correction 6 dropped, now with a job | C15127 | ⚠️ B? | ⚠️ | ≈ 0.06 |
-| Q2 | 2N7002 N-MOSFET | SOT-23 | 60 V, 0.3 A | Level shift: PB0 (3.3 V) pulls Q1's gate down. Q1's gate needs PMID-level drive, which the MCU can't give directly | C8545 | B | ⚠️ | ≈ 0.02 |
+| Q1 | AO3401A P-MOSFET | SOT-23 | −30 V, −4 A, R_DS(on) 47 typ / 60 mΩ max at V_GS −4.5 V (IC_GUIDE §4) | High-side switch PMID → +5V (Pi). At 2 A: ≤ 0.12 V drop, ≤ 0.24 W. The part correction 6 dropped, now with a job. **Basic** (confirmed 2026-11-28) | C15127 | B | 857 k | 0.0822 |
+| Q2 | 2N7002 N-MOSFET | SOT-23 | 60 V, 0.115 A (JCET; IC_GUIDE §4) | Level shift: PB0 (3.3 V) pulls Q1's gate down (≈ 46 µA). Q1's gate needs PMID-level drive, which the MCU can't give directly | C8545 | B | 5.61 M | 0.0152 |
 | R12 | 100 kΩ 1 % | 0603 | — | Q1 gate pull-up to PMID (Q1 off by default) | C25803 | B | — | 0.0026 |
 | R13 | 10 kΩ 1 % | 0603 | — | Q1 gate → Q2 drain. With R12, the gate sits at PMID × 10/110: V_GS ≈ −4.6 V when on | C25804 | B | — | 0.0017 |
 | C33 | 100 nF X7R | 0603 | 50 V | Q1 gate–source: with R13, a ~1 ms turn-on ramp (soft start) limits the inrush into the Pi's own input caps | C14663 | B | — | 0.0048 |
@@ -137,7 +137,7 @@ Load estimate on +3V3 (⚠️ not measured): STM32H743 at 480 MHz ~150–250 mA,
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| U5 | W25Q128JVSIQ | SOIC-8 208 mil | 2.7–3.6 V | User data only (PCB_DESIGN.md) | C97521 | **B** | 63,061 | 2.1584 |
+| U5 | W25Q128JVSIQ | SOIC-8 208 mil | 2.7–3.6 V | User data only (PCB_DESIGN.md) | C97521 | **B** | 61,498 | 2.1604 |
 | C35 | 100 nF X7R | 0603 | 50 V | VCC decoupling | C14663 | B | — | 0.0048 |
 | R15 | 10 kΩ 1 % | 0603 | — | /CS pull-up to +3V3: keeps the flash deselected while the STM32 is in reset and PB6 floats ("If needed a pull-up resister on the /CS pin can be used", W25Q datasheet §4.1) | C25804 | B | — | 0.0017 |
 
@@ -149,11 +149,11 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, footprint `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` (from the HRO drawing; IC_GUIDE §10). Shell to GND | C165948 | E | 393,818 | 0.1872 |
+| J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, footprint `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` (from the HRO drawing; IC_GUIDE §10). Shell to GND | C165948 | E | 391,723 | 0.1874 |
 | R16, R17 | 5.1 kΩ 1 % | 0603 | — | Rd pull-downs on CC1, CC2 (USB Type-C spec, sink role). **Without them a USB-C charger never turns VBUS on** (PARTS_VERIFICATION.md) | C23186 | B | 17.3 M | 0.0015 |
 | R18, R19 | 10 kΩ 1 % | 0603 | — | Series resistors CC1 → **PC4** (pin 32, ADC12_INP4), CC2 → **PC5** (pin 33, ADC12_INP8; pin numbers corrected 2026-11-27 against DS12110 Table 9). Both pins are **TT_a** (3.6 V-tolerant, not 5 V-tolerant). CC sits at ≤ 2.04 V across Rd, but with a flat battery the MCU is unpowered while VBUS is live: 10 k keeps the CC level correct and the injection current tiny | C25804 | B | — | 0.0017 |
 | C38, C39 | 100 nF X7R | 0603 | 50 V | Hold caps at PC4 and PC5 (after the 10 k). **Needed:** the ADC's maximum source impedance is 1150 Ω at 12 bits (DS12110 Table 184, R_AIN), so a 10 k source only reads correctly from a charged cap. τ = 1 ms; sample CC no faster than every ~10 ms. *Added 2026-11-27 (missed in the first draft).* | C14663 | B | — | 0.0048 |
-| U6 | TPD4E05U06DQAR | USON-10 2.5 × 1.0 | 5.5 V VRWM, 0.5 pF | ESD on **D+, D−, CC1, CC2**, at the connector (PARTS_VERIFICATION.md §"Charger USB detection", item 4). Flow-through routing; NC pins 6, 7, 9, 10 | C138714 | E | 33,943 | 0.0843 |
+| U6 | TPD4E05U06DQAR | USON-10 2.5 × 1.0 | 5.5 V VRWM, 0.5 pF | ESD on **D+, D−, CC1, CC2**, at the connector (PARTS_VERIFICATION.md §"Charger USB detection", item 4). Flow-through routing; NC pins 6, 7, 9, 10 | C138714 | E | 22,012 | 0.0844 |
 | — | — | — | — | **D+ / D− → PA12 / PA11** directly (OTG_FS internal PHY, no series resistors). VDD33USB is VDD on LQFP100, so firmware sets PWR_CR3 USB33DEN | — | — | — | — |
 
 **CC reading** (firmware): voltage on Rd: < 0.66 V = Default USB, 0.66–1.23 V = 1.5 A, > 1.23 V = 3.0 A. Read whichever CC line isn't ~0 V. Checked against USB Type-C R2.5 Table 4-36 on 2026-11-27: both thresholds sit inside the spec's decision bands. **Default on a USB 2.0 port means 100 mA until configured, 500 mA after** (USB 2.0 §7.2.1): see IC_GUIDE §10 Firmware.
@@ -164,7 +164,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| J3 | JST S2B-PH-SM4-TB(LF)(SN) | 2-pin 2.0 mm, side entry SMD | 2 A | LiPo connector. Footprint `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` (PARTS_VERIFICATION.md). ⚠️ **Check the polarity of the cell you buy**: hobby LiPos with JST PH plugs come wired both ways | C295747 | E | 12,076 | 0.2038 |
+| J3 | JST S2B-PH-SM4-TB(LF)(SN) | 2-pin 2.0 mm, side entry SMD | 2 A | LiPo connector. Footprint `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` (PARTS_VERIFICATION.md). ⚠️ **Check the polarity of the cell you buy**: hobby LiPos with JST PH plugs come wired both ways | C295747 | E | 11,870 | 0.2039 |
 | R20 | 100 kΩ 1 % | 0603 | — | Battery divider top (PCB_DESIGN.md "Battery Monitoring") | C25803 | B | — | 0.0026 |
 | R21 | 100 kΩ 1 % | 0603 | — | Divider bottom → **PC0** (ADC123_INP10). VBAT / 2: 4.2 V → **2.10 V**, and the charger's highest VREG (4.608 V) → 2.30 V, below VDDA (≥ 3.07 V) ✅. Same part as R20 (correction 9); firmware scale ×2 | C25803 | B | — | 0.0026 |
 | C36 | 100 nF X7R | 0603 | 50 V | ADC filter at PC0. Also the charge reservoir for the ADC: the divider's 50 kΩ source is far above the 1150 Ω R_AIN limit (DS12110 Table 184), so the reading is only right from this cap. τ = 5 ms; sample no faster than every ~50 ms | C14663 | B | — | 0.0048 |
@@ -202,7 +202,7 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| U7 | AW9364DNR | DFN-8 2×2 EP | VIN 2.8–5.5 V, 4 × 20 mA | Backlight driver. VIN from SYS. LED1–LED4 joined ← **LEDK** (FFC 2, 3), the panel's common cathode (correction 7). EN (internal 150 kΩ pull-down) ← **PD12** as GPIO. PGND/AGND/EP → GND | C401007 | E | 6,913 | 0.1918 |
+| U7 | AW9364DNR | DFN-8 2×2 EP | VIN 2.8–5.5 V, 4 × 20 mA | Backlight driver. VIN from SYS. LED1–LED4 joined ← **LEDK** (FFC 2, 3), the panel's common cathode (correction 7). EN (internal 150 kΩ pull-down) ← **PD12** as GPIO. PGND/AGND/EP → GND | C401007 | E | 6,908 | 0.1920 |
 | C37 | 1 µF X5R | 0603 | 50 V | VIN cap, 1 µF (AW9364 Figure 2) | C15849 | B | — | 0.0136 |
 | — | — | — | — | **LEDA (FFC 4, 5) → SYS** on the main board, the same supply as VIN, so headroom = SYS − Vf (correction 7) | — | — | — | — |
 
@@ -212,8 +212,8 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| J4 | XUNPU FPC-05F-50PH20, 50-pin 0.5 mm, flip-top, **bottom contact** | SMD right angle, 2.0 mm high | 0.5 A/pin, 50 V | **Same part as carrier J1 and J2** (all three FFC connectors are one part since 2026-11-28). Footprint `../libs/EasyEDA.pretty/FPC-SMD_50P-P0.50_FPC-05F-50PH20`, which matches XUNPU's recommended land exactly | C2856813 | E | 9,715 | 0.2737 |
-| (cable) | **JS05A-50P-100-4-8**: 50-pin 0.5 mm, 0.3 mm thick, **same-side contacts** (type A), 100 mm | — | — | Bought from LCSC, not assembled. C2857545, 739 in stock, $0.1506 (2026-11-28). ⚠️ Length not final: the same series comes in 50/60/80/120/150/200 mm (e.g. 80 mm C5371237, 120 mm C5371238, 150 mm C2857546), and in reverse-contact (type B) as JS05B-50P-… Vendors use "A"/"B" inconsistently (Kinghelm-style FC-0.5**B** is same-side), so pick by the "Same Side" description, not the letter | — | — | — | — |
+| J4 | XUNPU FPC-05F-50PH20, 50-pin 0.5 mm, flip-top, **bottom contact** | SMD right angle, 2.0 mm high | 0.5 A/pin, 50 V | **Same part as carrier J1 and J2** (all three FFC connectors are one part since 2026-11-28). Footprint `../libs/EasyEDA.pretty/FPC-SMD_50P-P0.50_FPC-05F-50PH20`, which matches XUNPU's recommended land exactly | C2856813 | E | 9,655 | 0.2737 |
+| (cable) | **JS05A-50P-100-4-8**: 50-pin 0.5 mm, 0.3 mm thick, **same-side contacts** (type A), 100 mm | — | — | Bought from LCSC, not assembled. C2857545, 735 in stock, $0.1516 (min 5; 2026-11-28). ⚠️ Length not final, and the carrier README's estimate points to the **shortest stock lengths, 50 mm (C2857544, 290 in stock, $0.1117) or 60 mm (C18212931, 895 in stock, $0.1316)**: the same series comes in 50/60/80/120/150/200 mm (e.g. 80 mm C5371237, 120 mm C5371238, 150 mm C2857546), and in reverse-contact (type B) as JS05B-50P-… Vendors use "A"/"B" inconsistently (Kinghelm-style FC-0.5**B** is same-side), so pick by the "Same Side" description, not the letter | — | — | — | — |
 
 **Cable type and pin numbering.** Both connectors are bottom-contact and both sit on their board's back-facing side (carrier F.Cu faces the back shell; the main board's parts are on its back). So a cable that runs from one to the other **without flipping over** presents its contacts toward the board at both ends, and that needs a **type A** (same-side) cable.
 
@@ -236,7 +236,7 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 
 - **No series resistors and no ESD parts.** The carbon pills and the rubber mat sit between the finger and the copper. Every row/column pin is an MCU GPIO with on-chip ESD protection, and the matrix is scanned slowly (internal pull-ups on the sense lines). ⚠️ This assumes the mat fully covers the pads; if any pad is exposed at the case gap, add a 100 Ω series resistor per line (15 × Basic 0603, no fee).
 - **Finish: ENIG is required.** Carbon pills on OSP-coated copper oxidise and become unreliable. On the 6-layer main board, ENIG costs **+$17.60** per order of 5 ($56.00 vs $38.40 OSP, `../PRICING.md`). Included in the cost below.
-- **Pad positions and outline come from neo81-v1** (placed 2026-11-27), which traced the original TI-81 board: 5 columns 14 mm apart, rows 10 mm apart, arrow keys as a diamond at top right, outline 72.3 × 115.05 mm with the original notches and holes. A photo of the original board (`_reference/TI-81 Stuff/TI-81bPCB_Mapped.png`) agrees on the grid and the pad size (~6 mm). ⚠️ The phone photo hints that the top row and the bottom margin may be off by ~1 mm; settle it with the 1:1 paper print laid on the original board before ordering.
+- **Pad positions and outline come from neo81-v1** (placed 2026-11-27), which traced the original TI-81 board: 5 columns 14 mm apart, rows 10 mm apart, arrow keys as a diamond at top right, outline 72.3 × 115.05 mm with the original notches and holes. A photo of the original board (`_reference/TI-81 Stuff/TI-81bPCB_Mapped.png`) agrees on the grid and the pad size (~6 mm). ✅ The phone photo hinted at a ~1 mm error in the top row and bottom margin; the user's 1:1 paper cut-out of neo81-v1 fit the case perfectly (2026-11-28), and this board's outline and pads are identical to neo81-v1, so that's settled.
 - The ON pad (SW101) connects GND to **QON**, not straight to PA0; PA0 (KEY_POWER) sees it through D2 (block 2).
 
 ## 11. Board-level items (no BOM)
@@ -265,22 +265,22 @@ Not broken out on purpose: crystal pins (a probe shifts the frequency; use MCO1)
 
 ---
 
-## Cost (per board, qty-1 prices, 2026-11-27)
+## Cost (per board, 1–9 tier prices, read live 2026-11-28)
 
 | Group | Parts | $ |
 |---|---|---|
-| STM32H743VGT6 | 1 | 11.3145 |
-| W25Q128JVSIQ | 1 | 2.1584 |
-| BQ25895RTWR | 1 | 1.72 |
-| AO3401A, 2N7002 ⚠️ estimated | 2 | ≈ 0.08 |
-| Crystals (Y1, Y2) | 2 | 0.3919 |
-| Connectors (USB-C, JST PH, FFC) | 3 | 0.6647 |
-| RT8059, AW9364, TPD4E05U06 | 3 | 0.4463 |
-| Inductors (L1, L2) | 2 | 0.1104 |
-| Passives, LED + D2 | 64 | ≈ 0.677 |
-| **Total** | **79** | **≈ 17.56** |
+| STM32H743VGT6 | 1 | 11.7598 |
+| W25Q128JVSIQ | 1 | 2.1604 |
+| BQ25895RTWR | 1 | 1.7257 |
+| AO3401A, 2N7002 | 2 | 0.0974 |
+| Crystals (Y1, Y2) | 2 | 0.3923 |
+| Connectors (USB-C, JST PH, FFC) | 3 | 0.6650 |
+| RT8059, AW9364, TPD4E05U06 | 3 | 0.4468 |
+| Inductors (L1, L2) | 2 | 0.1105 |
+| Passives, LED + D2 | 64 | 0.6774 |
+| **Total** | **79** | **≈ 18.04** |
 
-JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.56. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
+JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $18.04. All 32 part numbers were read live on 2026-11-28; the STM32 went up $0.45 since 2026-11-27, everything else moved by under a cent.
 
 **Unique Extended parts (10):** STM32H743VGT6, BQ25895RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-50PH20, FNR4030S1R0MT (L1), SMNR4020-2.2UH (L2) → **$30.70** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
 
