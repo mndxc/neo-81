@@ -370,7 +370,7 @@ Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware shoul
 
 ## 10. USB-C connection (subsystem)
 
-**What this section is:** the single place for the whole USB-C path, from the receptacle to the charger and the MCU: circuit, parts, safety, placement, trace widths, firmware and what is still unverified. Per-IC limits stay in §1 (STM32 USB), §2 (BQ25895) and §7 (TPD4E05U06); part numbers and prices stay in BOM_DRAFT block 6. **Audited 2026-11-27** against the schematic netlist (`kicad-cli` export) and the connector drawing.
+**What this section is:** the single place for the whole USB-C path, from the receptacle to the charger and the MCU: circuit, parts, safety, placement, trace widths, firmware and what is still unverified. Per-IC limits stay in §1 (STM32 USB), §2 (BQ25895) and §7 (TPD4E05U06); part numbers and prices stay in BOM_DRAFT block 6. **Audited 2026-11-27** against the schematic netlist (`kicad-cli` export), the connector drawing, and the USB Type-C R2.5 and USB 2.0 specifications (downloaded from usb.org the same day).
 
 **Status legend:** ✅ checked against the source named · 🔶 reasoned from datasheet figures, not measured · ⚠️ open (needs a decision, a bench test or a document check).
 
@@ -394,12 +394,12 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 
 | Ref | Part | Why this value | Status |
 |---|---|---|---|
-| J2 | HRO TYPE-C-31-M-12 (C165948), USB 2.0, 16-pin top-mount SMD + 4 shell tabs in plated slots | **5 A, 20 V rating; 10,000 mating cycles; −30 to +80 °C; reflow 260 °C for 10 s.** Body 8.94 × 7.35 mm, **3.26 mm above the board**; front lip sits at the PCB edge line on the drawing | ✅ [HRO drawing, notes 3–6] |
-| R16, R17 | 5.1 kΩ 1 % | Sink Rd on CC1/CC2. Without Rd a USB-C source never turns on VBUS | ✅ value; ⚠️ spec section number from memory [USB-C] |
+| J2 | HRO TYPE-C-31-M-12 (C165948), USB 2.0, 16-pin top-mount SMD + 4 shell tabs in plated slots | **5 A, 20 V rating** (the spec rates every Type-C receptacle for 5 A [USB-C §2.3.4]); 10,000 mating cycles; −30 to +80 °C; reflow 260 °C for 10 s.** Body 8.94 × 7.35 mm, **3.26 mm above the board**; front lip sits at the PCB edge line on the drawing | ✅ [HRO drawing, notes 3–6] |
+| R16, R17 | 5.1 kΩ 1 % | Sink Rd on CC1/CC2: required on **both** pins, also for dead-battery charging. Rd must be 5.1 kΩ ± 10 % to read the current advertisement; this counts the **total** resistance into the CC pin, so nothing else may load CC at DC (true here: the 10 k path ends in a cap and a high-impedance ADC pin while the MCU runs). Max pin voltage 2.04 V | ✅ [USB-C §4.8.5, T4-28 + note 2] |
 | R18, R19 | 10 kΩ 1 % | Isolate the ADC pins from CC: limits current into an unpowered MCU (below) and into PC4/PC5 if CC is ever shorted to VBUS | 🔶 |
 | C38, C39 | 100 nF 50 V X7R | ADC hold caps after the 10 k: the 12-bit ADC needs R_AIN ≤ 1150 Ω, so it samples from the cap. τ = 1 ms; read CC no faster than every ~10 ms | ✅ [ST-DS T184] |
 | U6 | TPD4E05U06DQAR | IEC 61000-4-2 ±12 kV contact on D+, D−, CC1, CC2; 5.5 V stand-off; 0.5 pF | ✅ [TI-TPD §5.2, §5.4] |
-| C18 | 1 µF 50 V X5R, 0603 | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach (≤ 10 µF allowed) | ✅ [TI-BQ5 T6-1]; ⚠️ [USB-C §4.4] from memory |
+| C18 | 1 µF 50 V X5R, 0603 | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach. **USB requires 1.0–10 µF across the whole 0–5.25 V range** (C_RPB). A 1 µF X5R 0603 loses capacitance under 5 V DC bias, so it falls **below the 1.0 µF minimum**. **Fix: 4.7 µF 25 V X5R 0805** (≈ 3–4 µF at 5 V, under 10 µF at 0 V). The BQ25895 is fine with more than 1 µF | ✅ [USB2 Device Capacitance ECN, T7-7], [USB-C §4.4.2 T4-3]; ⚠️ **schematic change open** |
 | — | D+/D− straight to PA12/PA11, no series resistors | The OTG_FS PHY is internal and needs no external pull-up or series R | ✅ [ST-AN2606 T145] (DFU note "no external pull-up") |
 
 ### Safety and fault analysis
@@ -407,13 +407,15 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | Hazard | What protects the board | Status |
 |---|---|---|
 | ESD on D±/CC | U6 at the connector, clamps 10 V at 1 A | ✅ |
-| ESD / hot-plug ringing on VBUS | A 1 µF ceramic behind a cable can ring to about 2 × 5 V ≈ 10–11 V at plug-in. VBUS is rated **22 V abs max** and C18 is 50 V, so there's ~2× margin. No TVS needed | 🔶 [TI-BQ5 §7.1]; ⚠️ scope it on the first board |
+| ESD / hot-plug ringing on VBUS | VBUS is up to **5.5 V** at the source. A small ceramic behind a cable can ring to about 2× that, ≈ 11 V, at plug-in. VBUS is rated **22 V abs max** and C18 ≥ 25 V, so there's ~2× margin. No TVS needed | ✅ 5.5 V [USB2 VBUS Max Limit ECN]; 🔶 ringing; ⚠️ scope it on the first board |
 | Higher-voltage source | The board never asks for more than 5 V: no PD controller, D+/D− open on the charger. A 9 or 12 V supply that forces it anyway is still accepted (OVP at 14–14.6 V) | ✅ [TI-BQ5 §7.5] |
-| Overcurrent from the port | The BQ25895 limits input current (IINLIM ≤ ILIM ceiling 2.67–3.25 A). Firmware sets IINLIM from the CC reading, so a 500 mA port is never asked for more. Before firmware runs, the default is 500 mA | ✅ [TI-BQ5 §8.2.12]; ⚠️ the 500 mA default with D+/D− open needs a bench read of VBUS_STAT |
+| Overcurrent from the port | The BQ25895 limits input current (IINLIM ≤ ILIM ceiling 2.67–3.25 A). Firmware sets IINLIM from the CC reading | ✅ [TI-BQ5 §8.2.12] |
+| **Drawing more than "Default" allows** | With CC at Default, a USB 2.0 port allows **100 mA until the device is configured** and 500 mA after; in suspend, 2.5 mA. The BQ25895's power-up default is **500 mA** (D+/D− open), so before firmware enumerates (and always with a flat battery) the board draws up to 5× the unconfigured limit. 1.5 A and 3 A advertisements need no enumeration. Rev 1 accepts the flat-battery case as a **known deviation** (nearly every port tolerates it); firmware must handle the rest (see Firmware) | ✅ [USB-C §2.3.4, §4.6.2.1], [USB2 §7.2.1, §7.2.3]; ⚠️ VBUS_STAT bench read |
 | Short between VBUS and GND **on this board** (before the charger) | **Nothing on the board.** It relies on the source's own current limit, which every USB port and charger must have. A fuse/PTC was left out on purpose (rev 1 scope); the real risk is a solder bridge on the footprint's **0.1 mm VBUS–GND pad gap**, so fix the footprint and inspect J2 after assembly | 🔶; ⚠️ footprint fix is open |
 | CC shorted to VBUS (bad cable) | At 5 V: below U6's 5.5 V stand-off; R18/R19 limit PC4/PC5 injection to ≤ 0.2 mA, inside the STM32 limit. At 20 V (only a faulty PD source that ignores the protocol) U6 would conduct and may fail: accepted risk | 🔶 |
-| Flat battery, MCU unpowered, USB plugged in | With 3 A advertised, CC sits at ≈ 1.7 V; PC4/PC5 clamp to the dead VDD rail, so ≈ 0.1 mA flows through the 10 k. CC drops a little but stays above Ra, so the source still sees a sink and turns VBUS on. The charger starts on its own (ILIM fitted, 500 mA, OTG pulled down) | 🔶 |
+| Flat battery, MCU unpowered, USB plugged in | PC4/PC5 clamp to the dead VDD rail (≈ 0.4 V), so some current leaks through the 10 k. Worked out with the spec's pull-ups: Default (56 k to 5 V) → CC ≈ 0.41 V; 3 A current source (330 µA) → ≈ 1.25 V; 3 A resistor (10 k to 5 V) → ≈ 1.36 V. All are inside the dead-battery window the spec requires (vRd-connected 0.249–2.181 V) and above the source's Ra threshold, so the source still turns VBUS on. The charger starts on its own (ILIM fitted, OTG pulled down) | ✅ windows [USB-C §4.8.5, T4-35, T4-37]; 🔶 the 0.4 V clamp figure |
 | Reverse plug, reverse polarity | Not possible: USB-C is keyed for power, and both D± pairs are joined | ✅ |
+| 66 µF on PMID switched in after attach | USB 2.0 allows at most 10 µF of **change** in capacitive load; anything more needs surge limiting. PMID's 66 µF is connected by the BQ25895's RBFET after the source qualifies, and TI doesn't say whether that turn-on is current-limited | ✅ rule [USB2 §7.2.4.1]; ⚠️ scope VBUS droop at plug-in (≤ 330 mV at the host) |
 | Shell | Straight to GND. Fine for a battery device with no earth connection | ✅ design choice |
 | Back-feed from the Pi's own USB into PMID | See §4 gotchas | ⚠️ user rule |
 
@@ -457,14 +459,17 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 ### Firmware
 
 - Disable OTG_FS VBUS sensing (PA9 is the debug UART); "USB present" = BQ25895 VBUS_GD after an INT on PB5. Set PWR_CR3 USB33DEN. Clock USB from HSI48 + CRS. ✅ (§1)
-- Read CC1/CC2 on PC4/PC5, whichever isn't ~0 V: < 0.66 V Default (500 mA), 0.66–1.23 V → 1.5 A, > 1.23 V → 3.0 A; only then raise IINLIM. ⚠️ thresholds are the midpoints of the Type-C vRd ranges, from memory.
+- Read CC1/CC2 on PC4/PC5, whichever isn't ~0 V: **< 0.66 V Default, 0.66–1.23 V → 1.5 A, > 1.23 V → 3.0 A**; only then raise IINLIM. Both thresholds sit inside the spec's decision bands for Rd ± 10 % (0.613–0.745 V and 1.165–1.368 V); below 0.276 V = nothing attached. Allow for ADC and divider error: the margins are ±47 mV and ±65 mV. ✅ [USB-C §4.11.3.2.2, T4-36] (revised by the 2025 ECN "Sink CC Pin Voltages")
+- **Default advertisement (a computer port):** set IINLIM = 100 mA until the STM32 has enumerated and the host has set a configuration (descriptor bMaxPower = 500 mA), then 500 mA. On USB suspend, set the charger to HIZ (EN_HIZ) so VBUS draw drops to ≤ 2.5 mA, and run from the battery. Outside these rules only the pre-firmware flat-battery case remains (see Safety). ✅ [USB2 §7.2.1, §7.2.3], [USB-C §4.6.1.1]
+- **1.5 A or 3 A advertisement:** draw up to it, also in suspend; no enumeration needed. ✅ [USB-C §2.3.4, §4.6.1.1]
+- Watch for the advertisement changing while attached (a source may lower it) and follow it. ✅ [USB-C §4.6.1.1, §4.5.2.3]
 - Clear AUTO_DPDM_EN; set ICHG and the watchdog first (§2).
 
 ### Still to verify ⚠️
 
 1. **Decide the J2 position and case opening** (blocks placement of U2, U6, L1, STAT LED).
 2. Fix the EasyEDA J2 footprint: 0.1 mm VBUS–GND pad gaps; the two Ø0.50 locating pegs should be **NPTH Ø0.60** holes per the drawing.
-3. Check the [USB-C] spec section numbers and the CC thresholds against Release 2.4.
+3. **Change C18 to 4.7 µF 25 V X5R 0805** (USB minimum 1.0 µF under bias; see Parts). Pick a Basic part with live stock.
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
 5. Confirm the copper weight with the JLCPCB stackup when ordering.
 
@@ -483,8 +488,9 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 | Every EN pin tied or pulled | RT8059, AW9364 EN must not float; BQ25895 CE tied, OTG pulled down; PI_EN pulled down | [RT-8059], [AW], [TI-BQ5] pin tables |
 | Firmware: I_CHG and watchdog before IINLIM | Default 2.048 A charge | [TI-BQ5 REG04, REG07] |
 | Firmware: no flash erase below the battery warning | 400 ms sector erase | [WB §9.6 AC Electrical Characteristics] |
-| USB-C: 5.1 kΩ Rd on both CC pins | Without Rd a USB-C source never turns VBUS on | [USB-C §4.5.1.2.1 (Sink Rd)] |
-| USB-C: ≤ 10 µF on VBUS at attach | Inrush limit; here 1 µF (PMID's 66 µF sits behind the RBFET) | [USB-C §4.4], [TI-BQ5 T6-1] |
+| USB-C: 5.1 kΩ Rd on both CC pins | Without Rd a USB-C source never turns VBUS on | [USB-C §4.8.5, T4-28] |
+| USB: VBUS capacitance 1.0–10 µF across 0–5.25 V | Below 1 µF breaks attach detection; above 10 µF breaks the inrush limit. Here C18 (to become 4.7 µF); PMID's 66 µF sits behind the RBFET | [USB2 Device Capacitance ECN], [USB-C §4.4.2 T4-3], [USB2 §7.2.4.1] |
+| USB: ≤ 100 mA from a Default port until configured | 500 mA only after enumeration; 2.5 mA in suspend | [USB2 §7.2.1, §7.2.3] |
 
 ---
 
@@ -508,8 +514,9 @@ Local copies are in `_reference/datasheets/` (local-only, not in git; see CLAUDE
 | AW | Awinic AW9364 datasheet **V2.3** (Feb 2018) | <https://datasheet.lcsc.com/datasheet/pdf/8c5ae30172767f1f924421fef9e41c88.pdf?productCode=C401007> | `AW9364DNR_LEDDriver.pdf` |
 | ILI | ILITEK **ILI9341 V1.11** datasheet | <https://cdn-shop.adafruit.com/datasheets/ILI9341.pdf> | `ILI9341.pdf` |
 | ER | EastRising **ER-TFT028A2-4 Datasheet V1.0** (pin table, §4.4 backlight) | buydisplay.com (the site blocks automated checks; search the part number) | `ER-TFT028A2-4_Datasheet.pdf` |
-| USB-C | USB Type-C Cable and Connector Specification, Release 2.4 (Rd = 5.1 kΩ, CC voltage ranges, sink inrush) | <https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-24> | — |
+| USB-C | USB Type-C Cable and Connector Specification **Release 2.5 (March 2026)**, read 2026-11-27: §2.3.4 (current levels, 5 A receptacle), §4.4.2 T4-2/T4-3 (VBUS), §4.6 (power, suspend), §4.8.5 (dead battery), §4.11.1 T4-27/T4-28 (Rp, Rd), §4.11.3.2 T4-35–T4-37 (CC voltages). Includes the R2.4 ECN "Sink CC Pin Voltages" (Nov 2025) | <https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-24> (the page now serves the R2.5 zip) | `usb-specs/USB Type-C Spec R2.5 - March 2026.pdf`, `usb-specs/USB Type-C R2.4 ECN Sink CC Pin Voltages Revised_11-25.pdf` |
+| USB2 | Universal Serial Bus Specification **Revision 2.0** (bundle dated 2025-06-03): §7.2.1 (unit load, 100 mA until configured), §7.2.3 (suspend), §7.2.4.1 (inrush, 10 µF), T7-7; plus the ECNs **Device Capacitance** (C_RPB 1.0–10 µF) and **VBUS Max Limit** (5.5 V) | <https://www.usb.org/document-library/usb-20-specification> | `usb-specs/usb_20.pdf`, `usb-specs/Device Capacitance ECN.pdf`, `usb-specs/USB 2.0 ECN VBUS Max Limit.pdf` |
 | HRO | HRO (Korean Hroparts) TYPE-C-31-M-12 drawing (sheet 1 of 1, 2020-12-08): pinout, land pattern, notes 3–6 (current, voltage, cycles, temperature, reflow) | via LCSC C165948 | datasheets.md library |
 | TAG | Tag-Connect TC2030-IDC-NL (footprint and pinout) | <https://www.tag-connect.com/product/tc2030-idc-nl> | — |
 
-The USB Type-C section numbers above are from memory of Release 2.x and **were not re-checked against the document**; verify them before quoting.
+The USB section and table numbers above were checked against the downloaded specifications on 2026-11-27 (Type-C R2.5, USB 2.0 + ECNs). Local copies are in `_reference/datasheets/usb-specs/`.
