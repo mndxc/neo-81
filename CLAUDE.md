@@ -114,7 +114,7 @@ Retire the Discovery: design both boards together. MCU changed from the H7B0 to 
 
 #### Main board — open design items (before starting the schematic)
 
-**Component-level BOM done (2026-11-27):** `hardware/h7b0-board/BOM_DRAFT.md`, 64 fitted parts, 10 unique Extended, ≈ $16.59 parts per board. USB/charger input settled there (D+/D− → PA11/PA12, 5.1 kΩ Rd on CC1/CC2, CC sense on PC4/PC5, PSEL pulled up to REGN, PG → PB7). Its "Open decisions" table lists everything still to settle; the hardware ones are below.
+**Component-level BOM done (2026-11-27):** `hardware/h7b0-board/BOM_DRAFT.md`, 66 fitted parts, 10 unique Extended, ≈ $16.60 parts per board. Per-IC limits, timing and gotchas: `hardware/h7b0-board/IC_GUIDE.md`. USB/charger input settled there (D+/D− → PA11/PA12, 5.1 kΩ Rd on CC1/CC2, CC sense on PC4/PC5, PSEL pulled up to REGN, PG → PB7). Its "Open decisions" table lists everything still to settle; the hardware ones are below.
 
 **[hardware] Confirm H743 USB DFU on PA11/PA12** in ST AN2606 (not yet downloaded) before layout.
 

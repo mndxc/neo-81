@@ -31,7 +31,7 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 
 ## Main board (full component BOM, 2026-11-27; no schematic yet)
 
-Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **64 fitted parts per board** (13 ICs, connectors, inductors and crystals + 51 Basic passives and an LED), 9 DNP (RT4812 5 V boost), and no BOM lines for the keypad pads or the Tag-Connect footprint.
+Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **66 fitted parts per board** (13 ICs, connectors, inductors and crystals + 53 Basic passives and an LED), 9 DNP (RT4812 5 V boost), and no BOM lines for the keypad pads or the Tag-Connect footprint.
 
 | Part | LCSC | Type | Stock | Unit price |
 |---|---|---|---|---|
@@ -48,8 +48,8 @@ Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_
 | TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 33,943 | $0.0843 |
 | 1 µH charger inductor, FNR4030S1R0MT | C167865 | Extended | 6,990 | $0.0571 |
 | 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 117,674 | $0.0533 |
-| 51 passives + LED (all Basic) | various | **Basic** | all > 500 k | $0.3410 total |
-| **Per board** | | | | **≈ $16.59** |
+| 53 passives + LED (all Basic) | various | **Basic** | all > 500 k | $0.3506 total |
+| **Per board** | | | | **≈ $16.60** |
 | RT4812GJ8F + its 8 parts | C250395 … | — | — | DNP: $0 |
 
 Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1) and AO3401A (no known purpose). Added: AW9364DNR. The crystals are now Basic parts.
@@ -58,10 +58,10 @@ Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRA
 |---|---|---|
 | PCB, 6-layer, **ENIG** | 72.3 × 115 mm, qty 5, 7–8 day build. ENIG is needed for the carbon-pill keypad pads (OSP would be $38.40) | $56.00 |
 | *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build, HASL/OSP (ENIG not quoted)* | *$30.20* |
-| Parts | $16.59 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $33.20 |
+| Parts | $16.60 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $33.20 |
 | Setup + stencil | | $9.71 |
 | Extended feeder loading | **10** Extended parts × $3.07 | $30.70 |
-| SMT joints | ≈ 333 per board × 2 × $0.0016 | ≈ $1.07 |
+| SMT joints | ≈ 337 per board × 2 × $0.0016 | ≈ $1.07 |
 | **Total (6-layer ENIG)** | | **≈ $131** |
 
 **Where the money goes:** the MCU ($22.63 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 10 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).

@@ -10,12 +10,12 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 
 | | |
 |---|---|
-| Fitted parts per board | **64** (13 ICs/connectors/magnetics/crystals + 51 passives and LED) |
+| Fitted parts per board | **66** (13 ICs/connectors/magnetics/crystals + 53 passives and LED) |
 | DNP parts (RT4812 5 V boost) | 9 |
 | Copper-only footprints (no BOM) | 51 key pads, Tag-Connect TC2030-NL, mounting holes, test pads |
 | Unique Extended parts (fitted) | **10** → $30.70 feeder fees per order |
-| Parts cost per board (qty-1 prices) | **≈ $16.59** (STM32 alone is $11.31) |
-| SMT joints per board | ≈ 333 |
+| Parts cost per board (qty-1 prices) | **≈ $16.60** (STM32 alone is $11.31) |
+| SMT joints per board | ≈ 337 |
 
 ## Corrections to earlier design notes
 
@@ -139,7 +139,8 @@ For the Pi Zero 2 W revision. Reference: Richtek DS4812-09, Typical Application 
 |---|---|---|---|---|---|---|---|---|
 | J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, EasyEDA footprint (PARTS_VERIFICATION.md). Shell to GND | C165948 | E | 393,818 | 0.1872 |
 | R16, R17 | 5.1 kΩ 1 % | 0603 | — | Rd pull-downs on CC1, CC2 (USB Type-C spec, sink role). **Without them a USB-C charger never turns VBUS on** (PARTS_VERIFICATION.md) | C23186 | B | 17.3 M | 0.0015 |
-| R18, R19 | 10 kΩ 1 % | 0603 | — | Series resistors CC1 → **PC4** (pin 33, ADC12_INP4), CC2 → **PC5** (pin 34, ADC12_INP8). Both pins are **TT_a** (3.6 V-tolerant, not 5 V-tolerant). CC sits at ≤ 2.04 V across Rd, but with a flat battery the MCU is unpowered while VBUS is live: 10 k keeps the CC level correct and the injection current tiny. Use ≥ 64.5-cycle ADC sampling for the 10 k source | C25804 | B | — | 0.0017 |
+| R18, R19 | 10 kΩ 1 % | 0603 | — | Series resistors CC1 → **PC4** (pin 33, ADC12_INP4), CC2 → **PC5** (pin 34, ADC12_INP8). Both pins are **TT_a** (3.6 V-tolerant, not 5 V-tolerant). CC sits at ≤ 2.04 V across Rd, but with a flat battery the MCU is unpowered while VBUS is live: 10 k keeps the CC level correct and the injection current tiny | C25804 | B | — | 0.0017 |
+| C38, C39 | 100 nF X7R | 0603 | 50 V | Hold caps at PC4 and PC5 (after the 10 k). **Needed:** the ADC's maximum source impedance is 1150 Ω at 12 bits (DS12110 Table 184, R_AIN), so a 10 k source only reads correctly from a charged cap. τ = 1 ms; sample CC no faster than every ~10 ms. *Added 2026-11-27 (missed in the first draft).* | C14663 | B | — | 0.0048 |
 | U6 | TPD4E05U06DQAR | USON-10 2.5 × 1.0 | 5.5 V VRWM, 0.5 pF | ESD on **D+, D−, CC1, CC2**, at the connector (PARTS_VERIFICATION.md §"Charger USB detection", item 4). Flow-through routing; NC pins 6, 7, 9, 10 | C138714 | E | 33,943 | 0.0843 |
 | — | — | — | — | **D+ / D− → PA12 / PA11** directly (OTG_FS internal PHY, no series resistors). VDD33USB is VDD on LQFP100, so firmware sets PWR_CR3 USB33DEN | — | — | — | — |
 
@@ -154,7 +155,7 @@ For the Pi Zero 2 W revision. Reference: Richtek DS4812-09, Typical Application 
 | J3 | JST S2B-PH-SM4-TB(LF)(SN) | 2-pin 2.0 mm, side entry SMD | 2 A | LiPo connector. Footprint `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` (PARTS_VERIFICATION.md). ⚠️ **Check the polarity of the cell you buy**: hobby LiPos with JST PH plugs come wired both ways | C295747 | E | 12,076 | 0.2038 |
 | R20 | 100 kΩ 1 % | 0603 | — | Battery divider top (PCB_DESIGN.md "Battery Monitoring") | C25803 | B | — | 0.0026 |
 | R21 | 82 kΩ 1 % | 0603 | — | Divider bottom → **PC0** (ADC123_INP10). 4.2 V × 82 / 182 = **1.89 V**, below VDDA ✅ | C23254 | B | 814 k | 0.0027 |
-| C36 | 100 nF X7R | 0603 | 50 V | ADC filter at PC0. It also acts as the sample-and-hold reservoir for the 45 kΩ source impedance | C14663 | B | — | 0.0048 |
+| C36 | 100 nF X7R | 0603 | 50 V | ADC filter at PC0. Also the charge reservoir for the ADC: the divider's 45 kΩ source is far above the 1150 Ω R_AIN limit (DS12110 Table 184), so the reading is only right from this cap. τ = 4.5 ms; sample no faster than every ~50 ms | C14663 | B | — | 0.0048 |
 
 ⚠️ **The divider draws 23 µA all the time** (4.2 V / 182 kΩ): ~0.55 mAh/day, so ~5 years to drain a 1000 mAh cell by itself. It's acceptable, but it's the biggest Stop-mode load after the MCU. If it matters later, put the bottom resistor through a GPIO-switched N-FET.
 
@@ -240,10 +241,10 @@ Mounting holes at the TI-81 screw positions (NPTH or plated to GND; exclude from
 | Connectors (USB-C, JST PH, FFC) | 3 | 0.6057 |
 | RT8059, AW9364, TPD4E05U06 | 3 | 0.4463 |
 | Inductors (L1, L2) | 2 | 0.1104 |
-| Passives + LED | 51 | 0.3410 |
-| **Total** | **64** | **≈ 16.59** |
+| Passives + LED | 53 | 0.3506 |
+| **Total** | **66** | **≈ 16.60** |
 
-JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $16.59.
+JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $16.60.
 
 **Unique Extended parts (10):** STM32H743VGT6, BQ25601RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-40PH20, FNR4030S1R0MT (L1), SMNR4020-2.2UH (L2) → **$30.70** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
 
@@ -255,7 +256,7 @@ Physical choices are yours; nothing below has been picked silently.
 |---|---|---|
 | 1 | **LiPo cell size** (measure the old battery compartment) | 2-wire cell with PCM, no NTC; ICHG set in firmware to 0.5 C |
 | 2 | **Thermistor**: with no NTC, the BQ25601 can't stop charging a hot cell (TS fixed by 10 k / 10 k) | No NTC. A 3-wire 103AT cell needs a 3-pin connector and RT1/RT2 = 5.23 k / 30.9 k |
-| 3 | **QON / true power-off**: should the ON key also reach the BQ25601's QON (through a diode, so PA0 and QON don't back-feed each other)? That allows ship mode (≈ 0 µA standby) with ON to wake. Without it, leaving ship mode needs USB plugged in | QON to a test pad only; no ship mode in firmware |
+| 3 | **QON / true power-off**: should the ON key also reach the BQ25601's QON (through a diode, so PA0 and QON don't back-feed each other)? That allows ship mode (charger draws 17 µA typ / 33 µA max with the BATFET off, BQ25601 §8.5, vs 58 µA typ / 85 µA max normally) with ON to wake. Without it, leaving ship mode needs USB plugged in | QON to a test pad only; no ship mode in firmware |
 | 4 | **FFC cable type and J4 pin mapping** (block 9) | Type A cable, J4 wired mirrored (pin n = carrier pin 41 − n) |
 | 5 | **LSE accuracy**: Basic 12.5 pF crystal running ~45 ppm fast (trim in firmware), or the 7 pF SC-32S (C97604) for +$3.07 | Basic C32346 with 10 pF caps |
 | 6 | **HSE frequency**: 8 MHz 5032 (C115962) or 12 MHz 3225 (C9002), both Basic | 8 MHz |

@@ -10,6 +10,7 @@ The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was
 
 - Design notes: [`docs/PCB_DESIGN.md`](../../docs/PCB_DESIGN.md)
 - Full component BOM (every part, values, JLCPCB numbers, open decisions): [`BOM_DRAFT.md`](BOM_DRAFT.md)
+- Per-IC guide (support parts, voltage/current limits, timing, gotchas, with datasheet references): [`IC_GUIDE.md`](IC_GUIDE.md)
 - Parts check, footprint swaps and the open charger/USB items: [`PARTS_VERIFICATION.md`](PARTS_VERIFICATION.md)
 - Datasheets: `_reference/datasheets/` (local only)
 
