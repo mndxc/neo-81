@@ -402,6 +402,18 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | C18 | 1 µF 50 V X5R, 0603 | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach. **USB requires 1.0–10 µF across the whole 0–5.25 V range** (C_RPB). A 1 µF X5R 0603 loses capacitance under 5 V DC bias, so it falls **below the 1.0 µF minimum**. **Fix: 4.7 µF 25 V X5R 0805** (≈ 3–4 µF at 5 V, under 10 µF at 0 V). The BQ25895 is fine with more than 1 µF | ✅ [USB2 Device Capacitance ECN, T7-7], [USB-C §4.4.2 T4-3]; ⚠️ **schematic change open** |
 | — | D+/D− straight to PA12/PA11, no series resistors | The OTG_FS PHY is internal and needs no external pull-up or series R | ✅ [ST-AN2606 T145] (DFU note "no external pull-up") |
 
+**Why C18 was 1 µF, and what changes at 4.7 µF.** The 1 µF came straight from TI: the pin table says "place a 1-uF ceramic capacitor from VBUS to PGND", and TI's own EVM fits 1 µF 25 V X7R 0805 [TI-BQ5 pin table; TI-EVM BOM C1]. Neither is written with the USB minimum in mind, and the datasheet gives no maximum. The charger's buck input capacitor is on **PMID**, not VBUS [TI-BQ5 §9.2.2.2], so C18 is only decoupling. Effects of 4.7 µF (≈ 3 µF at 5 V) 🔶:
+
+| Effect | Result |
+|---|---|
+| USB 1.0–10 µF window | Fixed: inside it at 0 V and at 5 V |
+| Inrush at attach | ≈ 26 µC, half of what the 10 µF limit allows |
+| Hot-plug ringing | Same or lower: more C raises the cable's damping (ζ ∝ R·√(C/L)) |
+| Charger control loop | Not involved (input cap is on PMID) |
+| Unplug while in HIZ (USB suspend) | VBUS takes ≈ 0.1–0.3 s to fall below UVLO on the 15–35 µA HIZ current [TI-BQ5 §7.5 I_VBUS_HIZ], so firmware sees the unplug a little later. Harmless |
+| Voltage rating | 25 V instead of 50 V: still above the BQ25895's own 22 V limit |
+| Footprint, cost | 0603 → 0805, next to U2 pin 1; nothing is placed yet. Pick a Basic part (no fee) |
+
 ### Safety and fault analysis
 
 | Hazard | What protects the board | Status |
@@ -472,6 +484,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 3. **Change C18 to 4.7 µF 25 V X5R 0805** (USB minimum 1.0 µF under bias; see Parts). Pick a Basic part with live stock.
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
 5. Confirm the copper weight with the JLCPCB stackup when ordering.
+6. **Is VBUS live while the boost runs?** TI's application figure puts the boost load on PMID, but the boost section says "the VBUS output is 5 V" and specifies boost current at "I(VBUS) = 0 A", which suggests the RBFET conducts in boost mode. If it does, the USB-C VBUS pins carry 5 V whenever the Pi is powered from the battery. A sink must never drive VBUS [USB2 §7.2.1], and a host plugged in then would see our 5 V. Check on the bench (measure J2 VBUS with OTG on and no cable) or with TI; if it's live, firmware must turn the boost off before a cable is plugged, which it can't predict, so rev 2 would need a switch. ⚠️
 
 ---
 
@@ -507,6 +520,7 @@ Local copies are in `_reference/datasheets/` (local-only, not in git; see CLAUDE
 | ST-AN2606 | ST AN2606 Rev 71, STM32 system memory boot mode: §63 STM32H74xxx/75xxx, Tables 145–146 | <https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf> | `_reference/datasheets/AN2606.pdf` |
 | TI-BQ5 | TI **SLUSC88** (BQ25895, rev A and later; read from the datasheets.md library copy on 2026-11-27) | <https://www.ti.com/lit/ds/symlink/bq25895.pdf> | not downloaded (datasheets.md library) |
 | TI-BQ | TI **SLUSCK5A** (rev March 2023), BQ25601: **superseded** by the BQ25895 on 2026-11-27 | <https://www.ti.com/lit/ds/symlink/bq25601.pdf> | `BQ25601Charger.pdf` |
+| TI-EVM | TI **SLUUBA2B**, BQ25895EVM-664 user's guide (schematic, BOM: C1 = 1 µF 25 V X7R 0805 on VBUS; boost test measures PMID only) | <https://www.ti.com/lit/ug/sluuba2b/sluuba2b.pdf> | not downloaded |
 | TI-TPD | TI **SLVSBO7O** (rev Aug 2024), TPDxE05U06 | <https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf> | `TPD4E05U06_TI.pdf` (the older `TPD4E05U06DQARDiode.pdf` is an image-only copy) |
 | RT-8059 | Richtek **DS8059-04** (Dec 2011), RT8059 | <https://www.richtek.com/en/product-specifications/rt80/rt8059> · datasheet via LCSC: <https://www.lcsc.com/datasheet/C20542.pdf> | `RT8059Buck.pdf` |
 | RT-4812 | Richtek **DS4812-09** (Mar 2022), RT4812: **no longer used** (removed 2026-11-27) | <https://www.richtek.com/en/product-specifications/rt48/rt4812> · via LCSC: <https://www.lcsc.com/datasheet/C250395.pdf> | `RT4812Boost.pdf` |

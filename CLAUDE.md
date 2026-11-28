@@ -124,6 +124,8 @@ Retire the Discovery: design both boards together. MCU changed from the H7B0 to 
 
 **[hardware] USB: C18 (VBUS cap) 1 µF → 4.7 µF 25 V X5R 0805.** USB 2.0 (Device Capacitance ECN) requires ≥ 1.0 µF across 0–5.25 V; a 1 µF 0603 X5R falls below that at 5 V bias. Pick a JLCPCB Basic part with live stock, change the schematic and BOM_DRAFT block 2/6. Found 2026-11-27 checking against the downloaded specs (IC_GUIDE §10).
 
+**[hardware] Check whether the BQ25895 drives VBUS in boost mode** (RBFET on?). The datasheet is ambiguous. If yes, the USB-C VBUS pins are live whenever the Pi runs from the battery. Bench: measure J2 VBUS with OTG on and no cable. IC_GUIDE §10 item 6.
+
 **[hardware] Pi Zero 2 W on rev 1 — bench checks** (BOM_DRAFT blocks 2 and 4). The first prototype is built **without a Pi** (decided 2026-11-27); the Pi parts stay fitted so the option costs ≈ $0.80 per board, and firmware keeps OTG (PB7) and PI_EN (PB0) low. Read VBUS_STAT after plug-in to confirm D+/D− left open gives 500 mA; scope VBUS at plug-in (66 µF on PMID behind the RBFET); later, with a load resistor on J5 before any Pi: check whether the ~30 ms 5 V dip on USB plug/unplug resets the Pi (rev 2: hold-up or supervisor); refresh JLCPCB price/stock for AO3401A (C15127, Basic not confirmed), 2N7002 (C8545) and 120 Ω (C22787) before ordering; if the AO3401A is Extended ($3.07 per order), mark Q1 DNP and hand-solder it later.
 
 #### neo81-v1 board — follow-ups from the 2026-11-27 KiCad review
