@@ -4075,7 +4075,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7uF 16V"
+		(property "Value" "4.7uF 25V"
 			(at 205.74 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4086,7 +4086,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 203.2 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4097,7 +4097,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A475KO8NNNC_C19666.pdf"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/multilayer-ceramic-capacitors-mlcc-smd-smt_samsung-electro-mechanics-cl21a475kaqnnne_C1779.html"
 			(at 203.2 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4119,7 +4119,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19666"
+		(property "LCSC" "C1779"
 			(at 203.2 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4130,7 +4130,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A475KO8NNNC"
+		(property "MPN" "CL21A475KAQNNNE"
 			(at 203.2 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)

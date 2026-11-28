@@ -1192,7 +1192,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "82k"
+		(property "Value" "100k"
 			(at 180.34 97.79 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1214,7 +1214,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010100_UNI-ROYAL-Uniroyal-Elec-0603WAF8202T5E_C23254.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1003T5E_C25803.pdf"
 			(at 177.8 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1236,7 +1236,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23254"
+		(property "LCSC" "C25803"
 			(at 177.8 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -1247,7 +1247,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF8202T5E"
+		(property "MPN" "0603WAF1003T5E"
 			(at 177.8 96.52 0)
 			(show_name no)
 			(do_not_autoplace no)

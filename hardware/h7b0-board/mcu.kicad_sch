@@ -7336,7 +7336,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 276.86 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7347,7 +7347,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 274.32 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7358,7 +7358,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 274.32 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7380,7 +7380,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 274.32 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7391,7 +7391,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 274.32 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7402,7 +7402,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 274.32 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7626,7 +7626,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 294.64 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7637,7 +7637,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 292.1 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7648,7 +7648,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 292.1 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7670,7 +7670,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 292.1 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7681,7 +7681,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 292.1 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7692,7 +7692,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 292.1 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7916,7 +7916,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 312.42 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7927,7 +7927,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 309.88 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7938,7 +7938,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 309.88 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7960,7 +7960,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 309.88 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7971,7 +7971,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 309.88 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7982,7 +7982,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 309.88 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8206,7 +8206,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 330.2 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8217,7 +8217,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 327.66 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8228,7 +8228,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 327.66 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8250,7 +8250,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 327.66 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8261,7 +8261,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 327.66 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8272,7 +8272,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 327.66 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8496,7 +8496,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 347.98 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8507,7 +8507,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 345.44 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8518,7 +8518,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 345.44 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8540,7 +8540,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 345.44 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8551,7 +8551,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 345.44 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8562,7 +8562,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 345.44 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8786,7 +8786,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7uF 16V"
+		(property "Value" "4.7uF 25V"
 			(at 365.76 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8797,7 +8797,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 363.22 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8808,7 +8808,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A475KO8NNNC_C19666.pdf"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/multilayer-ceramic-capacitors-mlcc-smd-smt_samsung-electro-mechanics-cl21a475kaqnnne_C1779.html"
 			(at 363.22 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8830,7 +8830,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19666"
+		(property "LCSC" "C1779"
 			(at 363.22 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8841,7 +8841,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A475KO8NNNC"
+		(property "MPN" "CL21A475KAQNNNE"
 			(at 363.22 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9076,7 +9076,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 383.54 46.99 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9087,7 +9087,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 381 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9098,7 +9098,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 381 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9120,7 +9120,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 381 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9131,7 +9131,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 381 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -9142,7 +9142,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 381 45.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10196,7 +10196,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 358.14 82.55 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10207,7 +10207,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 355.6 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10218,7 +10218,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 355.6 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10240,7 +10240,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 355.6 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10251,7 +10251,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 355.6 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10262,7 +10262,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 355.6 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10420,7 +10420,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF 16V"
+		(property "Value" "100nF 50V"
 			(at 375.92 82.55 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10431,7 +10431,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 373.38 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10442,7 +10442,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL05B104KO5NNNC_C1525.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2211101700_YAGEO-CC0603KRX7R9BB104_C14663.pdf"
 			(at 373.38 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10464,7 +10464,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C14663"
 			(at 373.38 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10475,7 +10475,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CC0603KRX7R9BB104"
 			(at 373.38 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -10486,7 +10486,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Samsung Electro-Mechanics"
+		(property "Manufacturer" "YAGEO"
 			(at 373.38 81.28 0)
 			(show_name no)
 			(do_not_autoplace no)

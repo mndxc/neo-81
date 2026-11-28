@@ -28,7 +28,7 @@ Three behaviours drive most of the design:
 | VBAT | What happens | Source |
 |---|---|---|
 | ~3.6 V | Firmware low-battery warning, then shutdown (planned) | `docs/PCB_DESIGN.md` |
-| ~3.35 V | RT8059 runs out of headroom: +3V3 starts to sag below 3.24 V (≈ 0.1 V drop at 300 mA) | [RT-8059 EC table], BOM block 3 |
+| ~3.3 V | RT8059 runs out of headroom: +3V3 starts to sag below 3.18 V (≈ 0.1 V drop at 300 mA) | [RT-8059 EC table], BOM block 3 |
 | 3.25–3.45 V | AW9364 loses regulation and the backlight dims (Vf + 50 mV) | [AW T-EC], [ER §4.4] |
 | < 3.0 V on +3V3 | W25Q128 limited to 104 MHz (needs ≥ 3.0 V for 133 MHz) | [WB §9.2] |
 | 2.62 V on +3V3 | STM32 BOR3 trips, if enabled | [ST-DS T126] |
@@ -88,7 +88,7 @@ Three behaviours drive most of the design:
 ### Gotchas
 
 - **Power sequencing:** while VDD < 1 V, VDDA (and VDD33USB) must stay below VDD + 300 mV **[ST-DS §3.5.1, Fig 3]**. Feeding VDDA from the same +3V3 through a ferrite satisfies this. Never give VDDA its own regulator that can come up first.
-- **USB supply:** on LQFP100, VDD33USB is bonded to VDD **[ST-DS Fig 5 revision note]**. Firmware must still enable the USB supply (PWR_CR3 USB33DEN, USB regulator bypassed) **[ST-RM0433 PWR]**. USB needs VDD33USB ≥ 3.0 V **[ST-DS T122]**: true at 3.24 V, but not on a sagging battery.
+- **USB supply:** on LQFP100, VDD33USB is bonded to VDD **[ST-DS Fig 5 revision note]**. Firmware must still enable the USB supply (PWR_CR3 USB33DEN, USB regulator bypassed) **[ST-RM0433 PWR]**. USB needs VDD33USB ≥ 3.0 V **[ST-DS T122]**: true at 3.18 V (3.07 V worst case), but not on a sagging battery.
 - **VBUS sensing:** OTG_FS VBUS detect would use PA9, which here is the debug UART. Disable VBUS sensing in firmware and use the charger's VBUS_GD status bit (read over I²C after an INT on PB5) as "USB present" instead.
 - **Silicon revision:** check DBGMCU_IDCODE REV_ID at boot. Run at 400 MHz until the board is known to carry rev V **[ST-DS T123]**.
 - **USB DFU (confirmed):** the ROM bootloader runs USB DFU on PA11/PA12 (OTG_FS, forced device mode, "no external pull-up resistor is required"). It runs from the HSI at 64 MHz with **HSI48 + CRS for USB, so no HSE is needed** (V13.3 "switch USB clock input from HSE to HSI48 with CRS") **[ST-AN2606 Table 145, Table 146]**. Entry: BOOT0 = 1 with BOOT_ADD1 at its default 0x1FF0 (Pattern 10), i.e. JP1 shorted at reset, or a firmware jump to 0x1FF09800 (the app's stack pointer must be below RAM end − 16 bytes). Traps on this board:
@@ -177,7 +177,7 @@ Three behaviours drive most of the design:
 | CIN | 4.7 µF | [RT-8059 Typical Application] |
 | L | 2.2 µH. Ripple ΔI_L = (V_OUT / (f·L)) × (1 − V_OUT/V_IN); aim for ≈ 0.4 × I_MAX. Ferrite, shielded, I_SAT above the peak current | [RT-8059 Inductor Selection] |
 | COUT | 10 µF (fitted as 2 × 10 µF for DC-bias derating) | [RT-8059 Typical Application] |
-| Feedback | V_OUT = 0.6 V × (1 + R1/R2); **R2 = 60–300 kΩ**, I_R2 = 2–10 µA; feed-forward C1 across R1 with **R1 × C1 = 3–6 µs**. Here: 330 k / 75 k / 10 pF → 3.24 V | [RT-8059 Typical Application] |
+| Feedback | V_OUT = 0.6 V × (1 + R1/R2); **R2 = 60–300 kΩ**, I_R2 = 2–10 µA; feed-forward C1 across R1 with **R1 × C1 = 3–6 µs**. Here: R1 = R10 330 k + R24 100 k in series, R2 = R11 100 k, C1 = 10 pF (4.3 µs) → **3.18 V typ, 3.07–3.297 V worst case** | [RT-8059 Typical Application] |
 | EN | To VIN; **must not float** | [RT-8059 pin table] |
 
 ### Limits and timing
@@ -198,7 +198,7 @@ Three behaviours drive most of the design:
 ### Gotchas
 
 - **The old 100 k / 22.1 k divider was out of spec** (R2 below 60 kΩ) and gave 3.315 V, **above the panel's 3.3 V VCI/VDDI maximum** **[ILI §18.2.1]**. Don't "restore" it.
-- **Worst case, +3V3 can sit slightly above the panel's 3.3 V maximum** (found 2026-11-27). With V_REF 0.588–0.612 V **[RT-8059 EC]** and 1 % resistors, 330 k / 75 k gives **3.12–3.36 V** (3.24 V typ). The top end is above the ILI9341's VCI/VDDI operating range (2.5–3.3 V / 1.65–3.3 V) **[ILI §18.2.1]**, though far below its 4.6 V absolute maximum, so it wouldn't damage the panel. The bottom end still meets the W25Q128's 3.0 V minimum for 133 MHz **[WB §9.2]**. If it matters: R1 = 316 kΩ 1 % with the same 75 k gives 3.02–3.24 V (3.13 V typ), which fits both windows, at the cost of ~0.1 V less battery headroom before dropout. Check that 316 k is a Basic part first. Not changed.
+- **Worst case, +3V3 stays (just) under the panel's 3.3 V maximum** (fixed 2026-11-27, BOM correction 9). With V_REF 0.588–0.612 V **[RT-8059 EC]** and 1 % resistors, the old 330 k / 75 k gave 3.12–**3.36 V**, above the ILI9341's VCI/VDDI operating range (2.5–3.3 V / 1.65–3.3 V) **[ILI §18.2.1]** though far below its 4.6 V absolute max. 430 k (330 k + 100 k) / 100 k gives **3.07–3.297 V**: inside 3.3 V with only 3 mV to spare, and above the 3.0 V the W25Q128 needs for 133 MHz **[WB §9.2]** and the USB supply needs **[ST-DS T122]**. If a board measures above 3.3 V, 510 k / 120 k (both Basic, 3.04–3.27 V) is the fallback. A lower output also keeps the buck regulating to a slightly lower battery voltage.
 - **Dropout on a low battery:** at 100 % duty, V_OUT ≈ SYS − I × (0.28 Ω + DCR). This is why the inductor chosen has low DCR (46 mΩ).
 - **Thermal headroom is small** (255 °C/W): at 0.3 A out and ~90 % efficiency the loss is ~0.1 W → ~25 °C rise. Fine, but give the GND pin copper.
 
@@ -300,7 +300,7 @@ Three behaviours drive most of the design:
 
 | Item | Value | Source |
 |---|---|---|
-| VCI (analog), VDDI (logic) | Operating **2.5–3.3 V** (VCI) and **1.65–3.3 V** (VDDI); absolute max 4.6 V. **The 3.3 V maximum is why +3V3 is set to 3.24 V** | [ILI §18.2.1, §18.1] |
+| VCI (analog), VDDI (logic) | Operating **2.5–3.3 V** (VCI) and **1.65–3.3 V** (VDDI); absolute max 4.6 V. **The 3.3 V maximum is why +3V3 is set to 3.18 V** (worst case 3.297 V) | [ILI §18.2.1, §18.1] |
 | Logic inputs | −0.3 to VDDI + 0.3 V; thresholds at 30 % / 70 % of VDDI | [ILI §18.1, §18.3.1 note] |
 | Write cycle t_WC | **≥ 66 ns**; WRX low ≥ 15 ns, high ≥ 15 ns; data setup 10 ns / hold 10 ns; CSX setup 15 ns | [ILI §18.3.1] |
 | Read cycle | **ID read ≥ 160 ns** (RDX low ≥ 45 ns); **frame-memory read ≥ 450 ns** (RDX low ≥ 355 ns); access time up to 340 ns | [ILI §18.3.1] |
@@ -338,7 +338,7 @@ Three behaviours drive most of the design:
             PA0 (KEY_POWER, WKUP0) ── internal pull-up ── +3V3
 ```
 
-- **Released:** QON sits at BAT (~3.0–4.2 V) and PA0 at +3V3 (3.24 V). D2 is reverse-biased or nearly so (a few hundred mV at most), so it carries no current, and PA0 reads high.
+- **Released:** QON sits at BAT (~3.0–4.2 V) and PA0 at +3V3 (3.18 V). D2 is reverse-biased or nearly so (a few hundred mV at most), so it carries no current, and PA0 reads high.
 - **Pressed:** the pad shorts QON to GND (0 V, below its 0.4 V VIL **[TI-BQ5 §7.5]**). PA0's pull-up current flows through D2 into the pad, so PA0 sits one diode drop up, **~0.45 V**, well below the STM32's VIL (≈ 1 V) **[ST-DS T157]**. PA0 reads low.
 - **In ship mode** (+3V3 off): QON is still pulled up to BAT, and D2 stops that pull-up from back-feeding the unpowered PA0 pin. That's why D2 is there; a direct wire would put ~4 V on an unpowered MCU pin. D2 is silicon, not Schottky, for its nA-level leakage at 4 V.
 - **No debounce parts.** Carbon pill on ENIG copper; debounce in firmware.
@@ -515,7 +515,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 | Check | Why | Source |
 |---|---|---|
-| +3V3 ≤ 3.3 V (set to 3.24 V) | Panel VCI/VDDI max 3.3 V | [ILI §18.2.1] |
+| +3V3 ≤ 3.3 V (set to 3.18 V; 3.297 V worst case) | Panel VCI/VDDI max 3.3 V | [ILI §18.2.1] |
 | VBAT ≤ 3.6 V (from +3V3) | STM32 VBAT operating range | [ST-DS §3.5.1] |
 | ILIM resistor fitted (120 Ω) | Open ILIM = zero input current | [TI-BQ5 §8.2.12] |
 | OTG pin pulled down; SYS ≥ 20 µF; PMID ≥ 40 µF | Boost off in reset; charger loop; boost output | [TI-BQ5 T6-1, §9.2.2.3] |

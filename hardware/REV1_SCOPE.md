@@ -26,7 +26,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST) | BOM_DRAFT block 1 |
 | **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: 5 V switch from the charger's boost (PB0), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 and PB7 low until the Pi is tried | BOM_DRAFT block 4 |
 | **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
-| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 5 bare; 78 fitted parts, 10 Extended | `PRICING.md` |
+| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 5 bare; 79 fitted parts, 10 Extended | `PRICING.md` |
 
 **Firmware for rev 1** is a port of what already runs on the Discovery prototype, not new calculator features: H743 bring-up, FMC display driver, new keypad matrix, BQ25895 driver (rules in BOM_DRAFT block 2), QSPI user data, USB DFU entry. New calculator features keep going through CLAUDE.md "Next session priorities" as before.
 
