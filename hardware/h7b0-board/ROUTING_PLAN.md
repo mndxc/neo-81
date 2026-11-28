@@ -1,6 +1,6 @@
 # Main board routing plan
 
-**Status: not started** (plan written 2026-11-28). Placement is first-pass only (`place/place_main.py`, 2026-11-28); nothing is routed.
+**Status: stage 0 done (2026-11-28); next: stage 1.** Placement reviewed and revised in `place/place_main.py`; nothing is routed.
 
 This plan can be paused and resumed. Work goes stage by stage; each stage ends with a commit, a DRC run and a status line in the [Progress log](#progress-log). To resume: read this file, the last log entry, and the open items it names, then start the next unchecked stage.
 
@@ -36,6 +36,22 @@ A hybrid:
 | 8 | **Everything else** (I²C, charger INT, CC sense, PI_EN, USART2, OTG, etc.) | Moderate | Freerouting, with the hand-routed copper locked. |
 | 9 | **Clean-up to DRC 0** | Moderate | DRC 0 at every severity, parity 0, then silkscreen tidy, board name/revision on silk, and JLCPCB DFM. Then the "What's left before ordering" list in `../REV1_SCOPE.md`. |
 
+## Stage 0 findings (2026-11-28)
+
+What changed (all in `place/place_main.py`, re-run on the board; 0 placement problems, parity 0, no courtyard errors):
+
+- **Charger (U2) re-arranged to TI's layout priority list** (BQ25895 SLUSC88C §11.1). The first pass broke rule 1: the three PMID caps sat on the opposite side of U2 from the PMID pin, behind the signal pins, and L1's SYS pad could only reach the SYS pins by crossing the SW run. Now U2 is at 180° (centre x 108.2, still in the keypad-pad gap for its thermal vias): PMID cap C19 sits right over pin 23 with C30/C31 stacked up the gap toward Q1; BTST cap C21 over pin 21; REGN cap C20 above it; L1 (270°) to the left with its SW pad 3 mm from pins 19/20 and its SYS pad level with pins 15/16; SYS caps C22/C23 and BAT cap C24 between L1 and the SYS/BAT pins; ILIM R4 right under pin 10; VBUS cap C18 at pin 1; the INT/OTG/TS/STAT parts in a block to the right.
+- **Battery connector J3 moved next to the charger** (x 59.4 → 96.15): the BAT run drops from ~48 mm to ~12 mm. J3's GND pin lies between its VBAT pin and the charger, so BAT reaches pin 1 on an inner layer or under pin 2. The cell lead must reach x ≈ 94; check when choosing the cell (with the pin 1 = cell + check).
+- **3V3 buck (U3) turned 180°.** Before, its LX pin faced away from L2, so the SW node would have crossed the IC. Now LX faces L2 (1.8 mm), C32 sits right under VIN, and the FB divider is above the FB pin, away from LX (RT8059 "Layout Considerations").
+
+Checked and left as is:
+
+- **Long low-speed runs from the top-left MCU to the bottom-edge parts** (I²C, CHG_INT, OTG ≈ 100 mm; USB D± ≈ 95 mm MCU → U6; PI_EN, USART2 ≈ 70–80 mm). The battery recess in the middle forces the MCU to the top band and the USB/charger to the bottom band. All are slow; USB full speed (12 Mbit/s) is fine over 95 mm as a 90 Ω pair over a solid GND plane.
+- U7 (AW9364) is a linear current sink, not a switcher, so C37 3 mm away is fine.
+- U1 still sits ~2.5 mm into the FFC corridor (flagged in the first pass).
+
+**Routing rule from this review: every via is a through via, and through vias reach F.Cu, where the keypad pads are.** Vias may only go in the gaps between keypad pads: ~3.3–4 mm between pad rows, the column gaps (e.g. x 103.95–110.18 in the bottom rows), the strip below the bottom row (y > 221.5) and the edge strips. Stage 1 should draw these as via keep-outs (rule areas on F.Cu pads' footprints) so DRC and Freerouting enforce it.
+
 ## Risks
 
 - **Placement may need changes.** Routing often shows that the first-pass placement needs reworking.
@@ -51,3 +67,4 @@ Stages 0–2: placement review, layer plan, and the power stage, then a user rev
 Add one line per session: date, stages done, DRC result, open questions, and where to pick up.
 
 - 2026-11-28: plan written. Nothing routed. Next: stage 0.
+- 2026-11-28: **stage 0 done.** Charger, J3 and 3V3 buck re-placed (see Stage 0 findings). DRC: 0 placement/courtyard errors, parity 0; 369 unconnected (nothing routed), 114 silkscreen warnings (stage 9). Next: stage 1 (layer plan), including via keep-outs over the keypad pads.

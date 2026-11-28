@@ -1,4 +1,5 @@
-"""First-pass component placement for the main board (rev 1).
+"""Component placement for the main board (rev 1): first pass 2026-11-28,
+revised the same day by the routing plan's stage 0 review (charger, J3, 3V3 buck).
 
 Run from hardware/h7b0-board with KiCad's bundled Python:
   /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 place/place_main.py
@@ -86,17 +87,20 @@ P = {
     'C35': (100.0, 129.5, 0),
     'R15': (100.0, 131.2, 0),
 
-    # ---- 3V3 buck, top-right band (L2 is 2 mm tall)
-    'U3': (108.6, 134.4, 0),
-    'L2': (114.6, 134.4, 0),
-    'C26': (108.6, 130.4, 0),   # SYS in, 4.7 uF
-    'C32': (105.0, 131.0, 90),  # SYS in, 10 uF
+    # ---- 3V3 buck, top-right band (L2 is 2 mm tall). U3 at 180 deg puts
+    # LX (pin 3) bottom-right, facing L2; VIN (4) bottom-left with C32 right
+    # under it; FB (5) top-left with the divider above, away from LX.
+    # (Stage 0 review, 2026-11-28; RT8059 "Layout Considerations".)
+    'U3': (108.6, 134.4, 180),
+    'L2': (113.1, 135.35, 0),   # pad 1 (LX) 1.8 mm from pin 3
+    'C32': (108.0, 137.4, 0),   # SYS in, 10 uF, at VIN
+    'C26': (108.3, 139.4, 0),   # SYS in, 4.7 uF
     'C27': (114.8, 138.8, 0),   # 3V3 out
     'C28': (118.8, 138.8, 0),
-    'R10': (104.6, 136.0, 90),  # FB divider
-    'R24': (106.3, 138.4, 0),
-    'R11': (109.6, 138.4, 0),
-    'C29': (102.7, 137.0, 90),
+    'R24': (106.8, 131.65, 0),   # FB divider, at FB (pin 5)
+    'R11': (106.8, 130.0, 180),
+    'R10': (103.6, 130.0, 0),
+    'C29': (103.6, 131.65, 0),
     'TP5': (118.3, 130.0, 0),   # +3V3
 
     # ---- Display FFC + backlight (J4 placed for the 50 mm cable)
@@ -109,31 +113,35 @@ P = {
     'R16': (82.4, 216.6, 90),   # CC1 Rd
     'R17': (90.3, 216.6, 90),   # CC2 Rd
 
-    # ---- Charger, bottom-right band (L1 is 3 mm tall). U2's thermal vias
-    # reach F.Cu, so U2 sits in the front keypad-pad gap x 103.95-110.18.
-    'U2': (107.0, 217.0, 0),
-    'C18': (102.9, 218.0, 90),  # VBUS at U2 pin 1
-    'C19': (103.4, 212.9, 0),   # PMID
-    'C30': (107.0, 212.9, 0),
-    'C31': (110.6, 212.9, 0),
-    'L1': (113.2, 217.4, 0),
-    'C21': (110.6, 221.0, 0),   # BTST
-    'C22': (117.5, 215.2, 90),  # SYS
-    'C23': (117.5, 218.4, 90),
-    'C24': (119.2, 215.2, 90),  # VBAT
-    'C20': (101.6, 222.0, 0),   # REGN
-    'R2': (95.0, 213.0, 0),     # TS divider
-    'R3': (95.0, 214.8, 0),
-    'R4': (98.6, 213.0, 0),     # ILIM
-    'R6': (98.6, 214.8, 0),     # CHG_INT pull-up
-    'R7': (95.0, 216.6, 0),     # OTG pull-down
-    'D1': (95.0, 218.4, 0),     # STAT LED (on the back: bench use only)
-    'R5': (98.6, 218.4, 0),
-    'TP1': (116.5, 221.6, 0),   # SYS
-    'TP2': (113.6, 222.8, 0),   # VBAT
+    # ---- Charger, bottom-right band (stage 0 review, 2026-11-28; BQ25895
+    # SLUSC88C §11.1 priority list). U2 at 180 deg: SW/BTST/REGN/PMID face
+    # up into the via-friendly row gap; PGND/SYS/BAT face L1 (left);
+    # VBUS/STAT/I2C face right; INT/OTG/ILIM/TS/QON face down. U2's thermal
+    # vias reach F.Cu, so its pad stays in the keypad-pad gap x 103.95-110.18.
+    'U2': (108.2, 216.6, 180),
+    'C19': (110.5, 212.85, 0),  # PMID, 22 uF: PMID pad right over pin 23
+    'C30': (110.5, 210.75, 0),  # PMID stack runs up the gap toward Q1
+    'C31': (110.5, 208.65, 0),
+    'C21': (107.7, 212.35, 90), # BTST: pad 1 over pin 21, pad 2 to SW
+    'C20': (107.6, 209.0, 90),  # REGN, fed straight up past C21
+    'L1': (103.15, 215.0, 270), # SW pad (top) 3 mm from pins 19/20; SYS pad level with pins 15/16
+    'C22': (103.95, 218.15, 180),# SYS, between L1 and the SYS pins
+    'C23': (101.62, 219.0, 270), # SYS, under L1's SYS pad
+    'C24': (103.95, 219.75, 180),# VBAT, at the BAT pins' run to J3
+    'C18': (112.8, 215.35, 0),  # VBUS at U2 pin 1
+    'R4': (108.2, 220.8, 270),  # ILIM, under pin 10
+    'R7': (115.2, 219.6, 0),    # OTG pull-down
+    'R6': (115.2, 221.2, 180),  # CHG_INT pull-up
+    'R3': (115.2, 222.8, 0),    # TS divider
+    'R2': (118.8, 222.8, 0),
+    'D1': (118.8, 219.6, 0),    # STAT LED (on the back: bench use only)
+    'R5': (118.8, 221.2, 0),
+    'TP1': (120.6, 216.0, 0),   # SYS
+    'TP2': (110.0, 223.65, 0),  # VBAT
 
-    # ---- Battery connector, bottom-left band (mouth up, toward the cell)
-    'J3': (59.4, 219.0, 0),
+    # ---- Battery connector, next to the charger (mouth up, toward the
+    # cell): BAT run ~12 mm instead of ~48 mm. Moved 2026-11-28.
+    'J3': (96.15, 219.0, 0),
     'R20_': None,
     'D2': (72.5, 215.0, 0),     # ON pad -> QON
     'TP3': (71.5, 219.5, 0),    # QON
