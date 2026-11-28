@@ -8408,7 +8408,7 @@
 		)
 		(uuid "240455f8-c212-527e-a1cf-0e93352e4452")
 	)
-	(global_label "KEY_POWER"
+	(global_label "QON"
 		(shape passive)
 		(at 43.18 236.22 0)
 		(fields_autoplaced yes)
@@ -9254,7 +9254,7 @@
 			)
 		)
 	)
-	(text "Copper pads under the reused TI-81 rubber mat (carbon pills): no BOM parts, no position-file entries. ENIG required.\n49 matrix keys (KeyRow1-10 x KeyCol1-5) + ON (SW101: KEY_POWER -> GND, PA0/WKUP0, active low, internal pull-up).\nRow 10 / Col 1 is the ON key, as in neo81-v1, so the TI-81's 50 keys need 50 pads (BOM_DRAFT counted 51).\nOPEN DECISION 9: pad size and pitch must match the real TI-81 mat (not measured). Footprints are the neo81-v1 placeholders.\nNo series resistors or ESD parts (BOM_DRAFT block 10): assumes the mat fully covers the pads."
+	(text "Copper pads under the reused TI-81 rubber mat (carbon pills): no BOM parts, no position-file entries. ENIG required.\n49 matrix keys (KeyRow1-10 x KeyCol1-5) + ON (SW101: QON -> GND; PA0/WKUP0 sees it through D2 on the Charger sheet, active low, internal pull-up).\nRow 10 / Col 1 is the ON key, as in neo81-v1, so the TI-81's 50 keys need 50 pads (BOM_DRAFT counted 51).\nPad positions and outline copied from neo81-v1, which traced the original TI-81 board (2026-11-27). Confirm with a 1:1 print.\nNo series resistors or ESD parts (BOM_DRAFT block 10): assumes the mat fully covers the pads."
 		(exclude_from_sim no)
 		(at 12.7 264.16 0)
 		(effects

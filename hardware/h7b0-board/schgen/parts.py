@@ -44,6 +44,7 @@ P = {
     'C295747': ('S2B-PH-SM4-TB(LF)(SN)', 'JST', LCSCDS + 'C295747.pdf'),
     'C401007': ('AW9364DNR', 'Awinic', 'https://datasheet.lcsc.com/datasheet/pdf/8c5ae30172767f1f924421fef9e41c88.pdf?productCode=C401007'),
     'C2856812': ('FPC-05F-40PH20', 'XUNPU', LCSCDS + 'C2856812.pdf'),
+    'C81598': ('1N4148W', 'ST(Semtech)', J + '1811061725_ST-Semtech-1N4148W_C81598.pdf'),
 }
 
 FP = {
@@ -53,6 +54,7 @@ FP = {
     'R0603': 'Resistor_SMD:R_0603_1608Metric',
     'L0805': 'Inductor_SMD:L_0805_2012Metric',
     'LED0603': 'LED_SMD:LED_0603_1608Metric',
+    'SOD123': 'Diode_SMD:D_SOD-123',
     'TP': 'TestPoint:TestPoint_Pad_D1.5mm',
 }
 

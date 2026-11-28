@@ -845,6 +845,199 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:D"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "D"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Device" "D"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Sim.Pins" "1=K 2=A"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "D_0_1"
+				(polyline
+					(pts
+						(xy -1.27 1.27)
+						(xy -1.27 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 1.27)
+						(xy 1.27 -1.27)
+						(xy -1.27 0)
+						(xy 1.27 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0)
+						(xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:L"
 			(pin_numbers
 				(hide yes)
@@ -2295,16 +2488,27 @@
 		)
 		(uuid "11477146-588d-5816-bb3b-197a07a85987")
 	)
-	(label "QON"
+	(global_label "QON"
+		(shape passive)
 		(at 203.2 114.3 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify right)
 		)
 		(uuid "b8053275-071b-5aa1-8630-32aa222a1c97")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 203.2 114.3 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
 	)
 	(wire
 		(pts
@@ -7455,16 +7659,27 @@
 		)
 		(uuid "ff9a7c36-956b-58d9-af97-c75e21c1e713")
 	)
-	(label "QON"
+	(global_label "QON"
+		(shape passive)
 		(at 330.2 185.42 270)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right bottom)
+			(justify right)
 		)
 		(uuid "57890567-e638-53cb-9518-27ac80024d7a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 330.2 185.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
 	)
 	(symbol
 		(lib_id "Connector:TestPoint")
@@ -7776,6 +7991,184 @@
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 334.01 208.28)
+			(xy 336.55 208.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ccf85a6d-67f1-527a-b9e6-06739e53d1d5")
+	)
+	(global_label "QON"
+		(shape passive)
+		(at 336.55 208.28 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "f4285a40-3a16-5c53-8b49-deb9fcfb4cfb")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 336.55 208.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 326.39 208.28)
+			(xy 323.85 208.28)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7854f31-2a1e-5c7c-b121-41ed07b9cf33")
+	)
+	(global_label "KEY_POWER"
+		(shape passive)
+		(at 323.85 208.28 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "36fe4fbd-cc8b-5423-9fda-2636df746524")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 323.85 208.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:D")
+		(at 330.2 208.28 180)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "74d3a089-fc17-5591-a46b-ac8fc7a8da0f")
+		(property "Reference" "D2"
+			(at 330.2 200.66 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "1N4148W"
+			(at 330.2 215.9 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Diode_SMD:D_SOD-123"
+			(at 330.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_1811061725_ST-Semtech-1N4148W_C81598.pdf"
+			(at 330.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Diode"
+			(at 330.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C81598"
+			(at 330.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "1N4148W"
+			(at 330.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "ST(Semtech)"
+			(at 330.2 208.28 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e912cadd-939f-5fd1-8965-5a62c36866df")
+		)
+		(pin "2"
+			(uuid "980ddf9b-ba4a-5af8-ba71-f15a34f7e9ad")
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f/b3131408-d852-5837-a318-461da0d35c07"
+					(reference "D2")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 368.3 177.8 0)
@@ -7786,7 +8179,7 @@
 		(on_board yes)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "ccf85a6d-67f1-527a-b9e6-06739e53d1d5")
+		(uuid "f876d27c-108e-5f7e-ae35-62573a06fb22")
 		(property "Reference" "#FLG02"
 			(at 368.3 177.8 0)
 			(show_name no)
@@ -7842,7 +8235,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "f4285a40-3a16-5c53-8b49-deb9fcfb4cfb")
+			(uuid "df262965-0580-56ae-b7f9-25987ed86a39")
 		)
 		(instances
 			(project "h7b0-board"
@@ -7862,7 +8255,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "c7854f31-2a1e-5c7c-b121-41ed07b9cf33")
+		(uuid "54a91b1c-9804-5811-afdb-b9f29978d206")
 	)
 	(symbol
 		(lib_id "power:GND")
@@ -7874,7 +8267,7 @@
 		(on_board yes)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "36fe4fbd-cc8b-5423-9fda-2636df746524")
+		(uuid "2c06e77a-d453-579d-b379-711ca396badd")
 		(property "Reference" "#PWR053"
 			(at 368.3 180.34 0)
 			(show_name no)
@@ -7930,7 +8323,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "74d3a089-fc17-5591-a46b-ac8fc7a8da0f")
+			(uuid "d9179898-7160-5dd9-bc26-854d3965d165")
 		)
 		(instances
 			(project "h7b0-board"
@@ -7951,7 +8344,7 @@
 		(on_board yes)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "e912cadd-939f-5fd1-8965-5a62c36866df")
+		(uuid "590cab4a-44d7-5d2c-af01-695d77c2d1a0")
 		(property "Reference" "#FLG03"
 			(at 381 177.8 0)
 			(show_name no)
@@ -8007,7 +8400,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "980ddf9b-ba4a-5af8-ba71-f15a34f7e9ad")
+			(uuid "8d138fe2-1094-5ada-b357-eb15978cee43")
 		)
 		(instances
 			(project "h7b0-board"
@@ -8027,7 +8420,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "f876d27c-108e-5f7e-ae35-62573a06fb22")
+		(uuid "b23cc3cf-3169-5baa-be06-f96b1b13b81c")
 	)
 	(symbol
 		(lib_id "power:VBUS")
@@ -8039,7 +8432,7 @@
 		(on_board yes)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "df262965-0580-56ae-b7f9-25987ed86a39")
+		(uuid "621eada1-3d9e-5cfa-a22d-dc44d35e9751")
 		(property "Reference" "#PWR054"
 			(at 381 180.34 0)
 			(show_name no)
@@ -8095,7 +8488,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "54a91b1c-9804-5811-afdb-b9f29978d206")
+			(uuid "593d17d5-73c5-5f02-8589-75f21850b1e5")
 		)
 		(instances
 			(project "h7b0-board"
@@ -8116,7 +8509,7 @@
 		(on_board yes)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "2c06e77a-d453-579d-b379-711ca396badd")
+		(uuid "b33f77b0-72db-5f18-9ff0-f4d0ed6f1e8e")
 		(property "Reference" "#FLG04"
 			(at 393.7 177.8 0)
 			(show_name no)
@@ -8172,7 +8565,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "d9179898-7160-5dd9-bc26-854d3965d165")
+			(uuid "798ee34e-1b25-563c-a704-1f3a43d60dbb")
 		)
 		(instances
 			(project "h7b0-board"
@@ -8192,7 +8585,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "590cab4a-44d7-5d2c-af01-695d77c2d1a0")
+		(uuid "ff92366c-37de-595c-91f0-5a9296ac0af1")
 	)
 	(global_label "SYS"
 		(shape passive)
@@ -8204,7 +8597,7 @@
 			)
 			(justify right)
 		)
-		(uuid "8d138fe2-1094-5ada-b357-eb15978cee43")
+		(uuid "e8244ec3-ac8b-5221-937c-0134e66c00e6")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 393.7 180.34 0)
 			(effects
@@ -8226,7 +8619,7 @@
 		(on_board yes)
 		(in_pos_files no)
 		(dnp no)
-		(uuid "b23cc3cf-3169-5baa-be06-f96b1b13b81c")
+		(uuid "5f5489d2-ed66-59fb-b8c7-9cb01060859b")
 		(property "Reference" "#FLG05"
 			(at 406.4 177.8 0)
 			(show_name no)
@@ -8282,7 +8675,7 @@
 			)
 		)
 		(pin "1"
-			(uuid "621eada1-3d9e-5cfa-a22d-dc44d35e9751")
+			(uuid "4ef1a998-744f-5a81-8df8-320c0f924836")
 		)
 		(instances
 			(project "h7b0-board"
@@ -8302,7 +8695,7 @@
 			(width 0)
 			(type default)
 		)
-		(uuid "593d17d5-73c5-5f02-8589-75f21850b1e5")
+		(uuid "4cdd7f43-3c25-5055-8794-b168e89e95ba")
 	)
 	(global_label "VBAT"
 		(shape passive)
@@ -8314,7 +8707,7 @@
 			)
 			(justify right)
 		)
-		(uuid "b33f77b0-72db-5f18-9ff0-f4d0ed6f1e8e")
+		(uuid "9c0b48f8-9cd9-5086-8a86-6fd2db996148")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 406.4 180.34 0)
 			(effects
@@ -8326,7 +8719,7 @@
 			)
 		)
 	)
-	(text "BQ25895RTWR, I2C address 0x6A (sec. 8.2.16). Parts: BOM_DRAFT.md block 2.\n\n- CE tied to GND (charging enabled; firmware can stop it with CHG_CONFIG).\n- D+/D- left open: the USB data lines belong to the STM32 (PA11/PA12). With them\n  open, automatic detection ends as SDP/unknown = 500 mA (Table 8-3). Firmware\n  clears AUTO_DPDM_EN, then sets IINLIM from the CC1/CC2 reading. DSEL unused.\n- R4 ILIM = 120R: hardware ceiling KILIM/R = 2.67 / 2.96 / 3.25 A (min/typ/max,\n  KILIM 320-390). ILIM OPEN WOULD MEAN ZERO INPUT CURRENT (sec. 8.2.12).\n- OTG (pin 8) <- PB7 (CHG_OTG), R7 100k pull-down. Boost runs only if OTG pin high\n  AND OTG_CONFIG = 1 (default 1, restored by the watchdog) AND no VBUS.\n- PMID = 5 V for the Pi: VBUS through the RBFET when USB is in, the boost on\n  battery. C19 + C30 + C31 = 66 uF nominal (PMID min 40 uF for <= 2.4 A boost,\n  60 uF for 3.1 A; Table 6-1). 25 V parts: PMID sees VBUS.\n- SYS: \"1 uH and MINIMUM 20 uF\" (sec. 9.2.2.3): C22 + C23 + C32 = 30 uF nominal,\n  plus C26 (buck input) and C37 (backlight). No upper limit given.\n- Footprint: KiCad Texas_RTW_WQFN-24 (EP 2.7 x 2.7, thermal vias), the symbol\n  default, the same land pattern used for the BQ25601 before.\n\nFirmware rules: set ICHG <= 0.5 C first (default 2.048 A); disable the watchdog\n(REG07 WATCHDOG = 00) or kick it, since a timeout restores ICHG and OTG_CONFIG.\nBoost frequency: clear OTG_CONFIG, set BOOST_FREQ = 0 (1.5 MHz, less ripple in\nL1), then set OTG_CONFIG (writes to BOOST_FREQ are ignored while it is set).\n\nOPEN DECISION 1/2 (LiPo NTC): wired default = 2-wire cell, no NTC; TS fixed\n  at mid-scale by R2/R3 10k/10k, so temperature protection is OFF (charge AND boost).\n  For a 3-wire 103AT cell: recompute R2/R3 from the BQ25895 TS window (sec. 8.2.7.5).\nOPEN DECISION 3 (QON / ship mode): wired default = QON to test pad TP3 only,\n  no ship mode in firmware. Ship-mode exit: QON low 1.25-2.25 s.\nOPEN DECISION 7 (STAT LED D1): fitted; visibility through the case not settled.\n\nPWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25895 SYS pins are\npassive in the KiCad symbol) and VBAT (from the battery connector).\nTP1-TP4: copper only (excluded from BOM and position files)."
+	(text "BQ25895RTWR, I2C address 0x6A (sec. 8.2.16). Parts: BOM_DRAFT.md block 2.\n\n- CE tied to GND (charging enabled; firmware can stop it with CHG_CONFIG).\n- D+/D- left open: the USB data lines belong to the STM32 (PA11/PA12). With them\n  open, automatic detection ends as SDP/unknown = 500 mA (Table 8-3). Firmware\n  clears AUTO_DPDM_EN, then sets IINLIM from the CC1/CC2 reading. DSEL unused.\n- R4 ILIM = 120R: hardware ceiling KILIM/R = 2.67 / 2.96 / 3.25 A (min/typ/max,\n  KILIM 320-390). ILIM OPEN WOULD MEAN ZERO INPUT CURRENT (sec. 8.2.12).\n- OTG (pin 8) <- PB7 (CHG_OTG), R7 100k pull-down. Boost runs only if OTG pin high\n  AND OTG_CONFIG = 1 (default 1, restored by the watchdog) AND no VBUS.\n- PMID = 5 V for the Pi: VBUS through the RBFET when USB is in, the boost on\n  battery. C19 + C30 + C31 = 66 uF nominal (PMID min 40 uF for <= 2.4 A boost,\n  60 uF for 3.1 A; Table 6-1). 25 V parts: PMID sees VBUS.\n- SYS: \"1 uH and MINIMUM 20 uF\" (sec. 9.2.2.3): C22 + C23 + C32 = 30 uF nominal,\n  plus C26 (buck input) and C37 (backlight). No upper limit given.\n- Footprint: KiCad Texas_RTW_WQFN-24 (EP 2.7 x 2.7, thermal vias), the symbol\n  default, the same land pattern used for the BQ25601 before.\n\nFirmware rules: set ICHG <= 0.5 C first (default 2.048 A); disable the watchdog\n(REG07 WATCHDOG = 00) or kick it, since a timeout restores ICHG and OTG_CONFIG.\nBoost frequency: clear OTG_CONFIG, set BOOST_FREQ = 0 (1.5 MHz, less ripple in\nL1), then set OTG_CONFIG (writes to BOOST_FREQ are ignored while it is set).\n\nDECIDED 2026-11-27 (rev 1 freeze):\n- No NTC: 2-wire cell with PCM; TS fixed at mid-scale by R2/R3 10k/10k, so\n  temperature protection is OFF (charge AND boost). ICHG <= 0.5 C.\n- ON key -> QON: the ON pad (SW101) pulls QON low directly. D2 1N4148W (anode\n  KEY_POWER/PA0, cathode QON) lets PA0 see the press (~0.45 V, below VIL) and\n  blocks QON's pull-up (200k to BAT) from back-feeding PA0 when +3V3 is off.\n  Hold ON 1.25-2.25 s: leave ship mode. Hold ON 12-18 s on battery: SYS reset\n  (BATFET off 350-550 ms), a hardware \"hard reset\". QON VIL 0.4 V.\n- STAT LED D1: fitted, placed near the USB port.\n\nPWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25895 SYS pins are\npassive in the KiCad symbol) and VBAT (from the battery connector).\nTP1-TP4: copper only (excluded from BOM and position files)."
 		(exclude_from_sim no)
 		(at 7.62 15.24 0)
 		(effects
@@ -8335,7 +8728,7 @@
 			)
 			(justify left top)
 		)
-		(uuid "798ee34e-1b25-563c-a704-1f3a43d60dbb")
+		(uuid "2e50e4f6-44ee-56d2-b7d3-99530bca9d48")
 	)
 	(embedded_fonts no)
 )

@@ -162,7 +162,7 @@ Three behaviours drive most of the design:
 - **No PG pin.** "USB present" now comes from VBUS_GD / VBUS_STAT over I²C after an INT.
 - **SYS ≠ 3.5 V on battery** (see Power tree).
 - **No NTC means no temperature protection** while charging or boosting.
-- **QON** has an internal pull-up. If the ON key is ever wired to it, a 12 s hold on battery resets SYS.
+- **QON is wired to the ON key** (D2 to PA0; BOM_DRAFT block 2). Its internal pull-up goes to BAT (200 kΩ), VIL is 0.4 V **[TI-BQ5 §7.5]**. A 12–18 s hold on battery resets SYS: tell users it's a hard reset, and don't use long-press ON for anything at 12 s or more.
 
 ---
 

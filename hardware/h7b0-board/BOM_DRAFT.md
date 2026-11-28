@@ -1,6 +1,6 @@
 # Main board BOM draft (STM32H743, rev 1)
 
-**Status: draft, 2026-11-27.** This is the schematic-ready parts list for every part on the main board, grouped by circuit block. The KiCad schematic (`h7b0-board.kicad_sch`, 10 sheets) was drawn from this list on 2026-11-27: ERC 0, BOM export 66 fitted / 10 Extended, which matches the tables below. **Revised the same day** for the BQ25895 charger and the Pi Zero 2 W switch (correction 8): ERC 0, BOM export **77 fitted / 10 Extended**, nothing DNP. From now on, change the schematic first and keep this file in step. Stock and prices are **live JLCPCB figures from 2026-11-27** (qty-1 price, USD). Re-check before ordering (see `../PRICING.md`, "Refreshing this page").
+**Status: draft, 2026-11-27.** This is the schematic-ready parts list for every part on the main board, grouped by circuit block. The KiCad schematic (`h7b0-board.kicad_sch`, 10 sheets) was drawn from this list on 2026-11-27: ERC 0, BOM export 66 fitted / 10 Extended, which matches the tables below. **Revised the same day** for the BQ25895 charger and the Pi Zero 2 W switch (correction 8): ERC 0, BOM export **77 fitted / 10 Extended**, nothing DNP. **Rev 1 freeze (2026-11-27, `../REV1_SCOPE.md`):** ON → QON through D2, so **78 fitted**. From now on, change the schematic first and keep this file in step. Stock and prices are **live JLCPCB figures from 2026-11-27** (qty-1 price, USD). Re-check before ordering (see `../PRICING.md`, "Refreshing this page").
 
 Sources: datasheets in `_reference/datasheets/` (local only, never committed): `STM32H743VG.pdf` (ST DS12110 rev 7), `BQ25601Charger.pdf` (TI SLUSCK5A, downloaded 2026-11-27; superseded), BQ25895 (TI SLUSC88, via the datasheets.md library), `RT8059Buck.pdf` (DS8059-04), `W25Q128JVSIQFlashMem.pdf`, `ER-TFT028A2-4_Datasheet.pdf`, `AW9364DNR_LEDDriver.pdf` (Awinic V2.3, downloaded 2026-11-27). Pins: [`PIN_PLAN.md`](PIN_PLAN.md). Conventions: [`../KICAD_CONVENTIONS.md`](../KICAD_CONVENTIONS.md).
 
@@ -10,11 +10,11 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 
 | | |
 |---|---|
-| Fitted parts per board | **77** (15 ICs/FETs/connectors/magnetics/crystals + 62 passives and LED) |
+| Fitted parts per board | **78** (15 ICs/FETs/connectors/magnetics/crystals + 63 passives, LED and diode) |
 | DNP parts | 0 (the RT4812 boost was removed; correction 8) |
 | Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads |
 | Unique Extended parts (fitted) | **10** → $30.70 feeder fees per order |
-| Parts cost per board (qty-1 prices) | **≈ $17.45** (STM32 alone is $11.31) ⚠️ AO3401A/2N7002/120 Ω prices estimated |
+| Parts cost per board (qty-1 prices) | **≈ $17.46** (STM32 alone is $11.31) ⚠️ AO3401A/2N7002/120 Ω prices estimated |
 | SMT joints per board | ≈ 370 |
 
 ## Corrections to earlier design notes
@@ -81,7 +81,7 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 | R7 | 100 kΩ 1 % | 0603 | — | **OTG (pin 8) pull-down**, driven by **PB7** (CHG_OTG). The boost runs only when the OTG pin is high, OTG_CONFIG = 1 and there's no VBUS (§8.2.5). OTG_CONFIG defaults to 1 and the watchdog restores it, so the pin, not the register, has to be what keeps the boost off while the MCU is in reset | C25803 | B | 11.8 M | 0.0026 |
 | R8, R9 | 10 kΩ 1 % | 0603 | — | SCL (pin 5) → PB8, SDA (pin 6) → PB9, pull-ups to +3V3 (Table 6-1) | C25804 | B | — | 0.0017 |
 | — | — | — | — | **CE (pin 9) tied to GND**: charging enabled ("CE pin must be pulled High or Low", Table 6-1); firmware can stop charging with CHG_CONFIG | — | — | — | — |
-| — | — | — | — | **QON (pin 12)**: internal pull-up; brought out to a test pad only ⚠️ (open decision 3) | — | — | — | — |
+| D2 | 1N4148W | SOD-123 | 75 V, 150 mA | **ON key → QON** (decision 3, decided 2026-11-27). The ON pad pulls QON (pin 12, internal 200 kΩ pull-up to BAT, VIL 0.4 V, §7.5) low directly. D2, anode PA0 (KEY_POWER) / cathode QON, lets the MCU see the press (~0.45 V at the PA0 pull-up current, below VIL ≈ 1 V) and blocks QON's pull-up from back-feeding PA0 when +3V3 is off in ship mode. Silicon, not Schottky: nA leakage at 4 V. Hold ON 1.25–2.25 s to leave ship mode; 12–18 s on battery resets SYS. QON also on test pad TP3 | C81598 | B | 2.7 M | 0.0130 |
 | — | — | — | — | **D+ / D− (pins 2, 3) and DSEL (pin 24) unconnected.** The USB data lines belong to the STM32 (block 6), so the charger doesn't run BC1.2 detection on them. With D+/D− open, the automatic detection ends as SDP or "unknown adapter", both **500 mA** (Table 8-3). ⚠️ Confirm on the first board by reading VBUS_STAT after plug-in | — | — | — | — |
 
 **Settings for the firmware charger driver** (no driver exists yet):
@@ -233,7 +233,7 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 - **No series resistors and no ESD parts.** The carbon pills and the rubber mat sit between the finger and the copper. Every row/column pin is an MCU GPIO with on-chip ESD protection, and the matrix is scanned slowly (internal pull-ups on the sense lines). ⚠️ This assumes the mat fully covers the pads; if any pad is exposed at the case gap, add a 100 Ω series resistor per line (15 × Basic 0603, no fee).
 - **Finish: ENIG is required.** Carbon pills on OSP-coated copper oxidise and become unreliable. On the 6-layer main board, ENIG costs **+$17.60** per order of 5 ($56.00 vs $38.40 OSP, `../PRICING.md`). Included in the cost below.
 - **Pad positions and outline come from neo81-v1** (placed 2026-11-27), which traced the original TI-81 board: 5 columns 14 mm apart, rows 10 mm apart, arrow keys as a diamond at top right, outline 72.3 × 115.05 mm with the original notches and holes. A photo of the original board (`_reference/TI-81 Stuff/TI-81bPCB_Mapped.png`) agrees on the grid and the pad size (~6 mm). ⚠️ The phone photo hints that the top row and the bottom margin may be off by ~1 mm; settle it with the 1:1 paper print laid on the original board before ordering.
-- KEY_POWER has no direct path to the charger: see the QON open decision.
+- The ON pad (SW101) connects GND to **QON**, not straight to PA0; PA0 (KEY_POWER) sees it through D2 (block 2).
 
 ## 11. Board-level items (no BOM)
 
@@ -253,10 +253,10 @@ Mounting holes at the TI-81 screw positions (NPTH or plated to GND; exclude from
 | Connectors (USB-C, JST PH, FFC) | 3 | 0.6057 |
 | RT8059, AW9364, TPD4E05U06 | 3 | 0.4463 |
 | Inductors (L1, L2) | 2 | 0.1104 |
-| Passives + LED | 62 | ≈ 0.621 |
-| **Total** | **77** | **≈ 17.45** |
+| Passives, LED + D2 | 63 | ≈ 0.634 |
+| **Total** | **78** | **≈ 17.46** |
 
-JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.45. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
+JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.46. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
 
 **Unique Extended parts (10):** STM32H743VGT6, BQ25895RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-40PH20, FNR4030S1R0MT (L1), SMNR4020-2.2UH (L2) → **$30.70** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
 
@@ -267,14 +267,14 @@ Physical choices are yours; nothing below has been picked silently.
 | # | Decision | Default in this draft |
 |---|---|---|
 | 1 | **LiPo cell size**: ~48 × 50 × 8 mm usable (photo estimate, 2026-11-27); ~70 × 48 × 8–9 mm once the old battery structure is Dremeled out | 804040-class, or 805060-class after the Dremel work, 2-wire with PCM, no NTC; ICHG 500 mA. Confirm the depth with a ruler before buying |
-| 2 | **Thermistor**: with no NTC, the BQ25895 can't stop charging (or boosting from) a hot cell (TS fixed by 10 k / 10 k) | No NTC. A 3-wire 103AT cell needs a 3-pin connector and a divider recomputed from the BQ25895 TS window |
-| 3 | **QON / true power-off**: should the ON key also reach the BQ25895's QON (through a diode, so PA0 and QON don't back-feed each other)? That allows ship mode (BQ25895: 12 µA typ / 23 µA max with the BATFET off, §7.5) with ON held 1.25–2.25 s to wake. Without it, leaving ship mode needs USB plugged in | QON to a test pad only; no ship mode in firmware |
-| 4 | **FFC cable type and J4 pin mapping** (block 9) | Type A cable, J4 wired mirrored (pin n = carrier pin 41 − n) |
-| 5 | **LSE accuracy**: Basic 12.5 pF crystal running ~45 ppm fast (trim in firmware), or the 7 pF SC-32S (C97604) for +$3.07 | Basic C32346 with 10 pF caps |
-| 6 | **HSE frequency**: 8 MHz 5032 (C115962) or 12 MHz 3225 (C9002), both Basic | 8 MHz |
-| 7 | **STAT LED visibility** through the case | Fitted, position unspecified |
+| 2 | **Thermistor** | **Decided 2026-11-27: no NTC**, 2-wire cell with PCM, ICHG ≤ 0.5 C. TS fixed by 10 k / 10 k, so no temperature cut-off |
+| 3 | **QON / true power-off** | **Decided 2026-11-27: ON key → QON** through D2 (block 2). Firmware can enter ship mode for "storage off"; hold ON ~1.5 s to wake |
+| 4 | **FFC cable type and J4 pin mapping** (block 9) | **Frozen at the default 2026-11-27:** Type A cable, J4 wired mirrored (pin n = carrier pin 41 − n) |
+| 5 | **LSE accuracy** | **Decided 2026-11-27:** Basic C32346 with 10 pF caps, trimmed with RTC smooth calibration |
+| 6 | **HSE frequency**: 8 MHz 5032 (C115962) or 12 MHz 3225 (C9002), both Basic | **Frozen at the default 2026-11-27:** 8 MHz |
+| 7 | **STAT LED** | **Decided 2026-11-27:** fitted, placed near the USB port |
 | 8 | **AO3401A**: now Q1, the Pi 5 V switch (correction 6) | Fitted |
-| 9 | **Key pad geometry** vs the real TI-81 mat | Not yet measured |
+| 9 | **Key pad geometry** | **Done 2026-11-27:** copied from neo81-v1 (traced from the original board); confirm with the 1:1 print |
 | 10 | **H743 USB DFU on PA11/PA12** (ST AN2606) | **Confirmed 2026-11-27** (AN2606 Rev 71, Table 145): DFU on PA11/PA12, HSI48 + CRS, no HSE or pull-up needed. Keep PB15 free of pull-downs (IC_GUIDE §1) |
 | 11 | **C_stray ≈ 5 pF (HSE) and 3 pF (LSE)** assumed for the load-cap maths | Check on the first board by measuring frequency |
 | 12 | **Pi Zero 2 W link** (block 4): UART only on a 1 × 6 pad row; whether rev 1 needs SPI or a shutdown-request line; whether the plug/unplug 5 V dip resets the Pi | UART only; bench-test the dip on rev 1 |

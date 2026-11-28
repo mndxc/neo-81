@@ -1,0 +1,78 @@
+# Rev 1 scope (frozen 2026-11-27)
+
+**This is the feature freeze for the first Neo-81 hardware build:** the STM32H743 main board (`h7b0-board/`) and the display carrier (`display-carrier/`). It exists so rev 1 has a fixed finish line.
+
+**The rule:** anything not listed under "In rev 1" goes to the [Rev 2 parking lot](#rev-2-parking-lot) at the bottom, however small it is. Changing the frozen list needs a written reason in this file (a row in [Changes after the freeze](#changes-after-the-freeze)): a bug, a part that can't be bought, or something that stops the board from working. "It would be nice" is a rev 2 item.
+
+Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-board/IC_GUIDE.md`; pins in `h7b0-board/PIN_PLAN.md`.
+
+## In rev 1
+
+| Area | Feature | Where it's defined |
+|---|---|---|
+| **Processor** | STM32H743VGT6 (LQFP100, 1 MB flash), firmware runs from internal flash. 400 MHz until the board is known to carry silicon rev V | BOM_DRAFT block 1 |
+| **Display** | ER-TFT028A2-4, 2.8" 240 × 320, on the display carrier fixed to the case's original 2 posts; 8080 16-bit bus over FMC; 40-pin 0.5 mm FFC, type A cable, J4 mirrored; TE line | BOM_DRAFT block 9, `display-carrier/README.md` |
+| **Backlight** | AW9364 constant-current driver, pulse-count dimming from PD12 | BOM_DRAFT block 8 |
+| **Keypad** | 50 pads (49 matrix + ON) under the reused original TI-81 rubber mat; positions traced from the original board (neo81-v1); ENIG finish | BOM_DRAFT block 10 |
+| **Battery** | 1-cell LiPo in the Dremeled-out AAA compartment, ~805060 class (~2000–2500 mAh), 2-wire with protection board, **no NTC**; JST PH connector | BOM_DRAFT block 7, `enclosure/CASE_MEASUREMENTS.md` |
+| **Charging and power path** | BQ25895: USB-C charging, runs from USB while charging, input current set from the USB-C CC reading, hardware input ceiling ~2.7–3.2 A (ILIM 120 Ω); charge current ≤ 0.5 C | BOM_DRAFT block 2 |
+| **On / off** | ON key wakes the MCU (PA0) **and** drives the charger's QON (D2): true off (ship mode, ~12 µA) for storage, hold ON ~1.5 s to wake; hold ON 12–18 s on battery = hardware hard reset | BOM_DRAFT block 2, decision 3 |
+| **3.3 V rail** | RT8059 buck from SYS | BOM_DRAFT block 3 |
+| **Battery monitoring** | VBAT_SENSE divider to an ADC pin, plus the charger's own ADC over I²C | BOM_DRAFT block 7 |
+| **Charge LED** | STAT LED, placed near the USB port | BOM_DRAFT decision 7 |
+| **USB data** | USB FS on PA11/PA12 with ESD protection; **firmware updates over USB** (ROM DFU: BOOT0 pad or a firmware jump) | IC_GUIDE §1, AN2606 |
+| **User storage** | W25Q128 16 MB QSPI flash for user data | BOM_DRAFT block 5 |
+| **Clock** | RTC with the Basic 32.768 kHz crystal (trimmed in firmware); 8 MHz HSE crystal | BOM_DRAFT block 1, decisions 5–6 |
+| **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST) | BOM_DRAFT block 1 |
+| **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: 5 V switch from the charger's boost (PB0), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 and PB7 low until the Pi is tried | BOM_DRAFT block 4 |
+| **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
+| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 5 bare; 78 fitted parts, 10 Extended | `PRICING.md` |
+
+**Firmware for rev 1** is a port of what already runs on the Discovery prototype, not new calculator features: H743 bring-up, FMC display driver, new keypad matrix, BQ25895 driver (rules in BOM_DRAFT block 2), QSPI user data, USB DFU entry. New calculator features keep going through CLAUDE.md "Next session priorities" as before.
+
+## Frozen decisions
+
+All of BOM_DRAFT's open decisions are now settled for rev 1:
+
+| # | Decision | Frozen as |
+|---|---|---|
+| 1 | LiPo size | ~805060 class after the Dremel work (~70 × 48 × 8–9 mm); confirm the depth before buying |
+| 2 | NTC | None (2-wire cell) |
+| 3 | True power-off | ON key → QON through D2 |
+| 4 | FFC cable / J4 mapping | Type A, J4 mirrored |
+| 5 | 32 kHz crystal | Basic part, trimmed in firmware |
+| 6 | HSE | 8 MHz 5032 |
+| 7 | STAT LED | Fitted, near the USB port |
+| 8 | AO3401A | Fitted (Pi switch) |
+| 9 | Key pad geometry | From neo81-v1; confirm with the 1:1 print |
+| 10 | USB DFU | Confirmed (AN2606) |
+| 11 | Crystal stray capacitance | Assumed; measured on the first board (no design change) |
+| 12 | Pi link | UART only |
+
+## What's left before ordering
+
+None of these add features; they finish the frozen design.
+
+1. **Footprint fixes:** USB-C footprint (0.1 mm VBUS–GND pad gaps, copperless pegs); check L2 against the SXN drawing; JST pin 1 against the cell you buy (`h7b0-board/PARTS_VERIFICATION.md`).
+2. **Display carrier:** check the depth behind J2; route; FFC length once the main board's top edge is placed (`display-carrier/README.md`).
+3. **Main board layout:** place and route (keypad pads and outline are already placed); keep tall parts clear of the battery recess floor.
+4. **Paper checks:** print both boards 1:1; lay the original TI-81 board on the main board print (top row and bottom margin) and the panel on the carrier print.
+5. **Order prep:** refresh JLCPCB stock and prices (AO3401A, 2N7002, 120 Ω, 1N4148W), generate Gerbers, BOM and placement files, check rotations in JLCPCB's preview.
+
+## Rev 2 parking lot
+
+Ideas and known improvements that are **not** in rev 1:
+
+- Hold-up capacitance or a supervisor so the Pi rides through the ~30 ms 5 V dip on USB plug/unplug (if the bench test shows it resets).
+- SPI or a shutdown-request line to the Pi, if UART isn't enough.
+- NTC / 3-wire cell support.
+- Exact-match 7 pF 32 kHz crystal (+$3.07 per order).
+- Series resistors on the key lines, if any pad turns out exposed at the case gap.
+- Switch the VBAT_SENSE divider (23 µA standing drain) through a GPIO FET.
+- Basic-part power inductors, if any come into stock (saves Extended fees).
+
+## Changes after the freeze
+
+| Date | Change | Reason |
+|---|---|---|
+| | | |

@@ -31,7 +31,7 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 
 ## Main board (full component BOM, 2026-11-27; no schematic yet)
 
-Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **77 fitted parts per board** (15 ICs, FETs, connectors, inductors and crystals + 62 Basic passives and an LED), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
+Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **78 fitted parts per board** (15 ICs, FETs, connectors, inductors and crystals + 63 Basic passives and an LED), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
 
 | Part | LCSC | Type | Stock | Unit price |
 |---|---|---|---|---|
@@ -50,8 +50,8 @@ Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_
 | 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 117,674 | $0.0533 |
 | AO3401A (Pi 5 V switch) | C15127 | ⚠️ Basic? | ⚠️ not read | ≈ $0.06 (estimate) |
 | 2N7002 (gate driver) | C8545 | **Basic** | ⚠️ not read | ≈ $0.02 (estimate) |
-| 62 passives + LED (all Basic; the 120 Ω ILIM resistor C22787 is new) | various | **Basic** | > 500 k except the 120 Ω, not read | ≈ $0.62 total |
-| **Per board** | | | | **≈ $17.45** |
+| 63 passives, LED + 1N4148W (all Basic; the 120 Ω ILIM resistor C22787 and the D2 diode C81598 are new) | various | **Basic** | > 500 k except the 120 Ω, not read | ≈ $0.63 total |
+| **Per board** | | | | **≈ $17.46** |
 
 Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch. ⚠️ An automated check on 2026-11-27 couldn't read live stock or price for the AO3401A, 2N7002 and 120 Ω resistor (JLCPCB rate limit); refresh them by hand before ordering. The crystals are now Basic parts.
 
@@ -59,10 +59,10 @@ Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRA
 |---|---|---|
 | PCB, 6-layer, **ENIG** | 72.3 × 115 mm, qty 5, 7–8 day build. ENIG is needed for the carbon-pill keypad pads (OSP would be $38.40) | $56.00 |
 | *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build, HASL/OSP (ENIG not quoted)* | *$30.20* |
-| Parts | $17.45 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $34.90 |
+| Parts | $17.46 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $34.92 |
 | Setup + stencil | | $9.71 |
 | Extended feeder loading | **10** Extended parts × $3.07 | $30.70 |
-| SMT joints | ≈ 370 per board × 2 × $0.0016 | ≈ $1.18 |
+| SMT joints | ≈ 372 per board × 2 × $0.0016 | ≈ $1.19 |
 | **Total (6-layer ENIG)** | | **≈ $132** |
 
 **Where the money goes:** the MCU ($22.63 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 10 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).

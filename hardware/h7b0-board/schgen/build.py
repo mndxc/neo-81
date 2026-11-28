@@ -13,7 +13,7 @@ OUT = schlib.HW + '/h7b0-board'
 
 GLOBALS.update(
     ['SYS', 'VBAT', 'I2C1_SCL', 'I2C1_SDA', 'CHG_INT', 'CHG_OTG', 'PMID', 'PI_EN', 'PI_RXD', 'PI_TXD', 'VBAT_SENSE', 'CC1_ADC', 'CC2_ADC',
-     'USB_D+', 'USB_D-', 'BL_EN', 'KEY_POWER', 'QSPI_CLK', 'QSPI_NCS', 'QSPI_IO0', 'QSPI_IO1', 'QSPI_IO2', 'QSPI_IO3',
+     'USB_D+', 'USB_D-', 'BL_EN', 'KEY_POWER', 'QON', 'QSPI_CLK', 'QSPI_NCS', 'QSPI_IO0', 'QSPI_IO1', 'QSPI_IO2', 'QSPI_IO3',
      'CSX', 'DCX', 'WRX', 'RDX', 'RESX', 'TE', 'LEDK'] +
     ['DB%d' % i for i in range(16)] + ['KeyRow%d' % i for i in range(1, 11)] + ['KeyCol%d' % i for i in range(1, 6)])
 
@@ -167,6 +167,11 @@ def charger():
     for ref, x, n in (('TP1', 118, 'SYS'), ('TP2', 124, 'VBAT'), ('TP3', 130, 'QON'), ('TP4', 136, 'GND')):
         sh.part('Connector:TestPoint', ref, n, x, 72, nets={'1': n}, fp=FP['TP'], bom=False, pos=False,
                 fieldpos=((x + 1, 70), (x + 1, 71), 'left'))
+    # ON key -> QON (ship-mode exit) and, through D2, -> PA0 (KEY_POWER). The key pulls QON low directly;
+    # D2 (anode PA0, cathode QON) lets the MCU see the press but blocks QON's pull-up (to BAT) from
+    # back-feeding PA0 when +3V3 is off in ship mode.
+    sh.part('Device:D', 'D2', '1N4148W', 130, 82, 180, nets={'1': 'QON', '2': 'KEY_POWER'},
+            fp=FP['SOD123'], fieldpos=((130, 79), (130, 85), None), **info('C81598'))
     # PWR_FLAGs: these nets are driven only by passive pins or connectors
     sh.flag('GND', 145, 70)
     sh.flag('VBUS', 150, 70)
@@ -197,12 +202,15 @@ def charger():
         'Boost frequency: clear OTG_CONFIG, set BOOST_FREQ = 0 (1.5 MHz, less ripple in',
         'L1), then set OTG_CONFIG (writes to BOOST_FREQ are ignored while it is set).',
         '',
-        'OPEN DECISION 1/2 (LiPo NTC): wired default = 2-wire cell, no NTC; TS fixed',
-        '  at mid-scale by R2/R3 10k/10k, so temperature protection is OFF (charge AND boost).',
-        '  For a 3-wire 103AT cell: recompute R2/R3 from the BQ25895 TS window (sec. 8.2.7.5).',
-        'OPEN DECISION 3 (QON / ship mode): wired default = QON to test pad TP3 only,',
-        '  no ship mode in firmware. Ship-mode exit: QON low 1.25-2.25 s.',
-        'OPEN DECISION 7 (STAT LED D1): fitted; visibility through the case not settled.',
+        'DECIDED 2026-11-27 (rev 1 freeze):',
+        '- No NTC: 2-wire cell with PCM; TS fixed at mid-scale by R2/R3 10k/10k, so',
+        '  temperature protection is OFF (charge AND boost). ICHG <= 0.5 C.',
+        '- ON key -> QON: the ON pad (SW101) pulls QON low directly. D2 1N4148W (anode',
+        '  KEY_POWER/PA0, cathode QON) lets PA0 see the press (~0.45 V, below VIL) and',
+        '  blocks QON\'s pull-up (200k to BAT) from back-feeding PA0 when +3V3 is off.',
+        '  Hold ON 1.25-2.25 s: leave ship mode. Hold ON 12-18 s on battery: SYS reset',
+        '  (BATFET off 350-550 ms), a hardware "hard reset". QON VIL 0.4 V.',
+        '- STAT LED D1: fitted, placed near the USB port.',
         '',
         'PWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25895 SYS pins are',
         'passive in the KiCad symbol) and VBAT (from the battery connector).',
@@ -433,7 +441,7 @@ def keypad():
         for c in range(1, 6):
             ref = 'SW%d%d' % (r, c)
             if (r, c) == (10, 1):
-                n1, n2, val = 'GND', 'KEY_POWER', 'ON'
+                n1, n2, val = 'GND', 'QON', 'ON'
             else:
                 n1, n2, val = 'KeyCol%d' % c, 'KeyRow%d' % r, 'R%dC%d' % (r, c)
             fpn = 'softKey:softkeyViaImageSmallPads' if ref in KEYFP_SMALL else 'softKey:softkeyViaImage3'
@@ -442,9 +450,9 @@ def keypad():
                     ds='~', fieldpos=((x, y - 2), (x, y + 2), None))
     notes(sh, 5, 104, [
         'Copper pads under the reused TI-81 rubber mat (carbon pills): no BOM parts, no position-file entries. ENIG required.',
-        '49 matrix keys (KeyRow1-10 x KeyCol1-5) + ON (SW101: KEY_POWER -> GND, PA0/WKUP0, active low, internal pull-up).',
+        '49 matrix keys (KeyRow1-10 x KeyCol1-5) + ON (SW101: QON -> GND; PA0/WKUP0 sees it through D2 on the Charger sheet, active low, internal pull-up).',
         'Row 10 / Col 1 is the ON key, as in neo81-v1, so the TI-81\'s 50 keys need 50 pads (BOM_DRAFT counted 51).',
-        'OPEN DECISION 9: pad size and pitch must match the real TI-81 mat (not measured). Footprints are the neo81-v1 placeholders.',
+        'Pad positions and outline copied from neo81-v1, which traced the original TI-81 board (2026-11-27). Confirm with a 1:1 print.',
         'No series resistors or ESD parts (BOM_DRAFT block 10): assumes the mat fully covers the pads.',
     ])
     return sh

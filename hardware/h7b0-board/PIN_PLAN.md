@@ -56,7 +56,7 @@ The other IO0/IO1/IO3 options (PD11–PD13) are taken by FMC. PC11 is QUADSPI **
 | KeyRow1–6 | PE0, PE1, PE3, PE4, PE5, PE6 | 97, 98, 2–5 | Drive lines (PE2 went to QUADSPI) |
 | KeyRow7–10 | PC13, PC6, PC7, PC8 | 7, 63, 64, 65 | Drive lines. PC13 is a backup-domain pin (low drive, ≤ 2 MHz): fine for a keypad |
 | KeyCol1–5 | PB10–PB14 | 46, 47, 51–53 | Sense lines, EXTI10–14 |
-| KEY_POWER | PA0 | 22 | Wake-up pin: wakes from Standby as well as Stop |
+| KEY_POWER | PA0 | 22 | Wake-up pin: wakes from Standby as well as Stop. The ON pad drives QON; PA0 sees it through D2 (~0.45 V low). Keep the internal pull-up on |
 
 Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive all rows low before sleeping. EXTI5/6 are left for the charger INT and the panel TE. The firmware keypad driver (`App/HW/Keypad/`) moves from the TI-81's 7 × 8 matrix to this 10 × 5 one.
 
