@@ -198,6 +198,7 @@ Three behaviours drive most of the design:
 ### Gotchas
 
 - **The old 100 k / 22.1 k divider was out of spec** (R2 below 60 kΩ) and gave 3.315 V, **above the panel's 3.3 V VCI/VDDI maximum** **[ILI §18.2.1]**. Don't "restore" it.
+- **Worst case, +3V3 can sit slightly above the panel's 3.3 V maximum** (found 2026-11-27). With V_REF 0.588–0.612 V **[RT-8059 EC]** and 1 % resistors, 330 k / 75 k gives **3.12–3.36 V** (3.24 V typ). The top end is above the ILI9341's VCI/VDDI operating range (2.5–3.3 V / 1.65–3.3 V) **[ILI §18.2.1]**, though far below its 4.6 V absolute maximum, so it wouldn't damage the panel. The bottom end still meets the W25Q128's 3.0 V minimum for 133 MHz **[WB §9.2]**. If it matters: R1 = 316 kΩ 1 % with the same 75 k gives 3.02–3.24 V (3.13 V typ), which fits both windows, at the cost of ~0.1 V less battery headroom before dropout. Check that 316 k is a Basic part first. Not changed.
 - **Dropout on a low battery:** at 100 % duty, V_OUT ≈ SYS − I × (0.28 Ω + DCR). This is why the inductor chosen has low DCR (46 mΩ).
 - **Thermal headroom is small** (255 °C/W): at 0.3 A out and ~90 % efficiency the loss is ~0.1 W → ~25 °C rise. Fine, but give the GND pin copper.
 
@@ -205,17 +206,19 @@ Three behaviours drive most of the design:
 
 ## 4. AO3401A + 2N7002: Pi Zero 2 W 5 V switch
 
-**Role:** switches the BQ25895's PMID (5 V from USB or the boost) to the Pi header J5, under firmware control (PB0, PI_EN). Replaced the RT4812 boost (DNP) on 2026-11-27. No datasheet was imported for these two FETs; figures are from the JLCPCB library listing and common datasheet values ⚠️.
+**Role:** switches the BQ25895's PMID (5 V from USB or the boost) to the Pi header J5, under firmware control (PB0, PI_EN). Replaced the RT4812 boost (DNP) on 2026-11-27. ✅ **Checked 2026-11-27** against the AOS AO3401A and JCET 2N7002 (LCSC C8545) datasheets in the datasheets.md library: both pinouts are G 1, S 2, D 3, matching Q1 (S = PMID, D = +5V) and Q2 (S = GND, D = PI_GATE_DRV).
 
 | Item | Value | Source |
 |---|---|---|
-| Q1 AO3401A | P-channel, V_DS −30 V, I_D −4 A, R_DS(on) ≈ 50 mΩ at V_GS −4.5 V, V_GS ±12 V max | AO3401A datasheet (LCSC C15127) ⚠️ not re-checked |
-| Q2 2N7002 | N-channel, 60 V, 0.3 A, V_GS(th) ≤ 2.5 V (3.3 V gate drive is enough for the ~0.5 mA it switches) | 2N7002 datasheet (LCSC C8545) ⚠️ not re-checked |
-| Gate drive | R12 100 k to PMID, R13 10 k to Q2: V_GS ≈ −4.6 V when on | BOM block 4 |
+| Q1 AO3401A | P-channel, V_DS −30 V; I_D −4 A at 25 °C, −3.2 A at 70 °C; **R_DS(on) 47 typ / 60 mΩ max at V_GS −4.5 V** (50 mΩ max is at −10 V); V_GS(th) −0.5 to −1.3 V; **V_GS ±12 V max**; body diode 2 A continuous; R_θJA 100 typ / 125 °C/W steady state | [AOS AO3401A] |
+| Q2 2N7002 | N-channel, 60 V, **0.115 A**, V_GS ±20 V; **V_GS(th) 1.0–2.5 V at 250 µA**. It only sinks PMID / (R12 + R13) ≈ 46 µA, so a PB0 high of ≥ 2.8 V (V_DD − 0.4 V) turns it fully on with margin | [JCET 2N7002] |
+| Gate drive | R12 100 k to PMID, R13 10 k to Q2: V_GS ≈ −PMID × 100/110 ≈ −4.6 V when on | BOM block 4 |
+| Loss at 2 A | ≤ 60 mΩ × 2² = 0.24 W → ≈ 30 °C rise at 125 °C/W (more at 70 °C ambient, where R_DS(on) rises ~1.5×). Fine, but give Q1's drain some copper | [AOS AO3401A] |
 | Soft start | C33 100 nF with R13: ~1 ms ramp | BOM block 4 |
 
 **Gotchas:**
 - **5 V dips on USB plug and unplug.** The boost only runs without VBUS and starts 30 ms after enable **[TI-BQ5 §8.2.5]**. Expect the Pi to reset unless that's fixed on rev 2.
+- **Over-voltage on VBUS reaches Q1's gate limit.** V_GS = −PMID × 100/110, so V_GS hits −12 V at PMID ≈ 13.2 V. The BQ25895 passes VBUS up to its 14–14.6 V OVP. A compliant USB-C source won't give more than 5 V here (Rd sink only, D+/D− open), so this needs a broken charger, which would also kill the Pi. No change for rev 1.
 - **Back-feed:** if the Pi is powered from its own USB while wired to J5, Q1's body diode feeds 5 V into PMID.
 - **Shared input limit:** with USB in, the Pi, SYS and charging all share IINLIM.
 - At 2 A out from a 3.5 V cell, battery current is ~3.3 A: check the cell's protection-circuit (PCM) limit.

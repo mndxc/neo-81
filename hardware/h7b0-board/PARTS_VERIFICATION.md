@@ -34,7 +34,7 @@ Nothing is marked "reviewed" in datasheets.md yet.
 | AW9364DNR | KiCad `DFN-8-1EP_2x2mm_P0.5mm_EP0.6x1.2mm` | EP 0.6 × 1.2 mm per the Awinic package drawing (p. 13); pin 9 = EP |
 | L1 FNR4030S | KiCad `L_Changjiang_FNR4030S` | ✅ Exact part. **Checked 2026-11-27** against the cjiang FNR series datasheet (LCSC C167865, "Shape and Dimensions" p. 2): terminals D 3.3 × E 0.95, gap F 2.1; recommended land 1.1 × 3.7 mm pads, 1.9 mm gap. The KiCad pads (1.1 × 3.7 at ±1.5) are exactly that |
 | L2 SXN SMNR4020 | KiCad `L_Changjiang_FNR4020S` | ✅ **Checked 2026-11-27** against the SXN datasheet (LCSC C135262, p. 4 "Shape and Dimensions"). SXN terminals: E 3.3 wide, D 2.1 gap, so 0.95 long; the same as cjiang's FNR4020S (3.3 / 2.1 / 0.95). SXN's "recommended land" (F 0.95 × H 3.3, G 2.1 gap) is just the terminal size with no margin; KiCad's pads (1.1 × 3.7 at ±1.5, gap 1.9, span 4.1) are cjiang's recommended land and contain SXN's pads with 0.05–0.2 mm to spare on every side. **Keep the KiCad footprint.** Side note: SXN lists DCR 0.040 Ω ± 30 % (≤ 52 mΩ), not the 46 mΩ in BOM_DRAFT; at 0.5 A that's 26 mV instead of 23 mV, negligible |
-| Q1 AO3401A, Q2 2N7002 | KiCad `Package_TO_SOT_SMD:SOT-23`, KiCad `Transistor_FET` symbols (G/S/D = 1/2/3) | Standard SOT-23 pinout for both |
+| Q1 AO3401A, Q2 2N7002 | KiCad `Package_TO_SOT_SMD:SOT-23`, KiCad `Transistor_FET` symbols (G/S/D = 1/2/3) | ✅ **Checked 2026-11-27** against the AOS AO3401A and JCET 2N7002 pinout drawings (datasheets.md library): G 1, S 2, D 3 for both. Ratings in IC_GUIDE §4 |
 | J5 Pi pads | KiCad `PinHeader_1x06_P2.54mm_Vertical` | Copper only, hand-wired |
 
 ## Charger USB detection: RT9471 vs RT9471D (evaluated 2026-11-27)
