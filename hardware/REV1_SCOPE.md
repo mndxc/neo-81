@@ -54,7 +54,7 @@ All of BOM_DRAFT's open decisions are now settled for rev 1:
 None of these add features; they finish the frozen design.
 
 1. **Footprint fixes:** ~~USB-C footprint~~ (fixed 2026-11-27); ~~L2 against the SXN drawing~~ (✅ 2026-11-27, keep the KiCad footprint); JST pin 1 against the cell you buy (`h7b0-board/PARTS_VERIFICATION.md`).
-2. **Display carrier:** check the depth behind J2; route; FFC length once the main board's top edge is placed (`display-carrier/README.md`).
+2. **Display carrier:** ~~check the depth behind J2~~ (2026-11-27: probably fits, clay test or Dremel at first fit; `display-carrier/README.md`); route; FFC length once the main board's top edge is placed (`display-carrier/README.md`).
 3. **Main board layout:** place and route (keypad pads and outline are already placed); keep tall parts clear of the battery recess floor.
 4. **Paper checks:** print both boards 1:1; lay the original TI-81 board on the main board print (top row and bottom margin) and the panel on the carrier print.
 5. **Order prep:** refresh JLCPCB stock and prices (AO3401A, 2N7002, 120 Ω, 1N4148W), generate Gerbers, BOM and placement files, check rotations in JLCPCB's preview.

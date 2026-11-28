@@ -79,4 +79,18 @@ WRX, the fastest strobe, has GND on both sides. Each group of four data lines is
 3. **Route the board.** The data and control lines run from J1 (pads 12–34 at y 28.7–39.7) to J2 along the bottom edge. Keep B.Cu (the panel side) mostly GND pour.
 4. **Do a 1:1 paper print test.** Print F.Cu + Edge.Cuts at 100 %, set the panel on it, and check the slot position against the real tail before ordering.
 5. **Check the FFC route and length** from J2 (bottom edge, mouth toward the keypad) to the main board's back, once the main board's top edge is placed.
-6. **Check the depth behind J2.** J2 (2.0 mm tall) sits at the post end, the **shallow** end of the inclined bay. The earlier plan put the tall connector at the deep top end. J2 sits here because that end is nearest the main board. Check that the back shell has room behind it. If it doesn't, move J2 toward the top end and run the FFC down past the carrier's side.
+6. ~~**Check the depth behind J2.**~~ Done 2026-11-27 from the drawing and the teardown photos: **J2 stays at the post end. It probably fits, but that isn't proven.** Details in [Depth behind J2](#depth-behind-j2-checked-2026-11-27) below. Settle it with a clay test on the first fit, or thin the back shell locally.
+
+## Depth behind J2 (checked 2026-11-27)
+
+**Stack at the post end**, measured from the lip the panel rests on: panel 2.80 (datasheet) + carrier 1.00 + J2 **2.00** (XUNPU drawing FPC-05F-NPH20, side view: "2.00") = **5.8 mm**. The front shell has only ~3.3 mm from the seam down to the lip there (photo estimate, CASE_MEASUREMENTS "Incline"), so **J2's top reaches ~2.5 mm past the seam into the back shell**.
+
+**What the photos show about the back shell there:**
+- `IMG_4146` (back shell, inside): over the display end the floor is **flat and plain**, with no ribs or bosses. The only feature is a foam strip near the top end of the bay, away from the posts.
+- `IMG_4386` (front shell, boards fitted): the original `TIETL` display board **lies over the main board's top edge** (the main board's screws show through notches in the TIETL's edge), on the same 2 posts the carrier uses. Both boards carry parts under that flat floor within ~10 mm of the posts: on the TIETL, C11/C13 (SMD tantalum, about 1.6 mm, case size estimated from the photo); on the main board, the U4 QFP and a 47 µF tantalum.
+
+**Verdict:** the back shell already clears ~1.6 mm parts on a display board screwed to these posts. J2 is ~0.4 mm taller than those. And the carrier may sit higher than the TIETL did if the 2.80 mm panel is thicker than the original LCD. Both unknowns are a few tenths of a millimetre, which the photos can't settle. **Keep J2 here.** Moving it to the deep top end would add an FFC run down the side of the carrier and lengthen the cable. If it turns out short:
+- **Clay test** (no new caliper session needed): put a pea of Blu-Tack on the original TIETL board over J2's spot (bay x ≈ 37, at the post end), close the case, reopen it and measure the squashed thickness. It needs to be ≥ 2.0 mm plus any lift from the thicker panel.
+- **Fix:** thin the back shell's flat floor over J2 (a ~26 × 7 mm patch) with the Dremel. CASE_MEASUREMENTS allows case modifications, and the floor there is plain plastic.
+
+J2's flip lid opens upward, so latch the FFC with the back shell off (normal assembly order).
