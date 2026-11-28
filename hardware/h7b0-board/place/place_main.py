@@ -1,0 +1,248 @@
+"""First-pass component placement for the main board (rev 1).
+
+Run from hardware/h7b0-board with KiCad's bundled Python:
+  /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 place/place_main.py
+
+It moves every non-keypad footprint except J2 (fixed on the bottom tab) to the
+back side (B.Cu) at the positions below, redraws the planning outlines on
+Dwgs.User, checks courtyard overlaps and keep-outs, and saves. It never touches
+the outline, the SW keypad footprints, J2, tracks or zones. Re-running gives
+the same board. Once parts are moved by hand in KiCad, KiCad is the source of
+truth: don't re-run this over those edits.
+
+Coordinates are absolute board mm, seen from the FRONT (KiCad's view), so a
+part at larger x is further right when the board is viewed from the keypad
+side and further LEFT when viewed from the back.
+
+Zones (assumptions, drawn on Dwgs.User):
+  * Carrier overlap: the display carrier lies over the board's back up to
+    y ~119.7. No parts above y 120.5.
+  * FFC corridor: x 70.2-97.2 from the carrier J2 (y 116.5) down to J4
+    (mouth y 157). The cable lies flat here, so only low parts (<= ~1.2 mm:
+    0603/0805 passives, crystals, QFN/DFN) go under it.
+  * Battery recess (estimated from IMG_4386 / IMG_4379, +-3 mm): x 59-113.5,
+    y 141-212. Only low parts under its floor. J4 (2.0 mm) has to be there
+    for the 50 mm cable; flagged.
+  * Tall parts (LQFP, SOIC, inductors, JST, USB-C) go in the top band
+    (y 120.5-141, outside the corridor) or the bottom band (y > 212).
+"""
+import pcbnew
+
+B = pcbnew.LoadBoard('h7b0-board.kicad_pcb')
+MM = pcbnew.FromMM
+ToMM = pcbnew.ToMM
+
+# ref: (x, y, rotation in degrees as KiCad shows it for a back-side part)
+P = {
+    # ---- MCU, top-left band. Rot 180 on the back: pins 1-25 face +x
+    # (toward the corridor: crystals, NRST, VDDA), 26-50 face +y, 51-75
+    # face -x (board edge), 76-100 face -y. It sits ~2.5 mm into the FFC
+    # corridor (LQFP 1.6 mm under the cable; flagged).
+    'U1': (64.0, 131.0, 180),
+    # +x side, pins 1-25 run y 125.0 -> 137.0: VDD6 127.5, LSE 8/9
+    # 128.5/129.0, VSS10/VDD11 129.5/130.0, HSE 12/13 130.5/131.0,
+    # NRST14 131.5, VBAT_SENSE15 132.0, VSS19 134.0, VDDA20/21 134.5/135.0.
+    'C1': (74.5, 127.3, 0),     # VDD6
+    'C2': (74.5, 129.8, 0),     # VDD11
+    'Y2': (78.6, 129.0, 90),    # 32.768 kHz, LSE pins 8/9
+    'C16': (81.8, 127.9, 0),
+    'C17': (81.8, 130.1, 0),
+    'Y1': (78.8, 134.4, 90),    # 8 MHz, HSE pins 12/13
+    'C14': (82.7, 132.6, 0),
+    'C15': (82.7, 136.2, 0),
+    'C10': (74.5, 134.6, 0),    # VDDA 20/21
+    'C11': (74.5, 136.3, 0),
+    'C9': (74.5, 138.0, 0),
+    'FB1': (78.8, 139.6, 0),
+    'C13': (86.0, 131.5, 90),   # NRST
+    'R21': (88.0, 131.5, 90),   # VBAT divider at the ADC pin (PC0)
+    'R20': (88.0, 135.0, 90),
+    'C36': (89.7, 131.5, 90),
+    # -y side, pins 76-100 run x 58.0 -> 70.0: BOOT0 94 67.0, I2C 95/96
+    # 67.5/68.0, VSS99/VDD100 69.5/70.0. Only 1.65 mm to the carrier strip.
+    'C3': (71.0, 121.4, 0),     # VDD100
+    'R1': (67.6, 121.4, 0),     # BOOT0 pull-down
+    'R8': (74.4, 121.4, 0),     # I2C1 SCL pull-up
+    'R9': (77.8, 121.4, 0),     # I2C1 SDA pull-up
+    'JP1': (89.5, 122.0, 0),    # BOOT0 DFU jumper
+    # -x side, pins 51-75 run y 137.0 -> 125.0: USB 70/71 127.5/127.0,
+    # SWDIO72 126.5, VCAP73 126.0, VDD75 125.0. 4 mm to the board edge.
+    'C4': (53.9, 124.6, 90),    # VDD75
+    'C8': (53.9, 127.7, 90),    # VCAP73
+    'J1': (53.1, 134.5, 90),    # Tag-Connect SWD, left edge strip
+    # +y side, pins 26-50 run x 70.0 -> 58.0: VDD27 69.5, CC1/CC2 67.0/66.5,
+    # VCAP48 59.0, VSS49/VDD50 58.5/58.0.
+    'C12': (69.7, 141.3, 90),   # VDD27
+    'C6': (63.5, 141.5, 0),     # 4.7 uF bulk
+    'C7': (59.4, 141.3, 90),    # VCAP48
+    'C5': (57.7, 141.3, 90),    # VDD50
+    'R18': (66.6, 144.4, 90),   # CC1 10k
+    'R19': (68.3, 144.4, 90),   # CC2 10k
+    'C38': (66.6, 147.7, 90),
+    'C39': (68.3, 147.7, 90),
+
+    # ---- QSPI flash, top-right band (tall: SOIC-8)
+    'U5': (103.0, 125.0, 0),
+    'C35': (100.0, 129.5, 0),
+    'R15': (100.0, 131.2, 0),
+
+    # ---- 3V3 buck, top-right band (L2 is 2 mm tall)
+    'U3': (108.6, 134.4, 0),
+    'L2': (114.6, 134.4, 0),
+    'C26': (108.6, 130.4, 0),   # SYS in, 4.7 uF
+    'C32': (105.0, 131.0, 90),  # SYS in, 10 uF
+    'C27': (114.8, 138.8, 0),   # 3V3 out
+    'C28': (118.8, 138.8, 0),
+    'R10': (104.6, 136.0, 90),  # FB divider
+    'R24': (106.3, 138.4, 0),
+    'R11': (109.6, 138.4, 0),
+    'C29': (102.7, 137.0, 90),
+    'TP5': (118.3, 130.0, 0),   # +3V3
+
+    # ---- Display FFC + backlight (J4 placed for the 50 mm cable)
+    'J4': (83.69, 161.2, 0),    # mouth toward the display, y ~157
+    'U7': (100.6, 160.0, 0),    # AW9364 next to LEDK (J4 48/49)
+    'C37': (100.6, 163.0, 0),   # SYS 1 uF at U7
+
+    # ---- USB-C path, bottom band
+    'U6': (86.33, 216.6, 90),   # ESD right behind J2
+    'R16': (82.4, 216.6, 90),   # CC1 Rd
+    'R17': (90.3, 216.6, 90),   # CC2 Rd
+
+    # ---- Charger, bottom-right band (L1 is 3 mm tall). U2's thermal vias
+    # reach F.Cu, so U2 sits in the front keypad-pad gap x 103.95-110.18.
+    'U2': (107.0, 217.0, 0),
+    'C18': (102.9, 218.0, 90),  # VBUS at U2 pin 1
+    'C19': (103.4, 212.9, 0),   # PMID
+    'C30': (107.0, 212.9, 0),
+    'C31': (110.6, 212.9, 0),
+    'L1': (113.2, 217.4, 0),
+    'C21': (110.6, 221.0, 0),   # BTST
+    'C22': (117.5, 215.2, 90),  # SYS
+    'C23': (117.5, 218.4, 90),
+    'C24': (119.2, 215.2, 90),  # VBAT
+    'C20': (101.6, 222.0, 0),   # REGN
+    'R2': (95.0, 213.0, 0),     # TS divider
+    'R3': (95.0, 214.8, 0),
+    'R4': (98.6, 213.0, 0),     # ILIM
+    'R6': (98.6, 214.8, 0),     # CHG_INT pull-up
+    'R7': (95.0, 216.6, 0),     # OTG pull-down
+    'D1': (95.0, 218.4, 0),     # STAT LED (on the back: bench use only)
+    'R5': (98.6, 218.4, 0),
+    'TP1': (116.5, 221.6, 0),   # SYS
+    'TP2': (113.6, 222.8, 0),   # VBAT
+
+    # ---- Battery connector, bottom-left band (mouth up, toward the cell)
+    'J3': (59.4, 219.0, 0),
+    'R20_': None,
+    'D2': (72.5, 215.0, 0),     # ON pad -> QON
+    'TP3': (71.5, 219.5, 0),    # QON
+    'TP4': (74.8, 219.5, 0),    # GND
+
+    # ---- Pi Zero 2 W: switch at PMID, pads on the right edge strip
+    'Q1': (117.4, 207.0, 90),
+    'Q2': (117.4, 202.6, 90),
+    'R12': (114.6, 207.0, 90),
+    'C33': (114.6, 210.2, 90),
+    'R13': (114.6, 203.0, 90),
+    'R14': (114.6, 199.8, 90),
+    'J5': (119.6, 185.5, 180),  # pins 1 -> 6 run down the edge
+    'R22': (116.2, 188.0, 90),  # UART series, at J5
+    'R23': (116.2, 191.2, 90),
+}
+P.pop('R20_')
+
+# Planning outlines on Dwgs.User: (x1, y1, x2, y2, label)
+ZONES = [
+    (50.0, 112.75, 122.4, 119.7, 'carrier overlap (no parts)'),
+    (70.2, 116.5, 97.2, 157.0, 'FFC corridor (low parts only)'),
+    (59.0, 141.0, 113.5, 212.0, 'battery recess, estimated (low parts only)'),
+]
+# Keep-out circles around holes: (x, y, radius)
+HOLES = [(65.0, 117.1, 3.5), (107.35, 117.1, 3.5), (79.0, 152.25, 3.0),
+         (117.73, 152.4, 2.0), (78.83, 222.1, 2.0),
+         (67.13, 223.55, 1.6), (105.23, 223.55, 1.6)]  # last two: bottom-edge notches
+
+TAG = 'place_main.py'
+
+
+def place():
+    for ref, (x, y, rot) in P.items():
+        f = B.FindFootprintByReference(ref)
+        assert f is not None, ref
+        if not f.IsFlipped():
+            f.Flip(f.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        f.SetOrientationDegrees(rot)
+        f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+
+
+def draw_zones():
+    old = [d for d in B.GetDrawings() if d.GetLayer() == pcbnew.Dwgs_User]
+    for d in old:
+        B.Delete(d)
+    for x1, y1, x2, y2, label in ZONES:
+        r = pcbnew.PCB_SHAPE(B)
+        r.SetShape(pcbnew.SHAPE_T_RECT)
+        r.SetStart(pcbnew.VECTOR2I(MM(x1), MM(y1)))
+        r.SetEnd(pcbnew.VECTOR2I(MM(x2), MM(y2)))
+        r.SetLayer(pcbnew.Dwgs_User)
+        r.SetWidth(MM(0.15))
+        B.Add(r)
+        t = pcbnew.PCB_TEXT(B)
+        t.SetText(label)
+        t.SetLayer(pcbnew.Dwgs_User)
+        t.SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
+        t.SetTextThickness(MM(0.12))
+        t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+        t.SetPosition(pcbnew.VECTOR2I(MM(x1 + 0.5), MM(y2 - 0.8)))
+        B.Add(t)
+    for x, y, r in HOLES:
+        c = pcbnew.PCB_SHAPE(B)
+        c.SetShape(pcbnew.SHAPE_T_CIRCLE)
+        c.SetCenter(pcbnew.VECTOR2I(MM(x), MM(y)))
+        c.SetEnd(pcbnew.VECTOR2I(MM(x + r), MM(y)))
+        c.SetLayer(pcbnew.Dwgs_User)
+        c.SetWidth(MM(0.15))
+        B.Add(c)
+
+
+def check():
+    """Courtyard overlaps among back-side parts, hole keep-outs, the
+    carrier strip, and tall parts in the low zones."""
+    TALL = {'U1', 'U5', 'L1', 'L2', 'J3', 'J2'}
+    boxes = {}
+    for f in B.GetFootprints():
+        if not f.IsFlipped():
+            continue
+        cy = f.GetCourtyard(pcbnew.B_CrtYd)
+        bb = cy.BBox() if cy.OutlineCount() else f.GetBoundingBox(False)
+        boxes[f.GetReference()] = tuple(ToMM(v) for v in (bb.GetX(), bb.GetY(), bb.GetRight(), bb.GetBottom()))
+    bad = 0
+    refs = sorted(boxes)
+    for i, a in enumerate(refs):
+        ax1, ay1, ax2, ay2 = boxes[a]
+        for b in refs[i + 1:]:
+            bx1, by1, bx2, by2 = boxes[b]
+            if ax1 < bx2 and bx1 < ax2 and ay1 < by2 and by1 < ay2:
+                print(f'overlap {a} {b}')
+                bad += 1
+        for hx, hy, hr in HOLES:
+            nx, ny = min(max(hx, ax1), ax2), min(max(hy, ay1), ay2)
+            if (nx - hx) ** 2 + (ny - hy) ** 2 < hr ** 2:
+                print(f'hole keep-out {a} ({hx}, {hy})')
+                bad += 1
+        if ay1 < 120.5:
+            print(f'carrier strip {a} top {ay1:.2f}')
+            bad += 1
+        if a in TALL:
+            for zx1, zy1, zx2, zy2, label in ZONES[1:]:
+                if ax1 < zx2 and zx1 < ax2 and ay1 < zy2 and zy1 < ay2:
+                    print(f'tall part {a} in {label}')
+    print(f'{len(P)} placed, {bad} problems')
+    return bad
+
+
+place()
+draw_zones()
+check()
+B.Save('h7b0-board.kicad_pcb')

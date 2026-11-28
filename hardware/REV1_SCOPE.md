@@ -55,7 +55,7 @@ None of these add features; they finish the frozen design.
 
 1. **Footprint fixes:** ~~USB-C footprint~~ (fixed 2026-11-27); ~~L2 against the SXN drawing~~ (✅ 2026-11-27, keep the KiCad footprint); JST pin 1 against the cell you buy (`h7b0-board/PARTS_VERIFICATION.md`).
 2. **Display carrier:** ~~check the depth behind J2~~ (2026-11-27: probably fits, clay test or Dremel at first fit; `display-carrier/README.md`); ~~route~~ (routed 2026-11-27, DRC 0); FFC length once the main board's top edge is placed (`display-carrier/README.md`).
-3. **Main board layout:** place and route (keypad pads and outline are already placed); keep tall parts clear of the battery recess floor.
+3. **Main board layout:** ~~first-pass placement~~ (2026-11-28, `h7b0-board/place/place_main.py`; user to review); route (keypad pads and outline are already placed); keep tall parts clear of the battery recess floor.
 4. **Paper checks:** ~~main board~~ (✅ 2026-11-28: the user's 1:1 cut-out of neo81-v1, with post holes and edge slots cut, fit the case perfectly, and the main board's Edge.Cuts (61 items) and all 50 keypad footprints and pads are identical to neo81-v1, checked with KiCad's Python API; **don't move the outline or the SW footprints**); the panel on the carrier print is still to do.
 5. **Order prep:** refresh JLCPCB stock and prices (AO3401A, 2N7002, 120 Ω, 1N4148W), generate Gerbers, BOM and placement files, check rotations in JLCPCB's preview.
 
