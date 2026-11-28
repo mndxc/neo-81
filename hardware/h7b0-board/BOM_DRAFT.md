@@ -228,7 +228,7 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 | Ref | Value | Notes |
 |---|---|---|
 | SW11–SW105 (49, `SW<row><col>`) | `softKey` pad footprint (`hardware/libs/softKey.pretty/neo81softkey*.kicad_mod`) | 10 × 5 matrix (KeyRow1–10 × KeyCol1–5, net names from `neo81-v1/keypad.kicad_sch`). Copper only: **Exclude from BOM + Exclude from position files**, *Allow soldermask bridges* (KICAD_CONVENTIONS rules 7 and 10). The footprints already carry `exclude_from_bom exclude_from_pos_files allow_soldermask_bridges` |
-| SW101 | `softKey` pad | KEY_POWER (ON key) → GND; PA0 (WKUP0), active low. It sits at Row 10 / Col 1, so that matrix position is unused, as in `neo81-v1`: the TI-81's 50 keys need 50 pads (the first draft said 51) |
+| SW101 | `softKey` pad | ON key (bottom-left key, as on the TI-81): **QON → GND**; PA0 (KEY_POWER, WKUP0) sees it through D2, active low. It sits at Row 10 / Col 1, so that matrix position is unused, as in `neo81-v1`: the TI-81's 50 keys need 50 pads (the first draft said 51) |
 
 - **No series resistors and no ESD parts.** The carbon pills and the rubber mat sit between the finger and the copper. Every row/column pin is an MCU GPIO with on-chip ESD protection, and the matrix is scanned slowly (internal pull-ups on the sense lines). ⚠️ This assumes the mat fully covers the pads; if any pad is exposed at the case gap, add a 100 Ω series resistor per line (15 × Basic 0603, no fee).
 - **Finish: ENIG is required.** Carbon pills on OSP-coated copper oxidise and become unreliable. On the 6-layer main board, ENIG costs **+$17.60** per order of 5 ($56.00 vs $38.40 OSP, `../PRICING.md`). Included in the cost below.

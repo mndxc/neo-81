@@ -1,10 +1,10 @@
 # Main board IC guide (STM32H743, rev 1)
 
-**What this is:** one section per key IC on the main board (and the display controller it drives). Each section covers what the IC does here, the parts it needs, its voltage, current and timing limits, and the traps that could catch a hardware design. Every figure is tagged with a reference such as **[ST-DS T157]** (reference ID, then table, figure or section). The reference list at the end gives the public link and the local copy. Part numbers, stock and prices are in [`BOM_DRAFT.md`](BOM_DRAFT.md); pins are in [`PIN_PLAN.md`](PIN_PLAN.md).
+**What this is:** one section per key IC on the main board (and the display controller it drives), plus the ON key (power button) circuit. Each section covers what the IC does here, the parts it needs, its voltage, current and timing limits, and the traps that could catch a hardware design. Every figure is tagged with a reference such as **[ST-DS T157]** (reference ID, then table, figure or section). The reference list at the end gives the public link and the local copy. Part numbers, stock and prices are in [`BOM_DRAFT.md`](BOM_DRAFT.md); pins are in [`PIN_PLAN.md`](PIN_PLAN.md).
 
 **Written 2026-11-27**, from the datasheet revisions listed under [References](#references). Before trusting a number for a design decision, open the cited table, because vendors revise datasheets.
 
-Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-power-path-and-5-v-boost) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V switch](#4-ao3401a--2n7002-pi-zero-2-w-5-v-switch) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
+Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-power-path-and-5-v-boost) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V switch](#4-ao3401a--2n7002-pi-zero-2-w-5-v-switch) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
 
 ---
 
@@ -308,6 +308,60 @@ Three behaviours drive most of the design:
 - **Use the MPU** to make the FMC region Device / non-cacheable, or the Cortex-M7 can merge or reorder display writes (`PIN_PLAN.md`).
 - **The FFC adds length and capacitance.** Keep WRX between GND conductors (the carrier's pinout already does). If edges ring, use the lowest GPIO speed setting that still meets t_WC.
 - RESX has a 10 kΩ pull-up on the carrier, so an unplugged FFC leaves the panel out of reset (carrier README).
+
+---
+
+## 9. ON key: the power button
+
+**Where it is:** the **bottom-left key** of the keypad, left of `0`, as on the original TI-81. On the board it's pad **SW101** (front copper, x = 58 mm / y = 217.25 mm: the left column and the bottom row). In the matrix numbering it takes the Row 10 / Col 1 slot, but it isn't wired to the matrix: it has its own circuit.
+
+**What it does:** it's the only key that works when the calculator is off. A press does two things at once:
+
+1. **Wakes the MCU** from Stop (or Standby) through PA0 (WKUP0).
+2. **Pulls the charger's QON pin low**, which brings the board out of ship mode (true off) and, if held long enough on battery, resets the power.
+
+### Circuit
+
+```
+              BQ25895 pin 12 (QON) ── 200 kΩ internal pull-up ── BAT
+                    │
+ ON pad (SW101) ────┤ (QON net, test pad TP3)
+  other side = GND  │
+                    ▼ D2 1N4148W (cathode at QON)
+                    │
+            PA0 (KEY_POWER, WKUP0) ── internal pull-up ── +3V3
+```
+
+- **Released:** QON sits at BAT (~3.0–4.2 V) and PA0 at +3V3 (3.24 V). D2 is reverse-biased or nearly so (a few hundred mV at most), so it carries no current, and PA0 reads high.
+- **Pressed:** the pad shorts QON to GND (0 V, below its 0.4 V VIL **[TI-BQ5 §7.5]**). PA0's pull-up current flows through D2 into the pad, so PA0 sits one diode drop up, **~0.45 V**, well below the STM32's VIL (≈ 1 V) **[ST-DS T157]**. PA0 reads low.
+- **In ship mode** (+3V3 off): QON is still pulled up to BAT, and D2 stops that pull-up from back-feeding the unpowered PA0 pin. That's why D2 is there; a direct wire would put ~4 V on an unpowered MCU pin. D2 is silicon, not Schottky, for its nA-level leakage at 4 V.
+- **No debounce parts.** Carbon pill on ENIG copper; debounce in firmware.
+
+### Power states
+
+| State | What's running | How you get there | How ON gets you out | Battery drain |
+|---|---|---|---|---|
+| **On** | Everything | — | — | tens of mA (display, MCU) |
+| **Off** (`2nd` + `ON`, as on the TI-81) | +3V3 stays up (the RT8059 has no enable); MCU in **Stop**, display and backlight off | Firmware | **Any press**: PA0 falling edge on EXTI0 wakes the MCU; firmware restores the screen | ≈ 1.3 mA (STM32 Stop) + 32 µA (charger) **[ST-DS T133], [TI-BQ5 §7.5]** |
+| **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, so SYS and +3V3 drop | Firmware sets BATFET_DIS over I²C; the board turns off **10–15 s later** | **Hold ON 1.25–2.25 s** (or plug in USB); the MCU then cold-boots | 12 µA typ / 23 µA max **[TI-BQ5 §7.5, §7.6]** |
+| **Hard reset** | — | **Hold ON 12–18 s on battery** (no USB) | Automatic: the BATFET turns off for 350–550 ms, then back on, so the MCU cold-boots | — **[TI-BQ5 §7.6]** |
+
+Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware should drop to ship mode after a long time in Stop (the timeout is a firmware choice; not decided).
+
+### Firmware requirements
+
+- **PA0:** input, internal pull-up on, falling-edge interrupt (EXTI0). For Standby wake, enable WKUP1 with falling polarity and pull-up in PWR_WKUPEPR **[ST-RM0433 PWR]**. Don't drive PA0 as an output.
+- **Debounce** the press (the carbon pill bounces), as on the F429 build.
+- **After a cold boot from ship mode the key is still held.** Wait for PA0 to go high before treating ON as a keypress, or the wake-up press turns into a stray `ON` key.
+- **Nothing on a 12 s+ hold.** A long press that reaches 12 s on battery cuts the power. If the hard reset ever gets in the way, the BQ25895 has a register bit to disable it (BATFET_RST_EN, REG09); ⚠️ check the bit against the datasheet before using it.
+- **With USB plugged in,** ship mode can't be entered (VBUS exits it), and the 12–18 s hold doesn't reset (it needs no VBUS) **[TI-BQ5 §7.6]**.
+- The current F429 firmware handles ON in `app_init.c` (EXTI on PE6, `KEYPAD_ON_PIN`); the H743 port moves it to PA0 / EXTI0.
+
+### Gotchas
+
+- **The ON pad is wired to QON, not to PA0 directly.** Anyone reading `keypad.kicad_sch` sees SW101 between GND and QON; the PA0 connection is D2 on the Charger sheet.
+- **A short tap doesn't leave ship mode.** QON needs 1.25 s or more. Tell users "hold ON to turn on" after storage off.
+- **The ON key can't be part of the matrix scan.** It isn't on a row or column line, so `2nd` + `ON` is detected by reading PA0 while `2nd` is latched.
 
 ---
 
