@@ -1,0 +1,110 @@
+# Neo-81 prototype pricing
+
+**Checked live on 2026-11-27** on jlcpcb.com (parts library, online PCB quote, the "PCBA Price Details" fee page updated 2026-10-22) and lcsc.com. Prices are in USD, before shipping and import duty. Prices and stock change daily, so re-check before ordering.
+
+The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Economic PCBA, parts on one side.
+
+## Summary
+
+| Item | Cost |
+|---|---|
+| Display carrier: 5 boards, 2 assembled | **≈ $21** |
+| Main board: 5 boards (6-layer), 2 assembled | **≈ $122** |
+| FFC cables, 5 (LCSC) | $0.94 |
+| **Total** | **≈ $144 + shipping** (≈ $114 with the High-Layer $30 coupon) |
+
+Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet), keypad domes or overlay (not specified yet), and the ER-TFT028A2-4 panels (3 already owned).
+
+## Display carrier (exact BOM)
+
+| Item | Detail | Cost for 2 assembled |
+|---|---|---|
+| PCB | 2-layer, 70.47 × 52.70 mm, 1.0 mm, qty 5, 2-day build | $4.00 |
+| J1 | XUNPU FPC-05F-50PH20, C2856813, Extended. 9,729 in stock, $0.2734 | $0.55 |
+| J2 | XUNPU FPC-05F-40PH20, C2856812, Extended. 14,364 in stock, $0.2147 | $0.43 |
+| C1–C3, R1 | Basic 0603 parts (C19702, C14663, C25804). Not priced individually: a few cents, plus JLCPCB's minimum part quantities | ≈ $0.20 |
+| Setup fee | Economic PCBA | $8.18 |
+| Stencil | | $1.53 |
+| Extended feeder loading | 2 Extended parts × $3.07 | $6.14 |
+| SMT joints | 102 per board × 2 × $0.0016 | $0.33 |
+| **Total** | | **≈ $21.36** |
+
+## Main board (parts chosen so far; no schematic yet)
+
+The parts list comes from `docs/PCB_DESIGN.md`, `h7b0-board/PARTS_VERIFICATION.md` and `h7b0-board/PIN_PLAN.md`. The 8 MHz HSE crystal and the two power inductors aren't chosen yet: the rows below are representative in-stock parts. Passives are an estimate.
+
+| Part | LCSC | Type | Stock | Unit price | Notes |
+|---|---|---|---|---|---|
+| STM32H743VGT6 | C730183 | Extended | 268 | $11.31 (90+: $9.08) | |
+| W25Q128JVSIQ | C97521 | **Basic** | 63,061 | $2.16 | |
+| **BQ25601RTWR** (charger) | C468236 | Extended | 5,398 | $1.22 | Replaced the RT9471GQW (C2983592: 0 stock, pre-order minimum 16 = $8.92) on 2026-11-27. Same pins |
+| RT8059GJ5 | C20542 | Extended | 39,162 | $0.17 | |
+| RT4812GJ8F | C250395 | Extended | 2,217 | $1.15 | DNF on rev 1, so $0 |
+| TPD4E05U06DQAR (TI) | C138714 | Extended | 33,911 | $0.084 | |
+| AO3401A | C15127 | **Basic** | 862,573 | $0.082 | |
+| BAT54WS-7-F | C124205 | Extended | 43,432 | $0.10 | |
+| JST S2B-PH-SM4-TB(LF)(SN) | C295747 | Extended | 12,088 | $0.20 | |
+| USB-C TYPE-C-31-M-12 | C165948 | Extended | 393,869 | $0.19 | |
+| FFC connector FPC-05F-40PH20 | C2856812 | Extended | 14,364 | $0.21 | Same part as carrier J2. The feeder fee is still charged again, because each board is a separate PCBA order |
+| 8 MHz crystal (example) | C5173449 TAITIEN 3225 | Extended | **95** | $0.35 | Not chosen. The 3225 8 MHz choice is thin at JLCPCB |
+| 32.768 kHz crystal (example) | C620155 YXC 3215 | Extended | 150,026 | $0.23 | Not chosen |
+| 2.2 µH buck inductor (example) | C83423 Sunlord SWPA4020S2R2MT | Extended | 12,041 | $0.06 | For the RT8059 |
+| 1 µH charger inductor (example) | C42193 Sunlord SWPA4030S1R0NT, 4.15 A | Extended | 1,458 | $0.06 | For the charger |
+| Passives | ~60 Basic resistors and capacitors | Basic | — | ≈ $1.50/board (estimate) | |
+
+| Item | Detail | Cost for 2 assembled |
+|---|---|---|
+| PCB, 6-layer (like neo81-v1) | 72.3 × 115 mm (the TI-81 outline), qty 5, 7–8 day build | $38.40 |
+| *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build* | *$30.20* |
+| Parts | ≈ $18.0 per board × 2 (with the BQ25601) | ≈ $36.00 |
+| Setup + stencil | | $9.71 |
+| Extended feeder loading | 12 Extended parts × $3.07 | $36.84 |
+| SMT joints | ≈ 300 per board × 2 × $0.0016 | ≈ $0.96 |
+| **Total (6-layer)** | | **≈ $122** |
+
+**Where the money goes:** the MCU (about $23 for two) and the **Extended feeder fees ($3.07 per unique Extended part, per order)**. Each Extended part swapped for a Basic one saves $3.07. For example, Basic versions of the crystals, inductors and diode would save about $15.
+
+## Other items
+
+| Item | Source | Cost |
+|---|---|---|
+| FFC cable, 40-pin 0.5 mm, 100 mm, **same-side contacts** (type A) | LCSC C2859463 (Kinghelm KH-FFC-A0.5-40P-100MM), 150 in stock, sold in 5s at $0.1874 | $0.94 for 5 |
+| X-ray inspection | JLCPCB may charge for the BQ25601's QFN: $1.64/pc for 1–10 pcs | ≤ $3.28 |
+| Hand-soldering labour | Only if a through-hole part is added | $3.58/order |
+
+## JLCPCB fee schedule used (Economic PCBA, page updated 2026-10-22)
+
+Setup $8.18 · stencil $1.53 · SMT $0.0016/joint · Extended feeder loading $3.07 per part type (Basic parts free) · hand soldering $3.58/order · X-ray 1–10 pcs $1.64/pc · packing free.
+
+## Refreshing this page
+
+Re-check before every order, and after any BOM change.
+- **Parts:** search the part number at `jlcpcb.com/parts/componentSearch?searchTxt=<part>`. Record the C-number, Basic or Extended, stock and the qty-1 price. Pre-order-only parts show a minimum quantity.
+- **Boards:** use `cart.jlcpcb.com/quote` with the layer count, size, thickness and qty 5. The build-time option changes the price a lot, especially for 6 layers.
+- **Assembly fees:** see `jlcpcb.com/help/article/pcb-assembly-price`. An exact assembly quote needs gerbers uploaded, so do that only when you're actually ordering.
+- **Cables and other loose parts:** see lcsc.com.
+
+Update the date at the top and the totals in the summary.
+
+## Coupons (JLCPCB coupon center, checked 2026-11-27)
+
+The account had **no unused coupons**. Coupons from the coupon center are claimed per account and expire 30–90 days after claiming, so **claim them just before ordering**. JLCPCB's terms say only one coupon can be applied to an order. It isn't clear whether the PCB and assembly parts of a PCBA order count as one order or two; check at checkout.
+
+| Coupon | Terms | Applies to | Effect |
+|---|---|---|---|
+| **High-Layer PCB $30** | 6+ layers, orders over $5, valid 60 days. The terms also mention "for shipping over $5" | Main board PCB, 6-layer $38.40 | **→ ≈ $8.40.** This makes the 6-layer board cheaper than the 4-layer one ($30.20, or $25.20 with the 4-Layer $5 coupon) |
+| 6-Layer PCB Special $20 | 6-layer, orders over $5, 60 days | Main board PCB (fallback) | → $18.40 |
+| PCBA $20 | Orders over $100, 30 days | Main board assembly (≈ $90 estimated, so borderline) | −$20 if the order reaches $100 |
+| PCBA Special Offer $9 / $6 | Orders over $1, but **the offers expire 2 days after 2026-11-27** | The carrier, if it were ordered now | Too soon: the board isn't routed |
+| Layout $90 | Orders over $1, 90 days | JLCPCB's paid PCB layout service | Only if you want JLCPCB to route a board. That means sending them the design |
+| 4-Layer PCB $5 | 4-layer, orders over $5 | Main board, if it's 4-layer | −$5 |
+
+Not useful here: the EasyEDA-only coupons (these boards are KiCad), the Batch coupons for orders over $1,000, the stencil coupon (the stencil is already part of the PCBA fee), the parts coupons for orders over $60 (no parts pre-order is needed if the BQ25601 replaces the RT9471), and the FPC, CNC, 3D-printing and JLCMC coupons.
+
+**Biggest win: the High-Layer PCB $30 coupon on the 6-layer main board** (about $30 off, so the ≈ $144 total drops to ≈ $114). The carrier is too small to benefit much.
+
+### ENIG on the 6-layer main board (checked 2026-11-27)
+
+ENIG is **not free**, and the coupon terms don't mention it. The live quote for the main board (6-layer, 72.3 × 115 mm, qty 5, 7–8 day build) is **OSP $38.40, ENIG (1 µ") $56.00, so ENIG adds $17.60**. HASL isn't offered on 6-layer boards: the choice is only OSP or ENIG. With the High-Layer $30 coupon, the ENIG board would come to about $26.
+
+ENIG is probably worth it on the main board anyway. The keypad's contact pads sit on that board's front, and bare contact pads under domes need a gold finish: OSP is a solderability coating that wears off and lets the copper oxidise. ENIG is also flatter for the 0.5 mm-pitch LQFP, QFN and FFC parts. The carrier has no exposed contacts, so OSP or HASL is fine there.

@@ -4,11 +4,13 @@ Everything for the physical calculator: boards, libraries and enclosure. The fir
 
 | Folder | What it is | Status |
 |---|---|---|
-| [`h7b0-board/`](h7b0-board/) | **Next board**: STM32H743V (was H7B0), RT9471 charger, RT8059 buck, W25Q128 flash, own 50-key keypad; plus a display carrier board | Pin plan and parts list; no KiCad project yet |
+| [`h7b0-board/`](h7b0-board/) | **Next board**: STM32H743V (was H7B0), BQ25601 charger, RT8059 buck, W25Q128 flash, own 50-key keypad | Pin plan and parts list; no KiCad project yet |
+| [`display-carrier/`](display-carrier/README.md) | Panel carrier on the case's display posts: 50-pin panel ZIF, 40-pin FFC to the main board, straps and decoupling | Rev A: schematic and placement done, **not routed**; open items in its README |
 | [`neo81-v1/`](neo81-v1/) | First board: keypad + power (IP5310 power bank SoC, 50 touch keys), 6-layer; connects to the STM32F429 Discovery via the J4 header. Its schematic also held an MCU draft, now in `unused-sheets/` | KiCad project plus prepared gerber/BOM/CPL exports; **never ordered** |
 | [`libs/`](libs/) | Project KiCad libraries: EasyEDA/LCSC parts, IP5310, JP-USB-C, softKey key footprints | Both boards use them through `${KIPRJMOD}/../libs` |
 | [`enclosure/`](enclosure/) | FreeCAD: front shell, keypad PCB outline, key footprint model; `PCBPlan.pages` | Early (Oct–Nov 2025) |
 | [`KICAD_CONVENTIONS.md`](KICAD_CONVENTIONS.md) | How symbols, fields, BOM flags, rules and libraries are set up, and the pre-order checklist | Read before any KiCad work |
+| [`PRICING.md`](PRICING.md) | Live JLCPCB/LCSC prices for both boards, their parts and assembly fees | Checked 2026-11-27 |
 
 Datasheets, the TI-81 guidebook, teardown photos and downloaded KiCad libraries are local only, in `../_reference/` (see [What's not in this repo](../README.md#whats-not-in-this-repo)).
 

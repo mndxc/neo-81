@@ -45,3 +45,21 @@ The STM32H7B0's own OTG_HS supports **BC1.2** (datasheet §3.47), so the MCU can
 The RT9471D would only make sense if the calculator never used USB data and you wanted fast charging from old USB-A bricks with no firmware involved. Neither seems to be a goal.
 
 **Still to confirm before layout:** JLCPCB/LCSC stock for **RT9471GQW** specifically (`PCB_DESIGN.md` says "all verified on JLCPCB" but doesn't name the variant); the CC-sensing ADC pins and divider; and AN2606 USB DFU support on PA11/PA12 for the H7B0.
+
+## Charger alternatives: RT9471GQW out of stock (checked 2026-11-27)
+
+The RT9471GQW (C2983592) had **0 stock** at JLCPCB: pre-order only, minimum 16. Below are in-stock parts that can do the same job: a single-cell LiPo charger with power path (a regulated SYS rail), fed from USB. Stock and prices are live JLCPCB figures from 2026-11-27.
+
+| Part | LCSC | Stock | Price (1+) | Same pins as RT9471? | Notes |
+|---|---|---|---|---|---|
+| **TI BQ25601RTWR** | C468236 | 5,398 | $1.22 | **Yes.** All 24 pins match (TI datasheet SLUSCK5, Table 7-1, against RT9471 DS) | **Recommended.** I²C, NVDC power path, 3 A, OTG boost, PSEL and PG like the plain RT9471. Same schematic and footprint. Only the firmware register map and I²C address differ, and no charger driver exists yet. Check the WQFN-24 RTW land pattern and thermal pad against the RT9471 footprint before layout |
+| TI BQ25601DRTWR | C2859691 | 6,393 | $1.14 | No: the D variant | Has BC1.2 detection on D+/D− in place of PSEL and PG, the same trade-off as the RT9471D (see the section above). Not recommended for the same reasons |
+| Richtek RT9471DGQW(2) | C17442001 | 1,455 | $1.06 | No: the D variant | Same as above. D+/D− replace PSEL and PG, and VBUS/VAC swap places |
+| TI BQ25895RTWR | C80200 | 5,921 | $1.72 | No: new pinout | More capable: 5 A, I²C, power path, a **built-in ADC** (battery, SYS and VBUS voltages; could replace the battery divider), D+/D− detection, OTG. Worth it only if the ADC matters |
+| SGMICRO SGM41513YTQF24G/TR | C5153778 | 1,699 | $1.27 | Not checked | I²C, 3 A, power path, low-cost second source. Check its pinout before choosing it |
+| TI BQ25606RGER | C374063 | 6,062 | $1.63 | Not checked | **Standalone** (no I²C) version of the BQ25601 family: resistor-set limits, no OTG, no firmware control |
+| TI BQ24074RGTR | C54313 | 1,768 | $2.17 | No (QFN-16) | Standalone linear charger, 1.5 A, with power path. Simple but gives up I²C, OTG and efficiency |
+
+**Decision (2026-11-27): switched to the BQ25601RTWR.** The RT9471 sections above stay for the history; all their design decisions apply unchanged to the BQ25601, which has PSEL and PG on the same pins.
+
+**Recommendation: swap to the BQ25601RTWR.** It has the same pins and the same design decisions (PSEL high, D+/D− to the STM32, AICR set from CC sensing). The only extra cost is a different charger driver when the firmware gets one.

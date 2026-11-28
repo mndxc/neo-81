@@ -2,7 +2,7 @@
 
 The folder is still named `h7b0-board/` from before the MCU change on 2026-11-27.
 
-The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was the H7B0VBT6), RT9471 charger and power path, RT8059 3.3 V buck, W25Q128JV QUADSPI flash for user data, and a LiPo. The RT4812 5 V boost is DNF until the Pi Zero 2 W revision.
+The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was the H7B0VBT6), BQ25601 charger and power path (was RT9471, out of stock), RT8059 3.3 V buck, W25Q128JV QUADSPI flash for user data, and a LiPo. The RT4812 5 V boost is DNF until the Pi Zero 2 W revision.
 
 **Status (2026-11-27):** active. It's being designed together with the display carrier board, so the Discovery can be retired. There's no KiCad project yet.
 

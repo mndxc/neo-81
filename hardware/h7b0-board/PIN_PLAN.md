@@ -65,8 +65,8 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 | Function | Pin | LQFP100 |
 |---|---|---|
 | USB D− / D+ (OTG_FS, internal PHY; 48 MHz from HSI48 + CRS) | PA11, PA12 | 70, 71 |
-| RT9471 I²C1 SCL / SDA | PB8, PB9 | 95, 96 |
-| RT9471 INT (EXTI5) | PB5 | 91 |
+| BQ25601 I²C1 SCL / SDA | PB8, PB9 | 95, 96 |
+| BQ25601 INT (EXTI5) | PB5 | 91 |
 | Battery voltage (ADC123_INP10, divider) | PC0 | 15 |
 | SWDIO / SWCLK / SWO | PA13, PA14, PB3 | 72, 76, 89 |
 | HSE crystal | PH0, PH1 | 12, 13 |
@@ -78,9 +78,9 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 PA2–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB0, PB1, PB4, PB7, PB15, PC1, PC4, PC5, PC11, PC12, PD2: 22 pins. Reserve SPI + UART + an interrupt line from these for the future Pi Zero 2 W link (RT4812 is DNF until then). PC2_C/PC3_C are analog-only.
 
-## Carrier ↔ main board FFC (proposed, 40-pin 0.5 mm)
+## Carrier ↔ main board FFC (40-pin 0.5 mm)
 
-16 data + 6 control (CSX, D/CX, WRX, RDX, RESX, TE) + 3V3 ×2 + LEDA ×2 + LEDK ×2 = 28. The other 12 are GND, spread through the data bus (about one every 4 signals). Final pin order gets set when the two schematics are drawn.
+16 data + 6 control (CSX, D/CX, WRX, RDX, RESX, TE) + 3V3 ×2 + LEDA ×2 + LEDK ×2 = 28, plus 12 GND. The pin order is fixed by the carrier schematic: see the FFC table in [`../display-carrier/README.md`](../display-carrier/README.md#ffc-pinout-j2-40-pin-05-mm). The main board connector uses the same numbering.
 
 ## Open items for the schematic
 

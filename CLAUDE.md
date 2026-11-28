@@ -106,7 +106,7 @@ Items are ordered so prerequisites come before the items that depend on them; wi
 
 Retire the Discovery: design both boards together. MCU changed from the H7B0 to the **STM32H743VGT6** (LQFP100, 1 MB flash, in stock at JLCPCB; the 2 MB VIT6 is a drop-in upgrade), so the firmware runs from internal flash. Keep the firmware under ~1 MB; the W25Q128 holds user data only. The display bus is **8080 16-bit via FMC**, not RGB. Case fit: `hardware/enclosure/CASE_MEASUREMENTS.md`. Pins: `hardware/h7b0-board/PIN_PLAN.md`.
 
-**[hardware] Display carrier KiCad project** (`hardware/display-carrier/`): outline sized to the bay, 2 mounting holes 63.02 mm apart (centre to centre), 50-pin top-contact ZIF toward the deep (top) end, IM[3:0] = 0001 strapped, DB17/DB16 to GND, 40-pin FFC to the main board.
+**[hardware] Display carrier: finish rev A** (`hardware/display-carrier/`). Schematic, outline, tail slot, holes and placement are done (2026-11-27; ERC 0, DRC parity 0). The tail goes through a slot and U-turns into a bottom-contact ZIF on the carrier's back. Both ZIFs (XUNPU FPC-05F-50PH20/40PH20, bottom contact, cable enters opposite the pads) were checked against the drawing and JLCPCB stock on 2026-11-27, so J1 pad n = panel pin 51 − n. Remaining, in order (details in its README "Open items"): check the depth behind J2 at the shallow post end; route; 1:1 paper test fit; FFC length once the main board outline exists.
 
 **[hardware] Backlight driver:** 4 parallel LEDs, 70–80 mA total, Vf 3.2–3.4 V. Drive from SYS with a constant-current driver or a PWM'd sink (PD12 / TIM4_CH1).
 
@@ -116,9 +116,9 @@ Retire the Discovery: design both boards together. MCU changed from the H7B0 to 
 
 #### Main board — open design items (before starting the schematic)
 
-**[hardware] USB/charger input design.** Decide between the proposals in `hardware/h7b0-board/PARTS_VERIFICATION.md`: keep the plain RT9471 (recommended); route D+/D− to STM32 PA11/PA12; add 5.1 kΩ Rd on CC1/CC2 (missing today); PSEL high, then firmware sets AICR from CC sensing. Confirm JLCPCB stock for RT9471GQW and H7B0 USB DFU (AN2606). Then update `docs/PCB_DESIGN.md`.
+**[hardware] USB/charger input design.** Decide between the proposals in `hardware/h7b0-board/PARTS_VERIFICATION.md`: **charger is now the BQ25601RTWR** (switched from the out-of-stock RT9471 on 2026-11-27, same pins); keep PSEL/PG (not the "D" variant); route D+/D− to STM32 PA11/PA12; add 5.1 kΩ Rd on CC1/CC2 (missing today); PSEL high, then firmware sets AICR from CC sensing. Also confirm H743 USB DFU (AN2606). Also confirm H743 USB DFU (AN2606). Then update `docs/PCB_DESIGN.md`.
 
-**[hardware] Footprint swaps:** RT9471 → KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm`; JST PH → KiCad `JST_PH_S2B-PH-SM4-TB`; USB-C → `libs/JP-USB-C` + EasyEDA footprint.
+**[hardware] Footprint swaps:** BQ25601 → KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm` (check against TI's RTW land pattern); JST PH → KiCad `JST_PH_S2B-PH-SM4-TB`; USB-C → `libs/JP-USB-C` + EasyEDA footprint.
 
 #### neo81-v1 board — follow-ups from the 2026-11-27 KiCad review
 

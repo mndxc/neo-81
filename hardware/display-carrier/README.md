@@ -1,0 +1,82 @@
+# Display carrier (rev A)
+
+A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 40-pin FFC. It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
+
+**Status (2026-11-27):** schematic done (ERC 0); board outline, slot, holes and placement done; DRC with parity: 0 parity issues. **Not routed yet**: DRC's 39 unconnected pads and its isolated-copper warning both come from that. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27.
+
+## Board
+
+| Item | Value |
+|---|---|
+| Size | 70.47 × 52.70 mm, 1 mm corner radius |
+| Stackup | 2 layers, **1.0 mm** thick (the post end of the bay has little depth), GND pour on both layers |
+| Parts | All on F.Cu (one side for SMT assembly). F.Cu is the side **facing the back of the calculator**; the panel lies against B.Cu |
+| Mounting | H1/H2, 2.2 mm NPTH, 63.02 mm apart centre to centre, at the case posts |
+| FPC tail slot | 2.5 × 26.5 mm routed slot, rounded ends |
+
+**Coordinates.** The board is drawn in bay coordinates, **seen from the back of the calculator** (that is, looking at the component side with the back shell off). The grid and aux origin are at the top-left corner of the bay interior: x runs across the bay (0 to 74.47), y runs from the top inner wall toward the keypad. The bay walls and the panel outline are drawn on User.Drawings for reference. Seen from the back, the panel's FPC end is on the **left**.
+
+## How the panel tail reaches J1
+
+The tail (26.7 ± 0.5 mm, contacts on its front face) folds flat behind the panel as the datasheet intends. It runs about 15.7 mm in from the panel edge, passes through the slot, then turns **back toward the panel edge** (a U-turn) along the carrier's back and into J1. After that U-turn the contacts face the board, so J1 is a **bottom-contact** ZIF.
+
+| | x (mm, bay coords) |
+|---|---|
+| Panel FPC edge | 2.59 |
+| Carrier left edge | 3.00 (clears the fold) |
+| J1 | signal pads at 9.51 (8.9–10.1), body to 15.11, **mouth at 15.11 facing the slot** |
+| Slot | 17.05 – 19.55 |
+
+**J1's mouth is on the side opposite its solder pads**, next to the mounting tabs (XUNPU drawing FPC-05F-NPH20, kept locally at `_reference/datasheets/XUNPU_FPC-05F-NPH20.pdf`: tails along one edge, hinged lid and latch ears along the other). With the mouth facing the slot, pad 50 is at the top.
+
+The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per the datasheet drawing), with panel pin 1 at the top (y = 20.7). The folds run parallel to y, so each conductor keeps its y position. Panel pin 1 therefore lands on **J1 pad 50**, and the schematic maps **J1 pad n = panel pin 51 − n**. The schematic labels show the panel pin number next to each J1 pin. The 2.5 mm slot width absorbs the tail's ±0.5 mm length tolerance.
+
+## Panel straps (J1)
+
+| Panel pins | Connection | Why |
+|---|---|---|
+| IM0 = 6 | +3V3 | IM[3:0] = 0001: 8080 16-bit Interface I, D[15:0] |
+| IM1–IM3 = 7–9 | GND | |
+| VSYNC, HSYNC, DOTCLK, DE = 11–14 | GND | RGB inputs unused ("fix to VDDI or VSS", ILI9341 pin table) |
+| DB17, DB16 = 15, 16 | GND | Unused in 16-bit mode ("fix to VSS") |
+| SDI = 34 | GND | Serial input unused |
+| SDO = 33, touch X+/Y+/X−/Y− = 44–47 | open | Outputs; no touch panel |
+| LEDA1–4 = 2–5 | joined to LEDA | The backlight driver is on the main board |
+| VDDI, VCI = 40–42 | +3V3, with C1 10 µF + C2/C3 100 nF beside J1 | |
+| RESX = 10 | R1 10 kΩ pull-up | Panel stays out of reset if the FFC is unplugged |
+
+## FFC pinout (J2, 40-pin 0.5 mm)
+
+| Pin | Signal | Pin | Signal | Pin | Signal | Pin | Signal |
+|---|---|---|---|---|---|---|---|
+| 1 | GND | 11 | TE | 21 | DB2 | 31 | DB10 |
+| 2 | LEDK | 12 | GND | 22 | DB3 | 32 | DB11 |
+| 3 | LEDK | 13 | WRX | 23 | GND | 33 | GND |
+| 4 | LEDA | 14 | GND | 24 | DB4 | 34 | DB12 |
+| 5 | LEDA | 15 | RDX | 25 | DB5 | 35 | DB13 |
+| 6 | GND | 16 | CSX | 26 | DB6 | 36 | DB14 |
+| 7 | +3V3 | 17 | DCX | 27 | DB7 | 37 | DB15 |
+| 8 | +3V3 | 18 | GND | 28 | GND | 38 | GND |
+| 9 | GND | 19 | DB0 | 29 | DB8 | 39 | GND |
+| 10 | RESX | 20 | DB1 | 30 | DB9 | 40 | GND |
+
+WRX, the fastest strobe, has GND on both sides. Each group of four data lines is bounded by GND. **The main board's connector must use the same numbering.** Which end is pin 1 at the far end depends on the FFC cable type: same-side contacts (type A) or opposite-side (type B). Pick the cable type once both connectors are placed.
+
+## Parts
+
+| Ref | Part | LCSC | Notes |
+|---|---|---|---|
+| J1 | XUNPU FPC-05F-50PH20, 50-pin 0.5 mm, flip-top, **bottom contact**, 2.0 mm high, FPC enters on the tab side | C2856813 | Extended. JLCPCB 2026-11-27: 9,729 in stock, $0.27. Footprint and 3D model imported from EasyEDA into `../libs/EasyEDA.*`. Mounting tabs renamed `MP` |
+| J2 | XUNPU FPC-05F-40PH20, 40-pin, same family | C2856812 | Extended. JLCPCB 2026-11-27: 14,364 in stock, $0.21. Mouth at the board's bottom edge |
+| C1 | 10 µF 0603 X5R | C19702 | Basic |
+| C2, C3 | 100 nF 0603 X7R | C14663 | Basic |
+| R1 | 10 kΩ 0603 1 % | C25804 | Basic |
+
+## Open items before ordering
+
+1. ~~Check J1's cable-entry side and contact type~~. Done 2026-11-27: the drawing shows the FPC enters opposite the pads, and JLCPCB lists bottom contact. J1 and J2 were rotated 180° to match, and J1's mapping reversed.
+2. ~~Check JLCPCB stock~~. Done 2026-11-27: both are in stock (see Parts).
+3. **Route the board.** The data and control lines run from J1 (pads 12–34 at y 28.7–39.7) to J2 along the bottom edge. Keep B.Cu (the panel side) mostly GND pour.
+4. **Do a 1:1 paper print test.** Print F.Cu + Edge.Cuts at 100 %, set the panel on it, and check the slot position against the real tail before ordering.
+5. **Check the FFC route and length** from J2 (bottom edge, mouth toward the keypad) to the main board's back, once the main board's top edge is placed.
+6. **Check the depth behind J2.** J2 (2.0 mm tall) sits at the post end, the **shallow** end of the inclined bay. The earlier plan put the tall connector at the deep top end. J2 sits here because that end is nearest the main board. Check that the back shell has room behind it. If it doesn't, move J2 toward the top end and run the FFC down past the carrier's side.
