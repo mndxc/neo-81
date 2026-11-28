@@ -91,6 +91,8 @@
 			(outputdirectory "")
 		)
 	)
+	(property "ISSUE_DATE" "2026-11-27")
+	(property "REVISION" "1")
 	(footprint "Package_QFP:LQFP-100_14x14mm_P0.5mm"
 		(layer "F.Cu")
 		(uuid "017641eb-691e-4794-bc3e-9f8d5cfd84a2")
@@ -161,6 +163,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -172,6 +175,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -183,6 +187,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1388,6 +1393,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1399,6 +1405,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1410,6 +1417,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1569,6 +1577,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1580,6 +1589,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1591,6 +1601,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1742,6 +1753,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1753,6 +1765,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -1764,6 +1777,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2061,6 +2075,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2072,6 +2087,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2083,6 +2099,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2231,6 +2248,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2242,6 +2260,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2253,6 +2272,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2570,6 +2590,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2581,6 +2602,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2592,6 +2614,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2909,6 +2932,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2920,6 +2944,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -2931,6 +2956,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3248,6 +3274,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3259,6 +3286,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3270,6 +3298,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3587,6 +3616,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3598,6 +3628,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3609,6 +3640,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3937,6 +3969,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3948,6 +3981,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -3959,6 +3993,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4118,6 +4153,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4129,6 +4165,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4140,6 +4177,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4397,6 +4435,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4408,6 +4447,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4419,6 +4459,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4747,6 +4788,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4758,6 +4800,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4769,6 +4812,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4928,6 +4972,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4939,6 +4984,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -4950,6 +4996,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -5109,6 +5156,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -5120,6 +5168,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -5131,6 +5180,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -5853,6 +5903,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -5864,6 +5915,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -5875,6 +5927,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6203,6 +6256,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6214,6 +6268,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6225,6 +6280,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6577,6 +6633,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6588,6 +6645,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6599,6 +6657,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -6610,6 +6669,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7148,6 +7208,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7159,6 +7220,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7170,6 +7232,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7259,391 +7322,6 @@
 			)
 		)
 	)
-	(footprint "EasyEDA:USB-C_SMD-TYPE-C-31-M-12_1"
-		(layer "F.Cu")
-		(uuid "1e1143b4-ff7c-4264-8a74-9e0fa2d54ac0")
-		(at 236 200)
-		(property "Reference" "J2"
-			(at 0 -6.47 0)
-			(layer "F.SilkS")
-			(uuid "bed80f2a-cffb-41c5-96d5-2da8d788c96b")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "TYPE-C-31-M-12"
-			(at 0 6.47 0)
-			(layer "F.Fab")
-			(uuid "ad9fea9a-8425-4352-8d72-a4ccf786cc16")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/C165948.pdf"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "4f243a84-7099-4b95-bcec-9e51a057f84c")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "805ba635-1eb8-49ad-8fe7-8e893e58b09d")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" "C165948"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(uuid "ac78a688-418b-41b1-bc22-cf117f29250f")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "TYPE-C-31-M-12"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(uuid "cb263cf7-ba18-443a-bdfa-36aa122b8fdd")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Korean Hroparts Elec"
-			(at 0 0 0)
-			(layer "F.SilkS")
-			(hide yes)
-			(uuid "828d750b-2fb6-41b5-8d97-4f8da27bcca0")
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(path "/cfe02642-6f14-5a06-a783-d583942a97f7/461a6d82-b38c-5c21-b29c-6cbac33b057f")
-		(sheetname "USB-C")
-		(attr smd)
-		(duplicate_pad_numbers_are_jumpers no)
-		(fp_line
-			(start -4.47 1.38)
-			(end -4.47 -0.48)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "b879b2d5-bf39-4915-b1f8-eee8e5cdf7c5")
-		)
-		(fp_line
-			(start -4.47 5.1)
-			(end -4.47 3.62)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "d2c7692e-f4b7-4f27-8ea8-da09a3150179")
-		)
-		(fp_line
-			(start 4.47 1.38)
-			(end 4.47 -0.48)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "2e02a8b9-f409-405e-8966-8004c87dfc6d")
-		)
-		(fp_line
-			(start 4.47 5.1)
-			(end -4.47 5.1)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "c08e0e47-6266-4a4d-a32a-8a38b92096ec")
-		)
-		(fp_line
-			(start 4.47 5.1)
-			(end 4.47 3.62)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(layer "F.SilkS")
-			(uuid "b611a883-6a50-4f11-9a86-bd76f01a0b11")
-		)
-		(fp_circle
-			(center -2.9 -1.21)
-			(end -2.78 -1.21)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.Fab")
-			(uuid "7fafef5c-2c83-41a9-ad44-0167d7f6027a")
-		)
-		(fp_circle
-			(center 2.9 -1.21)
-			(end 3.02 -1.21)
-			(stroke
-				(width 0.25)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.Fab")
-			(uuid "965c79b1-894f-4194-87d4-c857274b1935")
-		)
-		(fp_circle
-			(center 4.48 -2.76)
-			(end 4.51 -2.76)
-			(stroke
-				(width 0.06)
-				(type solid)
-			)
-			(fill no)
-			(layer "F.Fab")
-			(uuid "caa60666-531d-4a6b-b9bd-9e7494836d97")
-		)
-		(fp_text user "${REFERENCE}"
-			(at 0 0 0)
-			(layer "F.Fab")
-			(uuid "0005e997-7a43-4421-8049-93ef3f649f97")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(pad "" thru_hole circle
-			(at -2.9 -1.21)
-			(size 0.75 0.75)
-			(drill 0.75)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(uuid "2754cb36-4740-40be-8450-6cd83c65b45f")
-		)
-		(pad "" thru_hole circle
-			(at 2.9 -1.21)
-			(size 0.75 0.75)
-			(drill 0.75)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(uuid "474f8174-ac9e-4b6f-8581-6cd0bd2f6b6b")
-		)
-		(pad "1" thru_hole oval
-			(at 4.33 -1.71)
-			(size 1.2 2)
-			(drill oval 0.799998 1.599971)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "GND")
-			(uuid "cce7be1f-823b-453b-9819-bd49c21794bb")
-		)
-		(pad "2" thru_hole oval
-			(at 4.33 2.47)
-			(size 1.2 1.8)
-			(drill oval 0.799998 1.399997)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "GND")
-			(uuid "1c3d0137-ab30-4da3-8dcd-a329489040b6")
-		)
-		(pad "3" thru_hole oval
-			(at -4.33 2.47)
-			(size 1.2 1.8)
-			(drill oval 0.799998 1.399997)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "GND")
-			(uuid "826495a4-be7f-4231-b523-7173d71943e2")
-		)
-		(pad "4" thru_hole oval
-			(at -4.33 -1.71)
-			(size 1.2 2)
-			(drill oval 0.799998 1.600022)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net "GND")
-			(uuid "c8e862a3-ecb1-4aa5-af8a-8b63179c5131")
-		)
-		(pad "A1B12" smd custom
-			(at -3.2 -2.47)
-			(size 0.01 0.01)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "GND")
-			(thermal_bridge_angle 90)
-			(options
-				(clearance outline)
-				(anchor circle)
-			)
-			(primitives
-				(gr_poly
-					(pts
-						(xy 0.3 0.65) (xy 0.3 -0.65) (xy 0 -0.65) (xy -0.3 -0.65) (xy -0.3 0.65) (xy 0 0.65) (xy 0.3 0.65)
-					)
-					(width 0.1)
-					(fill yes)
-				)
-			)
-			(uuid "4fe43c6d-d73b-411e-91e8-c9ab5ce6f476")
-		)
-		(pad "A4B9" smd custom
-			(at -2.4 -2.47)
-			(size 0.01 0.01)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "VBUS")
-			(thermal_bridge_angle 90)
-			(options
-				(clearance outline)
-				(anchor circle)
-			)
-			(primitives
-				(gr_poly
-					(pts
-						(xy 0.3 0.65) (xy 0.3 -0.65) (xy 0 -0.65) (xy -0.3 -0.65) (xy -0.3 0.65) (xy 0 0.65) (xy 0.3 0.65)
-					)
-					(width 0.1)
-					(fill yes)
-				)
-			)
-			(uuid "91769078-023f-4958-82ba-2270ae293020")
-		)
-		(pad "A5" smd rect
-			(at -1.25 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "/USB-C/CC1")
-			(uuid "090cf1fd-81b3-4474-8a21-0fd659bdef22")
-		)
-		(pad "A6" smd rect
-			(at -0.25 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "USB_D+")
-			(uuid "3e180181-599e-4cc2-a26e-de673068afd1")
-		)
-		(pad "A7" smd rect
-			(at 0.25 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "USB_D-")
-			(uuid "0ec4940e-9fbf-4c2d-b062-ef1d0b0dceb3")
-		)
-		(pad "A8" smd rect
-			(at 1.25 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "unconnected-(J2-SBU1-PadA8)")
-			(uuid "79c52ff1-a334-4ba7-9c1b-437814e8ef70")
-		)
-		(pad "B1A12" smd custom
-			(at 3.2 -2.47)
-			(size 0.01 0.01)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "GND")
-			(thermal_bridge_angle 90)
-			(options
-				(clearance outline)
-				(anchor circle)
-			)
-			(primitives
-				(gr_poly
-					(pts
-						(xy -0.3 -0.65) (xy -0.3 0.65) (xy -0.01 0.65) (xy 0 0.65) (xy 0.3 0.65) (xy 0.3 -0.65) (xy 0 -0.65)
-						(xy -0.01 -0.65) (xy -0.3 -0.65)
-					)
-					(width 0.1)
-					(fill yes)
-				)
-			)
-			(uuid "9da1d66c-8919-42d4-840f-20c7ebf6bfa6")
-		)
-		(pad "B4A9" smd custom
-			(at 2.4 -2.47)
-			(size 0.01 0.01)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "VBUS")
-			(thermal_bridge_angle 90)
-			(options
-				(clearance outline)
-				(anchor circle)
-			)
-			(primitives
-				(gr_poly
-					(pts
-						(xy 0.3 0.65) (xy 0.3 -0.65) (xy 0 -0.65) (xy -0.3 -0.65) (xy -0.3 0.65) (xy 0 0.65) (xy 0.3 0.65)
-					)
-					(width 0.1)
-					(fill yes)
-				)
-			)
-			(uuid "5e34d346-edd0-418a-8315-69b6b3d211c0")
-		)
-		(pad "B5" smd rect
-			(at 1.75 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "/USB-C/CC2")
-			(uuid "a3350754-065d-42bc-be4f-ff31aa3a95e5")
-		)
-		(pad "B6" smd rect
-			(at 0.75 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "USB_D+")
-			(uuid "36e773b2-8af6-4dd4-a1c4-47b73672ec79")
-		)
-		(pad "B7" smd rect
-			(at -0.75 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "USB_D-")
-			(uuid "2df48b0e-0534-49c8-82c4-d82f71debc90")
-		)
-		(pad "B8" smd rect
-			(at -1.75 -2.47)
-			(size 0.3 1.3)
-			(layers "F.Cu" "F.Mask" "F.Paste")
-			(net "unconnected-(J2-SBU2-PadB8)")
-			(uuid "c4cf5542-5efc-4e22-9df2-84dfd419d6e5")
-		)
-		(embedded_fonts no)
-		(model "${KIPRJMOD}/../libs/EasyEDA.3dshapes/USB-C_SMD-TYPE-C-31-M-12_1.wrl"
-			(offset
-				(xyz 0 -1.1 0.85)
-			)
-			(scale
-				(xyz 1 1 1)
-			)
-			(rotate
-				(xyz 0 0 180)
-			)
-		)
-	)
 	(footprint "Capacitor_SMD:C_0402_1005Metric"
 		(layer "F.Cu")
 		(uuid "20a79aee-3a29-464c-bdfc-ac76b29b0338")
@@ -7714,6 +7392,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7725,6 +7404,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7736,6 +7416,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7895,6 +7576,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7906,6 +7588,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -7917,6 +7600,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8076,6 +7760,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8087,6 +7772,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8098,6 +7784,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8257,6 +7944,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8268,6 +7956,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8279,6 +7968,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8547,6 +8237,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8558,6 +8249,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8569,6 +8261,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8717,6 +8410,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8728,6 +8422,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -8739,6 +8434,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9067,6 +8763,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9078,6 +8775,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9089,6 +8787,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9248,6 +8947,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9259,6 +8959,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9270,6 +8971,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9429,6 +9131,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9440,6 +9143,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9451,6 +9155,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9610,6 +9315,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9621,6 +9327,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9632,6 +9339,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9780,6 +9488,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9791,6 +9500,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -9802,6 +9512,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10130,6 +9841,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10141,6 +9853,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10152,6 +9865,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10300,6 +10014,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10311,6 +10026,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10322,6 +10038,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10619,6 +10336,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10630,6 +10348,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10641,6 +10360,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10961,6 +10681,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10972,6 +10693,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -10983,6 +10705,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11255,6 +10978,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11266,6 +10990,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11277,6 +11002,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11594,6 +11320,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11605,6 +11332,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11616,6 +11344,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11924,6 +11653,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11935,6 +11665,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -11946,6 +11677,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12094,6 +11826,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12105,6 +11838,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12116,6 +11850,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12444,6 +12179,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12455,6 +12191,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12466,6 +12203,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12614,6 +12352,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12625,6 +12364,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12636,6 +12376,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12956,6 +12697,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12967,6 +12709,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -12978,6 +12721,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13270,6 +13014,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13281,6 +13026,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13292,6 +13038,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13620,6 +13367,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13631,6 +13379,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13642,6 +13391,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13790,6 +13540,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13801,6 +13552,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -13812,6 +13564,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14140,6 +13893,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14151,6 +13905,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14162,6 +13917,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14321,6 +14077,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14332,6 +14089,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14343,6 +14101,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14491,6 +14250,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14502,6 +14262,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14513,6 +14274,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14830,6 +14592,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14841,6 +14604,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -14852,6 +14616,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15180,6 +14945,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15191,6 +14957,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15202,6 +14969,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15350,6 +15118,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15361,6 +15130,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15372,6 +15142,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15700,6 +15471,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15711,6 +15483,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15722,6 +15495,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15881,6 +15655,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15892,6 +15667,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -15903,6 +15679,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16051,6 +15828,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16062,6 +15840,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16073,6 +15852,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16401,6 +16181,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16412,6 +16193,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16423,6 +16205,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16582,6 +16365,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16593,6 +16377,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16604,6 +16389,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -16999,6 +16785,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17010,6 +16797,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17021,6 +16809,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17179,6 +16968,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17190,6 +16980,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17201,6 +16992,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17371,6 +17163,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17382,6 +17175,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17393,6 +17187,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17721,6 +17516,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17732,6 +17528,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17743,6 +17540,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17891,6 +17689,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17902,6 +17701,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -17913,6 +17713,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18230,6 +18031,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18241,6 +18043,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18252,6 +18055,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18569,6 +18373,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18580,6 +18385,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18591,6 +18397,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18919,6 +18726,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18930,6 +18738,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -18941,6 +18750,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19100,6 +18910,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19111,6 +18922,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19122,6 +18934,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19490,6 +19303,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19501,6 +19315,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19512,6 +19327,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19840,6 +19656,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19851,6 +19668,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -19862,6 +19680,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20021,6 +19840,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20032,6 +19852,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20043,6 +19864,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20202,6 +20024,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20213,6 +20036,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20224,6 +20048,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20383,6 +20208,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20394,6 +20220,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20405,6 +20232,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20553,6 +20381,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20564,6 +20393,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20575,6 +20405,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20903,6 +20734,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20914,6 +20746,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -20925,6 +20758,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21076,6 +20910,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21087,6 +20922,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21098,6 +20934,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21217,6 +21054,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21228,6 +21066,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21239,6 +21078,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21398,6 +21238,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21409,6 +21250,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21420,6 +21262,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21617,6 +21460,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21628,6 +21472,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21639,6 +21484,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21967,6 +21813,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21978,6 +21825,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -21989,6 +21837,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22140,6 +21989,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22151,6 +22001,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22162,6 +22013,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22270,6 +22122,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22281,6 +22134,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22292,6 +22146,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22620,6 +22475,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22631,6 +22487,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22642,6 +22499,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22801,6 +22659,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22812,6 +22671,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22823,6 +22683,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22971,6 +22832,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22982,6 +22844,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -22993,6 +22856,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23301,6 +23165,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23312,6 +23177,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23323,6 +23189,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23471,6 +23338,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23482,6 +23350,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23493,6 +23362,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23821,6 +23691,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23832,6 +23703,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -23843,6 +23715,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24002,6 +23875,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24013,6 +23887,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24024,6 +23899,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24183,6 +24059,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24194,6 +24071,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24205,6 +24083,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24364,6 +24243,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24375,6 +24255,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24386,6 +24267,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24545,6 +24427,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24556,6 +24439,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24567,6 +24451,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24715,6 +24600,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24726,6 +24612,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -24737,6 +24624,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25065,6 +24953,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25076,6 +24965,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25087,6 +24977,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25235,6 +25126,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25246,6 +25138,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25257,6 +25150,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25574,6 +25468,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25585,6 +25480,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25596,6 +25492,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25913,6 +25810,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25924,6 +25822,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -25935,6 +25834,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26252,6 +26152,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26263,6 +26164,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26274,6 +26176,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26602,6 +26505,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26613,6 +26517,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26624,6 +26529,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26772,6 +26678,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26783,6 +26690,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -26794,6 +26702,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27111,6 +27020,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27122,6 +27032,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27133,6 +27044,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27461,6 +27373,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27472,6 +27385,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27483,6 +27397,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27631,6 +27546,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27642,6 +27558,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27653,6 +27570,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27981,6 +27899,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -27992,6 +27911,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28003,6 +27923,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28162,6 +28083,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28173,6 +28095,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28184,6 +28107,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28677,6 +28601,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28688,6 +28613,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -28699,6 +28625,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29068,6 +28995,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29079,6 +29007,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29090,6 +29019,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29238,6 +29168,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29249,6 +29180,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29260,6 +29192,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29577,6 +29510,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29588,6 +29522,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29599,6 +29534,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29927,6 +29863,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29938,6 +29875,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -29949,6 +29887,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30097,6 +30036,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30108,6 +30048,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30119,6 +30060,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30447,6 +30389,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30458,6 +30401,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30469,6 +30413,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30620,6 +30565,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30631,6 +30577,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30642,6 +30589,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30753,6 +30701,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30764,6 +30713,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -30775,6 +30725,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31018,6 +30969,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31029,6 +30981,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31040,6 +30993,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31368,6 +31322,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31379,6 +31334,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31390,6 +31346,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31549,6 +31506,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31560,6 +31518,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31571,6 +31530,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31722,6 +31682,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31733,6 +31694,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31744,6 +31706,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31852,6 +31815,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31863,6 +31827,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -31874,6 +31839,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32182,6 +32148,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32193,6 +32160,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32204,6 +32172,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32363,6 +32332,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32374,6 +32344,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32385,6 +32356,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32544,6 +32516,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32555,6 +32528,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32566,6 +32540,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32717,6 +32692,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32728,6 +32704,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32739,6 +32716,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32954,6 +32932,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32965,6 +32944,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -32976,6 +32956,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33135,6 +33116,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33146,6 +33128,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33157,6 +33140,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33536,6 +33520,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33547,6 +33532,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33558,6 +33544,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33717,6 +33704,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33728,6 +33716,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33739,6 +33728,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33890,6 +33880,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33901,6 +33892,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -33912,6 +33904,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34020,6 +34013,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34031,6 +34025,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34042,6 +34037,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34370,6 +34366,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34381,6 +34378,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34392,6 +34390,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34540,6 +34539,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34551,6 +34551,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34562,6 +34563,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34890,6 +34892,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34901,6 +34904,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -34912,6 +34916,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35060,6 +35065,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35071,6 +35077,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35082,6 +35089,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35399,6 +35407,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35410,6 +35419,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35421,6 +35431,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35749,6 +35760,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35760,6 +35772,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35771,6 +35784,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35930,6 +35944,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35941,6 +35956,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -35952,6 +35968,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36217,6 +36234,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36228,6 +36246,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36239,6 +36258,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36556,6 +36576,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36567,6 +36588,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36578,6 +36600,7 @@
 			(effects
 				(font
 					(size 1.27 1.27)
+					(thickness 0.15)
 				)
 			)
 		)
@@ -36836,230 +36859,411 @@
 		)
 		(embedded_fonts no)
 	)
-	(embedded_fonts no)
-	(gr_line
-		(start 81.2 227.8)
-		(end 91.55 227.8)
-		(stroke
-			(width 0.05)
-			(type solid)
+	(footprint "EasyEDA:USB-C_SMD-TYPE-C-31-M-12_1"
+		(layer "B.Cu")
+		(uuid "1e1143b4-ff7c-4264-8a74-9e0fa2d54ac0")
+		(at 86.33 223.78 180)
+		(property "Reference" "J2"
+			(at 0 6.47 0)
+			(layer "B.SilkS")
+			(uuid "bed80f2a-cffb-41c5-96d5-2da8d788c96b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
 		)
-		(layer "Edge.Cuts")
-		(uuid "01c00c41-3546-4fbd-98fc-452ed1b06e04")
+		(property "Value" "TYPE-C-31-M-12"
+			(at 0 -6.47 0)
+			(layer "B.Fab")
+			(uuid "ad9fea9a-8425-4352-8d72-a4ccf786cc16")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C165948.pdf"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "4f243a84-7099-4b95-bcec-9e51a057f84c")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "805ba635-1eb8-49ad-8fe7-8e893e58b09d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify mirror)
+			)
+		)
+		(property "LCSC" "C165948"
+			(at 0 0 0)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "ac78a688-418b-41b1-bc22-cf117f29250f")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "MPN" "TYPE-C-31-M-12"
+			(at 0 0 0)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "cb263cf7-ba18-443a-bdfa-36aa122b8fdd")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Manufacturer" "Korean Hroparts Elec"
+			(at 0 0 0)
+			(layer "B.SilkS")
+			(hide yes)
+			(uuid "828d750b-2fb6-41b5-8d97-4f8da27bcca0")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/cfe02642-6f14-5a06-a783-d583942a97f7/461a6d82-b38c-5c21-b29c-6cbac33b057f")
+		(sheetname "USB-C")
+		(attr smd)
+		(duplicate_pad_numbers_are_jumpers no)
+		(fp_line
+			(start 4.47 -1.38)
+			(end 4.47 0.48)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "2e02a8b9-f409-405e-8966-8004c87dfc6d")
+		)
+		(fp_line
+			(start 4.47 -5.1)
+			(end 4.47 -3.62)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "b611a883-6a50-4f11-9a86-bd76f01a0b11")
+		)
+		(fp_line
+			(start 4.47 -5.1)
+			(end -4.47 -5.1)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "c08e0e47-6266-4a4d-a32a-8a38b92096ec")
+		)
+		(fp_line
+			(start -4.47 -1.38)
+			(end -4.47 0.48)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "b879b2d5-bf39-4915-b1f8-eee8e5cdf7c5")
+		)
+		(fp_line
+			(start -4.47 -5.1)
+			(end -4.47 -3.62)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "d2c7692e-f4b7-4f27-8ea8-da09a3150179")
+		)
+		(fp_circle
+			(center 4.48 2.76)
+			(end 4.51 2.76)
+			(stroke
+				(width 0.06)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "caa60666-531d-4a6b-b9bd-9e7494836d97")
+		)
+		(fp_circle
+			(center 2.9 1.21)
+			(end 3.02 1.21)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "965c79b1-894f-4194-87d4-c857274b1935")
+		)
+		(fp_circle
+			(center -2.9 1.21)
+			(end -2.78 1.21)
+			(stroke
+				(width 0.25)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "7fafef5c-2c83-41a9-ad44-0167d7f6027a")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(uuid "0005e997-7a43-4421-8049-93ef3f649f97")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "" thru_hole circle
+			(at -2.9 1.21 180)
+			(size 0.75 0.75)
+			(drill 0.75)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "2754cb36-4740-40be-8450-6cd83c65b45f")
+		)
+		(pad "" thru_hole circle
+			(at 2.9 1.21 180)
+			(size 0.75 0.75)
+			(drill 0.75)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "474f8174-ac9e-4b6f-8581-6cd0bd2f6b6b")
+		)
+		(pad "1" thru_hole oval
+			(at 4.33 1.71 180)
+			(size 1.2 2)
+			(drill oval 0.799998 1.599971)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "GND")
+			(uuid "cce7be1f-823b-453b-9819-bd49c21794bb")
+		)
+		(pad "2" thru_hole oval
+			(at 4.33 -2.47 180)
+			(size 1.2 1.8)
+			(drill oval 0.799998 1.399997)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "GND")
+			(uuid "1c3d0137-ab30-4da3-8dcd-a329489040b6")
+		)
+		(pad "3" thru_hole oval
+			(at -4.33 -2.47 180)
+			(size 1.2 1.8)
+			(drill oval 0.799998 1.399997)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "GND")
+			(uuid "826495a4-be7f-4231-b523-7173d71943e2")
+		)
+		(pad "4" thru_hole oval
+			(at -4.33 1.71 180)
+			(size 1.2 2)
+			(drill oval 0.799998 1.600022)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net "GND")
+			(uuid "c8e862a3-ecb1-4aa5-af8a-8b63179c5131")
+		)
+		(pad "A1B12" smd custom
+			(at -3.2 2.47 180)
+			(size 0.01 0.01)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "GND")
+			(thermal_bridge_angle 90)
+			(options
+				(clearance outline)
+				(anchor circle)
+			)
+			(primitives
+				(gr_poly
+					(pts
+						(xy 0.3 -0.65) (xy 0.3 0.65) (xy 0 0.65) (xy -0.3 0.65) (xy -0.3 -0.65) (xy 0 -0.65) (xy 0.3 -0.65)
+					)
+					(width 0.1)
+					(fill yes)
+				)
+			)
+			(uuid "4fe43c6d-d73b-411e-91e8-c9ab5ce6f476")
+		)
+		(pad "A4B9" smd custom
+			(at -2.4 2.47 180)
+			(size 0.01 0.01)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "VBUS")
+			(thermal_bridge_angle 90)
+			(options
+				(clearance outline)
+				(anchor circle)
+			)
+			(primitives
+				(gr_poly
+					(pts
+						(xy 0.3 -0.65) (xy 0.3 0.65) (xy 0 0.65) (xy -0.3 0.65) (xy -0.3 -0.65) (xy 0 -0.65) (xy 0.3 -0.65)
+					)
+					(width 0.1)
+					(fill yes)
+				)
+			)
+			(uuid "91769078-023f-4958-82ba-2270ae293020")
+		)
+		(pad "A5" smd rect
+			(at -1.25 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "/USB-C/CC1")
+			(uuid "090cf1fd-81b3-4474-8a21-0fd659bdef22")
+		)
+		(pad "A6" smd rect
+			(at -0.25 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "USB_D+")
+			(uuid "3e180181-599e-4cc2-a26e-de673068afd1")
+		)
+		(pad "A7" smd rect
+			(at 0.25 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "USB_D-")
+			(uuid "0ec4940e-9fbf-4c2d-b062-ef1d0b0dceb3")
+		)
+		(pad "A8" smd rect
+			(at 1.25 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "unconnected-(J2-SBU1-PadA8)")
+			(uuid "79c52ff1-a334-4ba7-9c1b-437814e8ef70")
+		)
+		(pad "B1A12" smd custom
+			(at 3.2 2.47 180)
+			(size 0.01 0.01)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "GND")
+			(thermal_bridge_angle 90)
+			(options
+				(clearance outline)
+				(anchor circle)
+			)
+			(primitives
+				(gr_poly
+					(pts
+						(xy -0.3 0.65) (xy -0.3 -0.65) (xy -0.01 -0.65) (xy 0 -0.65) (xy 0.3 -0.65) (xy 0.3 0.65) (xy 0 0.65)
+						(xy -0.01 0.65) (xy -0.3 0.65)
+					)
+					(width 0.1)
+					(fill yes)
+				)
+			)
+			(uuid "9da1d66c-8919-42d4-840f-20c7ebf6bfa6")
+		)
+		(pad "B4A9" smd custom
+			(at 2.4 2.47 180)
+			(size 0.01 0.01)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "VBUS")
+			(thermal_bridge_angle 90)
+			(options
+				(clearance outline)
+				(anchor circle)
+			)
+			(primitives
+				(gr_poly
+					(pts
+						(xy 0.3 -0.65) (xy 0.3 0.65) (xy 0 0.65) (xy -0.3 0.65) (xy -0.3 -0.65) (xy 0 -0.65) (xy 0.3 -0.65)
+					)
+					(width 0.1)
+					(fill yes)
+				)
+			)
+			(uuid "5e34d346-edd0-418a-8315-69b6b3d211c0")
+		)
+		(pad "B5" smd rect
+			(at 1.75 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "/USB-C/CC2")
+			(uuid "a3350754-065d-42bc-be4f-ff31aa3a95e5")
+		)
+		(pad "B6" smd rect
+			(at 0.75 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "USB_D+")
+			(uuid "36e773b2-8af6-4dd4-a1c4-47b73672ec79")
+		)
+		(pad "B7" smd rect
+			(at -0.75 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "USB_D-")
+			(uuid "2df48b0e-0534-49c8-82c4-d82f71debc90")
+		)
+		(pad "B8" smd rect
+			(at -1.75 2.47 180)
+			(size 0.3 1.3)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net "unconnected-(J2-SBU2-PadB8)")
+			(uuid "c4cf5542-5efc-4e22-9df2-84dfd419d6e5")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/../libs/EasyEDA.3dshapes/USB-C_SMD-TYPE-C-31-M-12_1.wrl"
+			(offset
+				(xyz 0 -1.1 0.85)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 180)
+			)
+		)
 	)
 	(gr_line
-		(start 81.2 227.8)
-		(end 80.7 227.3)
-		(stroke
-			(width 0.05)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "01d4c305-950e-4604-a16b-a49baa47d24a")
-	)
-	(gr_line
-		(start 122.328427 222.171573)
-		(end 119.5 225)
+		(start 50.028427 128.35)
+		(end 51.028427 128.35)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "04d18b80-1166-400e-8817-6b0037313b83")
-	)
-	(gr_line
-		(start 122.328427 148.85)
-		(end 121.128427 148.85)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "08a4552b-b9ca-4da4-8e9d-c32a4c9276cd")
-	)
-	(gr_line
-		(start 116.978427 116.8)
-		(end 121.328427 116.8)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "0a58564b-5d29-4b97-87e9-59a3e0f8e1cc")
-	)
-	(gr_line
-		(start 122.328427 183.45)
-		(end 122.328427 211.25)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "0e4dabfd-f66f-4385-8062-ab1beb7822ad")
-	)
-	(gr_line
-		(start 104.178427 223.55)
-		(end 104.178427 225)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "125f76e5-518a-4c6c-af4a-6d0d56ddd9e8")
-	)
-	(gr_line
-		(start 121.128427 183.45)
-		(end 122.328427 183.45)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "14515378-0813-4dfc-a19e-1367f92efe24")
-	)
-	(gr_line
-		(start 106.278427 225)
-		(end 106.278427 223.55)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "19150336-63aa-456f-9ad6-446d4ae78085")
-	)
-	(gr_arc
-		(start 121.128427 150.95)
-		(mid 120.0784 149.9)
-		(end 121.128427 148.85)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "2a59aafc-54c7-4cc0-a162-e9ecbe9a2e19")
-	)
-	(gr_line
-		(start 121.328427 128.35)
-		(end 122.328427 128.35)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "2ea69897-581d-4dd7-b0a8-761f3adaca28")
-	)
-	(gr_line
-		(start 51.028427 116.8)
-		(end 55.378427 116.8)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "334db312-173b-47e2-98ec-4dbfa5f8e7de")
-	)
-	(gr_line
-		(start 50.028427 211.25)
-		(end 50.028427 183.45)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "355c8369-1477-4afa-8b91-08f9ed9e6746")
-	)
-	(gr_line
-		(start 122.328427 211.25)
-		(end 121.128427 211.25)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "3a3a96ae-6a6d-4dd6-9b80-5085be2b198d")
-	)
-	(gr_arc
-		(start 51.178427 211.25)
-		(mid 52.2284 212.3)
-		(end 51.178427 213.35)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "3e86d4a5-6b64-4ed7-8ab1-1d0ac5b5cb40")
-	)
-	(gr_arc
-		(start 104.178427 223.55)
-		(mid 105.228427 222.5)
-		(end 106.278427 223.55)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "43064b58-50ff-46fe-9ef7-7c872b037805")
-	)
-	(gr_line
-		(start 51.028427 128.35)
-		(end 51.028427 116.8)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "4d88935a-ead8-47e4-9e66-8f3dd7ad6e83")
-	)
-	(gr_line
-		(start 115.478427 112.75)
-		(end 56.878427 112.75)
-		(stroke
-			(width 0.05)
-			(type default)
-		)
-		(layer "Edge.Cuts")
-		(uuid "4dc3cf87-d102-4ecf-bfbb-eeb64c7333f7")
-	)
-	(gr_line
-		(start 104.178427 225)
-		(end 92.05 225)
-		(stroke
-			(width 0.05)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "4e1b0614-cd4d-4809-8a46-ee51d06c95a7")
-	)
-	(gr_line
-		(start 122.328427 128.35)
-		(end 122.328427 148.85)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "4e3db424-ea04-4436-b6ad-0bab2c5bcd7a")
-	)
-	(gr_circle
-		(center 117.728427 152.4)
-		(end 116.853427 152.4)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(fill no)
-		(layer "Edge.Cuts")
-		(uuid "544a1a2e-4b5d-4e72-bb19-b4c2c61b8cb3")
-	)
-	(gr_line
-		(start 68.178427 225)
-		(end 80.7 225)
-		(stroke
-			(width 0.05)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "6916b622-671b-44c1-94f9-5f4dbf8950bb")
+		(uuid "c73305d3-2bf4-4c42-becb-c363102e830a")
 	)
 	(gr_line
 		(start 50.028427 141.15)
@@ -37072,35 +37276,24 @@
 		(uuid "6b4b2b2c-0251-4b0c-bf76-c50ca4f8f326")
 	)
 	(gr_line
-		(start 121.128427 213.35)
-		(end 122.328427 213.35)
+		(start 50.028427 143.25)
+		(end 51.178427 143.25)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "6cbcad22-0494-401a-acac-c4942b2eb873")
-	)
-	(gr_circle
-		(center 79 152.25)
-		(end 81.25 152.25)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(fill no)
-		(layer "Edge.Cuts")
-		(uuid "70a32d1f-7c45-4f84-bc85-97f22773bfe1")
+		(uuid "d3f35f97-7c6a-4a65-83ea-30b21a5b6025")
 	)
 	(gr_line
-		(start 50.028427 222.171573)
-		(end 50.028427 213.35)
+		(start 50.028427 181.35)
+		(end 50.028427 143.25)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "79f3f982-297d-4bd7-96ad-d274f8bb0f73")
+		(uuid "d1abedd0-decb-4d0c-a2d4-b6d9aaa844ba")
 	)
 	(gr_line
 		(start 50.028427 183.45)
@@ -37113,125 +37306,14 @@
 		(uuid "7d5c29e1-70d6-428f-a34a-6d4ac274e89e")
 	)
 	(gr_line
-		(start 51.178427 211.25)
-		(end 50.028427 211.25)
+		(start 50.028427 211.25)
+		(end 50.028427 183.45)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "8afb019e-db85-4b2c-ad6f-3df5dcb40060")
-	)
-	(gr_line
-		(start 66.078427 223.55)
-		(end 66.078427 225)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "8ccd8baa-6e2f-476a-a19e-a8ea19eed5e4")
-	)
-	(gr_line
-		(start 91.55 227.8)
-		(end 92.05 227.3)
-		(stroke
-			(width 0.05)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "8d9a1f91-328a-42ff-9661-5e1b221071c7")
-	)
-	(gr_line
-		(start 119.5 225)
-		(end 106.278427 225)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "8e9ceafe-e873-4033-81d3-bbf106cf650c")
-	)
-	(gr_line
-		(start 56.878427 112.75)
-		(end 56.878427 113.8)
-		(stroke
-			(width 0.05)
-			(type default)
-		)
-		(layer "Edge.Cuts")
-		(uuid "9131706c-8eea-4ac5-9c45-8d0ecb7dcfdf")
-	)
-	(gr_line
-		(start 92.05 227.3)
-		(end 92.05 225)
-		(stroke
-			(width 0.05)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "91628960-05b5-454c-b83d-02beb535c1c9")
-	)
-	(gr_line
-		(start 51.178427 141.15)
-		(end 50.028427 141.15)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "984c2b97-3bca-4ab4-8dc4-a2c606da0554")
-	)
-	(gr_line
-		(start 115.478427 112.75)
-		(end 115.478427 113.8)
-		(stroke
-			(width 0.05)
-			(type default)
-		)
-		(layer "Edge.Cuts")
-		(uuid "9d662e21-db28-46d2-9bb3-5e3e2f6dd045")
-	)
-	(gr_circle
-		(center 78.828427 222.1)
-		(end 79.703427 222.1)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(fill no)
-		(layer "Edge.Cuts")
-		(uuid "aaaf9547-3ddb-4e5e-8098-c43b4b0c3bb1")
-	)
-	(gr_line
-		(start 122.328427 213.35)
-		(end 122.328427 222.171573)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "b0619824-8d49-4df7-8962-168c8e07e44d")
-	)
-	(gr_line
-		(start 122.328427 150.95)
-		(end 122.328427 181.35)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "b2bdf6ef-aadf-450f-b880-272e27fc3252")
-	)
-	(gr_line
-		(start 68.178427 225)
-		(end 68.178427 223.55)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "b3bae7c7-f46e-49b7-8f7e-626476ee6f41")
+		(uuid "355c8369-1477-4afa-8b91-08f9ed9e6746")
 	)
 	(gr_line
 		(start 50.028427 213.35)
@@ -37244,14 +37326,44 @@
 		(uuid "ba5b8869-ed46-45dc-82a5-8d1cfef70f28")
 	)
 	(gr_line
-		(start 115.478427 113.8)
-		(end 115.478427 115.3)
+		(start 50.028427 222.171573)
+		(end 50.028427 213.35)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "be88079f-ae84-4077-ad6f-c4c6149eb685")
+		(uuid "79f3f982-297d-4bd7-96ad-d274f8bb0f73")
+	)
+	(gr_line
+		(start 51.028427 116.8)
+		(end 55.378427 116.8)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "334db312-173b-47e2-98ec-4dbfa5f8e7de")
+	)
+	(gr_line
+		(start 51.028427 128.35)
+		(end 51.028427 116.8)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "4d88935a-ead8-47e4-9e66-8f3dd7ad6e83")
+	)
+	(gr_line
+		(start 51.178427 141.15)
+		(end 50.028427 141.15)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "984c2b97-3bca-4ab4-8dc4-a2c606da0554")
 	)
 	(gr_arc
 		(start 51.178427 141.15)
@@ -37264,16 +37376,47 @@
 		(layer "Edge.Cuts")
 		(uuid "c0c5a8d6-0b42-46a4-995b-4859a8b17619")
 	)
-	(gr_arc
-		(start 66.078427 223.55)
-		(mid 67.128427 222.5)
-		(end 68.178427 223.55)
+	(gr_line
+		(start 51.178427 181.35)
+		(end 50.028427 181.35)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "c3bf5d00-3e8c-414c-9b14-74ac9ad4d2d8")
+		(uuid "fce22ba0-3e86-4269-9cca-d9f56ca5b06a")
+	)
+	(gr_arc
+		(start 51.178427 181.35)
+		(mid 52.2284 182.4)
+		(end 51.178427 183.45)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "ff29d506-e529-4c50-9d54-33b01a8b8d33")
+	)
+	(gr_line
+		(start 51.178427 211.25)
+		(end 50.028427 211.25)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "8afb019e-db85-4b2c-ad6f-3df5dcb40060")
+	)
+	(gr_arc
+		(start 51.178427 211.25)
+		(mid 52.2284 212.3)
+		(end 51.178427 213.35)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "3e86d4a5-6b64-4ed7-8ab1-1d0ac5b5cb40")
 	)
 	(gr_line
 		(start 52.856854 225)
@@ -37285,26 +37428,15 @@
 		(layer "Edge.Cuts")
 		(uuid "c47bcaf8-bdcb-4fb3-bbcb-f039383e7ca8")
 	)
-	(gr_arc
-		(start 121.128427 183.45)
-		(mid 120.0784 182.4)
-		(end 121.128427 181.35)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "c64be479-7ce6-44fa-907e-111d9607547c")
-	)
 	(gr_line
-		(start 50.028427 128.35)
-		(end 51.028427 128.35)
+		(start 56.878427 112.75)
+		(end 56.878427 113.8)
 		(stroke
-			(width 0.16)
-			(type solid)
+			(width 0.05)
+			(type default)
 		)
 		(layer "Edge.Cuts")
-		(uuid "c73305d3-2bf4-4c42-becb-c363102e830a")
+		(uuid "9131706c-8eea-4ac5-9c45-8d0ecb7dcfdf")
 	)
 	(gr_arc
 		(start 56.878427 115.3)
@@ -37318,35 +37450,14 @@
 		(uuid "c9fd6676-36ca-4d1e-98e7-9ac61aa249fe")
 	)
 	(gr_line
-		(start 121.128427 150.95)
-		(end 122.328427 150.95)
+		(start 56.878427 115.3)
+		(end 56.878427 113.8)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "cb038c8e-d892-411a-a53a-07f47429d23d")
-	)
-	(gr_circle
-		(center 107.353427 117.1)
-		(end 106.228427 117.1)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(fill no)
-		(layer "Edge.Cuts")
-		(uuid "cd4bfb89-52b0-473c-a62e-d2855947246c")
-	)
-	(gr_line
-		(start 66.078427 225)
-		(end 52.856854 225)
-		(stroke
-			(width 0.16)
-			(type solid)
-		)
-		(layer "Edge.Cuts")
-		(uuid "cdc07eb6-51aa-4aa4-aad5-2638ed32a4ec")
+		(uuid "dd5cd73a-d0b0-44f4-bd44-d0aba7afe48b")
 	)
 	(gr_circle
 		(center 65.003427 117.1)
@@ -37360,14 +37471,209 @@
 		(uuid "cf9ccb21-9969-4579-9ccc-e13933e7d290")
 	)
 	(gr_line
-		(start 50.028427 181.35)
-		(end 50.028427 143.25)
+		(start 66.078427 223.55)
+		(end 66.078427 225)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "d1abedd0-decb-4d0c-a2d4-b6d9aaa844ba")
+		(uuid "8ccd8baa-6e2f-476a-a19e-a8ea19eed5e4")
+	)
+	(gr_arc
+		(start 66.078427 223.55)
+		(mid 67.128427 222.5)
+		(end 68.178427 223.55)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "c3bf5d00-3e8c-414c-9b14-74ac9ad4d2d8")
+	)
+	(gr_line
+		(start 66.078427 225)
+		(end 52.856854 225)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "cdc07eb6-51aa-4aa4-aad5-2638ed32a4ec")
+	)
+	(gr_line
+		(start 68.178427 225)
+		(end 68.178427 223.55)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "b3bae7c7-f46e-49b7-8f7e-626476ee6f41")
+	)
+	(gr_line
+		(start 68.178427 225)
+		(end 80.7 225)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "6916b622-671b-44c1-94f9-5f4dbf8950bb")
+	)
+	(gr_circle
+		(center 78.828427 222.1)
+		(end 79.703427 222.1)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "aaaf9547-3ddb-4e5e-8098-c43b4b0c3bb1")
+	)
+	(gr_circle
+		(center 79 152.25)
+		(end 81.25 152.25)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "70a32d1f-7c45-4f84-bc85-97f22773bfe1")
+	)
+	(gr_line
+		(start 80.7 227.3)
+		(end 80.7 225)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "d82dfc11-8468-4acc-b869-c0fa0b152f1c")
+	)
+	(gr_line
+		(start 81.2 227.8)
+		(end 80.7 227.3)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "01d4c305-950e-4604-a16b-a49baa47d24a")
+	)
+	(gr_line
+		(start 81.2 227.8)
+		(end 91.55 227.8)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "01c00c41-3546-4fbd-98fc-452ed1b06e04")
+	)
+	(gr_line
+		(start 91.55 227.8)
+		(end 92.05 227.3)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "8d9a1f91-328a-42ff-9661-5e1b221071c7")
+	)
+	(gr_line
+		(start 92.05 227.3)
+		(end 92.05 225)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "91628960-05b5-454c-b83d-02beb535c1c9")
+	)
+	(gr_line
+		(start 104.178427 223.55)
+		(end 104.178427 225)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "125f76e5-518a-4c6c-af4a-6d0d56ddd9e8")
+	)
+	(gr_arc
+		(start 104.178427 223.55)
+		(mid 105.228427 222.5)
+		(end 106.278427 223.55)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "43064b58-50ff-46fe-9ef7-7c872b037805")
+	)
+	(gr_line
+		(start 104.178427 225)
+		(end 92.05 225)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "4e1b0614-cd4d-4809-8a46-ee51d06c95a7")
+	)
+	(gr_line
+		(start 106.278427 225)
+		(end 106.278427 223.55)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "19150336-63aa-456f-9ad6-446d4ae78085")
+	)
+	(gr_circle
+		(center 107.353427 117.1)
+		(end 106.228427 117.1)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "cd4bfb89-52b0-473c-a62e-d2855947246c")
+	)
+	(gr_line
+		(start 115.478427 112.75)
+		(end 56.878427 112.75)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "Edge.Cuts")
+		(uuid "4dc3cf87-d102-4ecf-bfbb-eeb64c7333f7")
+	)
+	(gr_line
+		(start 115.478427 112.75)
+		(end 115.478427 113.8)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(layer "Edge.Cuts")
+		(uuid "9d662e21-db28-46d2-9bb3-5e3e2f6dd045")
+	)
+	(gr_line
+		(start 115.478427 113.8)
+		(end 115.478427 115.3)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "be88079f-ae84-4077-ad6f-c4c6149eb685")
 	)
 	(gr_arc
 		(start 116.978427 116.8)
@@ -37381,44 +37687,77 @@
 		(uuid "d2c6d989-b1a7-4bc6-bb5b-ef89c633c890")
 	)
 	(gr_line
-		(start 50.028427 143.25)
-		(end 51.178427 143.25)
+		(start 116.978427 116.8)
+		(end 121.328427 116.8)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "d3f35f97-7c6a-4a65-83ea-30b21a5b6025")
+		(uuid "0a58564b-5d29-4b97-87e9-59a3e0f8e1cc")
 	)
-	(gr_line
-		(start 80.7 227.3)
-		(end 80.7 225)
+	(gr_circle
+		(center 117.728427 152.4)
+		(end 116.853427 152.4)
 		(stroke
-			(width 0.05)
+			(width 0.16)
 			(type solid)
 		)
+		(fill no)
 		(layer "Edge.Cuts")
-		(uuid "d82dfc11-8468-4acc-b869-c0fa0b152f1c")
+		(uuid "544a1a2e-4b5d-4e72-bb19-b4c2c61b8cb3")
 	)
 	(gr_line
-		(start 56.878427 115.3)
-		(end 56.878427 113.8)
+		(start 119.5 225)
+		(end 106.278427 225)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "dd5cd73a-d0b0-44f4-bd44-d0aba7afe48b")
+		(uuid "8e9ceafe-e873-4033-81d3-bbf106cf650c")
+	)
+	(gr_arc
+		(start 121.128427 150.95)
+		(mid 120.0784 149.9)
+		(end 121.128427 148.85)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "2a59aafc-54c7-4cc0-a162-e9ecbe9a2e19")
 	)
 	(gr_line
-		(start 122.328427 181.35)
+		(start 121.128427 150.95)
+		(end 122.328427 150.95)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "cb038c8e-d892-411a-a53a-07f47429d23d")
+	)
+	(gr_arc
+		(start 121.128427 183.45)
+		(mid 120.0784 182.4)
 		(end 121.128427 181.35)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "e2d5de4b-575d-44db-9826-04377b5af654")
+		(uuid "c64be479-7ce6-44fa-907e-111d9607547c")
+	)
+	(gr_line
+		(start 121.128427 183.45)
+		(end 122.328427 183.45)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "14515378-0813-4dfc-a19e-1367f92efe24")
 	)
 	(gr_arc
 		(start 121.128427 213.35)
@@ -37432,14 +37771,14 @@
 		(uuid "f8f482c1-f49a-4d9f-a4a0-23506f8a44b2")
 	)
 	(gr_line
-		(start 51.178427 181.35)
-		(end 50.028427 181.35)
+		(start 121.128427 213.35)
+		(end 122.328427 213.35)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "fce22ba0-3e86-4269-9cca-d9f56ca5b06a")
+		(uuid "6cbcad22-0494-401a-acac-c4942b2eb873")
 	)
 	(gr_line
 		(start 121.328427 116.8)
@@ -37451,15 +37790,95 @@
 		(layer "Edge.Cuts")
 		(uuid "fd2a5cd8-420b-4e17-9325-19086ff42d66")
 	)
-	(gr_arc
-		(start 51.178427 181.35)
-		(mid 52.2284 182.4)
-		(end 51.178427 183.45)
+	(gr_line
+		(start 121.328427 128.35)
+		(end 122.328427 128.35)
 		(stroke
 			(width 0.16)
 			(type solid)
 		)
 		(layer "Edge.Cuts")
-		(uuid "ff29d506-e529-4c50-9d54-33b01a8b8d33")
+		(uuid "2ea69897-581d-4dd7-b0a8-761f3adaca28")
 	)
+	(gr_line
+		(start 122.328427 128.35)
+		(end 122.328427 148.85)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "4e3db424-ea04-4436-b6ad-0bab2c5bcd7a")
+	)
+	(gr_line
+		(start 122.328427 148.85)
+		(end 121.128427 148.85)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "08a4552b-b9ca-4da4-8e9d-c32a4c9276cd")
+	)
+	(gr_line
+		(start 122.328427 150.95)
+		(end 122.328427 181.35)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "b2bdf6ef-aadf-450f-b880-272e27fc3252")
+	)
+	(gr_line
+		(start 122.328427 181.35)
+		(end 121.128427 181.35)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "e2d5de4b-575d-44db-9826-04377b5af654")
+	)
+	(gr_line
+		(start 122.328427 183.45)
+		(end 122.328427 211.25)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "0e4dabfd-f66f-4385-8062-ab1beb7822ad")
+	)
+	(gr_line
+		(start 122.328427 211.25)
+		(end 121.128427 211.25)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "3a3a96ae-6a6d-4dd6-9b80-5085be2b198d")
+	)
+	(gr_line
+		(start 122.328427 213.35)
+		(end 122.328427 222.171573)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "b0619824-8d49-4df7-8962-168c8e07e44d")
+	)
+	(gr_line
+		(start 122.328427 222.171573)
+		(end 119.5 225)
+		(stroke
+			(width 0.16)
+			(type solid)
+		)
+		(layer "Edge.Cuts")
+		(uuid "04d18b80-1166-400e-8817-6b0037313b83")
+	)
+	(embedded_fonts no)
 )
