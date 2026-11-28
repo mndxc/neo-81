@@ -36861,14 +36861,14 @@
 	)
 	(footprint "EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020"
 		(layer "B.Cu")
-		(uuid "d8ef8dcb-1775-4f19-902f-b32d615ba98c")
+		(uuid "945a4467-7702-479f-ad1f-3a53396a59e2")
 		(at 86.33 223.78 180)
-		(descr "HRO TYPE-C-31-M-12 USB 2.0 Type-C receptacle (LCSC C165948). Land pattern from the HRO drawing dated 2020-12-08 (recommended PCB layout, component side): 8 signal pads 0.30 x 1.14 at 0.50 pitch, 4 power pads 0.60 x 1.14 at +/-2.40 and +/-3.20, shell slots drill 0.60 x 1.70 (rear) / 0.60 x 1.40 (front) in 0.90 x 2.00 / 0.90 x 1.70 copper at +/-4.325, 4.18 apart, NPTH pegs dia 0.60 at +/-2.89. Board edge 5.79 mm in front of the rear slots (y = 4.08); the shell front overhangs it by about 1 mm. Replaces the easyeda2kicad USB-C_SMD-TYPE-C-31-M-12_1, whose power pads were 0.70 wide (0.1 mm polygon stroke), slots oversized and pegs plated. Checked 2026-11-27.")
+		(descr "HRO TYPE-C-31-M-12 USB 2.0 Type-C receptacle (LCSC C165948). Land pattern from the HRO drawing dated 2020-12-08 (recommended PCB layout, component side): 8 signal pads 0.30 x 1.14 at 0.50 pitch, 4 power pads 0.60 x 1.14 at +/-2.40 and +/-3.20, shell slots drill 0.60 x 1.70 (rear) / 0.60 x 1.40 (front) per the drawing, copper enlarged from the drawing's 0.90 x 2.00 / 0.90 x 1.70 to 1.00 x 2.10 / 1.00 x 1.80 for a 0.20 mm annular ring (JLCPCB multilayer recommendation; the drawing gives the 0.15 minimum) at +/-4.325, 4.18 apart, NPTH pegs dia 0.60 at +/-2.89. Board edge 5.79 mm in front of the rear slots (y = 4.08); the shell front overhangs it by about 1 mm. Replaces the easyeda2kicad USB-C_SMD-TYPE-C-31-M-12_1, whose power pads were 0.70 wide (0.1 mm polygon stroke), slots oversized and pegs plated. Checked 2026-11-27.")
 		(tags "USB C Type-C receptacle HRO TYPE-C-31-M-12")
 		(property "Reference" "J2"
 			(at 0 4 0)
 			(layer "B.SilkS")
-			(uuid "6069e7cb-df68-4815-8779-3a10222c5491")
+			(uuid "e3dadd69-8676-4e5b-a2e3-7516b7d414e6")
 			(effects
 				(font
 					(size 1 1)
@@ -36880,7 +36880,7 @@
 		(property "Value" "TYPE-C-31-M-12"
 			(at 0 -6.4 0)
 			(layer "B.Fab")
-			(uuid "11a57f1b-4319-453c-89ce-37901c3b2d90")
+			(uuid "fb803763-a171-472d-95e4-6ffe68f8c3eb")
 			(effects
 				(font
 					(size 1 1)
@@ -36891,9 +36891,9 @@
 		)
 		(property "Datasheet" "https://www.lcsc.com/datasheet/C165948.pdf"
 			(at 0 0 0)
-			(layer "B.Cu")
+			(layer "B.Fab")
 			(hide yes)
-			(uuid "613bc561-b9eb-45b0-ab99-818522a24174")
+			(uuid "30ec3a5f-0353-483b-b1a2-25765e1c59fa")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -36903,9 +36903,9 @@
 		)
 		(property "Description" ""
 			(at 0 0 0)
-			(layer "B.Cu")
+			(layer "B.Fab")
 			(hide yes)
-			(uuid "d364c5c1-521e-425f-a265-31ebad68e086")
+			(uuid "a7e10eff-2023-402d-851a-0e33f8c2c74c")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -36915,9 +36915,9 @@
 		)
 		(property "LCSC" "C165948"
 			(at 0 0 0)
-			(layer "B.Cu")
+			(layer "B.SilkS")
 			(hide yes)
-			(uuid "df46bcae-09a3-438c-91dc-42356535ae89")
+			(uuid "7649e816-c157-459b-8568-00fc4734a8f4")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -36927,9 +36927,9 @@
 		)
 		(property "MPN" "TYPE-C-31-M-12"
 			(at 0 0 0)
-			(layer "B.Cu")
+			(layer "B.SilkS")
 			(hide yes)
-			(uuid "b682671c-f126-4ed2-829b-5812f2e91ab8")
+			(uuid "b6d6564f-ccba-440b-be9b-f0acd19052e7")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -36939,9 +36939,9 @@
 		)
 		(property "Manufacturer" "Korean Hroparts Elec"
 			(at 0 0 0)
-			(layer "B.Cu")
+			(layer "B.SilkS")
 			(hide yes)
-			(uuid "4d51cf90-c955-43b1-910e-5bad605c5260")
+			(uuid "18eeba31-2256-4a30-9f9d-4cd65f1a64ab")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -36954,55 +36954,55 @@
 		(attr smd)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
-			(start 4.47 0.56)
-			(end 4.47 -1.47)
+			(start 4.47 0.51)
+			(end 4.47 -1.42)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "B.SilkS")
-			(uuid "2fbaaffd-9ad4-4e95-87f8-d2dd6c65e663")
+			(uuid "a9280357-c10f-45b0-ab5e-fe3537459728")
 		)
 		(fp_line
-			(start 4.47 -3.47)
+			(start 4.47 -3.52)
 			(end 4.47 -3.8)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "B.SilkS")
-			(uuid "3b887c60-e441-4305-a01f-efca2f20b2a5")
+			(uuid "deb08285-fa26-4ca5-9540-e63d89036714")
 		)
 		(fp_line
-			(start -4.47 0.56)
-			(end -4.47 -1.47)
+			(start -4.47 0.51)
+			(end -4.47 -1.42)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "B.SilkS")
-			(uuid "3997b5cb-636b-4ce0-b317-58fb4a394d12")
+			(uuid "60fef7e6-b530-49a1-b1a5-53022501466f")
 		)
 		(fp_line
-			(start -4.47 -3.47)
+			(start -4.47 -3.52)
 			(end -4.47 -3.8)
 			(stroke
 				(width 0.12)
 				(type solid)
 			)
 			(layer "B.SilkS")
-			(uuid "77a15ebe-b493-4417-889c-a0532561eb91")
+			(uuid "fd30353e-9a2c-4265-b042-015752d8f4ba")
 		)
 		(fp_rect
-			(start -5.03 3.1)
-			(end 5.03 -5.35)
+			(start -5.08 3.1)
+			(end 5.08 -5.35)
 			(stroke
 				(width 0.05)
 				(type solid)
 			)
 			(fill no)
 			(layer "B.CrtYd")
-			(uuid "15176369-563e-40b2-8ca1-2020c7dc6770")
+			(uuid "d1b40698-9dcc-4013-9a40-9b91a446c4ee")
 		)
 		(fp_line
 			(start -5.2 -4.08)
@@ -37012,7 +37012,7 @@
 				(type dash)
 			)
 			(layer "B.Fab")
-			(uuid "cd66e9bb-ba6e-4ef0-a3f6-18505143c792")
+			(uuid "11675c3b-5cb5-4b7e-978e-6467b746378a")
 		)
 		(fp_rect
 			(start -4.47 2.25)
@@ -37023,12 +37023,12 @@
 			)
 			(fill no)
 			(layer "B.Fab")
-			(uuid "b89bec6a-711b-4fc1-9553-dbe6c612977b")
+			(uuid "bddd6c84-4980-4f4e-8aba-c746fcfe9d11")
 		)
 		(fp_text user "${REFERENCE}"
 			(at 0 -1 0)
 			(layer "B.Fab")
-			(uuid "68d070aa-ff32-4ef8-adbc-a3c219f99b25")
+			(uuid "63754510-dc0f-4d1b-b724-acf56aaacbdf")
 			(effects
 				(font
 					(size 1 1)
@@ -37040,7 +37040,7 @@
 		(fp_text user "PCB edge"
 			(at 0 -4.6 0)
 			(layer "B.Fab")
-			(uuid "48c89c45-ce08-46a2-b592-4f4c40e8992f")
+			(uuid "91bde1a9-fd1d-4f5e-85d9-4e66702522e3")
 			(effects
 				(font
 					(size 0.5 0.5)
@@ -37054,134 +37054,134 @@
 			(size 0.6 0.6)
 			(drill 0.6)
 			(layers "*.Cu" "*.Mask")
-			(uuid "361de1cf-d239-4c9f-aea8-db43aaf6bc18")
+			(uuid "c75a32a5-f8d7-4ad1-ba3d-c02f3f54080d")
 		)
 		(pad "" np_thru_hole circle
 			(at 2.89 1.21 180)
 			(size 0.6 0.6)
 			(drill 0.6)
 			(layers "*.Cu" "*.Mask")
-			(uuid "a2315fdf-3dbb-466a-ac9c-5ced69805751")
+			(uuid "c0ad9001-9ada-41bf-8e16-ad2b0988f268")
 		)
 		(pad "1" thru_hole oval
 			(at 4.325 1.71 180)
-			(size 0.9 2)
+			(size 1 2.1)
 			(drill oval 0.6 1.7)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
-			(uuid "eaa862b8-df06-4110-ad86-55f1418e73b3")
+			(uuid "e15e083d-a1ac-46ea-94dd-7ff23ebb12f8")
 		)
 		(pad "2" thru_hole oval
 			(at 4.325 -2.47 180)
-			(size 0.9 1.7)
+			(size 1 1.8)
 			(drill oval 0.6 1.4)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
-			(uuid "9c26789b-b566-498d-9cfa-f6425c596277")
+			(uuid "77cf3cd7-e6cc-4e22-ab0c-684900deb1da")
 		)
 		(pad "3" thru_hole oval
 			(at -4.325 -2.47 180)
-			(size 0.9 1.7)
+			(size 1 1.8)
 			(drill oval 0.6 1.4)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
-			(uuid "b7285618-48e7-4cb7-b647-6f05cf86c30f")
+			(uuid "e4399deb-4585-4b39-a69b-79198038942d")
 		)
 		(pad "4" thru_hole oval
 			(at -4.325 1.71 180)
-			(size 0.9 2)
+			(size 1 2.1)
 			(drill oval 0.6 1.7)
 			(layers "*.Cu" "*.Mask")
 			(remove_unused_layers no)
 			(net "GND")
-			(uuid "7f5b06f8-0219-4e7f-83e5-ef08de39b633")
+			(uuid "8fdb85f0-9ba7-4429-ae07-6214089005ae")
 		)
 		(pad "A1B12" smd rect
 			(at -3.2 2.28 180)
 			(size 0.6 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
-			(uuid "a650d3c1-9c94-42cb-8918-1dbfab8caea4")
+			(uuid "e370af51-6d66-4ec8-ba0e-57519778b8fb")
 		)
 		(pad "A4B9" smd rect
 			(at -2.4 2.28 180)
 			(size 0.6 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VBUS")
-			(uuid "b09458e6-fa18-4852-a489-df10a59a8707")
+			(uuid "adbc2387-9d90-4e40-bf92-2486bbfaf279")
 		)
 		(pad "A5" smd rect
 			(at -1.25 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/USB-C/CC1")
-			(uuid "13bcb2d0-f63b-4ab7-8e16-017fe2ecc30f")
+			(uuid "0122ae95-3006-4f60-b18f-6031b09507c5")
 		)
 		(pad "A6" smd rect
 			(at -0.25 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "USB_D+")
-			(uuid "527cf280-76b4-48b3-9e61-fb181b1ad671")
+			(uuid "0a4d96a3-a609-42c7-b231-a562d01335fd")
 		)
 		(pad "A7" smd rect
 			(at 0.25 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "USB_D-")
-			(uuid "4e914584-04d2-4ec3-b8f1-4b71dfd3ea2c")
+			(uuid "af03c1c0-f205-4fe8-ad90-91be10340de4")
 		)
 		(pad "A8" smd rect
 			(at 1.25 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "unconnected-(J2-SBU1-PadA8)")
-			(uuid "0e1ccee3-cd40-4575-b6c4-12a621e56b46")
+			(uuid "b7d75934-e5ae-4ded-b132-9847b79fc753")
 		)
 		(pad "B1A12" smd rect
 			(at 3.2 2.28 180)
 			(size 0.6 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "GND")
-			(uuid "e22eccf6-7cb1-4ba0-ada2-67c931b32ba8")
+			(uuid "eab26e1d-9519-4788-80f0-afd1afa15844")
 		)
 		(pad "B4A9" smd rect
 			(at 2.4 2.28 180)
 			(size 0.6 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "VBUS")
-			(uuid "3d5e4e8c-617f-4eb3-9c6c-43073f42f02b")
+			(uuid "f2a45122-906b-4054-8ed6-8acf50ade0cb")
 		)
 		(pad "B5" smd rect
 			(at 1.75 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "/USB-C/CC2")
-			(uuid "9f9d6ba6-1454-40e2-9640-070a4f7d41f1")
+			(uuid "ef1ea8b5-7faa-4981-827a-9f51a2e71d22")
 		)
 		(pad "B6" smd rect
 			(at 0.75 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "USB_D+")
-			(uuid "b71ae7d7-fa70-40fe-a3c5-8f8b6e1c6863")
+			(uuid "78a59511-e9fb-44b8-a038-3be69874c503")
 		)
 		(pad "B7" smd rect
 			(at -0.75 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "USB_D-")
-			(uuid "b7f772fa-3e22-4aa0-86b9-2fb990076215")
+			(uuid "5b498995-9a18-4c6e-9b5c-150cd2645781")
 		)
 		(pad "B8" smd rect
 			(at -1.75 2.28 180)
 			(size 0.3 1.14)
 			(layers "B.Cu" "B.Mask" "B.Paste")
 			(net "unconnected-(J2-SBU2-PadB8)")
-			(uuid "05be67b6-f057-4768-a228-81beddaf008c")
+			(uuid "fd01f5e2-ab69-428c-bed8-cb524dce362d")
 		)
 		(embedded_fonts no)
 		(model "${KIPRJMOD}/../libs/EasyEDA.3dshapes/USB-C_SMD-TYPE-C-31-M-12_1.wrl"

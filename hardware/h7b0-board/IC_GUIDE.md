@@ -435,7 +435,7 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 
 | Item | Rule | Status |
 |---|---|---|
-| **Where J2 goes on the board** | **Decided 2026-11-27: bottom edge, on the outline's centre tab**: the place where a later model in almost the same case has its small TRS (link) jack. The tab (x 80.7–92.05, 2.8 mm deep, edge at y 227.8) came over with the outline from neo81-v1, where USBC1 already sat here. J2 is placed exactly as neo81-v1's USBC1: **(86.33, 223.78), 180°, back side (B.Cu)**. The rear shell slots are at y 222.07, so the drawing's 5.79 mm puts the board edge at y ≈ 227.86, which matches the tab edge; the receptacle mouth sticks out ≈ 1.1 mm past it (body front at y 228.88) to reach the case wall. The STAT LED, U6 and U2 go near it | ✅ placed; ⚠️ **the tab is not on the original board**: the photo (`_reference/TI-81 Stuff/TI-81bPCB_Mapped.png`) shows a straight bottom edge at y 225 with chamfered corners. neo81-v1 added the tab, so the board reaches 2.8 mm and the receptacle mouth ≈ 3.9 mm past the original edge. **Measure the gap from the original board's bottom edge to the inside of the case's bottom wall, and the wall thickness, at the TRS-jack position** |
+| **Where J2 goes on the board** | **Decided 2026-11-27: bottom edge, on the outline's centre tab**: the place where a later model in almost the same case has its small TRS (link) jack. The tab (x 80.7–92.05, 2.8 mm deep, edge at y 227.8) came over with the outline from neo81-v1, where USBC1 already sat here. J2 is placed exactly as neo81-v1's USBC1: **(86.33, 223.78), 180°, back side (B.Cu)**. The rear shell slots are at y 222.07, so the drawing's 5.79 mm puts the board edge at y ≈ 227.86, which matches the tab edge; the receptacle mouth sticks out ≈ 1.1 mm past it (body front at y 228.88) to reach the case wall. The STAT LED, U6 and U2 go near it | ✅ placed; ⏸ **deferred (user, 2026-11-27): case measurement for later.** **The tab is not on the original board**: the photo (`_reference/TI-81 Stuff/TI-81bPCB_Mapped.png`) shows a straight bottom edge at y 225 with chamfered corners. neo81-v1 added the tab, so the board reaches 2.8 mm and the receptacle mouth ≈ 3.9 mm past the original edge. **Measure the gap from the original board's bottom edge to the inside of the case's bottom wall, and the wall thickness, at the TRS-jack position** |
 | Board side | Same side as all other SMT parts (single-sided assembly); the keypad pads are on the front, so J2 goes on the back. Its four shell tabs are through-hole: their solder shows on the front, under the rubber mat, ~4 mm below the bottom key row. Check the mat sits flat there | ✅ placed; ⚠️ mat check |
 | U6 | Between J2 and everything else, as close to J2 as possible; short GND path with its own vias to the GND plane | ✅ [TI-TPD §7.4] |
 | R16/R17 | After U6, close to it | 🔶 |
@@ -454,13 +454,13 @@ J2 now uses `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` (`libs/EasyEDA.pretty/`), bu
 | Power pads | 4 × 0.60 at ±2.40 / ±3.20 → 0.20 mm VBUS–GND gap | 0.70 wide (0.1 mm polygon stroke) → 0.10 mm gap | ✅ 0.60, 0.20 mm gap |
 | Pad length | 1.14 mm (1.64 pad top → peg, minus 0.50 slot → peg), ending level with the rear slot centres | 1.30 mm, 0.11 mm further back | ✅ 1.14 |
 | Shell slots, drill | 0.60 × 1.70 rear, 0.60 × 1.40 front | 0.80 × 1.60 / 0.80 × 1.40 | ✅ |
-| Shell slots, copper | 0.90 × 2.00 rear, 0.90 × 1.70 front | 1.20 × 2.00 / 1.20 × 1.80 | ✅ |
+| Shell slots, copper | 0.90 × 2.00 rear, 0.90 × 1.70 front (0.15 mm ring) | 1.20 × 2.00 / 1.20 × 1.80 | **1.00 × 2.10 / 1.00 × 1.80**: a deliberate +0.05 mm per side over the drawing, for JLCPCB's recommended 0.20 mm ring (user's choice, 2026-11-27) |
 | Slot spacing | 8.65 across, 4.18 rear → front | ≈ ✅ | ✅ |
 | Locating pegs | Ø0.60 holes at ±2.89, 0.50 in front of the rear slots | Ø0.75 plated, no copper, ±2.90 | ✅ NPTH Ø0.60 |
 | Board edge | 5.79 in front of the rear slots | — | Fab line; on the board y = 227.86 vs tab 227.8 |
 | Silkscreen | — | front line 1.1 mm off the board | ✅ kept on the board; body outline on Fab |
 
-All 21 dimensions were checked on the placed footprint (KiCad Python) against the drawing, and the pin order matches the drawing's top row. **JLCPCB capabilities (checked 2026-11-27):** NPTH to track 0.2 mm (pegs: 0.200 / 0.235 ✅, at the limit); non-plated hole ≥ 0.50 (✅ 0.60); plated slot ≥ 0.35 multilayer (✅ 0.60); PTH annular ring multilayer 1 oz: minimum 0.15, recommended 0.20 (⚠️ the drawing's 0.90-on-0.60 slot gives exactly 0.15: allowed); SMD pad to pad 0.15 (✅ 0.20); hole tolerance +0.13/−0.08, so a 0.60 peg hole is ≥ 0.52 for the 0.50 peg. `h7b0-board.kicad_dru` allows 0.2 mm hole clearance inside J2 only (the board rule stays 0.25 mm). DRC: no J2 violations; ERC 0; parity 0.
+The other 19 dimensions match the drawing exactly (checked on the placed footprint (KiCad Python) ); the pin order matches the drawing's top row. Front slot copper ends 0.65 mm inside the tab edge. **JLCPCB capabilities (checked 2026-11-27):** NPTH to track 0.2 mm (pegs: 0.200 / 0.235 ✅, at the limit); non-plated hole ≥ 0.50 (✅ 0.60); plated slot ≥ 0.35 multilayer (✅ 0.60); PTH annular ring multilayer 1 oz: minimum 0.15, recommended 0.20 (✅ 0.20 on all sides after enlarging the slot copper; the drawing's own 0.90-on-0.60 gives only the 0.15 minimum); SMD pad to pad 0.15 (✅ 0.20); hole tolerance +0.13/−0.08, so a 0.60 peg hole is ≥ 0.52 for the 0.50 peg. `h7b0-board.kicad_dru` allows 0.2 mm hole clearance inside J2 only (the board rule stays 0.25 mm). DRC: no J2 violations; ERC 0; parity 0.
 
 ### Trace widths and current
 
@@ -497,7 +497,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 ### Still to verify ⚠️
 
-1. ~~Decide the J2 position~~: bottom-edge tab, placed 2026-11-27 (see Placement). Remaining: the case opening.
+1. ~~Decide the J2 position~~: bottom-edge tab, placed 2026-11-27 (see Placement). Remaining: the case opening (**deferred** by the user on 2026-11-27; do before ordering).
 2. ~~Fix the J2 footprint~~: done 2026-11-27, see "J2 footprint" below.
 3. ~~Change C18 to 4.7 µF~~: done 2026-11-27 (C1779; ERC 0, DRC parity 0).
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
