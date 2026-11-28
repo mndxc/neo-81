@@ -221,15 +221,61 @@ path(F_CU, 'GND', GND_W, [(8.4, j1y(8)), (8.4, j1y(1))])
 path(F_CU, 'GND', PWR_W, [(8.4, 45.0), (7.2, 45.0)])
 via('GND', 7.2, 45.0)
 
+# ---- bus test pads TP1-TP22 + GND TP23 (added 2026-11-28) -----------------
+# Each bus line branches north (toward the top edge) from its via in the row
+# above J2, on F.Cu: straight up to TP_Y0, a 45-degree run to the right, then
+# straight to its pad. Pads are D1.0 in two staggered rows, 1.27 mm apart
+# line to line and 2.54 mm within a row, in J2 order (TE ... DB15) left to
+# right, so no branch crosses another. RESX gets a short stub off its vertical
+# at x 31.985. Labels (the net names) are the footprints' Value on F.SilkS.
+TP_X0, TP_P = 34.0, 1.27                 # pad j at x TP_X0 + TP_P * j (TP1 clear of R1)
+TP_YLO, TP_YHI = 30.4, 28.0              # even j on the lower row, odd j on the upper
+TP_Y0 = 36.6                             # branches turn here (clears the GND vias at 37.3)
+sig = [(k, n) for k, n in enumerate(slots) if n != 'GND']
+tp_ref = {f.Pads()[0].GetNetname(): f for f in B.GetFootprints() if f.GetReference().startswith('TP')}
+
+
+def tp_label(f, dy):
+    f.Reference().SetLayer(pcbnew.F_Fab)
+    v = f.Value()
+    v.SetLayer(pcbnew.F_SilkS)
+    v.SetVisible(True)
+    v.SetTextSize(pcbnew.VECTOR2I(MM(1.0), MM(1.0)))   # board minimum: 1.0 mm high, 0.15 mm thick
+    v.SetTextThickness(MM(0.15))
+    v.SetTextAngleDegrees(90)
+    v.SetPosition(f.GetPosition() + pcbnew.VECTOR2I(0, MM(dy)))
+
+
+for j, (k, n) in enumerate(sig):
+    X = slot_X(k)
+    x = TP_X0 + TP_P * j
+    y = TP_YLO if j % 2 == 0 else TP_YHI
+    d = x - X
+    assert d >= 0, (n, d)               # every branch runs right: no crossings
+    path(F_CU, n, SIG_W, [(X, ROW_Y), (X, TP_Y0), (x, TP_Y0 - d), (x, y)])
+    f = tp_ref[n]
+    place(f.GetReference(), x, y, 0)
+    tp_label(f, -2.7 if j % 2 else 2.7) # upper row: label above; lower row: below, over the branches
+f = tp_ref['/RESX']
+place(f.GetReference(), 33.4, 22.0, 0)
+tp_label(f, -2.7)
+path(F_CU, '/RESX', SIG_W, [(31.985, 22.0), (33.4, 22.0)])
+f = tp_ref['GND']                       # scope ground, in the F.Cu pour
+place(f.GetReference(), 62.0, 25.0, 0)
+tp_label(f, -3.0)
+
 # ---- stitching vias (open areas, both pours) ------------------------------
+# (36, 34), (52, 34), (38, 30), (46, 30), (54, 30) gave way to the test-pad
+# branches on 2026-11-28; (42, 22), (50, 22), (58, 22) and (62, 34) replace them.
 for x, y in [(4.2, 30.0), (4.2, 34.0), (4.2, 46.0), (5.0, 48.5),
              (30.0, 55.2), (40.0, 55.2), (50.0, 55.2), (64.0, 55.0),
              (21.0, 22.0), (21.0, 30.0), (21.0, 38.0), (24.5, 10.0), (24.5, 44.0),
              (14.0, 8.0), (14.0, 14.0), (22.0, 8.0), (38.0, 8.0), (46.0, 8.0),
              (54.0, 8.0), (62.0, 8.0), (70.0, 8.0), (38.0, 20.0), (46.0, 20.0),
-             (54.0, 20.0), (62.0, 20.0), (70.0, 20.0), (38.0, 30.0), (46.0, 30.0),
-             (54.0, 30.0), (62.0, 30.0), (70.0, 30.0), (58.0, 40.0), (64.0, 44.0),
-             (70.0, 40.0), (60.0, 50.0), (70.0, 47.0), (36.0, 34.0), (52.0, 34.0)]:
+             (54.0, 20.0), (62.0, 20.0), (70.0, 20.0),
+             (62.0, 30.0), (70.0, 30.0), (58.0, 40.0), (64.0, 44.0),
+             (70.0, 40.0), (60.0, 50.0), (70.0, 47.0),
+             (42.0, 22.0), (50.0, 22.0), (58.0, 22.0), (62.0, 34.0)]:
     via('GND', x, y)
 
 # ---- fill and save ---------------------------------------------------------

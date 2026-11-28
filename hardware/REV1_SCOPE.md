@@ -23,7 +23,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **USB data** | USB FS on PA11/PA12 with ESD protection; **firmware updates over USB** (ROM DFU: BOOT0 pad or a firmware jump) | IC_GUIDE §1, AN2606 |
 | **User storage** | W25Q128 16 MB QSPI flash for user data | BOM_DRAFT block 5 |
 | **Clock** | RTC with the Basic 32.768 kHz crystal (trimmed in firmware); 8 MHz HSE crystal | BOM_DRAFT block 1, decisions 5–6 |
-| **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST) | BOM_DRAFT block 1 |
+| **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST); bring-up test pads TP1–TP34; unfitted header pads J6 (SWD + USART1 console) and J7 (every spare GPIO); display-bus test pads on the carrier (TP1–TP23) | BOM_DRAFT blocks 1 and 11, `display-carrier/README.md` |
 | **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: 5 V switch from the charger's boost (PB0), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 and PB7 low until the Pi is tried | BOM_DRAFT block 4 |
 | **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
 | **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 2 assembled of 5 (**everything assembled by JLCPCB, nothing hand-soldered**, 2026-11-28); 79 fitted parts, 10 Extended | `PRICING.md` |
@@ -76,4 +76,4 @@ Ideas and known improvements that are **not** in rev 1:
 
 | Date | Change | Reason |
 |---|---|---|
-| | | |
+| 2026-11-28 | Bring-up test pads TP6–TP34 and unfitted 2.54 mm SMD header pads J6 (SWD + USART1) and J7 (all spare GPIO) on the main board; display-bus test pads TP1–TP23 on the carrier | User's decision: the first board has to be debuggable, and a pad can't be added after it's built. Copper only: no parts, no BOM or assembly cost, nothing fitted. Not "nice to have" in rev 2 terms, because rev 2 is designed from what rev 1's bring-up shows |

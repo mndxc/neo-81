@@ -80,6 +80,8 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 ## Spare GPIO (after this plan)
 
+**Since 2026-11-28 every spare pin is broken out:** PA9/PA10 (USART1 console) on the unfitted debug header J6, all the others on the unfitted 2×9 header J7, with PA8 labelled MCO1 (`BOM_DRAFT.md` block 11).
+
 PA4–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB1, PB4, PB15, PC1, PC11, PC12, PD2, PD3: 16 pins (PC4, PC5 and PB7 went to CC sensing and the charger on 2026-11-27; PA2, PA3 and PB0 to the Pi Zero 2 W link the same day). PA4–PA7 (SPI1) stay free if the Pi link later needs SPI. PC2_C/PC3_C are analog-only. **Never pull PB15 to GND:** the ROM bootloader then won't connect (AN2606 Table 146).
 
 ## Carrier ↔ main board FFC (50-pin 0.5 mm)

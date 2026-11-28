@@ -73,6 +73,7 @@ WRX, the fastest strobe, has GND on both sides. Each group of four data lines is
 | C1 | 10 µF 0603 X5R | C19702 | Basic |
 | C2, C3 | 100 nF 0603 X7R | C14663 | Basic |
 | R1 | 10 kΩ 0603 1 % | C25804 | Basic. Placed on the top route near J2 (see Routing) |
+| TP1–TP23 | Test pads, copper only (D1.0; GND D1.5) | — | Excluded from BOM and position files. See [Test pads](#test-pads-2026-11-28) |
 
 ## Open items before ordering
 
@@ -120,6 +121,17 @@ Routed on 2026-11-27 by `route/route_carrier.py` (KiCad's Python API). The scrip
 - **F.Cu tracks run under J1's body** (the fan-out). They are under solder mask; the XUNPU drawing shows no keep-out. This is the only way past the slot with J1 2.6 mm from the board edge.
 - **B.Cu carries the 21-line bus**, against the panel back. It is under solder mask, like the GND pour that was already there. If the panel's back frame is bare metal, put a strip of Kapton on it at the paper test.
 - The bus reference plane is broken in places (under J1 and under J2 the F.Cu above the B.Cu ribbon is mostly tracks). On the carrier the bus traces are 46–114 mm long (WRX 56 mm; DB15 is the longest), well under a nanosecond of delay against 8080 strobes (t_WC ≥ 66 ns), so this is acceptable on a 2-layer board. If edges ring, slow the FMC timing (IC_GUIDE §8).
+
+## Test pads (2026-11-28)
+
+The main board has no display-bus test pads; they are here, on F.Cu, the side that faces the back of the calculator, so they can be probed with the back shell off. Drawn by `route/add_testpoints_sch.py` (schematic, run once) and placed and routed by `route/route_carrier.py`.
+
+- **TP1–TP5, TP7–TP22:** TE, CSX, DCX, WRX, RDX, DB0–DB15. Each line branches north from its via in the row above J2 (y 38.2) on F.Cu, runs 45° to the right and ends on a D1.0 pad. The pads sit in two staggered rows (y 30.4 and 28.0), 1.27 mm apart line to line, 2.54 mm within a row, in J2 order (TE at x 34.0 … DB15 at x 59.4), so no branch crosses another. Each pad has its net name on the silkscreen.
+- **TP6:** RESX, a stub off its vertical at x 31.985 (pad at 33.4, 22.0).
+- **TP23:** GND, D1.5, in the pour at (62.0, 25.0), for the probe ground.
+- The stubs are ≤ 12 mm, which doesn't matter against 8080 timing. Stitching vias (36, 34), (52, 34), (38, 30), (46, 30) and (54, 30) gave way; (42, 22), (50, 22), (58, 22) and (62, 34) replace them.
+
+DRC after the change: 0 at every severity, 0 unconnected, parity 0.
 
 ## Depth behind J2 (checked 2026-11-27)
 

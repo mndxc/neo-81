@@ -12,6 +12,8 @@ On 2026-11-27 these scripts drew the first version of the main-board schematic f
 | `mklib.py` | Writes `../../libs/Neo81.kicad_sym` (RT8059GJ5, RT4812GJ8F, AW9364DNR, drawn from the datasheet pin tables; the RT4812 is no longer used) |
 | `check.py` | Exports KiCad's netlist and compares every pin with the net `build.py` intended. On 2026-11-27: 470 pins, 0 mismatches; after the BQ25895 change, 474 pins, 0 mismatches; after the ON → QON diode (rev 1 freeze), 476 pins, 0 mismatches. **mkpcb.py now unplaces the keypad pads and drops the outline**: after any re-run, re-copy them from neo81-v1 (positions by reference, Edge.Cuts shapes) |
 | `mkpcb.py` | Creates `h7b0-board.kicad_pcb` with KiCad's Python: loads the footprints, assigns the nets, links each footprint to its symbol, and parks them unplaced. DRC parity: 0 |
+| `add_testpoints.py` | **Edits the existing sheets in place** (2026-11-28): adds test pads TP6–TP34 and the unfitted header pads J6/J7, and swaps U1's no-connects on the J6/J7 pins for labels. Ran once; it refuses to run again |
+| `addpcb.py` | **Brings the existing board in step with the schematic without regenerating it**: adds missing footprints (parked for `place/place_main.py`) and moves pads onto changed nets. `addpcb.py <netlist> <board>` also works for the display carrier. Safe to re-run |
 | `carrier_j2.json` | The display carrier's J2 pin → net map, taken from its netlist. J4 is wired mirrored from it (open decision 4) |
 | `sexp.py` | A minimal reader and writer for s-expressions |
 

@@ -157,6 +157,43 @@ P = {
     'J5': (119.6, 185.5, 180),  # pins 1 -> 6 run down the edge
     'R22': (116.2, 188.0, 90),  # UART series, at J5
     'R23': (116.2, 191.2, 90),
+
+    # ---- Bring-up test pads and unfitted headers (added 2026-11-28,
+    # schgen/add_testpoints.py). All flat pads on the back; each sits next to
+    # the part its net already touches, so the stubs stay short. Pads in the
+    # battery recess are fine (0 mm tall); a header soldered to J6/J7 is for
+    # bench use with the board out of the case.
+    'J6': (54.6, 155.0, 0),     # SWD + USART1 debug, left edge strip below J1
+    'J7': (57.8, 181.0, 0),     # spare GPIO 2x9, left edge strip (clear of the y 182 notch)
+    'TP31': (61.5, 144.6, 0),   # VCAP, near C7
+    'TP32': (82.6, 139.6, 0),   # VDDA, at FB1
+    'TP33': (88.0, 138.0, 0),   # VBAT_SENSE, under R20
+    'TP34': (91.0, 138.0, 0),   # GND, MCU block
+    'TP23': (110.2, 122.5, 0),  # QSPI CLK / NCS / IO0, right of U5
+    'TP24': (112.7, 122.5, 0),
+    'TP25': (115.2, 122.5, 0),
+    'TP26': (110.2, 125.0, 0),  # QSPI IO1 / IO2 / IO3
+    'TP27': (112.7, 125.0, 0),
+    'TP28': (115.2, 125.0, 0),
+    'TP19': (113.1, 131.5, 0),  # SW_3V3, above L2 (scope only)
+    'TP20': (117.8, 133.5, 0),  # GND, buck
+    'TP29': (105.0, 159.0, 0),  # LEDK, at U7
+    'TP30': (105.0, 162.0, 0),  # BL_EN
+    'TP12': (96.0, 201.0, 0),   # I2C1 SCL / SDA, CHG_INT, CHG_OTG row above the charger
+    'TP13': (98.5, 201.0, 0),
+    'TP14': (101.0, 201.0, 0),
+    'TP15': (103.5, 201.0, 0),
+    'TP9': (98.0, 204.0, 0),     # TS (must sit inside the JEITA window)
+    'TP11': (101.0, 204.0, 0),  # STAT
+    'TP18': (104.0, 204.0, 0),  # GND, charger
+    'TP8': (107.6, 205.5, 0),   # REGN, above C20
+    'TP7': (110.5, 205.5, 0),   # PMID, above C31
+    'TP10': (101.0, 210.8, 0),  # SW_CHG, above L1 (scope only)
+    'TP6': (94.0, 211.5, 0),    # VBUS, above J3 on the J2 -> C18 run
+    'TP17': (112.0, 201.0, 0),  # PI_EN, at R14 / Q2
+    'TP16': (117.6, 211.2, 0),  # +5V, under Q1 (clear of the y 212 notch)
+    'TP21': (82.4, 213.0, 0),   # CC1, above R16
+    'TP22': (90.3, 213.0, 0),   # CC2, above R17
 }
 P.pop('R20_')
 

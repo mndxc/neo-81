@@ -12,7 +12,7 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 |---|---|
 | Fitted parts per board | **78** (15 ICs/FETs/connectors/magnetics/crystals + 63 passives, LED and diode) |
 | DNP parts | 0 (the RT4812 boost was removed; correction 8) |
-| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads |
+| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads TP1–TP34, unfitted debug headers J6/J7 (block 11) |
 | Unique Extended parts (fitted) | **10** → $30.70 feeder fees per order |
 | Parts cost per board (qty-1 prices) | **≈ $17.47** (STM32 alone is $11.31) ⚠️ AO3401A/2N7002/120 Ω prices estimated |
 | SMT joints per board | ≈ 370 |
@@ -242,6 +242,26 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 ## 11. Board-level items (no BOM)
 
 Mounting holes at the TI-81 screw positions (NPTH or plated to GND; exclude from BOM), test pads for +3V3, SYS, VBAT, GND, QON, and the BOOT0 short pad (block 1). Silkscreen: board name, `${REVISION}`, `${ISSUE_DATE}` (KICAD_CONVENTIONS rule 12).
+
+**Bring-up test pads and unfitted headers (added 2026-11-28, `../REV1_SCOPE.md` "Changes after the freeze").** All copper only on the back (excluded from BOM and position files), drawn by `schgen/add_testpoints.py`, placed by `place/place_main.py`. Flat pads: nothing is fitted; solder pins or wires later if needed. The display-bus test pads are on the carrier instead (`../display-carrier/README.md`, "Test pads").
+
+| Ref | Net(s) | Pad | Why |
+|---|---|---|---|
+| TP6, TP7, TP16 | VBUS, PMID, +5V | D1.5 | USB input, charger 5 V node (USB or boost), Pi switch output |
+| TP8 | REGN | D1.5 | ~5 V = the BQ25895 is alive |
+| TP9 | TS | D1.5 | Must sit inside the JEITA window (R2/R3 mid-scale, no NTC) or charging stops: the first thing to check if it won't charge |
+| TP10, TP19 | SW_CHG, SW_3V3 | D1.0 | Switch nodes, scope only (frequency, ripple) |
+| TP11 | STAT | D1.5 | Charge status |
+| TP12–TP15, TP17 | I2C1_SCL, I2C1_SDA, CHG_INT, CHG_OTG, PI_EN | D1.0 | Logic analyzer for the charger driver |
+| TP21, TP22 | CC1, CC2 (connector side) | D1.0 | The voltages that set IINLIM |
+| TP23–TP28 | QSPI CLK, NCS, IO0–IO3 | D1.0 | Logic analyzer for the flash driver |
+| TP29, TP30 | LEDK, BL_EN | D1.5 / D1.0 | Backlight sink headroom; pulse-count edges |
+| TP31, TP32, TP33 | VCAP, VDDA, VBAT_SENSE | D1.5 | Core LDO (~1.2 V) running; analog supply after FB1; compare the ADC with a meter |
+| TP18, TP20, TP34 | GND | D1.5 | Scope ground at the charger, buck and MCU |
+| J6 | 1 +3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 SWO, 6 U1_TX (PA9), 7 U1_RX (PA10), 8 GND | 1×8 2.54 mm SMD pads (`PinHeader_1x08_P2.54mm_Vertical_SMD_Pin1Left`) | SWD on ordinary jumper wires (no Tag-Connect cable needed) + a USART1 serial console. **Keep a UART adapter on J6 quiet while entering DFU**: the ROM bootloader also listens on USART1 and a 0x7F would capture it (IC_GUIDE §1) |
+| J7 | 1 +3V3; 2–17 PA4, PA5, PA6, PA7, PA8 (MCO1), PA15, PB1, PB4, PB15, PC1, PC2_C, PC3_C, PC11, PC12, PD2, PD3; 18 GND | 2×9 2.54 mm SMD pads (`PinHeader_2x09_P2.54mm_Vertical_SMD`) | Every spare MCU pin. PA8 = MCO1 brings HSE/LSE/SYSCLK out, to check the crystals without loading them. **Never tie PB15 to GND** (ROM bootloader); PC2_C/PC3_C are analog only |
+
+Not broken out on purpose: crystal pins (a probe shifts the frequency; use MCO1), USB D+/D− (a stub on the 90 Ω pair), keypad lines (the keypad pads are test points already).
 
 ---
 
