@@ -2,7 +2,7 @@
 
 A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 50-pin FFC (the same connector part as the panel's J1). It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
 
-**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4). **2026-11-28 (later):** keypad end re-drawn from the original TIETL board ([Outline from the TIETL](#outline-from-the-tietl-2026-11-28)): horns around the holes, two notches for the main board's top screws, corner cuts; DB10–DB15 re-routed round the left notch; DRC 0 at every severity, parity 0.
+**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4). **2026-11-28 (later):** keypad end re-drawn from the original TIETL board ([Outline from the TIETL](#outline-from-the-tietl-2026-11-28)): horns around the holes, two notches for the main board's top screws, corner cuts; DB10–DB15 re-routed round the left notch; DRC 0 at every severity, parity 0. **2026-11-28 (slot):** the tail slot was lengthened to 28.5 mm with square ends ([Slot clearance](#slot-clearance-2026-11-28)); DB15–DB7 now hop round the notch; DRC 0 at every severity, parity 0.
 
 ## Board
 
@@ -12,7 +12,7 @@ A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI
 | Stackup | 2 layers, **1.0 mm** thick (the post end of the bay has little depth), GND pour on both layers |
 | Parts | All on F.Cu (one side for SMT assembly). F.Cu is the side **facing the back of the calculator**; the panel lies against B.Cu |
 | Mounting | H1/H2, 2.2 mm NPTH, 63.02 mm apart centre to centre, at the case posts |
-| FPC tail slot | 2.5 × 26.5 mm routed slot, rounded ends |
+| FPC tail slot | 2.5 × 28.5 mm routed slot (x 17.05–19.55, y 18.7–47.2), square ends with r 0.5 corners |
 
 **Coordinates.** The board is drawn in bay coordinates, **seen from the back of the calculator** (that is, looking at the component side with the back shell off). The grid and aux origin are at the top-left corner of the bay interior: x runs across the bay (0 to 74.47), y runs from the top inner wall toward the keypad. The bay walls and the panel outline are drawn on User.Drawings for reference. Seen from the back, the panel's FPC end is on the **left**.
 
@@ -29,7 +29,7 @@ The tail (26.7 ± 0.5 mm, contacts on its front face) folds flat behind the pane
 
 **J1's mouth is on the side opposite its solder pads**, next to the mounting tabs (XUNPU drawing FPC-05F-NPH20, kept locally at `_reference/datasheets/XUNPU_FPC-05F-NPH20.pdf`: tails along one edge, hinged lid and latch ears along the other). With the mouth facing the slot, pad 50 is at the top.
 
-The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per the datasheet drawing), with panel pin 1 at the top (y = 20.7). The folds run parallel to y, so each conductor keeps its y position. Panel pin 1 therefore lands on **J1 pad 50**, and the schematic maps **J1 pad n = panel pin 51 − n**. The schematic labels show the panel pin number next to each J1 pin. The 2.5 mm slot width absorbs the tail's ±0.5 mm length tolerance.
+The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per the datasheet drawing), with panel pin 1 at the top (y = 20.7). The folds run parallel to y, so each conductor keeps its y position. Panel pin 1 therefore lands on **J1 pad 50**, and the schematic maps **J1 pad n = panel pin 51 − n**. The schematic labels show the panel pin number next to each J1 pin. The tail's ±0.5 mm length tolerance goes into the loop over J1's mouth: the route uses about 25 mm of the 26.7 mm, so the loop is 1–2 mm of slack.
 
 ### Why a slot, and not a wrap round the carrier edge (checked 2026-11-28)
 
@@ -40,6 +40,14 @@ The other option is one bigger fold round the panel and the carrier together, in
 - **The parts end up on the outside.** After a wrap the tail's components face the carrier's back face. That needs a keep-out at about x 4–12 and y 2–48, so C1–C3 have to move, and it adds ~1.1 mm of height on the back at the post end, where depth is already short ([Depth behind J2](#depth-behind-j2-checked-2026-11-27)).
 - **The contacts face away from the board**, so it needs a top-contact ZIF. XUNPU's single-sided part isn't on JLCPCB; the dual-contact FPC-05FB-50PH20 (C2856838) would do, but stock wasn't checked.
 - **What a wrap would gain:** no slot and no routing detour round it. J1 would move to about x 21–28 (tip at x ≈ 25, ± 0.5 tolerance, ± ~1 bend), and a loose bend would take up spare length (≈ 2.2 mm from the bay wall). Not enough to outweigh the points above.
+
+## Slot clearance (2026-11-28)
+
+The tail is 25.50 ± 0.10 mm wide where it passes through, and it is pulled against the slot's **left wall** (x 17.05), because it wraps round the 1.94 mm strip between the slot and J1's mouth. The first slot (26.5 mm, full-round ends r 1.25) was only 24.1 mm long right at that wall and about 25.1 mm at the tail's position, so it would have pinched the tail's edges. It also had nothing left for the panel's y position relative to the carrier: the panel butts the top wall, while the posts locate the carrier, so allow about ±0.5 mm.
+
+The slot is now **x 17.05–19.55, y 18.7–47.2** (28.5 mm), with square ends and r 0.5 corners, drawn by `route/outline_carrier.py`. At the left wall it is about 28.1 mm long, so there is **about 1.3 mm a side** around the tail (stiffener at y 20.2–45.7). r 0.5 assumes a router bit of 1.0 mm or less; check JLCPCB's inside-corner rule when ordering. Across the slot, 2.5 mm is plenty: the single-layer part of the tail bends round the 1.0 mm board with a radius of about 0.5 mm.
+
+Lengthening the bottom end by 1 mm took the room of three bus lines between the slot and the left notch, so the hop round the notch now carries 9 lines instead of 6 (see [Routing](#routing)).
 
 ## Panel straps (J1)
 
@@ -110,19 +118,19 @@ The keypad end copies the original version-B display board (`TIETL`), measured f
 
 The earlier version-A display board (`TI81LCDB-32A`, the larger board in the photos) has a different shape: a 65.6 mm-wide tongue reaching 17.9 mm past its holes, and holes about 64 mm apart. It isn't used here.
 
-**Re-route for the left notch:** under the slot, the notch leaves room for 15 bus lines (y 46.775–50.975, 0.5 mm from both the slot and the notch). The six outermost lines (DB15–DB10) now hop to F.Cu: on B.Cu they go down and spread to a 0.6 mm pitch, then vias at y 53.9 / 54.7 left of the notch take them to an F.Cu corridor at y 48.6–50.1 over the notch. Vias right of the notch (x 19.6–22.6) bring them back to B.Cu, and they continue at their old y to the via row. That adds 12 vias and about 10 mm per line, which doesn't matter against 8080 timing.
+**Re-route for the left notch:** under the slot, the notch leaves room for 12 bus lines (y 47.775–51.075, 0.5 mm from both the slot's bottom end at y 47.2 and the notch). The nine outermost lines (DB15–DB7) hop to F.Cu: on B.Cu they go down and fan to a 0.6 mm pitch (DB15–DB10 fan left, DB9–DB7 right), then vias at y 54.4 / 55.2 left of the notch (x 8.0–12.8) take them to an F.Cu corridor at y 48.6–51.0 over the notch. Vias right of the notch (x 19.3–24.1) bring them back to B.Cu, where they run below the band (y 51.375–53.775) to the via row. That adds 18 vias and about 10 mm per line, which doesn't matter against 8080 timing. (It was 6 lines and 15 under the slot until the slot was lengthened, 2026-11-28.)
 
 ## Routing
 
 Routed on 2026-11-27 by `route/route_carrier.py` (KiCad's Python API). The script deletes all tracks and vias, moves C1–C3 and R1, draws the route, fills both zones and saves, so a re-run gives the same board. **Edit the script and re-run it rather than hand-editing the copper**, or stop using the script once you start editing in KiCad. Run it from this folder with KiCad's Python: `/Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 route/route_carrier.py`.
 
-**Why it is shaped like this.** The slot (x 17.05–19.55, y 19.7–46.2) sits between J1 and J2, so every line goes round it, above or below. J2's pads can only be reached from above (their other end is under the body). Two things follow, and both are planarity facts that no layer assignment changes:
+**Why it is shaped like this.** The slot (x 17.05–19.55, y 18.7–47.2) sits between J1 and J2, so every line goes round it, above or below. J2's pads can only be reached from above (their other end is under the body). Two things follow, and both are planarity facts that no layer assignment changes:
 - the bus has to come in **from below the slot and up under J2**: coming round the top would reverse its order;
 - J1 sends the control lines out in the order RDX, WRX, DCX, CSX, TE, so J2 pins 12–17 were reordered to match (FFC table above). This was the only pin change.
 
 | Group | Layer and path |
 |---|---|
-| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm on a 0.3 mm pitch. F.Cu fan-out **under J1's body** to a column of 21 vias at x 16.2 (between J1's mouth and the slot, under the tail); **B.Cu** left, down, and under the slot (y 46.8–52.8); up to a row of vias at y 38.2 above J2, 0.8 mm pitch; F.Cu fan-in to J2 pins 11–37. J2 pins 38–50 (GND) join a bar under the body to the right mounting tab. J2's interior GND pins (14, 16, 18, 23, 28, 33) run up through the via row into the F.Cu pour, with a stitching via each |
+| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm on a 0.3 mm pitch. F.Cu fan-out **under J1's body** to a column of 21 vias at x 16.2 (between J1's mouth and the slot, under the tail); **B.Cu** left, down, and under the slot (y 47.8–53.8; DB15–DB7 hop to F.Cu round the left notch); up to a row of vias at y 38.2 above J2, 0.8 mm pitch; F.Cu fan-in to J2 pins 11–37. J2 pins 38–50 (GND) join a bar under the body to the right mounting tab. J2's interior GND pins (14, 16, 18, 23, 28, 33) run up through the via row into the F.Cu pour, with a stitching via each |
 | **LEDK, LEDA, +3V3, RESX** | F.Cu round the **top** of the slot: out of J1's left side, up the left edge, across the top edge, down to J2 pins 2–10. LEDK, LEDA and +3V3 are 0.3 mm (backlight ≈ 80 mA). R1 (RESX pull-up) sits on the +3V3 and RESX lines at x 31.2, y 30 |
 | **+3V3 to VDDI/VCI** (J1 9–11) and C1–C3 | B.Cu jumper at x 7.65 from the J1 45 (IM0) line down to C1. C1–C3 moved to x 6, y 39.0–42.4, rotated so pad 1 (+3V3) faces J1 |
 | **GND** | Pour on both layers, stitching vias, and short bars that join each run of J1/J2 GND pads to a via or a mounting tab |

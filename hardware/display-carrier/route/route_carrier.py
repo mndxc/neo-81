@@ -103,17 +103,22 @@ VCOL_X = 16.2                              # via column between J1 and the slot
 LEAD = 10.535                              # fan-out diagonals start here
 C1, C2 = 1.0, 0.3                          # B.Cu corner chamfers
 
-# The left screw notch (centre x 16.065, top at y 51.7; README "Outline from
-# the TIETL") leaves room under the slot for 15 lines (y 46.775-50.975, 0.5 mm
-# from both edges). The 6 outermost lines, DB15-DB10 (i = 0-5), hop to F.Cu
-# around the notch: B.Cu down and spread to a 0.6 mm pitch, vias below the
-# band (left), F.Cu corridor at y 48.6-50.1 over the notch, vias below the band
-# right of the notch, B.Cu up to their usual y and on to the via row.
-N_HOP = 6
-def hop_xs(i): return 7.9 + 0.6 * i                 # left fan, line 0 leftmost
-def hop_xr(i): return 19.6 + 0.6 * (N_HOP - 1 - i)  # right fan, line 0 rightmost
-def hop_yv(i): return 53.9 + 0.8 * (i % 2)          # staggered via rows
+# Under the slot the bus has y 47.775-51.075 on B.Cu: 0.5 mm from the slot's
+# bottom end (y 47.2, lengthened 2026-11-28 for tail clearance) and from the
+# left screw notch (centre x 16.065, top at y 51.72; README "Outline from the
+# TIETL"). That holds 12 lines. The 9 outermost, DB15-DB7 (i = 0-8), hop to
+# F.Cu around the notch: B.Cu down and fan to a 0.6 mm pitch (lines 0-5 fan
+# left, 6-8 right), vias below the band (left of the notch), F.Cu corridor at
+# y 48.6-51.0 over the notch, vias right of the notch, B.Cu up to their usual
+# y (51.375-53.775, below the band) and on to the via row.
+BAND_Y = 47.775                                     # top line (TE) under the slot
+N_HOP = 9
+def hop_xs(i): return 8.0 + 0.6 * i                 # left fan, line 0 leftmost
+def hop_xr(i): return 19.3 + 0.6 * (N_HOP - 1 - i)  # right fan, line 0 rightmost
+def hop_yv(i): return 54.4 + 0.8 * (i % 2)          # staggered via rows
 def hop_yf(i): return 48.6 + 0.3 * i                # F.Cu corridor, line 0 on top
+def hop_yj(i):                                      # where the 45-degree fan starts:
+    return 51.4 + 0.2 * (i if i <= 5 else 11 - i)   # 0.5 mm between diagonals
 
 for i, (n, yp) in enumerate(bus):
     yv = 24.2 + i
@@ -123,7 +128,7 @@ for i, (n, yp) in enumerate(bus):
     via(n, VCOL_X, yv)
     # B.Cu: left, down, right under the slot, up to the row
     xd = 9.675 + 0.3 * i
-    yh = 46.775 + 0.3 * (20 - i)
+    yh = BAND_Y + 0.3 * (20 - i)
     k = slots.index(n)
     X = slot_X(k)
     if i >= N_HOP:
@@ -131,8 +136,8 @@ for i, (n, yp) in enumerate(bus):
                               (X - C2, yh), (X, yh - C2), (X, ROW_Y)])
     else:
         xs, xr, yvh, yf = hop_xs(i), hop_xr(i), hop_yv(i), hop_yf(i)
-        yj = 51.4 + 0.2 * i                        # 45-degree spread starts here
-        path(B_CU, n, SIG_W, [(VCOL_X, yv), (xd, yv), (xd, yj), (xs, yj + (xd - xs)),
+        yj = hop_yj(i)
+        path(B_CU, n, SIG_W, [(VCOL_X, yv), (xd, yv), (xd, yj), (xs, yj + abs(xd - xs)),
                               (xs, yvh)])
         via(n, xs, yvh)
         path(F_CU, n, SIG_W, [(xs, yvh), (xs, yf), (xr, yf), (xr, yvh)])

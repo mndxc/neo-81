@@ -4,8 +4,8 @@ Run with KiCad's bundled Python, from hardware/display-carrier, BEFORE
 route/route_carrier.py (which fills the zones):
   /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 route/outline_carrier.py
 
-It deletes every Edge.Cuts item except the FPC tail slot, redraws the outer
-outline and resizes both GND zones to it. Re-running gives the same board.
+It deletes every Edge.Cuts item, redraws the outer outline and the FPC tail
+slot, and resizes both GND zones to the outline. Re-running gives the same board.
 Coordinates are bay coordinates (README "Coordinates"); board origin (50, 50).
 
 The keypad end copies the original TIETL display board (version B), measured
@@ -16,6 +16,11 @@ from IMG_4987 / IMG_4988 on 2026-11-28 (README "Outline from the TIETL"):
     board's two top screws (main-board x 127.5 / 169.85 -> bay x 58.415 / 16.065);
   * concave corner cuts, r 3.0, centred on the TIETL's body corners
     (bay x 0.5 / 73.97 at the keypad edge).
+
+FPC tail slot (README "Slot clearance", 2026-11-28): x 17.05-19.55, y 18.7-47.2
+(28.5 mm long for the 25.5 mm tail, ~1.3 mm a side), square ends with r 0.5
+corners. The tail is pulled against the slot's left wall where it wraps back
+to J1, so the old full-round ends (r 1.25) left only ~25.1 mm there.
 """
 import math
 import pcbnew
@@ -35,6 +40,9 @@ NOTCH_X = (16.065, 58.415)     # main-board top screws
 CUT_R = 3.0                    # corner cuts
 CUT_CX = (0.5, 73.97)          # TIETL body corners (bay x) at y = Y_B
 TOP_R = 1.0                    # existing top-corner radius
+SLOT_X = (17.05, 19.55)        # FPC tail slot
+SLOT_Y = (18.7, 47.2)
+SLOT_R = 0.5                   # inside corner radius (router bit)
 
 
 def pt(x, y):
@@ -64,17 +72,22 @@ def on_circle(cx, cy, r, deg):
     return (cx + r * math.cos(math.radians(deg)), cy + r * math.sin(math.radians(deg)))
 
 
-def is_slot(d):
-    # the FPC tail slot: x 17.05-19.55, y 19.7-46.2
-    xs = [pcbnew.ToMM(p.x) - OX for p in (d.GetStart(), d.GetEnd())]
-    ys = [pcbnew.ToMM(p.y) - OY for p in (d.GetStart(), d.GetEnd())]
-    return all(17.0 <= x <= 19.6 for x in xs) and all(19.6 <= y <= 46.3 for y in ys)
-
-
-# ---- clean slate (keep the slot) -------------------------------------------
+# ---- clean slate -------------------------------------------------------------
 for d in list(B.GetDrawings()):
-    if d.GetLayer() == pcbnew.Edge_Cuts and not is_slot(d):
+    if d.GetLayer() == pcbnew.Edge_Cuts:
         B.Delete(d)
+
+# ---- FPC tail slot: rectangle with r SLOT_R corners --------------------------
+(x0, x1), (y0, y1), r = SLOT_X, SLOT_Y, SLOT_R
+seg((x0 + r, y0), (x1 - r, y0))
+seg((x1, y0 + r), (x1, y1 - r))
+seg((x1 - r, y1), (x0 + r, y1))
+seg((x0, y1 - r), (x0, y0 + r))
+for cx, cy, deg in ((x0 + r, y0 + r, 225), (x1 - r, y0 + r, 315),
+                    (x1 - r, y1 - r, 45), (x0 + r, y1 - r, 135)):
+    a = on_circle(cx, cy, r, deg - 45)
+    b = on_circle(cx, cy, r, deg + 45)
+    arc(a, on_circle(cx, cy, r, deg), b)
 
 # ---- top and sides -----------------------------------------------------------
 arc((X_L, Y_T + TOP_R), on_circle(X_L + TOP_R, Y_T + TOP_R, TOP_R, 225), (X_L + TOP_R, Y_T))
