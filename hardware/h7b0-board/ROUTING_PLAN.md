@@ -1,6 +1,6 @@
 # Main board routing plan
 
-**Status: stages 0–1 done (2026-11-28); next: stage 2 ★ (power stage).** Placement revised in `place/place_main.py`; layer plan, planes and keypad via keep-outs set by `route/layer_plan.py`; nothing is routed.
+**Status: stages 0–2 done (2026-11-28); stage 2 ★ waits for the user's review (see [Stage 2](#stage-2-power-stage-2026-11-28) "For review"); then stage 3 ★ (USB-C).** Placement in `place/place_main.py`; layer plan in `route/layer_plan.py`; power stage in `route/route_power.py`.
 
 This plan can be paused and resumed. Work goes stage by stage; each stage ends with a commit, a DRC run and a status line in the [Progress log](#progress-log). To resume: read this file, the last log entry, and the open items it names, then start the next unchecked stage.
 
@@ -68,10 +68,38 @@ Set by `route/layer_plan.py` (re-runnable; it owns the zones named `PLANE_*` and
 | B.Cu | all parts except the keypad pads; short signals | — |
 
 - In2 and In3 are only 0.11 mm apart, so their traces should cross rather than run on top of each other.
-- Local SYS / VBAT / PMID / VBUS pours (stage 2) go on In3 or B.Cu at priority > 0, cut out of the +3V3 pour.
+- Local power pours (stage 2) sit at priority > 0: on B.Cu round the parts, VBUS on In2, VBAT on In2 + In3 (cut out of the +3V3 pour), and the SYS trunk is a 1.2 mm In3 track.
 - Each outer layer has a solid GND 0.1 mm below it. Keep In1 and In4 unbroken: no signal tracks on them.
 - **Net classes** (in `h7b0-board.kicad_pro`; set by schgen, checked here): Default 0.2 mm / 0.15 clearance, via 0.6/0.3. Power (GND, +3V3, SYS, SW_3V3) 0.5 mm, via 0.8/0.4. HighCurrent (VBUS, PMID, +5V, VBAT, SW_CHG) 1.0 mm, via 0.8/0.4. Stage 2 sets the final widths against the currents in `IC_GUIDE.md`. **USB** (USB_D+/USB_D−, which KiCad treats as a diff pair): 0.15 mm width, 0.16 mm gap. That is ≈ 89 Ω on B.Cu over In4 by the IPC-2141 formulas (Z0 ≈ 50 Ω), before solder mask, which lowers it by a few ohms. **Check it with JLCPCB's impedance calculator for JLC06161H-3313 at the start of stage 3.** USB full speed tolerates 90 Ω ± 15 %, so the board doesn't need ordered impedance control.
 - **Via keep-outs over the keypad pads:** 50 F.Cu rule areas `KP_NOVIA_<SW ref>`, each the convex hull of the key's two pads plus 0.15 mm. They forbid vias only (tracks, pads and fills allowed). Checked on a scratch copy: a via at SW41's centre is flagged; vias in a row gap (127.5, 97.2) and in the bottom strip (169.6, 157.5) pass. The space left between the keep-outs is ≈ 3.05 mm between rows, ≈ 5.9 mm between columns (U2's thermal-via gap x 166.6–172.5 included).
+
+## Stage 2: power stage (2026-11-28)
+
+Drawn by `route/route_power.py` (re-runnable: its tracks and vias are in the KiCad group `ROUTE_STAGE2`, its zones are named `PWR_*`; a re-run deletes and redraws only those). Every via is checked against the keypad keep-outs before saving. After a run: `kicad-cli pcb drc --refill-zones --save-board --schematic-parity --severity-all h7b0-board.kicad_pcb`. All vias it places are marked "free", or KiCad re-assigns zone-only vias to GND when it refills the planes.
+
+**Placement changes** (in `place/place_main.py`): the Pi switch block was re-arranged so PMID, the gate and +5V don't cross (Q1 S on the PMID strip, R12/C33 under Q1 between S and G, R13 and Q2 to the right, Q1 D up to +5V); U7 and C37 turned 180° so U7's LEDK pins face J4 48/49; TP1, TP2, TP16, TP19, TP20, TP29 moved next to their copper (TP2 clear of the bottom notch at x 167.7). 0 placement problems.
+
+| Net | Route |
+|---|---|
+| SW_CHG | B.Cu pour of L1 pad 1 + pins 19/20 + C21 + TP10 only (≈ 6 × 1.5 mm) |
+| BTST, REGN | Pin 21 straight into C21. Pin 22 up past C21 to C20 and TP8, stepping right to x 171.1 to clear C20's GND pad. REGN → R2 (TS divider) is left for stage 8 |
+| PMID | B.Cu pour: pin 23, the C19/C30/C31 column, a 1.45 mm strip under C31 to TP7 and Q1 S; 0.4 mm on to R12/C33 |
+| VBUS | J2 pads → 3 vias each (0.8/0.4) → **In2 pour**, 3.4–4.8 mm wide → 4 vias → B.Cu pour at C18 pad 1 → pin 1. TP6 has its own via |
+| VBAT | J3 pin 1 → B.Cu pour → 3 vias → **In2 and In3 pours in parallel** (4.5 × 13 mm) → 3 vias → B.Cu pour at C24 → a 1.25 mm neck past C22 to pins 13/14. TP2 by the vias |
+| SYS | B.Cu pour: L1 pad 2, pins 15/16, C22, C23; 2 vias → **1.2 mm In3 trunk** up the column gap (x 167.7 / 166.0) → via at U7/J4 (B.Cu to U7 pin 3, C37, J4 46/47) → vias at the buck (pour round C32, C26, U3 VIN, TP1). U3 EN reaches SYS through its own via (no room round U3 on B.Cu) |
+| +3V3 (buck) | U3 LX → L2 (0.6 mm); GND pin 2 → C32 under the body; B.Cu pour round L2 pad 2, C27, C28, TP5 with 3 vias to the In3 plane. FB divider above FB, away from LX |
+| +5V | Q1 D → 1.0 mm B.Cu along y 139.6 and up the right edge (x 183.75) to J5 pins 2 and 1; TP16 on it |
+| LEDK, U7 | U7 LEDK pins joined → J4 48/49, TP29; SYS → pin 3 and C37; EP → GND via; BL_EN → TP30 (MCU run in stage 8) |
+| GND | Local B.Cu pours at the PMID caps, the SYS/BAT caps and the buck, with vias to In1/In4; U2's PGND pins and pin 9 join the exposed pad (its thermal vias reach the planes) |
+
+**Result:** DRC 0 errors, parity 0; every stage-2 power net is connected. 331 unconnected items are other stages' nets (the planes don't reach a pad until it has a via) plus REGN → R2 and VBAT → R20 (stage 8). 139 silkscreen warnings (stage 9; 128 before).
+
+**For review (★):**
+
+1. **VBUS and VBAT run on inner layers**, which are 0.5 oz (0.0152 mm) on JLC06161H-3313. IC_GUIDE §10 asked for VBUS "on one outer layer"; that wasn't possible: the SW node, L1 and J3 sit between J2 and U2 on B.Cu, and the keypad keep-outs leave few via spots. Estimate: the VBUS pour is ≈ 7 squares ≈ 8 mΩ (24 mV, 70 mW at the 3.25 A ILIM ceiling; ≈ 18 mW at 1.5 A). VBAT has two pours in parallel (≈ 1.4 mΩ). Fine for the currents firmware normally allows; if you want margin at 3 A, ask JLCPCB for 1 oz inner copper (a stackup change, not a re-route).
+2. **Charger loop areas** follow TI's order (PMID caps first, SW small, SYS caps beside L1's SYS pad), but the SYS/BAT/PMID cap grounds reach PGND through vias and the In1/In4 planes rather than on B.Cu, because the SYS and VBAT pours sit between them and U2's PGND pins.
+3. **Only 2 SYS vias** (0.8/0.4) carry the buck and backlight current (≈ 0.6 A) up to the In3 trunk; the trunk splits the In3 +3V3 pour on the right, which stays joined above y 72.
+4. The Pi block was re-placed (above); check it in KiCad.
 
 ## Risks
 
@@ -92,3 +120,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-11-28: **bring-up test pads added** (BOM_DRAFT block 11): TP6–TP34 and the unfitted header pads J6 (SWD + USART1) and J7 (spare GPIO), placed in `place/place_main.py` next to the parts their nets touch. Each needs a short stub: route them with their nets' stages (charger pads in 2, CC in 3, MCU/J6/J7 in 4, QSPI in 6, the rest in 8). DRC: 0 placement problems, parity 0; 424 unconnected; 128 silkscreen warnings. Next: stage 1.
 - 2026-11-28: **board centred on the A4 sheet**: every item moved by (+62.5, −65.0) mm, so the board now spans x 112.4–184.9, y 47.7–162.8 (it used to run off the bottom of the page). `place/place_main.py` keeps its neo81-v1-frame numbers and adds `OX, OY`; a re-run gives the same footprint positions. Coordinates in this file are now sheet coordinates. DRC unchanged (0 placement problems, parity 0, 424 unconnected, 128 silkscreen). Next: stage 1.
 - 2026-11-28: **stage 1 done** (`route/layer_plan.py`, see Stage 1 layer plan): JLC06161H-3313 stackup in the board file, GND planes on In1/In4, +3V3 pour on In3, 50 keypad via keep-outs (checked with test vias), USB class 0.15/0.16 mm. DRC: 0 errors, parity 0; 418 unconnected (the planes reach the through-hole pads); 128 silkscreen warnings (stage 9); 2 isolated-copper warnings on the +3V3 pour, which has no vias yet (they go away in stages 2/4). Next: stage 2 ★ (power stage). Check the USB width with JLCPCB's calculator at the start of stage 3.
+- 2026-11-28: **stage 2 done, waiting for user review ★** (`route/route_power.py`; see Stage 2). Pi switch block, U7/C37 and six test pads re-placed. DRC: 0 errors, parity 0, all power nets connected; 331 unconnected (later stages); 139 silkscreen warnings. Next: user review of stage 2 (four points under "For review"), then stage 3 ★ (USB-C; check the USB width with JLCPCB's calculator first). J2's VBUS pads already have their vias; CC, D± and J2's GND are stage 3.

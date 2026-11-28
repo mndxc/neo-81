@@ -445,7 +445,7 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | R16/R17 | After U6, close to it | 🔶 |
 | R18/R19 + C38/C39 | Near the MCU (PC4/PC5), so the long run is the 10 k-isolated side | 🔶 |
 | C18 | At U2 pin 1, not at the connector (TI places it at the IC) | ✅ [TI-BQ5 T6-1] |
-| U2 (BQ25895) | Close to J2 so the 3 A VBUS run is short; and close to the cell connector J3 for the BAT run. **Routing stage 0 (2026-11-28) chose the BAT side:** U2 is at x 170.7, J3 at 158.65 (BAT run ≈ 12 mm), J2 at 148.83, so the **VBUS run is ≈ 22 mm**: route it as a pour or ≥ 1.5 mm on an outer layer (Trace widths below) | 🔶 |
+| U2 (BQ25895) | Close to J2 so the 3 A VBUS run is short; and close to the cell connector J3 for the BAT run. **Routing stage 0 (2026-11-28) chose the BAT side:** U2 is at x 170.7, J3 at 158.65 (BAT run ≈ 12 mm), J2 at 148.83, so the **VBUS run is ≈ 22 mm**: route it as a pour or ≥ 1.5 mm on an outer layer (Trace widths below; routed on In2 in stage 2) | 🔶 |
 | Shell tabs and GND pins | Solder all four shell tabs (plated slots, paste-in-hole); stitch ≥ 4 GND vias around J2 to the plane | 🔶 |
 
 ### J2 footprint (fixed 2026-11-27)
@@ -480,7 +480,7 @@ Inner layers carry about half as much at the same width: keep high-current runs 
 
 | Net | Worst-case current | Rule |
 |---|---|---|
-| VBUS (J2 → C18 → U2 pin 1) | **3.25 A** (ILIM ceiling, max K_ILIM) | **≥ 1.0 mm, prefer 1.5 mm or a pour**; keep it on one outer layer. If it must change layers, **≥ 4 vias** (0.8/0.4 mm) |
+| VBUS (J2 → C18 → U2 pin 1) | **3.25 A** (ILIM ceiling, max K_ILIM) | **≥ 1.0 mm, prefer 1.5 mm or a pour**; keep it on one outer layer. If it must change layers, **≥ 4 vias** (0.8/0.4 mm). **As routed (stage 2, 2026-11-28): an In2 pour (0.5 oz), 3.4–4.8 mm wide, 3 vias at each J2 pad and 4 at C18**: B.Cu was blocked by the SW node, L1 and J3. ≈ 8 mΩ; see ROUTING_PLAN.md Stage 2 "For review" |
 | GND return near J2 | same as VBUS | Solid plane; ≥ 4 stitching vias at J2 |
 | PMID (U2 → C19/C30/C31 → Q1) | 3.25 A pass-through, or ≈ 2.4 A boost out | ≥ 1.0 mm |
 | +5V (Q1 → J5 Pi) | ≈ 2.4 A | ≥ 1.0 mm |

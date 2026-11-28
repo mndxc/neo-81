@@ -109,8 +109,8 @@ P = {
 
     # ---- Display FFC + backlight (J4 placed for the 50 mm cable)
     'J4': (83.69, 161.2, 0),    # mouth toward the display, y ~157
-    'U7': (100.6, 160.0, 0),    # AW9364 next to LEDK (J4 48/49)
-    'C37': (100.6, 163.0, 0),   # SYS 1 uF at U7
+    'U7': (100.6, 160.0, 180),  # AW9364: LEDK pins (5-8) face J4 48/49 (stage 2)
+    'C37': (100.6, 163.0, 180), # SYS 1 uF at U7, SYS pad toward pin 3 (stage 2)
 
     # ---- USB-C path, bottom band
     'U6': (86.33, 216.6, 90),   # ESD right behind J2
@@ -140,8 +140,8 @@ P = {
     'R2': (118.8, 222.8, 0),
     'D1': (118.8, 219.6, 0),    # STAT LED (on the back: bench use only)
     'R5': (118.8, 221.2, 0),
-    'TP1': (120.6, 216.0, 0),   # SYS
-    'TP2': (110.0, 223.65, 0),  # VBAT
+    'TP1': (105.1, 142.0, 0),   # SYS, at the buck input (stage 2)
+    'TP2': (102.3, 222.6, 0),   # VBAT, by the VBAT vias (stage 2; clear of the notch)
 
     # ---- Battery connector, next to the charger (mouth up, toward the
     # cell): BAT run ~12 mm instead of ~48 mm. Moved 2026-11-28.
@@ -152,11 +152,15 @@ P = {
     'TP4': (74.8, 219.5, 0),    # GND
 
     # ---- Pi Zero 2 W: switch at PMID, pads on the right edge strip
-    'Q1': (117.4, 207.0, 90),
-    'Q2': (117.4, 202.6, 90),
-    'R12': (114.6, 207.0, 90),
-    'C33': (114.6, 210.2, 90),
-    'R13': (114.6, 203.0, 90),
+    # Re-arranged in routing stage 2 (2026-11-28) so PMID, the gate and +5V
+    # don't cross: PMID strip from the caps reaches Q1 S (pin 2, bottom-left);
+    # R12 and C33 hang under Q1 between its S and G pins; R13 to Q2 on the
+    # right; Q1 D (pin 3) on top runs +5V along y 204.6 to the edge and up to J5.
+    'Q1': (115.6, 207.0, 90),
+    'Q2': (119.8, 207.7, 270),  # pins 1/2 on top, drain (3) down to R13
+    'R12': (115.6, 210.0, 0),   # pad 1 PMID (left), pad 2 gate
+    'C33': (115.6, 211.7, 0),
+    'R13': (118.7, 210.6, 0),
     'R14': (114.6, 199.8, 90),
     'J5': (119.6, 185.5, 180),  # pins 1 -> 6 run down the edge
     'R22': (116.2, 188.0, 90),  # UART series, at J5
@@ -179,9 +183,9 @@ P = {
     'TP26': (110.2, 125.0, 0),  # QSPI IO1 / IO2 / IO3
     'TP27': (112.7, 125.0, 0),
     'TP28': (115.2, 125.0, 0),
-    'TP19': (113.1, 131.5, 0),  # SW_3V3, above L2 (scope only)
-    'TP20': (117.8, 133.5, 0),  # GND, buck
-    'TP29': (105.0, 159.0, 0),  # LEDK, at U7
+    'TP19': (111.9, 139.2, 0),  # SW_3V3, under L2 pad 1 (scope only; stage 2)
+    'TP20': (112.1, 141.6, 0),  # GND, buck (stage 2: on the buck's GND pour)
+    'TP29': (102.3, 157.3, 0),  # LEDK, above U7 (stage 2)
     'TP30': (105.0, 162.0, 0),  # BL_EN
     'TP12': (96.0, 201.0, 0),   # I2C1 SCL / SDA, CHG_INT, CHG_OTG row above the charger
     'TP13': (98.5, 201.0, 0),
@@ -195,7 +199,7 @@ P = {
     'TP10': (101.0, 210.8, 0),  # SW_CHG, above L1 (scope only)
     'TP6': (94.0, 211.5, 0),    # VBUS, above J3 on the J2 -> C18 run
     'TP17': (112.0, 201.0, 0),  # PI_EN, at R14 / Q2
-    'TP16': (117.6, 211.2, 0),  # +5V, under Q1 (clear of the y 212 notch)
+    'TP16': (120.4, 202.0, 0),  # +5V, on the run up the edge to J5 (stage 2)
     'TP21': (82.4, 213.0, 0),   # CC1, above R16
     'TP22': (90.3, 213.0, 0),   # CC2, above R17
 }
