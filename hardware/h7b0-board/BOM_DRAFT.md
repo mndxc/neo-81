@@ -229,7 +229,7 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 
 - **No series resistors and no ESD parts.** The carbon pills and the rubber mat sit between the finger and the copper. Every row/column pin is an MCU GPIO with on-chip ESD protection, and the matrix is scanned slowly (internal pull-ups on the sense lines). ⚠️ This assumes the mat fully covers the pads; if any pad is exposed at the case gap, add a 100 Ω series resistor per line (15 × Basic 0603, no fee).
 - **Finish: ENIG is required.** Carbon pills on OSP-coated copper oxidise and become unreliable. On the 6-layer main board, ENIG costs **+$17.60** per order of 5 ($56.00 vs $38.40 OSP, `../PRICING.md`). Included in the cost below.
-- ⚠️ **The pad positions and sizes must match the real TI-81 mat.** Measure the pill diameters and the key pitch from the mat (or the original TI-81 board) before placing the footprints; the 115 × 72.3 mm outline is the TI-81's.
+- **Pad positions and outline come from neo81-v1** (placed 2026-11-27), which traced the original TI-81 board: 5 columns 14 mm apart, rows 10 mm apart, arrow keys as a diamond at top right, outline 72.3 × 115.05 mm with the original notches and holes. A photo of the original board (`_reference/TI-81 Stuff/TI-81bPCB_Mapped.png`) agrees on the grid and the pad size (~6 mm). ⚠️ The phone photo hints that the top row and the bottom margin may be off by ~1 mm; settle it with the 1:1 paper print laid on the original board before ordering.
 - KEY_POWER has no direct path to the charger: see the QON open decision.
 
 ## 11. Board-level items (no BOM)
