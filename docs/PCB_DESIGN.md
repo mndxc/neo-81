@@ -16,7 +16,7 @@ All ICs verified available on JLCPCB:
 | W25Q128JVSIQ | 16MB QUADSPI NOR flash: user data only (variables, programs, settings). JLCPCB Basic part C97521 |
 | BQ25601RTWR | LiPo charger with power path management (TI): I²C programmable, 3 A, USB OTG boost, WQFN-24 4×4. JLCPCB C468236, in stock. **Replaced the RT9471GQW on 2026-11-27** (out of stock); it has the same 24 pins, so the circuit is unchanged |
 | RT8059 | 3.3V main buck (R_upper=330K, R_lower=75K 1%, 10 pF feed-forward → 3.24 V; changed 2026-11-27) |
-| AW9364DNR | Backlight driver: 4 × 20 mA constant-current sources from SYS (added 2026-11-27) |
+| AW9364DNR | Backlight driver: 4 × 20 mA low-side current sinks on the panel's common cathode LEDK; LEDA from SYS (added 2026-11-27; sink, not source: BOM_DRAFT correction 7) |
 | RT4812 | 5V boost — **DNF Rev1; reserved for Rev2 when Raspberry Pi Zero 2 W is integrated** |
 | TPD4E05U06DQAR | USB ESD protection (TI, 4-channel, USON-10 2.5×1.0 mm; TI makes no SOT-563 version) |
 

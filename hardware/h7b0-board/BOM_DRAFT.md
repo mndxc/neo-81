@@ -1,6 +1,6 @@
 # Main board BOM draft (STM32H743, rev 1)
 
-**Status: draft, 2026-11-27.** This is the schematic-ready parts list for every part on the main board, grouped by circuit block. No KiCad schematic exists yet. Stock and prices are **live JLCPCB figures from 2026-11-27** (qty-1 price, USD). Re-check before ordering (see `../PRICING.md`, "Refreshing this page").
+**Status: draft, 2026-11-27.** This is the schematic-ready parts list for every part on the main board, grouped by circuit block. The KiCad schematic (`h7b0-board.kicad_sch`, 10 sheets) was drawn from this list on 2026-11-27: ERC 0, BOM export 66 fitted / 10 Extended, which matches the tables below. From now on, change the schematic first and keep this file in step. Stock and prices are **live JLCPCB figures from 2026-11-27** (qty-1 price, USD). Re-check before ordering (see `../PRICING.md`, "Refreshing this page").
 
 Sources: datasheets in `_reference/datasheets/` (local only, never committed): `STM32H743VG.pdf` (ST DS12110 rev 7), `BQ25601Charger.pdf` (TI SLUSCK5A, downloaded 2026-11-27), `RT8059Buck.pdf` (DS8059-04), `RT4812Boost.pdf` (DS4812-09), `W25Q128JVSIQFlashMem.pdf`, `ER-TFT028A2-4_Datasheet.pdf`, `AW9364DNR_LEDDriver.pdf` (Awinic V2.3, downloaded 2026-11-27). Pins: [`PIN_PLAN.md`](PIN_PLAN.md). Conventions: [`../KICAD_CONVENTIONS.md`](../KICAD_CONVENTIONS.md).
 
@@ -12,7 +12,7 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 |---|---|
 | Fitted parts per board | **66** (13 ICs/connectors/magnetics/crystals + 53 passives and LED) |
 | DNP parts (RT4812 5 V boost) | 9 |
-| Copper-only footprints (no BOM) | 51 key pads, Tag-Connect TC2030-NL, mounting holes, test pads |
+| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, mounting holes, test pads |
 | Unique Extended parts (fitted) | **10** → $30.70 feeder fees per order |
 | Parts cost per board (qty-1 prices) | **≈ $16.60** (STM32 alone is $11.31) |
 | SMT joints per board | ≈ 337 |
@@ -27,6 +27,7 @@ These came out of checking the old notes against the datasheets (per the "don't 
 4. **The BQ25601's default charge current is 2.048 A** (Table 9-2), and a watchdog expiry puts it back to that default ("all registers are reset to default values except IINDPM, VINDPM…", §9.3.5.1). PSEL high limits the *input* to 500 mA, which caps the charge current at ~0.6 A until firmware raises IINDPM. **Firmware rule:** after raising IINDPM, either keep kicking the watchdog or disable it (REG05 WATCHDOG = 00); otherwise a watchdog timeout charges a small cell at up to 2 A. Set ICHG to ≤ 0.5 C of the chosen cell first.
 5. **PSEL must be pulled up to REGN, not +3V3.** If the battery is flat, +3V3 is off when USB is plugged in, so a pull-up to +3V3 would leave PSEL low, which means a **2.4 A** input limit on a 500 mA port. REGN comes up from VBUS itself (§9.3.3.1).
 6. **AO3401A dropped.** `PRICING.md` listed an AO3401A P-FET, but no design note says what it was for. Nothing in this BOM needs it. ⚠️ If it was meant as battery reverse-polarity protection, say so and it goes back in.
+7. **The AW9364 is a current *sink*, not a source** (found 2026-11-27 while drawing the schematic). Its datasheet's Figure 2 puts the LED anodes on VIN and each cathode into an LEDx pin, and the pin table says "LEDx: connect to the LED cathode". The first draft of block 8 tied LED1–4 to LEDA and LEDK to GND, which would never light the panel. **Fix:** LEDA (FFC 4, 5) → SYS, and LEDK (FFC 2, 3) → LED1–LED4 joined. The parts and the headroom are unchanged, and the carrier doesn't change.
 
 ---
 
@@ -139,7 +140,7 @@ For the Pi Zero 2 W revision. Reference: Richtek DS4812-09, Typical Application 
 |---|---|---|---|---|---|---|---|---|
 | J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, EasyEDA footprint (PARTS_VERIFICATION.md). Shell to GND | C165948 | E | 393,818 | 0.1872 |
 | R16, R17 | 5.1 kΩ 1 % | 0603 | — | Rd pull-downs on CC1, CC2 (USB Type-C spec, sink role). **Without them a USB-C charger never turns VBUS on** (PARTS_VERIFICATION.md) | C23186 | B | 17.3 M | 0.0015 |
-| R18, R19 | 10 kΩ 1 % | 0603 | — | Series resistors CC1 → **PC4** (pin 33, ADC12_INP4), CC2 → **PC5** (pin 34, ADC12_INP8). Both pins are **TT_a** (3.6 V-tolerant, not 5 V-tolerant). CC sits at ≤ 2.04 V across Rd, but with a flat battery the MCU is unpowered while VBUS is live: 10 k keeps the CC level correct and the injection current tiny | C25804 | B | — | 0.0017 |
+| R18, R19 | 10 kΩ 1 % | 0603 | — | Series resistors CC1 → **PC4** (pin 32, ADC12_INP4), CC2 → **PC5** (pin 33, ADC12_INP8; pin numbers corrected 2026-11-27 against DS12110 Table 9). Both pins are **TT_a** (3.6 V-tolerant, not 5 V-tolerant). CC sits at ≤ 2.04 V across Rd, but with a flat battery the MCU is unpowered while VBUS is live: 10 k keeps the CC level correct and the injection current tiny | C25804 | B | — | 0.0017 |
 | C38, C39 | 100 nF X7R | 0603 | 50 V | Hold caps at PC4 and PC5 (after the 10 k). **Needed:** the ADC's maximum source impedance is 1150 Ω at 12 bits (DS12110 Table 184, R_AIN), so a 10 k source only reads correctly from a charged cap. τ = 1 ms; sample CC no faster than every ~10 ms. *Added 2026-11-27 (missed in the first draft).* | C14663 | B | — | 0.0048 |
 | U6 | TPD4E05U06DQAR | USON-10 2.5 × 1.0 | 5.5 V VRWM, 0.5 pF | ESD on **D+, D−, CC1, CC2**, at the connector (PARTS_VERIFICATION.md §"Charger USB detection", item 4). Flow-through routing; NC pins 6, 7, 9, 10 | C138714 | E | 33,943 | 0.0843 |
 | — | — | — | — | **D+ / D− → PA12 / PA11** directly (OTG_FS internal PHY, no series resistors). VDD33USB is VDD on LQFP100, so firmware sets PWR_CR3 USB33DEN | — | — | — | — |
@@ -176,7 +177,7 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 
 | | **A. AW9364DNR constant-current driver** (recommended) | **B. PWM'd N-FET low-side switch + resistor** |
 |---|---|---|
-| How | 4 × 20 mA current **sources** (they feed the anodes, which suits a common-cathode panel). Tie all 4 outputs to LEDA; LEDK → GND | AO3400-type N-FET on LEDK, series resistor, PWM on PD12/TIM4_CH1 |
+| How | 4 × 20 mA low-side current **sinks** (correction 7). LEDA → SYS; all 4 LEDx outputs joined on the common cathode LEDK | AO3400-type N-FET on LEDK, series resistor, PWM on PD12/TIM4_CH1 |
 | Regulation | Constant 80 mA total (±5 % matching), **50 mV dropout** at 20 mA (AW9364 electrical table): stays in regulation down to SYS ≈ Vf + 0.05 V ≈ 3.25–3.45 V | None: I = (SYS − Vf) / R. Over SYS 3.6–4.2 V that's a **2–3× brightness swing**; firmware would have to scale the PWM from the battery ADC reading, with Vf spread and temperature still uncorrected |
 | Dimming | 16 steps by counting EN pulses (20 → 1.25 mA per channel; AW9364 Table 1). PD12 drives EN as a GPIO | Any PWM duty |
 | Parts | 2 (IC + 1 µF) | 3 (FET, resistor, gate pull-down), all Basic |
@@ -187,9 +188,9 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| U7 | AW9364DNR | DFN-8 2×2 EP | VIN 2.8–5.5 V, 4 × 20 mA | Backlight driver. VIN from SYS. LED1–LED4 joined → LEDA (FFC 4, 5). EN (internal 150 kΩ pull-down) ← **PD12** as GPIO. PGND/AGND/EP → GND | C401007 | E | 6,913 | 0.1918 |
+| U7 | AW9364DNR | DFN-8 2×2 EP | VIN 2.8–5.5 V, 4 × 20 mA | Backlight driver. VIN from SYS. LED1–LED4 joined ← **LEDK** (FFC 2, 3), the panel's common cathode (correction 7). EN (internal 150 kΩ pull-down) ← **PD12** as GPIO. PGND/AGND/EP → GND | C401007 | E | 6,913 | 0.1918 |
 | C37 | 1 µF X5R | 0603 | 50 V | VIN cap, 1 µF (AW9364 Figure 2) | C15849 | B | — | 0.0136 |
-| — | — | — | — | **LEDK (FFC 2, 3) → GND** on the main board | — | — | — | — |
+| — | — | — | — | **LEDA (FFC 4, 5) → SYS** on the main board, the same supply as VIN, so headroom = SYS − Vf (correction 7) | — | — | — | — |
 
 ⚠️ **Firmware:** the backlight is no longer driven by TIM4_CH1 PWM. To set brightness level n (1–16), hold EN low for longer than the shutdown delay, then send n rising edges (high and low times 0.5–500 µs) and leave EN high. Update PIN_PLAN (done in this change).
 
@@ -216,8 +217,8 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 
 | Ref | Value | Notes |
 |---|---|---|
-| SW1–SW50 | `softKey` pad footprint (`hardware/libs/softKey.pretty/neo81softkey*.kicad_mod`) | 10 × 5 matrix (KeyRow1–10 × KeyCol1–5, net names from `neo81-v1/keypad.kicad_sch`). Copper only: **Exclude from BOM + Exclude from position files**, *Allow soldermask bridges* (KICAD_CONVENTIONS rules 7 and 10). The footprints already carry `exclude_from_bom exclude_from_pos_files allow_soldermask_bridges` |
-| SW51 | `softKey` pad | KEY_POWER (ON key) → PA0 (WKUP), active low |
+| SW11–SW105 (49, `SW<row><col>`) | `softKey` pad footprint (`hardware/libs/softKey.pretty/neo81softkey*.kicad_mod`) | 10 × 5 matrix (KeyRow1–10 × KeyCol1–5, net names from `neo81-v1/keypad.kicad_sch`). Copper only: **Exclude from BOM + Exclude from position files**, *Allow soldermask bridges* (KICAD_CONVENTIONS rules 7 and 10). The footprints already carry `exclude_from_bom exclude_from_pos_files allow_soldermask_bridges` |
+| SW101 | `softKey` pad | KEY_POWER (ON key) → GND; PA0 (WKUP0), active low. It sits at Row 10 / Col 1, so that matrix position is unused, as in `neo81-v1`: the TI-81's 50 keys need 50 pads (the first draft said 51) |
 
 - **No series resistors and no ESD parts.** The carbon pills and the rubber mat sit between the finger and the copper. Every row/column pin is an MCU GPIO with on-chip ESD protection, and the matrix is scanned slowly (internal pull-ups on the sense lines). ⚠️ This assumes the mat fully covers the pads; if any pad is exposed at the case gap, add a 100 Ω series resistor per line (15 × Basic 0603, no fee).
 - **Finish: ENIG is required.** Carbon pills on OSP-coated copper oxidise and become unreliable. On the 6-layer main board, ENIG costs **+$17.60** per order of 5 ($56.00 vs $38.40 OSP, `../PRICING.md`). Included in the cost below.

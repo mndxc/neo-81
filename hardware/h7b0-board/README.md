@@ -4,7 +4,7 @@ The folder is still named `h7b0-board/` from before the MCU change on 2026-11-27
 
 The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was the H7B0VBT6), BQ25601 charger and power path (was RT9471, out of stock), RT8059 3.3 V buck, W25Q128JV QUADSPI flash for user data, and a LiPo. The RT4812 5 V boost is DNF until the Pi Zero 2 W revision.
 
-**Status (2026-11-27):** active. It's being designed together with the display carrier board, so the Discovery can be retired. There's no KiCad project yet.
+**Status (2026-11-27):** the schematic is drawn: `h7b0-board.kicad_pro`, with 10 sub-sheets (MCU, charger, 3V3 buck, 5V boost (all DNP), battery, USB-C, backlight, display FFC, QSPI flash, keypad). ERC 0. The BOM export gives 66 fitted parts and 10 unique Extended parts, with an LCSC number on every line. `h7b0-board.kicad_pcb` has all footprints loaded and linked (DRC parity 0) but **nothing is placed or routed, and there's no board outline yet**. Open decisions are wired at their defaults and marked OPEN on each sheet. How the schematic was generated and checked: [`schgen/README.md`](schgen/README.md). Don't re-run the generator over KiCad edits.
 
 - **Display bus: 8080 16-bit through FMC** (not RGB/LTDC). Pin assignments: [`PIN_PLAN.md`](PIN_PLAN.md)
 
@@ -14,9 +14,8 @@ The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was
 - Parts check, footprint swaps and the open charger/USB items: [`PARTS_VERIFICATION.md`](PARTS_VERIFICATION.md)
 - Datasheets: `_reference/datasheets/` (local only)
 
-## Starting the KiCad project
+## KiCad project
 
-1. In KiCad 10, create `h7b0-board.kicad_pro` in this folder.
-2. Copy `../neo81-v1/sym-lib-table` and `fp-lib-table` here. They point at `../libs`. For datasheets.md parts, add their library the same way.
-   Follow [`../KICAD_CONVENTIONS.md`](../KICAD_CONVENTIONS.md) from the first symbol.
-3. Settle the open items in `PARTS_VERIFICATION.md` before you start the schematic: USB D+/D− routing, the CC pull-downs and PSEL.
+- Libraries: `sym-lib-table` / `fp-lib-table` point at `../libs` (EasyEDA, JP-USB-C, softKey, and `Neo81.kicad_sym` for RT8059, RT4812 and AW9364, drawn from their datasheets).
+- One ERC exclusion, with a comment in the project file: the STM32H743 symbol types both VCAP pins (48, 73) as Power output, and DS12110 Fig 15 joins them.
+- Follow [`../KICAD_CONVENTIONS.md`](../KICAD_CONVENTIONS.md). Before ordering, run the checklist there.

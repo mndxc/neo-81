@@ -21,6 +21,18 @@ Not in the library: the ER-TFT028A2-4 display and IP5310 (neither is on DigiKey)
 
 Nothing is marked "reviewed" in datasheets.md yet.
 
+## Footprints used in the schematic (2026-11-27)
+
+| Part | Footprint | Check |
+|---|---|---|
+| BQ25601RTWR | KiCad `Package_DFN_QFN:Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias` | ✅ Matches TI's RTW land pattern in the BQ25601 datasheet (drawings 4206249-5/P and 4211120-3/D, pp. 62–63 of the 64-page PDF): EP 2.7 × 2.7 mm, 4.8 / 3.1 mm pad spans. KiCad's signal pads are 0.25 × 0.825 mm, TI's 0.28 × 0.85 mm. TI marks its 9 × Ø0.3 mm via pattern "may vary"; KiCad has 9 × Ø0.2 mm at 1.1 mm. Used instead of the generic QFN-24 EP2.6 named earlier. TI's separate RTW0024B drawing (qfnd062) has a 2.45 mm pad and is a different variant |
+| JST S2B-PH-SM4-TB | KiCad `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` | Pin 1 = cell + is an **assumption**; check the cell's polarity |
+| TYPE-C-31-M-12 | `libs/JP-USB-C.kicad_sym` + `EasyEDA:USB-C_SMD-TYPE-C-31-M-12_1` | Pad names match the symbol. ⚠️ DRC flags issues inside the footprint itself: 0.1 mm VBUS–GND pad gaps (below the 0.15 mm net class) and two locating-peg holes modelled as PTH with no copper. Review them before layout |
+| AW9364DNR | KiCad `DFN-8-1EP_2x2mm_P0.5mm_EP0.6x1.2mm` | EP 0.6 × 1.2 mm per the Awinic package drawing (p. 13); pin 9 = EP |
+| L1 FNR4030S | KiCad `L_Changjiang_FNR4030S` | Exact part |
+| L2 SXN SMNR4020 | KiCad `L_Changjiang_FNR4020S` | Same 4 × 4 × 2 NR type; not checked against the SXN drawing |
+| L3 SXN SM5845 (DNP) | KiCad `L_TracoPower_TCK-047_5.2x5.8mm` | Placeholder only; rev 2 picks a shielded part |
+
 ## Charger USB detection: RT9471 vs RT9471D (evaluated 2026-11-27)
 
 **Where the question came from.** `docs/PCB_DESIGN.md` lists the **RT9471** in the BOM. It also says the ESD part goes "before the RT9471 D+/D− pins". The plain RT9471 has no D+/D− pins: its pins 2 and 3 are PSEL and PG. Only the **RT9471D** has D+/D−, which it uses for BC1.2 charger-type detection. It drops PSEL and PG, and swaps VBUS and VAC between pins 1 and 24. The two lines contradict each other, and no other doc records a requirement for BC1.2 detection. So the D+/D− line looks like a doc mistake, not a design decision.

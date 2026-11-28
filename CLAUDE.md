@@ -108,19 +108,21 @@ Retire the Discovery: design both boards together. MCU changed from the H7B0 to 
 
 **[hardware] Display carrier: finish rev A** (`hardware/display-carrier/`). Schematic, outline, tail slot, holes and placement are done (2026-11-27; ERC 0, DRC parity 0). The tail goes through a slot and U-turns into a bottom-contact ZIF on the carrier's back. Both ZIFs (XUNPU FPC-05F-50PH20/40PH20, bottom contact, cable enters opposite the pads) were checked against the drawing and JLCPCB stock on 2026-11-27, so J1 pad n = panel pin 51 − n. Remaining, in order (details in its README "Open items"): check the depth behind J2 at the shallow post end; route; 1:1 paper test fit; FFC length once the main board outline exists.
 
-**Keypad:** 10 × 5 + KEY_POWER copper pads on the main board's front, under the **reused original TI-81 rubber mat** (carbon pills; decided 2026-11-27), so the main board needs ENIG. **[hardware] Measure the TI-81 mat** (pill size, key pitch) before placing the `softKey` footprints. Firmware keypad driver must move from the TI-81 7 × 8 matrix.
+**Keypad:** 49 matrix pads (KeyRow1–10 × KeyCol1–5) + the ON pad (KEY_POWER, at Row 10 / Col 1, as in neo81-v1) on the main board's front, under the **reused original TI-81 rubber mat** (carbon pills; decided 2026-11-27), so the main board needs ENIG. **[hardware] Measure the TI-81 mat** (pill size, key pitch) before placing the `softKey` footprints. Firmware keypad driver must move from the TI-81 7 × 8 matrix.
 
 **Firmware: STM32H743 port** — F4→H7 HAL; FMC region Device/non-cacheable in the MPU; W25Q128 QUADSPI user-data driver (indirect mode). FMC 8080 display driver replaces the LTDC/SDRAM path. LVGL flush writes through FMC to `0x60000000` (command) / `0x60020000` (data); framebuffer in internal RAM. Backlight: AW9364 pulse-count dimming on PD12 (GPIO, not TIM4 PWM). USB: set PWR_CR3 USB33DEN; VBUS presence from charger PG on PB7. **BQ25601 driver rules** (`hardware/h7b0-board/BOM_DRAFT.md` block 2): set ICHG ≤ 0.5 C first, raise IINDPM only from the CC1/CC2 reading (PC4/PC5), and disable or kick the watchdog, because a timeout restores the 2.048 A default charge current.
 
-#### Main board — open design items (before starting the schematic)
+#### Main board — schematic drawn; open items before layout
 
-**Component-level BOM done (2026-11-27):** `hardware/h7b0-board/BOM_DRAFT.md`, 66 fitted parts, 10 unique Extended, ≈ $16.60 parts per board. Per-IC limits, timing and gotchas: `hardware/h7b0-board/IC_GUIDE.md`. USB/charger input settled there (D+/D− → PA11/PA12, 5.1 kΩ Rd on CC1/CC2, CC sense on PC4/PC5, PSEL pulled up to REGN, PG → PB7). Its "Open decisions" table lists everything still to settle; the hardware ones are below.
+**Schematic drawn (2026-11-27):** `hardware/h7b0-board/h7b0-board.kicad_pro`, 10 sheets from `BOM_DRAFT.md` (66 fitted parts, 10 unique Extended, ≈ $16.60 per board). ERC 0; the BOM export matches BOM_DRAFT; DRC parity 0. The `.kicad_pcb` has its footprints loaded but **nothing placed or routed**. Open decisions are wired at their defaults and marked OPEN on each sheet. Generator and checks: `hardware/h7b0-board/schgen/` (kept for reference; don't re-run it over KiCad edits). Per-IC limits: `IC_GUIDE.md`. Drawing the schematic caught a BOM error: **the AW9364 is a current sink**, so LEDK → LED1–4 and LEDA → SYS (BOM_DRAFT correction 7).
 
 **[hardware] Confirm H743 USB DFU on PA11/PA12** in ST AN2606 (not yet downloaded) before layout.
 
 **[hardware] Main board open decisions (BOM_DRAFT.md "Open decisions"):** LiPo size (measure the old 4×AAA compartment) and whether it has an NTC; QON/ON key wiring for ship mode; FFC cable type and J4 pin mapping (type A + mirrored J4 by default); LSE crystal (Basic 12.5 pF, trimmed in firmware, or a 7 pF part for +$3.07); HSE 8 MHz 5032 vs 12 MHz 3225; STAT LED visibility; confirm the AO3401A wasn't needed.
 
-**[hardware] Footprint swaps:** BQ25601 → KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm` (check against TI's RTW land pattern); JST PH → KiCad `JST_PH_S2B-PH-SM4-TB`; USB-C → `libs/JP-USB-C` + EasyEDA footprint.
+**[hardware] Main board layout prep:** board outline (115 × 72.3 mm TI-81 outline) and mounting holes (board-only footprints) are yours to place. Before routing: review the EasyEDA USB-C footprint (DRC: 0.1 mm VBUS–GND pad gaps, copperless PTH pegs); check the L2 footprint (KiCad FNR4020S standing in for the SXN SMNR4020); check JST pin 1 = cell + against the cell you buy. Details: `hardware/h7b0-board/PARTS_VERIFICATION.md` "Footprints used in the schematic".
+
+**[hardware] Rev 2 boost notes (RT4812, all DNP on rev 1):** ILIM is tied to SYS (2.1 A), an assumption; fitting C30/C31 (23 µF) on SYS breaks the BQ25601's ≤ 20 µF budget; BOOST_EN needs a GPIO; pick a shielded ≥ 5 A inductor for L3 (current footprint is a placeholder).
 
 #### neo81-v1 board — follow-ups from the 2026-11-27 KiCad review
 

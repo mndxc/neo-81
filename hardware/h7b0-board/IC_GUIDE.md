@@ -12,7 +12,7 @@ Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-s
 
 ```
 USB-C VBUS ─► BQ25601 ─┬─ SYS ─┬─► RT8059 ─► +3V3 ─► STM32 (VDD, VDDA via ferrite, VBAT), W25Q128, panel VCI/VDDI
-   (CC1/CC2 → ADC)     │       ├─► AW9364 ─► LEDA (panel backlight)
+   (CC1/CC2 → ADC)     │       ├─► panel LEDA ─ backlight ─ LEDK ─► AW9364 sinks ─► GND
                        │       └─► RT4812 (DNP) ─► +5V (rev 2: Pi Zero 2 W)
                        └─ BAT ◄─► LiPo (JST PH)
 ```
@@ -248,7 +248,7 @@ Three behaviours drive most of the design:
 
 ## 6. AW9364: backlight driver
 
-**Role:** four 20 mA constant-current **sources** (outputs feed the LED anodes) from SYS for the panel's parallel, common-cathode backlight. All four outputs join onto LEDA; LEDK goes to GND.
+**Role:** four 20 mA low-side constant-current **sinks** for the panel's parallel, common-cathode backlight. The panel anodes (LEDA) go to SYS, the same supply as VIN. All four LEDx outputs join on the common cathode LEDK **[AW Fig 2, pin table]**. *Corrected 2026-11-27; the first version said "sources" (BOM_DRAFT correction 7).*
 
 | Item | Value | Source |
 |---|---|---|
@@ -262,9 +262,9 @@ Three behaviours drive most of the design:
 | Thermal | 0.44 W max dissipation; OTP at 145 °C | [AW Abs Max, Over Thermal Protection] |
 
 **Gotchas:**
-- **It's a current *source*, so the LED cathode (LEDK) must go to GND.** Common-anode drivers or sinks won't work with this panel **[ER pin table, §4.4]**.
+- **It's a current *sink*: the LEDx pins go to LED cathodes** ("connect to the LED cathode", pin table; Figure 2 puts the anodes on VIN). The panel has one common cathode (LEDK) and four anodes **[ER pin table, §4.4]**, so the four sinks are joined on LEDK and LEDA goes to SYS. The datasheet doesn't show joined outputs. Each sink regulates its own 20 mA, so the total is 80 mA, but how the four LEDs share it depends on their Vf matching.
 - **Brightness control isn't PWM.** To change level: hold EN low long enough to shut down (> 2.5 ms to be safe), then send n rising edges, keeping each low time under 500 µs or the chip shuts down mid-sequence. Don't drive EN from a free-running TIM4 PWM.
-- **Headroom:** constant current only while SYS ≥ Vf + dropout ≈ 3.25–3.45 V **[ER §4.4]**. Below that the backlight dims; that's acceptable because firmware warns at ~3.6 V.
+- **Headroom:** VIN = Vf + V_dropout (datasheet, Efficiency section): constant current only while SYS ≥ Vf + dropout ≈ 3.25–3.45 V **[ER §4.4]**. Below that the backlight dims; that's acceptable because firmware warns at ~3.6 V.
 - **Loss** = (SYS − Vf) × 80 mA ≈ 80 mW at a full cell; the exposed pad needs GND copper.
 
 ---

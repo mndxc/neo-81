@@ -1,0 +1,453 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "31e04ea0-be40-5bd2-accc-4f584207ca3f")
+	(paper "A4")
+	(title_block
+		(title "Neo-81 main board (STM32H743)")
+		(date "${ISSUE_DATE}")
+		(rev "${REVISION}")
+		(company "Neo-81")
+		(comment 1 "Rev 1. Parts: hardware/h7b0-board/BOM_DRAFT.md; pins: PIN_PLAN.md")
+		(comment 2 "Generated 2026-11-27 from BOM_DRAFT/PIN_PLAN, then maintained in KiCad")
+	)
+	(lib_symbols)
+	(text "Power tree:\n  USB-C VBUS -> BQ25601 -+- SYS -+-> RT8059 -> +3V3 -> MCU, W25Q128, panel logic\n                         |       +-> AW9364 -> panel backlight\n                         |       +-> RT4812 (DNP) -> +5V (rev 2: Pi Zero 2 W)\n                         +- BAT <-> LiPo (JST PH)\nInter-sheet signals use global labels; supplies use power symbols (GND, +3V3, VBUS,\n+5V) or global labels (SYS, VBAT). Open decisions are marked on each sheet."
+		(exclude_from_sim no)
+		(at 20.32 152.4 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "fbc7862a-0e50-511a-985e-2afe7eecb47d")
+	)
+	(sheet
+		(at 20.32 20.32)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "8491a749-92ee-5439-adaa-1adf9c45ace5")
+		(property "Sheetname" "MCU"
+			(at 20.32 19.6084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "mcu.kicad_sch"
+			(at 20.32 38.6846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 20.32 45.72)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b3131408-d852-5837-a318-461da0d35c07")
+		(property "Sheetname" "Charger"
+			(at 20.32 45.0084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "charger.kicad_sch"
+			(at 20.32 64.0846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 20.32 71.12)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "98060f0b-cb07-543b-90c8-f5af1e23d77d")
+		(property "Sheetname" "Buck 3V3"
+			(at 20.32 70.4084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "buck_3v3.kicad_sch"
+			(at 20.32 89.4846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 20.32 96.52)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "8bf4d9d8-adbe-5d0d-ade2-a117c0c99f42")
+		(property "Sheetname" "Boost 5V"
+			(at 20.32 95.8084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "boost_5v.kicad_sch"
+			(at 20.32 114.8846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 20.32 121.92)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "f5828f10-e5a6-5b3f-8160-c81087dfd2ff")
+		(property "Sheetname" "Battery"
+			(at 20.32 121.2084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "battery.kicad_sch"
+			(at 20.32 140.2846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 20.32)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "cfe02642-6f14-5a06-a783-d583942a97f7")
+		(property "Sheetname" "USB-C"
+			(at 111.76 19.6084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "usb_c.kicad_sch"
+			(at 111.76 38.6846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "7")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 45.72)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "4084eea4-216d-5585-890d-d08185cfb699")
+		(property "Sheetname" "Backlight"
+			(at 111.76 45.0084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "backlight.kicad_sch"
+			(at 111.76 64.0846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "8")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 71.12)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "28313c56-68e0-586f-b161-5cdbd438d450")
+		(property "Sheetname" "Display FFC"
+			(at 111.76 70.4084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "display_ffc.kicad_sch"
+			(at 111.76 89.4846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "9")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 96.52)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "4ff70709-61ff-52d0-96d4-a35440f1ad4c")
+		(property "Sheetname" "QSPI Flash"
+			(at 111.76 95.8084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "qspi_flash.kicad_sch"
+			(at 111.76 114.8846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "10")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 111.76 121.92)
+		(size 76.2 17.78)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "4ec58a77-7adc-5d23-96d3-920da6806b7d")
+		(property "Sheetname" "Keypad"
+			(at 111.76 121.2084 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "keypad.kicad_sch"
+			(at 111.76 140.2846 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f"
+					(page "11")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

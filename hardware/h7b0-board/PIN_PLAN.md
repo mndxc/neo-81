@@ -32,7 +32,7 @@ Both H743 parts have the **identical LQFP100 pinout**, so this plan works for ei
 | RDX ← FMC_NOE | PD4 | 85 | 35 |
 | RESX (GPIO) | PD13 | 60 | 10 |
 | TE (EXTI6) | PD6 | 87 | 39 |
-| Backlight EN (GPIO, pulse-count dimming) | PD12 | 59 | AW9364 EN → LEDA (FFC 4, 5); LEDK (FFC 2, 3) → GND on the main board. See `BOM_DRAFT.md` block 8 |
+| Backlight EN (GPIO, pulse-count dimming) | PD12 | 59 | AW9364 EN. The AW9364 sinks LEDK (FFC 2, 3); LEDA (FFC 4, 5) → SYS. See `BOM_DRAFT.md` block 8 (correction 7) |
 
 All display signals are on ports D and E. Panel DB17/DB16 (FPC pins 15, 16) aren't used in 16-bit mode: tie them to GND on the carrier. A16 as D/CX puts the data register at `0x60020000` for 16-bit accesses (A16 → HADDR bit 17). Set the FMC region to **Device / non-cacheable in the MPU**. Without it, the Cortex-M7 can merge or reorder display writes.
 
@@ -68,7 +68,7 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 | BQ25601 I²C1 SCL / SDA | PB8, PB9 | 95, 96 |
 | BQ25601 INT (EXTI5) | PB5 | 91 |
 | BQ25601 PG (power good = USB present) | PB7 | 93 |
-| USB-C CC1 / CC2 sense (ADC12_INP4 / INP8, TT_a, 10 kΩ series) | PC4, PC5 | 33, 34 |
+| USB-C CC1 / CC2 sense (ADC12_INP4 / INP8, TT_a, 10 kΩ series) | PC4, PC5 | 32, 33 |
 | Battery voltage (ADC123_INP10, divider) | PC0 | 15 |
 | SWDIO / SWCLK / SWO | PA13, PA14, PB3 | 72, 76, 89 |
 | HSE crystal | PH0, PH1 | 12, 13 |
@@ -78,11 +78,11 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 ## Spare GPIO (after this plan)
 
-PA2–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB0, PB1, PB4, PB15, PC1, PC11, PC12, PD2: 19 pins (PC4, PC5 and PB7 went to CC sensing and charger PG on 2026-11-27). Reserve SPI + UART + an interrupt line from these for the future Pi Zero 2 W link (RT4812 is DNF until then). PC2_C/PC3_C are analog-only.
+PA2–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB0, PB1, PB4, PB15, PC1, PC11, PC12, PD2, PD3: 19 pins (PC4, PC5 and PB7 went to CC sensing and charger PG on 2026-11-27). Reserve SPI + UART + an interrupt line from these for the future Pi Zero 2 W link (RT4812 is DNF until then). PC2_C/PC3_C are analog-only.
 
 ## Carrier ↔ main board FFC (40-pin 0.5 mm)
 
-16 data + 6 control (CSX, D/CX, WRX, RDX, RESX, TE) + 3V3 ×2 + LEDA ×2 + LEDK ×2 = 28, plus 12 GND. The pin order is fixed by the carrier schematic: see the FFC table in [`../display-carrier/README.md`](../display-carrier/README.md#ffc-pinout-j2-40-pin-05-mm). The main board connector uses the same numbering.
+16 data + 6 control (CSX, D/CX, WRX, RDX, RESX, TE) + 3V3 ×2 + LEDA ×2 + LEDK ×2 = 28, plus 12 GND. The pin order is fixed by the carrier schematic: see the FFC table in [`../display-carrier/README.md`](../display-carrier/README.md#ffc-pinout-j2-40-pin-05-mm). The main board's J4 is wired **mirrored** (J4 pin n = carrier pin 41 − n) for the default type A cable: see `BOM_DRAFT.md` open decision 4 and the Display FFC sheet.
 
 ## Open items for the schematic
 

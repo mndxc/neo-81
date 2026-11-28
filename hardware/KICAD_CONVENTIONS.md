@@ -54,4 +54,6 @@ $K sch export bom --fields 'Reference,Value,${QUANTITY},LCSC,MPN' --group-by 'Va
 
 **Proving a cleanup didn't change copper:** export gerbers from the old commit (`git show <rev>:hardware/neo81-v1/neo81.kicad_pcb`) and from the working copy using `$K pcb export gerbers --no-x2`. Then diff each layer, ignoring the `G04`/`%TF`/`%TA`/`%TD` header lines.
 
+**ERC exclusions live in the `.kicad_pro`** (`erc.erc_exclusions`, as `[key, comment]` pairs), and kicad-cli applies them. The key has 8 fields: `type|x|y|mainUUID|auxUUID|sheetPath|mainPath|auxPath`. The positions are in schematic units (mm × 10000) and the paths are `/rootUUID/sheetUUID`. The easiest way to make one is to exclude the violation in the ERC dialog and save. Example: `h7b0-board` (VCAP pins).
+
 **Custom `.kicad_dru` rules can't lower clearance below the net-class value**; tested on 10.0.0 and 10.0.8. Set clearance in the net class instead.
