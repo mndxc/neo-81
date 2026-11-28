@@ -147,8 +147,8 @@ Three behaviours drive most of the design:
 | Watchdog | 40 s default; on expiry the "by Watchdog" registers return to default, **including ICHG and OTG_CONFIG** | [TI-BQ5 REG03, REG04, REG07] |
 | INT | Active-low **256 µs** pulse per event. Catch the edge (EXTI on PB5) | [TI-BQ5 T6-1] |
 | Boost start | 30 ms after the boost is enabled | [TI-BQ5 §8.2.5] |
-| Ship mode entry / exit | Entry 10–15 s after BATFET_DIS; exit by QON low **1.25–2.25 s** or plugging in USB | [TI-BQ5 §7.6] |
-| System reset by QON | QON low **12–18 s** (no VBUS): BATFET off for 350–550 ms | [TI-BQ5 §7.6] |
+| Ship mode entry / exit | Entry **immediately** on BATFET_DIS (default), or **10–15 s** later (t_SM_DLY) if BATFET_DLY = 1; exit by QON low **1.25–2.25 s** or plugging in USB | [TI-BQ5 §7.6, §8.2.10.1, REG09] |
+| System reset by QON | QON low **12–18 s** (no VBUS, BATFET_DIS = 0): BATFET off for 350–550 ms. Disabled by BATFET_RST_EN = 0 | [TI-BQ5 §7.6, §8.2.10.3] |
 | Bad-adapter check | 30 ms after plug-in | [TI-BQ5 §7.6 t_BADSRC] |
 | ADC conversion | One-shot up to 1 s (CONV_RATE = 0) | [TI-BQ5 §7.6 t_CONV] |
 
@@ -343,7 +343,7 @@ Three behaviours drive most of the design:
 |---|---|---|---|---|
 | **On** | Everything | — | — | tens of mA (display, MCU) |
 | **Off** (`2nd` + `ON`, as on the TI-81) | +3V3 stays up (the RT8059 has no enable); MCU in **Stop**, display and backlight off | Firmware | **Any press**: PA0 falling edge on EXTI0 wakes the MCU; firmware restores the screen | ≈ 1.3 mA (STM32 Stop) + 32 µA (charger) **[ST-DS T133], [TI-BQ5 §7.5]** |
-| **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, so SYS and +3V3 drop | Firmware sets BATFET_DIS over I²C; the board turns off **10–15 s later** | **Hold ON 1.25–2.25 s** (or plug in USB); the MCU then cold-boots | 12 µA typ / 23 µA max **[TI-BQ5 §7.5, §7.6]** |
+| **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, so SYS and +3V3 drop | Firmware sets BATFET_DLY = 1, then BATFET_DIS = 1 (both in REG09) over I²C; the board turns off **10–15 s later**. With BATFET_DLY = 0 (the default) it turns off at once **[TI-BQ5 REG09, §7.6]** | **Hold ON 1.25–2.25 s** (or plug in USB); the MCU then cold-boots | 12 µA typ / 23 µA max **[TI-BQ5 §7.5, §7.6]** |
 | **Hard reset** | — | **Hold ON 12–18 s on battery** (no USB) | Automatic: the BATFET turns off for 350–550 ms, then back on, so the MCU cold-boots | — **[TI-BQ5 §7.6]** |
 
 Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware should drop to ship mode after a long time in Stop (the timeout is a firmware choice; not decided).
@@ -353,7 +353,8 @@ Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware shoul
 - **PA0:** input, internal pull-up on, falling-edge interrupt (EXTI0). For Standby wake, enable WKUP1 with falling polarity and pull-up in PWR_WKUPEPR **[ST-RM0433 PWR]**. Don't drive PA0 as an output.
 - **Debounce** the press (the carbon pill bounces), as on the F429 build.
 - **After a cold boot from ship mode the key is still held.** Wait for PA0 to go high before treating ON as a keypress, or the wake-up press turns into a stray `ON` key.
-- **Nothing on a 12 s+ hold.** A long press that reaches 12 s on battery cuts the power. If the hard reset ever gets in the way, the BQ25895 has a register bit to disable it (BATFET_RST_EN, REG09); ⚠️ check the bit against the datasheet before using it.
+- **Nothing on a 12 s+ hold.** A long press that reaches 12 s on battery cuts the power. To turn the hard reset off, clear **BATFET_RST_EN (REG09 bit 2, default 1)** **[TI-BQ5 §8.2.10.3, Table 8-17]**. It's reset only by software (REG_RST or power-on), not by the watchdog, which leaves BATFET_RST_EN, BATFET_DLY and BATFET_DIS alone **[TI-BQ5 §8.3.1]**. Recommendation: leave it enabled. It's the only way to recover a hung MCU on battery without opening the case.
+- **Use BATFET_DLY = 1 for storage off.** With the default (0) the BATFET opens the moment BATFET_DIS is written, cutting +3V3 mid-I²C. With the delay, firmware has 10–15 s to save state and blank the display. Write REG09 as a read-modify-write: it also holds FORCE_ICO, TMR2X_EN and BATFET_RST_EN.
 - **With USB plugged in,** ship mode can't be entered (VBUS exits it), and the 12–18 s hold doesn't reset (it needs no VBUS) **[TI-BQ5 §7.6]**.
 - The current F429 firmware handles ON in `app_init.c` (EXTI on PE6, `KEYPAD_ON_PIN`); the H743 port moves it to PA0 / EXTI0.
 

@@ -92,7 +92,7 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 - Boost: clear OTG_CONFIG, set **BOOST_FREQ = 0 (1.5 MHz)**, then set OTG_CONFIG. BOOST_FREQ defaults to 500 kHz, and writes to it are ignored while OTG_CONFIG is set. BOOSTV defaults to 5.126 V. Then drive PB7 high to allow the boost.
 - VSYS_MIN: keep the 3.5 V default. VREG: 4.208 V default (fine for a standard LiPo).
 - The built-in ADC reads VBAT, SYS, VBUS, TS and charge current. It can cross-check, and later replace, the PC0 battery divider (block 7).
-- Ship mode (BATFET_DIS): 10–15 s entry delay; exit by QON low for **1.25–2.25 s** or plugging in USB (§7.6). See open decision 3.
+- Ship mode (BATFET_DIS): immediate by default, 10–15 s entry delay with BATFET_DLY = 1 (REG09); exit by QON low for **1.25–2.25 s** or plugging in USB (§7.6). See open decision 3.
 
 ## 3. RT8059 3.3 V buck (SYS → +3V3)
 
