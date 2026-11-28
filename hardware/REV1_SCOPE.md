@@ -69,6 +69,7 @@ Ideas and known improvements that are **not** in rev 1:
 - Exact-match 7 pF 32 kHz crystal (+$3.07 per order).
 - Series resistors on the key lines, if any pad turns out exposed at the case gap.
 - Switch the VBAT_SENSE divider (23 µA standing drain) through a GPIO FET.
+- VBUS load switch, so the boost (Pi on battery) can never drive the USB-C VBUS pins; rev 1 relies on firmware dropping OTG when CC rises (IC_GUIDE §10 item 6).
 - Basic-part power inductors, if any come into stock (saves Extended fees).
 
 ## Changes after the freeze
