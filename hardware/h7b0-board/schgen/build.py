@@ -12,7 +12,7 @@ from sexp import Sym, dump
 OUT = schlib.HW + '/h7b0-board'
 
 GLOBALS.update(
-    ['SYS', 'VBAT', 'I2C1_SCL', 'I2C1_SDA', 'CHG_INT', 'CHG_PG', 'VBAT_SENSE', 'CC1_ADC', 'CC2_ADC',
+    ['SYS', 'VBAT', 'I2C1_SCL', 'I2C1_SDA', 'CHG_INT', 'CHG_OTG', 'PMID', 'PI_EN', 'PI_RXD', 'PI_TXD', 'VBAT_SENSE', 'CC1_ADC', 'CC2_ADC',
      'USB_D+', 'USB_D-', 'BL_EN', 'KEY_POWER', 'QSPI_CLK', 'QSPI_NCS', 'QSPI_IO0', 'QSPI_IO1', 'QSPI_IO2', 'QSPI_IO3',
      'CSX', 'DCX', 'WRX', 'RDX', 'RESX', 'TE', 'LEDK'] +
     ['DB%d' % i for i in range(16)] + ['KeyRow%d' % i for i in range(1, 11)] + ['KeyCol%d' % i for i in range(1, 6)])
@@ -44,7 +44,7 @@ def mcu():
         'PA0': 'KEY_POWER', 'PA1': 'QSPI_IO3', 'PA11': 'USB_D-', 'PA12': 'USB_D+', 'PA13': 'SWDIO', 'PA14': 'SWCLK',
         'PA15': 'NC',
         'PB0': 'NC', 'PB1': 'NC', 'PB2': 'QSPI_CLK', 'PB3': 'SWO', 'PB4': 'NC', 'PB5': 'CHG_INT', 'PB6': 'QSPI_NCS',
-        'PB7': 'CHG_PG', 'PB8': 'I2C1_SCL', 'PB9': 'I2C1_SDA', 'PB15': 'NC',
+        'PB7': 'CHG_OTG', 'PB8': 'I2C1_SCL', 'PB9': 'I2C1_SDA', 'PB15': 'NC',
         'PC0': 'VBAT_SENSE', 'PC1': 'NC', 'PC2_C': 'NC', 'PC3_C': 'NC', 'PC4': 'CC1_ADC', 'PC5': 'CC2_ADC',
         'PC6': 'KeyRow8', 'PC7': 'KeyRow9', 'PC8': 'KeyRow10', 'PC9': 'QSPI_IO0', 'PC10': 'QSPI_IO1', 'PC11': 'NC',
         'PC12': 'NC', 'PC13': 'KeyRow7', 'PC14': 'LSE_IN', 'PC15': 'LSE_OUT',
@@ -53,6 +53,7 @@ def mcu():
         nets['PE%d' % i] = 'DB%d' % (i - 3)          # PE7..PE15 = D4..D12
     for i in range(2, 11):
         nets['PA%d' % i] = 'NC'                      # spare (PA9/PA10 reserved for USART1)
+    nets.update({'PA2': 'PI_RXD', 'PA3': 'PI_TXD', 'PB0': 'PI_EN'})   # USART2 + Pi power switch
     for i in range(10, 15):
         nets['PB%d' % i] = 'KeyCol%d' % (i - 9)
     sh.part('MCU_ST_STM32H7:STM32H743VGTx', 'U1', 'STM32H743VGT6', 80, 60, nets=nets,
@@ -106,8 +107,9 @@ def mcu():
         '- NRST: C13 only (internal pull-up). BOOT0: R1 10k to GND; JP1 copper',
         '  solder jumper to +3V3 for ROM DFU.',
         '',
-        'Unused pins (no-connect): PA2-PA10, PA15, PB0, PB1, PB4, PB15, PC1, PC11,',
+        'Unused pins (no-connect): PA4-PA10, PA15, PB1, PB4, PB15, PC1, PC11,',
         'PC12, PD2, PD3 (spare); PC2_C/PC3_C analog-only.',
+        'Pi Zero 2 W link: PA2/PA3 = USART2 TX/RX (AF7), PB0 = PI_EN (Pi 5V sheet).',
         'PA9/PA10 are reserved for the USART1 debug UART; rev 1 has no pads for them.',
         'PC4/PC5 (CC sense) are TT_a: 3.6 V max. Series 10k + hold caps are on the USB-C sheet.',
         '',
@@ -127,33 +129,39 @@ def mcu():
 
 # =====================================================================================
 def charger():
-    sh = Sheet('Charger', 'charger.kicad_sch', 'Neo-81 main board: BQ25601 charger + power path', 'A3', '3',
-               comments=('BOM_DRAFT.md block 2; TI SLUSCK5A Figure 10-1 and Table 7-1',))
-    sh.part('Battery_Management:BQ25601', 'U2', 'BQ25601RTWR', 85, 40, nets={
-        'SDA': 'I2C1_SDA', 'SCL': 'I2C1_SCL', '~{INT}': 'CHG_INT', '~{CE}': 'GND', 'PSEL': 'PSEL', '~{QON}': 'QON',
-        'PMID': 'PMID', 'SW': 'SW_CHG', 'BTST': 'BTST', 'SYS': 'SYS', 'STAT': 'STAT', '~{PG}': 'CHG_PG',
-        'BAT': 'VBAT', 'REGN': 'REGN', 'TS': 'TS', 'GND': 'GND'},
-        groups=[(['VAC', 'VBUS'], 'VBUS', 90)], **info('C468236'))
-    # Input / power-path caps
+    sh = Sheet('Charger', 'charger.kicad_sch', 'Neo-81 main board: BQ25895 charger, power path + 5 V boost', 'A3', '3',
+               comments=('BOM_DRAFT.md block 2; TI SLUSC88 Table 6-1, Figure 9-1 and sec. 9.2.2',))
+    sh.part('Battery_Management:BQ25895RTW', 'U2', 'BQ25895RTWR', 85, 40, nets={
+        'VBUS': 'VBUS', 'D+': 'NC', 'D-': 'NC', 'DSEL': 'NC',
+        'SDA': 'I2C1_SDA', 'SCL': 'I2C1_SCL', '~{INT}': 'CHG_INT', '~{CE}': 'GND', 'OTG': 'CHG_OTG',
+        'ILIM': 'ILIM', '~{QON}': 'QON', 'PMID': 'PMID', 'SW': 'SW_CHG', 'BTST': 'BTST', 'SYS': 'SYS',
+        'STAT': 'STAT', 'BAT': 'VBAT', 'REGN': 'REGN', 'TS': 'TS', 'PGND': 'GND'}, **info('C80200'))
+    # Input / PMID (also the 5 V boost output) / power-path caps
     cap(sh, 'C18', '1uF 50V', 'C15849', 'C0603', 66, 62, 'VBUS', 'GND')
-    cap(sh, 'C19', '10uF 25V', 'C15850', 'C0805', 73, 62, 'PMID', 'GND')
+    cap(sh, 'C19', '22uF 25V', 'C45783', 'C0805', 73, 62, 'PMID', 'GND')
+    cap(sh, 'C30', '22uF 25V', 'C45783', 'C0805', 59, 62, 'PMID', 'GND')
+    cap(sh, 'C31', '22uF 25V', 'C45783', 'C0805', 52, 62, 'PMID', 'GND')
     cap(sh, 'C20', '4.7uF 16V', 'C19666', 'C0603', 80, 62, 'REGN', 'GND')
     cap(sh, 'C21', '47nF 50V', 'C1622', 'C0603', 87, 62, 'BTST', 'SW_CHG')
     cap(sh, 'C22', '10uF 10V', 'C19702', 'C0603', 94, 62, 'SYS', 'GND')
     cap(sh, 'C23', '10uF 10V', 'C19702', 'C0603', 101, 62, 'SYS', 'GND')
+    cap(sh, 'C32', '10uF 10V', 'C19702', 'C0603', 115, 62, 'SYS', 'GND')
     cap(sh, 'C24', '10uF 10V', 'C19702', 'C0603', 108, 62, 'VBAT', 'GND')
     sh.two('Device:L', 'L1', '1uH 4.7A', 118, 31, 'SW_CHG', 'SYS', orient='h',
            fp='Inductor_SMD:L_Changjiang_FNR4030S', **info('C167865'))
     # TS: no thermistor -> 10k/10k from REGN (OPEN DECISION 1/2)
     res(sh, 'R2', '10k', 'C25804', 116, 44, 'REGN', 'TS')
     res(sh, 'R3', '10k', 'C25804', 116, 54, 'TS', 'GND')
-    res(sh, 'R4', '10k', 'C25804', 123, 44, 'REGN', 'PSEL')
+    # ILIM: hardware input-current ceiling. OPEN = ZERO input current (sec. 8.2.12), so it must be fitted.
+    res(sh, 'R4', '120R', 'C22787', 123, 54, 'ILIM', 'GND')
+    # OTG pin: GPIO with pull-down, so the boost is off while the MCU is in reset
+    res(sh, 'R7', '100k', 'C25803', 144, 54, 'CHG_OTG', 'GND')
     # STAT LED from +3V3
     res(sh, 'R5', '1k', 'C21190', 130, 44, '+3V3', 'STAT_LED')
     sh.part('Device:LED', 'D1', 'Red', 130, 57, 90, nets={'1': 'STAT', '2': 'STAT_LED'},
             fp=FP['LED0603'], fieldpos=((132, 56.5), (132, 58.5), 'left'), **info('C2286'))
     # Open-drain / I2C pull-ups
-    for ref, x, n in (('R6', 137, 'CHG_INT'), ('R7', 144, 'CHG_PG'), ('R8', 151, 'I2C1_SCL'), ('R9', 158, 'I2C1_SDA')):
+    for ref, x, n in (('R6', 137, 'CHG_INT'), ('R8', 151, 'I2C1_SCL'), ('R9', 158, 'I2C1_SDA')):
         res(sh, ref, '10k', 'C25804', x, 44, '+3V3', n)
     # Test pads (copper only)
     for ref, x, n in (('TP1', 118, 'SYS'), ('TP2', 124, 'VBAT'), ('TP3', 130, 'QON'), ('TP4', 136, 'GND')):
@@ -166,30 +174,37 @@ def charger():
     sh.flag('VBAT', 160, 70)
 
     notes(sh, 3, 6, [
-        'BQ25601RTWR, I2C address 0x6B. Parts: BOM_DRAFT.md block 2.',
+        'BQ25895RTWR, I2C address 0x6A (sec. 8.2.16). Parts: BOM_DRAFT.md block 2.',
         '',
-        '- VAC tied to VBUS. CE tied to GND (charging always enabled; firmware can',
-        '  still stop it with CHG_CONFIG). NC pins 8, 10 left open (Table 7-1).',
-        '- PSEL pulled up to REGN, not +3V3 (BOM correction 5): with a flat battery',
-        '  +3V3 is off while USB is in, and PSEL low would mean a 2.4 A input limit.',
-        '- SYS budget <= 20 uF (sec. 10.2.2.3): C22 + C23 here, C26 (buck input) and',
-        '  C37 (backlight). NB: the DNP boost input caps C30 + C31 add 23 uF more',
-        '  when fitted on rev 2.',
-        '- Footprint: KiCad Texas_RTW_WQFN-24 (EP 2.7 x 2.7, thermal vias), the',
-        '  symbol default. Check it against TI\'s RTW land pattern (not in the local PDF).',
+        '- CE tied to GND (charging enabled; firmware can stop it with CHG_CONFIG).',
+        '- D+/D- left open: the USB data lines belong to the STM32 (PA11/PA12). With them',
+        '  open, automatic detection ends as SDP/unknown = 500 mA (Table 8-3). Firmware',
+        '  clears AUTO_DPDM_EN, then sets IINLIM from the CC1/CC2 reading. DSEL unused.',
+        '- R4 ILIM = 120R: hardware ceiling KILIM/R = 2.67 / 2.96 / 3.25 A (min/typ/max,',
+        '  KILIM 320-390). ILIM OPEN WOULD MEAN ZERO INPUT CURRENT (sec. 8.2.12).',
+        '- OTG (pin 8) <- PB7 (CHG_OTG), R7 100k pull-down. Boost runs only if OTG pin high',
+        '  AND OTG_CONFIG = 1 (default 1, restored by the watchdog) AND no VBUS.',
+        '- PMID = 5 V for the Pi: VBUS through the RBFET when USB is in, the boost on',
+        '  battery. C19 + C30 + C31 = 66 uF nominal (PMID min 40 uF for <= 2.4 A boost,',
+        '  60 uF for 3.1 A; Table 6-1). 25 V parts: PMID sees VBUS.',
+        '- SYS: "1 uH and MINIMUM 20 uF" (sec. 9.2.2.3): C22 + C23 + C32 = 30 uF nominal,',
+        '  plus C26 (buck input) and C37 (backlight). No upper limit given.',
+        '- Footprint: KiCad Texas_RTW_WQFN-24 (EP 2.7 x 2.7, thermal vias), the symbol',
+        '  default, the same land pattern used for the BQ25601 before.',
         '',
-        'Firmware rules (BOM correction 4): set ICHG <= 0.5 C BEFORE raising IINDPM, and',
-        'disable (REG05 WATCHDOG = 00) or kick the 40 s watchdog: a timeout restores',
-        'the 2.048 A default charge current.',
+        'Firmware rules: set ICHG <= 0.5 C first (default 2.048 A); disable the watchdog',
+        '(REG07 WATCHDOG = 00) or kick it, since a timeout restores ICHG and OTG_CONFIG.',
+        'Boost frequency: clear OTG_CONFIG, set BOOST_FREQ = 0 (1.5 MHz, less ripple in',
+        'L1), then set OTG_CONFIG (writes to BOOST_FREQ are ignored while it is set).',
         '',
         'OPEN DECISION 1/2 (LiPo NTC): wired default = 2-wire cell, no NTC; TS fixed',
-        '  at mid-scale by R2/R3 10k/10k, so JEITA temperature protection is OFF.',
-        '  For a 3-wire 103AT cell: R2 = 5.23k, R3 = 30.9k, NTC across R3, 3-pin connector.',
+        '  at mid-scale by R2/R3 10k/10k, so temperature protection is OFF (charge AND boost).',
+        '  For a 3-wire 103AT cell: recompute R2/R3 from the BQ25895 TS window (sec. 8.2.7.5).',
         'OPEN DECISION 3 (QON / ship mode): wired default = QON to test pad TP3 only,',
-        '  no ship mode in firmware. Alternative: ON key -> QON through a diode.',
+        '  no ship mode in firmware. Ship-mode exit: QON low 1.25-2.25 s.',
         'OPEN DECISION 7 (STAT LED D1): fitted; visibility through the case not settled.',
         '',
-        'PWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25601 SYS pins are',
+        'PWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25895 SYS pins are',
         'passive in the KiCad symbol) and VBAT (from the battery connector).',
         'TP1-TP4: copper only (excluded from BOM and position files).',
     ])
@@ -229,34 +244,39 @@ def buck():
 
 
 # =====================================================================================
-def boost():
-    sh = Sheet('Boost 5V', 'boost_5v.kicad_sch', 'Neo-81 main board: RT4812 5 V boost (ALL DNP on rev 1)', 'A4', '5',
-               comments=('BOM_DRAFT.md block 4; Richtek DS4812-09. For the Pi Zero 2 W revision.',))
-    d = dict(dnp=True)
-    sh.part('Neo81:RT4812GJ8F', 'U4', 'RT4812GJ8F', 50, 30, nets={
-        'VIN': 'SYS', 'EN': 'BOOST_EN', 'ILIM': 'SYS', 'SW': 'SW_5V', 'VOUT': '+5V', 'FB': 'FB_5V'},
-        groups=[(['GND', 'PGND'], 'GND', 270)], **info('C250395'), **d)
-    sh.two('Device:L', 'L3', '1.5uH 5A', 75, 20, 'SYS', 'SW_5V', orient='h',
-           fp='Inductor_SMD:L_TracoPower_TCK-047_5.2x5.8mm', **info('C54071'), **d)
-    cap(sh, 'C30', '22uF 25V', 'C45783', 'C0805', 25, 45, 'SYS', 'GND', **d)
-    cap(sh, 'C31', '1uF 50V', 'C15849', 'C0603', 30, 45, 'SYS', 'GND', **d)
-    cap(sh, 'C32', '22uF 25V', 'C45783', 'C0805', 68, 45, '+5V', 'GND', **d)
-    cap(sh, 'C33', '22uF 25V', 'C45783', 'C0805', 73, 45, '+5V', 'GND', **d)
-    res(sh, 'R12', '470k', 'C23178', 84, 40, '+5V', 'FB_5V', **d)
-    sh.two('Device:C', 'C34', 'C_FF (opt.)', 90, 40, '+5V', 'FB_5V', fp=FP['C0603'], ds='~', **d)
-    res(sh, 'R13', '51k', 'C23196', 84, 54, 'FB_5V', 'GND', **d)
-    res(sh, 'R14', '100k', 'C25803', 18, 45, 'BOOST_EN', 'GND', **d)
-    notes(sh, 5, 58, [
-        'ALL PARTS DNP on rev 1 (footprints only; no feeder fees for DNP parts).',
-        '- VOUT = 0.5 V x (1 + R12/R13) = 0.5 x (1 + 470k/51k) = 5.11 V.',
-        '- EN: R14 100k pull-down (EN must not float). Rev 2 must give BOOST_EN a GPIO.',
-        '- ILIM tied to VIN (SYS) = 2.1 A limit, per the BOM rating column ("2.1 A out,',
-        '  ILIM high"). ASSUMPTION: BOM_DRAFT leaves ILIM high/low to rev 2.',
-        '- C34: optional feed-forward across R12, value not given in DS4812; no part number.',
-        '- C30 + C31 (23 uF) sit on SYS: with them fitted SYS exceeds the BQ25601\'s',
-        '  <= 20 uF budget. Revisit on rev 2.',
-        '- L3 (SXN SM5845, unshielded, low stock): footprint is a KiCad 5.2 x 5.8 mm',
-        '  placeholder; choose a shielded >= 5 A part and its footprint on rev 2.',
+def pi5v():
+    sh = Sheet('Pi 5V', 'pi_5v.kicad_sch', 'Neo-81 main board: Pi Zero 2 W power switch + link', 'A4', '5',
+               comments=('BOM_DRAFT.md block 4. 5 V comes from the BQ25895 PMID (Charger sheet).',))
+    # High-side P-FET switch PMID -> +5V, driven by an N-FET from PI_EN (3.3 V GPIO)
+    sh.part('Transistor_FET:AO3401A', 'Q1', 'AO3401A', 60, 25, 90, nets={'S': 'PMID', 'D': '+5V', 'G': 'PI_GATE'},
+            fp='Package_TO_SOT_SMD:SOT-23', **info('C15127'))
+    res(sh, 'R12', '100k', 'C25803', 45, 35, 'PMID', 'PI_GATE')
+    cap(sh, 'C33', '100nF 50V', 'C14663', 'C0603', 38, 35, 'PMID', 'PI_GATE')
+    res(sh, 'R13', '10k', 'C25804', 60, 42, 'PI_GATE', 'PI_GATE_DRV')
+    sh.part('Transistor_FET:2N7002', 'Q2', '2N7002', 60, 55, nets={'D': 'PI_GATE_DRV', 'G': 'PI_EN', 'S': 'GND'},
+            fp='Package_TO_SOT_SMD:SOT-23', **info('C8545'))
+    res(sh, 'R14', '100k', 'C25803', 48, 62, 'PI_EN', 'GND')
+    # UART link, 1k series on both lines (limits back-powering an unpowered Pi through its pins)
+    res(sh, 'R22', '1k', 'C21190', 90, 40, 'PI_RXD', 'PI_RXD_J', orient='h')
+    res(sh, 'R23', '1k', 'C21190', 90, 48, 'PI_TXD', 'PI_TXD_J', orient='h')
+    sh.part('Connector_Generic:Conn_01x06', 'J5', 'Pi Zero 2 W', 110, 40,
+            nets={'1': '+5V', '2': '+5V', '3': 'GND', '4': 'GND', '5': 'PI_RXD_J', '6': 'PI_TXD_J'},
+            fp='Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical', bom=False, pos=False, ds='~',
+            desc='Pi Zero 2 W power + UART pads (copper only, hand-wired)')
+    sh.flag('+5V', 80, 20, o=90)
+    notes(sh, 5, 70, [
+        'PMID (BQ25895) is 5 V whether USB is in (VBUS via the RBFET) or not (boost, CHG_OTG high).',
+        '- Q1 AO3401A high-side switch, on when PB0 (PI_EN) is high: Q2 pulls the gate to',
+        '  PMID x 10k/110k (Vgs ~ -4.6 V). R14 keeps the Pi OFF while the MCU is in reset.',
+        '- Soft start: C33 with R13 gives ~1 ms gate ramp, limiting inrush into the Pi\'s own caps.',
+        '- J5 (copper only): 1-2 +5V -> Pi header pins 2/4; 3-4 GND -> pins 6/9;',
+        '  5 PI_RXD_J -> Pi pin 10 (GPIO15 RXD), from PA2 USART2_TX;',
+        '  6 PI_TXD_J -> Pi pin 8 (GPIO14 TXD), into PA3 USART2_RX. 3.3 V logic both sides.',
+        '- Never power the Pi from its own USB while wired to J5: 5 V would back-feed PMID',
+        '  through Q1\'s body diode.',
+        'OPEN DECISION 12 (Pi link): wired default = UART only on a 1 x 6 pad row.',
+        '  Plug/unplug of USB drops 5 V for ~30 ms while the boost starts (sec. 8.2.5):',
+        '  the Pi may reset. Bench-test; add hold-up or a supervisor on rev 2 if needed.',
     ])
     return sh
 
@@ -441,9 +461,9 @@ def root(sheets):
         extra.append(sheet_symbol(s, 8 + col * 36, 8 + row * 10, w=30, h=7))
     notes(sh, 8, 60, [
         'Power tree:',
-        '  USB-C VBUS -> BQ25601 -+- SYS -+-> RT8059 -> +3V3 -> MCU, W25Q128, panel logic',
+        '  USB-C VBUS -> BQ25895 -+- SYS -+-> RT8059 -> +3V3 -> MCU, W25Q128, panel logic',
         '                         |       +-> AW9364 -> panel backlight',
-        '                         |       +-> RT4812 (DNP) -> +5V (rev 2: Pi Zero 2 W)',
+        '                         +- PMID (VBUS, or boost on battery) -> Q1 switch -> +5V (Pi Zero 2 W)',
         '                         +- BAT <-> LiPo (JST PH)',
         'Inter-sheet signals use global labels; supplies use power symbols (GND, +3V3, VBUS,',
         '+5V) or global labels (SYS, VBAT). Open decisions are marked on each sheet.',
@@ -453,7 +473,7 @@ def root(sheets):
 
 
 def main():
-    sheets = [mcu(), charger(), buck(), boost(), battery(), usbc(), backlight(), ffc(), flash(), keypad()]
+    sheets = [mcu(), charger(), buck(), pi5v(), battery(), usbc(), backlight(), ffc(), flash(), keypad()]
     rsh, extra = root(sheets)
     for s in sheets:
         open(os.path.join(OUT, s.fname), 'w').write(s.render())

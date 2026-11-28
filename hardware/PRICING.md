@@ -9,9 +9,9 @@ The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Econ
 | Item | Cost |
 |---|---|
 | Display carrier: 5 boards, 2 assembled | **≈ $21** |
-| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $131** |
+| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $132** |
 | FFC cables, 5 (LCSC) | $0.94 |
-| **Total** | **≈ $153 + shipping** (≈ $123 with the High-Layer $30 coupon) |
+| **Total** | **≈ $154 + shipping** (≈ $124 with the High-Layer $30 coupon) |
 
 Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
 
@@ -31,13 +31,13 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 
 ## Main board (full component BOM, 2026-11-27; no schematic yet)
 
-Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **66 fitted parts per board** (13 ICs, connectors, inductors and crystals + 53 Basic passives and an LED), 9 DNP (RT4812 5 V boost), and no BOM lines for the keypad pads or the Tag-Connect footprint.
+Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **77 fitted parts per board** (15 ICs, FETs, connectors, inductors and crystals + 62 Basic passives and an LED), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
 
 | Part | LCSC | Type | Stock | Unit price |
 |---|---|---|---|---|
 | STM32H743VGT6 | C730183 | Extended | 268 | $11.3145 |
 | W25Q128JVSIQ | C97521 | **Basic** | 63,061 | $2.1584 |
-| BQ25601RTWR (charger) | C468236 | Extended | 5,398 | $1.2226 |
+| BQ25895RTWR (charger + 5 V boost) | C80200 | Extended | 5,921 | $1.72 |
 | 8 MHz crystal, YXC X50328MSB2GI (5032) | C115962 | **Basic** | 508,036 | $0.2426 |
 | FPC-05F-40PH20 (FFC connector) | C2856812 | Extended | 14,364 | $0.2147 |
 | JST S2B-PH-SM4-TB (LiPo) | C295747 | Extended | 12,076 | $0.2038 |
@@ -48,21 +48,22 @@ Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_
 | TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 33,943 | $0.0843 |
 | 1 µH charger inductor, FNR4030S1R0MT | C167865 | Extended | 6,990 | $0.0571 |
 | 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 117,674 | $0.0533 |
-| 53 passives + LED (all Basic) | various | **Basic** | all > 500 k | $0.3506 total |
-| **Per board** | | | | **≈ $16.60** |
-| RT4812GJ8F + its 8 parts | C250395 … | — | — | DNP: $0 |
+| AO3401A (Pi 5 V switch) | C15127 | ⚠️ Basic? | ⚠️ not read | ≈ $0.06 (estimate) |
+| 2N7002 (gate driver) | C8545 | **Basic** | ⚠️ not read | ≈ $0.02 (estimate) |
+| 62 passives + LED (all Basic; the 120 Ω ILIM resistor C22787 is new) | various | **Basic** | > 500 k except the 120 Ω, not read | ≈ $0.62 total |
+| **Per board** | | | | **≈ $17.45** |
 
-Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1) and AO3401A (no known purpose). Added: AW9364DNR. The crystals are now Basic parts.
+Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch. ⚠️ An automated check on 2026-11-27 couldn't read live stock or price for the AO3401A, 2N7002 and 120 Ω resistor (JLCPCB rate limit); refresh them by hand before ordering. The crystals are now Basic parts.
 
 | Item | Detail | Cost for 2 assembled |
 |---|---|---|
 | PCB, 6-layer, **ENIG** | 72.3 × 115 mm, qty 5, 7–8 day build. ENIG is needed for the carbon-pill keypad pads (OSP would be $38.40) | $56.00 |
 | *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build, HASL/OSP (ENIG not quoted)* | *$30.20* |
-| Parts | $16.60 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $33.20 |
+| Parts | $17.45 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $34.90 |
 | Setup + stencil | | $9.71 |
 | Extended feeder loading | **10** Extended parts × $3.07 | $30.70 |
-| SMT joints | ≈ 337 per board × 2 × $0.0016 | ≈ $1.07 |
-| **Total (6-layer ENIG)** | | **≈ $131** |
+| SMT joints | ≈ 370 per board × 2 × $0.0016 | ≈ $1.18 |
+| **Total (6-layer ENIG)** | | **≈ $132** |
 
 **Where the money goes:** the MCU ($22.63 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 10 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).
 
@@ -71,8 +72,8 @@ Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRA
 | Item | Source | Cost |
 |---|---|---|
 | FFC cable, 40-pin 0.5 mm, 100 mm, **same-side contacts** (type A) | LCSC C2859463 (Kinghelm KH-FFC-A0.5-40P-100MM), 150 in stock, sold in 5s at $0.1874 | $0.94 for 5 |
-| X-ray inspection | JLCPCB may charge for the BQ25601's QFN: $1.64/pc for 1–10 pcs | ≤ $3.28 |
-| Hand-soldering labour | Only if a through-hole part is added | $3.58/order |
+| X-ray inspection | JLCPCB may charge for the BQ25895's QFN: $1.64/pc for 1–10 pcs | ≤ $3.28 |
+| Hand-soldering labour | Only if a through-hole part is added (the Pi pads J5 are wired by hand, not by JLCPCB) | $3.58/order |
 
 ## JLCPCB fee schedule used (Economic PCBA, page updated 2026-10-22)
 
@@ -101,7 +102,7 @@ The account had **no unused coupons**. Coupons from the coupon center are claime
 | Layout $90 | Orders over $1, 90 days | JLCPCB's paid PCB layout service | Only if you want JLCPCB to route a board. That means sending them the design |
 | 4-Layer PCB $5 | 4-layer, orders over $5 | Main board, if it's 4-layer | −$5 |
 
-Not useful here: the EasyEDA-only coupons (these boards are KiCad), the Batch coupons for orders over $1,000, the stencil coupon (the stencil is already part of the PCBA fee), the parts coupons for orders over $60 (no parts pre-order is needed if the BQ25601 replaces the RT9471), and the FPC, CNC, 3D-printing and JLCMC coupons.
+Not useful here: the EasyEDA-only coupons (these boards are KiCad), the Batch coupons for orders over $1,000, the stencil coupon (the stencil is already part of the PCBA fee), the parts coupons for orders over $60 (no parts pre-order is needed: the BQ25895 is in stock), and the FPC, CNC, 3D-printing and JLCMC coupons.
 
 **Biggest win: the High-Layer PCB $30 coupon on the 6-layer main board** (about $30 off, so the ≈ $153 total drops to ≈ $123). The carrier is too small to benefit much.
 

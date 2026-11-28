@@ -13,7 +13,7 @@
 		(comment 2 "Generated 2026-11-27 from BOM_DRAFT/PIN_PLAN, then maintained in KiCad")
 	)
 	(lib_symbols)
-	(text "Power tree:\n  USB-C VBUS -> BQ25601 -+- SYS -+-> RT8059 -> +3V3 -> MCU, W25Q128, panel logic\n                         |       +-> AW9364 -> panel backlight\n                         |       +-> RT4812 (DNP) -> +5V (rev 2: Pi Zero 2 W)\n                         +- BAT <-> LiPo (JST PH)\nInter-sheet signals use global labels; supplies use power symbols (GND, +3V3, VBUS,\n+5V) or global labels (SYS, VBAT). Open decisions are marked on each sheet."
+	(text "Power tree:\n  USB-C VBUS -> BQ25895 -+- SYS -+-> RT8059 -> +3V3 -> MCU, W25Q128, panel logic\n                         |       +-> AW9364 -> panel backlight\n                         +- PMID (VBUS, or boost on battery) -> Q1 switch -> +5V (Pi Zero 2 W)\n                         +- BAT <-> LiPo (JST PH)\nInter-sheet signals use global labels; supplies use power symbols (GND, +3V3, VBUS,\n+5V) or global labels (SYS, VBAT). Open decisions are marked on each sheet."
 		(exclude_from_sim no)
 		(at 20.32 152.4 0)
 		(effects
@@ -165,8 +165,8 @@
 		(fill
 			(color 0 0 0 0)
 		)
-		(uuid "8bf4d9d8-adbe-5d0d-ade2-a117c0c99f42")
-		(property "Sheetname" "Boost 5V"
+		(uuid "6220c3a5-6b74-5b14-b32c-e3c164e80dad")
+		(property "Sheetname" "Pi 5V"
 			(at 20.32 95.8084 0)
 			(effects
 				(font
@@ -175,7 +175,7 @@
 				(justify left bottom)
 			)
 		)
-		(property "Sheetfile" "boost_5v.kicad_sch"
+		(property "Sheetfile" "pi_5v.kicad_sch"
 			(at 20.32 114.8846 0)
 			(effects
 				(font

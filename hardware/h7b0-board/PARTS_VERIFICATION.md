@@ -25,13 +25,15 @@ Nothing is marked "reviewed" in datasheets.md yet.
 
 | Part | Footprint | Check |
 |---|---|---|
-| BQ25601RTWR | KiCad `Package_DFN_QFN:Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias` | ✅ Matches TI's RTW land pattern in the BQ25601 datasheet (drawings 4206249-5/P and 4211120-3/D, pp. 62–63 of the 64-page PDF): EP 2.7 × 2.7 mm, 4.8 / 3.1 mm pad spans. KiCad's signal pads are 0.25 × 0.825 mm, TI's 0.28 × 0.85 mm. TI marks its 9 × Ø0.3 mm via pattern "may vary"; KiCad has 9 × Ø0.2 mm at 1.1 mm. Used instead of the generic QFN-24 EP2.6 named earlier. TI's separate RTW0024B drawing (qfnd062) has a 2.45 mm pad and is a different variant |
+| BQ25895RTWR (U2 since 2026-11-27) | Same KiCad RTW footprint | ✅ The BQ25895 datasheet's RTW drawing (SLUSC88, "Bottom View Exposed Thermal Pad Dimensions", p. 64) gives the same 2.70 ± 0.10 mm pad. Symbol: KiCad's own `Battery_Management:BQ25895RTW`, pins 1–25 checked against Table 6-1 |
+| BQ25601RTWR (superseded) | KiCad `Package_DFN_QFN:Texas_RTW_WQFN-24-1EP_4x4mm_P0.5mm_EP2.7x2.7mm_ThermalVias` | ✅ Matches TI's RTW land pattern in the BQ25601 datasheet (drawings 4206249-5/P and 4211120-3/D, pp. 62–63 of the 64-page PDF): EP 2.7 × 2.7 mm, 4.8 / 3.1 mm pad spans. KiCad's signal pads are 0.25 × 0.825 mm, TI's 0.28 × 0.85 mm. TI marks its 9 × Ø0.3 mm via pattern "may vary"; KiCad has 9 × Ø0.2 mm at 1.1 mm. Used instead of the generic QFN-24 EP2.6 named earlier. TI's separate RTW0024B drawing (qfnd062) has a 2.45 mm pad and is a different variant |
 | JST S2B-PH-SM4-TB | KiCad `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` | Pin 1 = cell + is an **assumption**; check the cell's polarity |
 | TYPE-C-31-M-12 | `libs/JP-USB-C.kicad_sym` + `EasyEDA:USB-C_SMD-TYPE-C-31-M-12_1` | Pad names match the symbol. ⚠️ DRC flags issues inside the footprint itself: 0.1 mm VBUS–GND pad gaps (below the 0.15 mm net class) and two locating-peg holes modelled as PTH with no copper. Review them before layout |
 | AW9364DNR | KiCad `DFN-8-1EP_2x2mm_P0.5mm_EP0.6x1.2mm` | EP 0.6 × 1.2 mm per the Awinic package drawing (p. 13); pin 9 = EP |
 | L1 FNR4030S | KiCad `L_Changjiang_FNR4030S` | Exact part |
 | L2 SXN SMNR4020 | KiCad `L_Changjiang_FNR4020S` | Same 4 × 4 × 2 NR type; not checked against the SXN drawing |
-| L3 SXN SM5845 (DNP) | KiCad `L_TracoPower_TCK-047_5.2x5.8mm` | Placeholder only; rev 2 picks a shielded part |
+| Q1 AO3401A, Q2 2N7002 | KiCad `Package_TO_SOT_SMD:SOT-23`, KiCad `Transistor_FET` symbols (G/S/D = 1/2/3) | Standard SOT-23 pinout for both |
+| J5 Pi pads | KiCad `PinHeader_1x06_P2.54mm_Vertical` | Copper only, hand-wired |
 
 ## Charger USB detection: RT9471 vs RT9471D (evaluated 2026-11-27)
 
@@ -49,14 +51,14 @@ Nothing is marked "reviewed" in datasheets.md yet.
 The STM32H7B0's own OTG_HS supports **BC1.2** (datasheet §3.47), so the MCU can detect legacy chargers itself if that's ever wanted.
 
 **Recommendation: keep the plain RT9471** and correct the doc:
-1. Route USB D+/D− to the **STM32 (PA11/PA12)**, not the charger. That keeps USB data available: the ROM bootloader's USB DFU gives firmware updates without an ST-Link (confirm the H7B0 entry in ST AN2606), and it leaves room for program or variable transfer later.
+1. Route USB D+/D− to the **STM32 (PA11/PA12)**, not the charger. That keeps USB data available: the ROM bootloader's USB DFU gives firmware updates without an ST-Link (confirmed for the H743 in ST AN2606 Rev 71, Table 145, on 2026-11-27), and it leaves room for program or variable transfer later.
 2. **Add 5.1 kΩ pull-downs (Rd) on CC1 and CC2. They're missing from the design today.** Without them, USB-C to USB-C chargers won't turn on VBUS at all.
 3. Tie **PSEL high** for a safe 0.5 A default. At boot, firmware reads the CC voltage with the ADC (Default, 1.5 A or 3 A advertisement) and only then raises AICR to 1.5 A. Setting 1.5 A unconditionally, as `PCB_DESIGN.md` says now, overdraws a 500 mA computer port. The RT9471's VBUS voltage regulation (VINDPM) would limit the damage, but it's still out of spec.
 4. The 4-channel TPD4E05U06 can cover D+, D−, CC1 and CC2.
 
 The RT9471D would only make sense if the calculator never used USB data and you wanted fast charging from old USB-A bricks with no firmware involved. Neither seems to be a goal.
 
-**Still to confirm before layout:** JLCPCB/LCSC stock for **RT9471GQW** specifically (`PCB_DESIGN.md` says "all verified on JLCPCB" but doesn't name the variant); the CC-sensing ADC pins and divider; and AN2606 USB DFU support on PA11/PA12 for the H7B0.
+**Still to confirm before layout:** JLCPCB/LCSC stock for **RT9471GQW** specifically (`PCB_DESIGN.md` says "all verified on JLCPCB" but doesn't name the variant); the CC-sensing ADC pins and divider. (AN2606 USB DFU on PA11/PA12: confirmed for the H743 on 2026-11-27.)
 
 ## Charger alternatives: RT9471GQW out of stock (checked 2026-11-27)
 
@@ -71,6 +73,8 @@ The RT9471GQW (C2983592) had **0 stock** at JLCPCB: pre-order only, minimum 16. 
 | SGMICRO SGM41513YTQF24G/TR | C5153778 | 1,699 | $1.27 | Not checked | I²C, 3 A, power path, low-cost second source. Check its pinout before choosing it |
 | TI BQ25606RGER | C374063 | 6,062 | $1.63 | Not checked | **Standalone** (no I²C) version of the BQ25601 family: resistor-set limits, no OTG, no firmware control |
 | TI BQ24074RGTR | C54313 | 1,768 | $2.17 | No (QFN-16) | Standalone linear charger, 1.5 A, with power path. Simple but gives up I²C, OTG and efficiency |
+
+**Decision 2 (2026-11-27, later the same day): switched to the BQ25895RTWR** so rev 1 can power a Pi Zero 2 W (built-in 3.1 A boost on PMID; replaces the RT4812). New pin-out. Its D+/D− are **left unconnected**, which keeps the reasoning above: USB data stays with the STM32, and the input limit comes from CC sensing (firmware clears AUTO_DPDM_EN). ILIM gets a 120 Ω resistor and OTG a GPIO. Details: `BOM_DRAFT.md` correction 8.
 
 **Decision (2026-11-27): switched to the BQ25601RTWR.** The RT9471 sections above stay for the history; all their design decisions apply unchanged to the BQ25601, which has PSEL and PG on the same pins.
 

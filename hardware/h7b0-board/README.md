@@ -2,7 +2,7 @@
 
 The folder is still named `h7b0-board/` from before the MCU change on 2026-11-27.
 
-The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was the H7B0VBT6), BQ25601 charger and power path (was RT9471, out of stock), RT8059 3.3 V buck, W25Q128JV QUADSPI flash for user data, and a LiPo. The RT4812 5 V boost is DNF until the Pi Zero 2 W revision.
+The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was the H7B0VBT6), BQ25895 charger, power path and 5 V boost (was BQ25601, before that RT9471), RT8059 3.3 V buck, W25Q128JV QUADSPI flash for user data, and a LiPo. The charger's built-in boost powers a Pi Zero 2 W through a switched 5 V pad row (J5); the separate RT4812 boost was dropped.
 
 **Status (2026-11-27):** the schematic is drawn: `h7b0-board.kicad_pro`, with 10 sub-sheets (MCU, charger, 3V3 buck, 5V boost (all DNP), battery, USB-C, backlight, display FFC, QSPI flash, keypad). ERC 0. The BOM export gives 66 fitted parts and 10 unique Extended parts, with an LCSC number on every line. `h7b0-board.kicad_pcb` has all footprints loaded and linked (DRC parity 0) but **nothing is placed or routed, and there's no board outline yet**. Open decisions are wired at their defaults and marked OPEN on each sheet. How the schematic was generated and checked: [`schgen/README.md`](schgen/README.md). Don't re-run the generator over KiCad edits.
 
@@ -16,6 +16,6 @@ The custom board that replaces the STM32F429 Discovery: STM32H743V (LQFP100; was
 
 ## KiCad project
 
-- Libraries: `sym-lib-table` / `fp-lib-table` point at `../libs` (EasyEDA, JP-USB-C, softKey, and `Neo81.kicad_sym` for RT8059, RT4812 and AW9364, drawn from their datasheets).
+- Libraries: `sym-lib-table` / `fp-lib-table` point at `../libs` (EasyEDA, JP-USB-C, softKey, and `Neo81.kicad_sym` for RT8059, AW9364 and the now-unused RT4812, drawn from their datasheets).
 - One ERC exclusion, with a comment in the project file: the STM32H743 symbol types both VCAP pins (48, 73) as Power output, and DS12110 Fig 15 joins them.
 - Follow [`../KICAD_CONVENTIONS.md`](../KICAD_CONVENTIONS.md). Before ordering, run the checklist there.

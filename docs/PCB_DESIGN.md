@@ -14,13 +14,13 @@ All ICs verified available on JLCPCB:
 |----|---------|
 | STM32H743VGT6 | Main MCU LQFP100: 1 MB internal flash, 1 MB RAM (VIT6 = 2 MB drop-in) |
 | W25Q128JVSIQ | 16MB QUADSPI NOR flash: user data only (variables, programs, settings). JLCPCB Basic part C97521 |
-| BQ25601RTWR | LiPo charger with power path management (TI): I²C programmable, 3 A, USB OTG boost, WQFN-24 4×4. JLCPCB C468236, in stock. **Replaced the RT9471GQW on 2026-11-27** (out of stock); it has the same 24 pins, so the circuit is unchanged |
+| BQ25895RTWR | LiPo charger with power path management (TI): I²C programmable, 5 A charge, **3.1 A 5 V boost on PMID for the Pi Zero 2 W**, built-in ADC, WQFN-24 4×4. JLCPCB C80200, in stock. **Replaced the BQ25601 on 2026-11-27** (which had replaced the out-of-stock RT9471GQW the same day); new pin-out, see BOM_DRAFT correction 8 |
 | RT8059 | 3.3V main buck (R_upper=330K, R_lower=75K 1%, 10 pF feed-forward → 3.24 V; changed 2026-11-27) |
 | AW9364DNR | Backlight driver: 4 × 20 mA low-side current sinks on the panel's common cathode LEDK; LEDA from SYS (added 2026-11-27; sink, not source: BOM_DRAFT correction 7) |
-| RT4812 | 5V boost — **DNF Rev1; reserved for Rev2 when Raspberry Pi Zero 2 W is integrated** |
+| AO3401A + 2N7002 | Pi Zero 2 W 5 V high-side switch from PMID, enabled by PB0 (replaced the planned RT4812 boost on 2026-11-27) |
 | TPD4E05U06DQAR | USB ESD protection (TI, 4-channel, USON-10 2.5×1.0 mm; TI makes no SOT-563 version) |
 
-> **Prices and stock (2026-11-27):** live JLCPCB/LCSC prices for every chosen part, both boards and the assembly fees are in [hardware/PRICING.md](../hardware/PRICING.md). The RT9471GQW was out of stock, so the charger is now the pin-identical BQ25601.
+> **Prices and stock (2026-11-27):** live JLCPCB/LCSC prices for every chosen part, both boards and the assembly fees are in [hardware/PRICING.md](../hardware/PRICING.md). The RT9471GQW was out of stock, so the charger became the pin-identical BQ25601, and then the BQ25895 for its built-in Pi boost.
 
 > **Parts check (2026-11-27):** the pinouts, footprints and open design items are in [hardware/h7b0-board/PARTS_VERIFICATION.md](../hardware/h7b0-board/PARTS_VERIFICATION.md). The KiCad files live under [hardware/](../hardware/README.md).
 
@@ -31,19 +31,21 @@ All ICs verified available on JLCPCB:
 > See also: [docs/POWER_MANAGEMENT.md](POWER_MANAGEMENT.md) — firmware Stop mode sleep/wake sequence (SDRAM self-refresh, PLLSAI restore, RTOS integration) targeting this hardware.
 
 ```
-USB ──► BQ25601 (SYS rail) ──► RT8059 (buck) ──► 3.3V system rail
-         ▲        │
-        BAT ──────┘  (BQ25601 power path selects best source automatically)
+USB ──► BQ25895 (SYS rail) ──► RT8059 (buck) ──► 3.3V system rail
+         ▲   │   └─ PMID 5 V (USB, or boost on battery) ──► switch ──► Pi Zero 2 W
+        BAT ─┘  (BQ25895 power path selects best source automatically)
 ```
 
-- **BQ25601 SYS rail** is a managed output — not a raw battery passthrough. **With USB connected**, SYS is regulated ≥ VSYS_MIN (3.5 V) from VBUS and the system runs normally even with a fully depleted battery. **On battery alone, SYS ≈ VBAT** (BATFET fully on, BQ25601 §9.3.2 and Figure 9-7), down to the 2.2–2.6 V depletion threshold. *Corrected 2026-11-27: this line used to say 3.5 V was guaranteed from any source.*
+*Charger changed from the BQ25601 to the BQ25895 on 2026-11-27 (BOM_DRAFT correction 8). The authoritative per-IC detail is [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); the lines below keep their original wording where it still holds.*
+
+- **Charger SYS rail** is a managed output — not a raw battery passthrough. **With USB connected**, SYS is regulated ≥ VSYS_MIN (3.5 V) from VBUS and the system runs normally even with a fully depleted battery. **On battery alone, SYS ≈ VBAT** (BATFET fully on; BQ25601 §9.3.2, BQ25895 §8.2.2), down to the ~2.2–2.5 V depletion threshold. *Corrected 2026-11-27: this line used to say 3.5 V was guaranteed from any source.*
 - **RT8059** bucks the SYS rail down to 3.3V. On battery, SYS ≈ VBAT, so +3V3 stays in regulation down to VBAT ≈ 3.35 V (~0.1 V dropout at 300 mA); the ~3.6 V low-battery threshold stays above that.
 - **Low-battery threshold:** set the ADC monitor to flag at ~3.6V (battery terminal, not SYS) to ensure graceful shutdown before SYS hits its 3.5V floor.
 - **RT8059 feedback resistors:** R_upper = 330 kΩ, R_lower = 75 kΩ 1%, 10 pF across R_upper → 3.24 V. *Changed 2026-11-27:* the old 100 k / 22.1 k pair broke the datasheet's R2 = 60–300 kΩ rule and gave 3.315 V, above the panel's 3.3 V limit. See [BOM_DRAFT.md](../hardware/h7b0-board/BOM_DRAFT.md) block 3.
-- **BQ25601 I²C (address 0x6B):** SCL/SDA to STM32 with 10kΩ pull-ups to 3.3V. PSEL is pulled up to REGN (500 mA default input limit); firmware raises IINDPM only after reading the USB-C CC advertisement. The default charge current is 2.048 A, and a watchdog timeout restores it, so firmware must set ICHG ≤ 0.5 C and disable or kick the watchdog (see BOM_DRAFT.md block 2). CE tied to GND; INT pin to STM32 GPIO for fault notification.
-- **BQ25601 package:** WQFN-24 (RTW) 4×4 with exposed thermal pad — must be soldered to solid GND copper pour. Requires reflow; not hand-solderable.
-- **TPD4E05U06DQAR:** placed on the USB lines as close to the connector as possible. USON-10 package. ⚠️ **Under review:** an earlier version of this line said "before the RT9471 D+/D− pins", but the plain RT9471 has no D+/D− pins (only the RT9471D does). The proposal is D+/D− → STM32 PA11/PA12, 5.1 kΩ Rd on CC1/CC2 (currently missing), and PSEL high with AICR set from CC sensing. See [PARTS_VERIFICATION.md](../hardware/h7b0-board/PARTS_VERIFICATION.md#charger-usb-detection-rt9471-vs-rt9471d-evaluated-2026-11-27).
-- **RT4812 (DNF Rev1):** footprint placed but unpopulated. Reserved for Rev2 when a Raspberry Pi Zero 2 W is added — the Pi requires a 5V rail the RT4812 will provide by boosting from the LiPo.
+- **BQ25895 I²C (address 0x6A):** SCL/SDA to STM32 with 10kΩ pull-ups to 3.3V. D+/D− unconnected (500 mA default input limit), ILIM 120 Ω to GND (hardware ceiling; open would mean zero input current), OTG pin on PB7 with a pull-down; firmware raises IINLIM only after reading the USB-C CC advertisement. The default charge current is 2.048 A, and a watchdog timeout restores it, so firmware must set ICHG ≤ 0.5 C and disable or kick the watchdog (see BOM_DRAFT.md block 2). CE tied to GND; INT pin to STM32 GPIO for fault notification.
+- **BQ25895 package:** WQFN-24 (RTW) 4×4 with exposed thermal pad — must be soldered to solid GND copper pour. Requires reflow; not hand-solderable.
+- **TPD4E05U06DQAR:** placed on the USB lines as close to the connector as possible. USON-10 package. ⚠️ **Under review:** an earlier version of this line said "before the RT9471 D+/D− pins", but the plain RT9471 has no D+/D− pins (only the RT9471D does). The proposal is D+/D− → STM32 PA11/PA12, 5.1 kΩ Rd on CC1/CC2 (currently missing), and the input limit set from CC sensing (now done: BQ25895 with D+/D− unconnected). See [PARTS_VERIFICATION.md](../hardware/h7b0-board/PARTS_VERIFICATION.md#charger-usb-detection-rt9471-vs-rt9471d-evaluated-2026-11-27).
+- **Pi Zero 2 W 5 V (rev 1, since 2026-11-27):** the BQ25895's built-in boost (up to 3.1 A on PMID) replaced the planned RT4812. An AO3401A high-side switch on PB0 feeds a copper-only pad row with 5 V, GND and USART2. See BOM_DRAFT.md block 4.
 
 ---
 
