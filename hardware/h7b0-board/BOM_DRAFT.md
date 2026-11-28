@@ -164,7 +164,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| J3 | JST S2B-PH-SM4-TB(LF)(SN) | 2-pin 2.0 mm, side entry SMD | 2 A | LiPo connector. Footprint `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` (PARTS_VERIFICATION.md). ⚠️ **Check the polarity of the cell you buy**: hobby LiPos with JST PH plugs come wired both ways | C295747 | E | 11,870 | 0.2039 |
+| J3 | JST S2B-PH-SM4-TB(LF)(SN) | 2-pin 2.0 mm, side entry SMD | 2 A | LiPo connector. Footprint `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` (PARTS_VERIFICATION.md). ⚠️ **Check the polarity of the cell you buy**: hobby LiPos with JST PH plugs come wired both ways. ⚠️ 2 A is below the ~3.3 A the cell supplies if the boost ever gives the Pi 2 A; fine for the Pi's normal < 1 A (IC_GUIDE §4) | C295747 | E | 11,870 | 0.2039 |
 | R20 | 100 kΩ 1 % | 0603 | — | Battery divider top (PCB_DESIGN.md "Battery Monitoring") | C25803 | B | — | 0.0026 |
 | R21 | 100 kΩ 1 % | 0603 | — | Divider bottom → **PC0** (ADC123_INP10). VBAT / 2: 4.2 V → **2.10 V**, and the charger's highest VREG (4.608 V) → 2.30 V, below VDDA (≥ 3.07 V) ✅. Same part as R20 (correction 9); firmware scale ×2 | C25803 | B | — | 0.0026 |
 | C36 | 100 nF X7R | 0603 | 50 V | ADC filter at PC0. Also the charge reservoir for the ADC: the divider's 50 kΩ source is far above the 1150 Ω R_AIN limit (DS12110 Table 184), so the reading is only right from this cap. τ = 5 ms; sample no faster than every ~50 ms | C14663 | B | — | 0.0048 |

@@ -70,7 +70,7 @@ Three behaviours drive most of the design:
 | Input thresholds | V_IL ≤ 0.3 × VDD, V_IH ≥ 0.7 × VDD (CMOS); hysteresis 250 mV | [ST-DS T157] |
 | Per-pin and total supply current | 100 mA per VDD/VSS pin, 620 mA total | [ST-DS T120] |
 | Supply current (sizing the buck) | Run at 480 MHz from ITCM, peripherals off: **148 mA typ**, 226 mA max at TJ 25 °C (peripherals add more) | [ST-DS T129, T137] |
-| Stop mode current | **≈ 1.3 mA typ** at 25 °C (SVOS5, flash off), up to 6.3 mA at 85 °C. That's far more than the F429; it sets standby battery life (~1000 mAh / 1.3 mA ≈ a month) | [ST-DS T133] |
+| Stop mode current | **≈ 1.3 mA typ** at 25 °C (SVOS5, flash off), up to 6.3 mA at 85 °C. That's far more than the F429; it sets standby battery life (≈ 1 month per 1000 mAh: ~2–3 months on the frozen ~2000–2500 mAh cell, REV1_SCOPE) | [ST-DS T133] |
 
 ### Timing
 
@@ -221,7 +221,7 @@ Three behaviours drive most of the design:
 - **Over-voltage on VBUS reaches Q1's gate limit.** V_GS = −PMID × 100/110, so V_GS hits −12 V at PMID ≈ 13.2 V. The BQ25895 passes VBUS up to its 14–14.6 V OVP. A compliant USB-C source won't give more than 5 V here (Rd sink only, D+/D− open), so this needs a broken charger, which would also kill the Pi. No change for rev 1.
 - **Back-feed:** if the Pi is powered from its own USB while wired to J5, Q1's body diode feeds 5 V into PMID.
 - **Shared input limit:** with USB in, the Pi, SYS and charging all share IINLIM.
-- At 2 A out from a 3.5 V cell, battery current is ~3.3 A: check the cell's protection-circuit (PCM) limit.
+- At 2 A out from a 3.5 V cell, battery current is ~3.3 A: check the cell's protection-circuit (PCM) limit. **That's also over the 2 A rating of the battery connector J3** (JST PH; BOM block 7). A Pi Zero 2 W normally draws well under 1 A (≈ 1.6 A from the cell at 1 A out), so rev 1 accepts it; firmware or a bench test should confirm the Pi's real draw before relying on heavy loads. Found in the 2026-11-28 review.
 
 ---
 
@@ -352,7 +352,7 @@ Three behaviours drive most of the design:
 | **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, so SYS and +3V3 drop | Firmware sets BATFET_DLY = 1, then BATFET_DIS = 1 (both in REG09) over I²C; the board turns off **10–15 s later**. With BATFET_DLY = 0 (the default) it turns off at once **[TI-BQ5 REG09, §7.6]** | **Hold ON 1.25–2.25 s** (or plug in USB); the MCU then cold-boots | 12 µA typ / 23 µA max **[TI-BQ5 §7.5, §7.6]** |
 | **Hard reset** | — | **Hold ON 12–18 s on battery** (no USB) | Automatic: the BATFET turns off for 350–550 ms, then back on, so the MCU cold-boots | — **[TI-BQ5 §7.6]** |
 
-Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware should drop to ship mode after a long time in Stop (the timeout is a firmware choice; not decided).
+Plain "Off" (Stop) runs a cell flat in about a month per 1000 mAh (~2–3 months on the frozen ~2000–2500 mAh cell), so firmware should drop to ship mode after a long time in Stop (the timeout is a firmware choice; not decided).
 
 ### Firmware requirements
 
