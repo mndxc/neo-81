@@ -14,7 +14,7 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 | DNP parts | 0 (the RT4812 boost was removed; correction 8) |
 | Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads |
 | Unique Extended parts (fitted) | **10** → $30.70 feeder fees per order |
-| Parts cost per board (qty-1 prices) | **≈ $17.46** (STM32 alone is $11.31) ⚠️ AO3401A/2N7002/120 Ω prices estimated |
+| Parts cost per board (qty-1 prices) | **≈ $17.47** (STM32 alone is $11.31) ⚠️ AO3401A/2N7002/120 Ω prices estimated |
 | SMT joints per board | ≈ 370 |
 
 ## Corrections to earlier design notes
@@ -66,7 +66,7 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
 | U2 | BQ25895RTWR | WQFN-24 4×4, EP | 5 A charge, 3.1 A boost | Charger + NVDC power path + 5 V boost (OTG) on PMID. EP to solid GND with vias (Table 6-1 "PowerPAD") | C80200 | E | 5,921 | 1.72 |
-| C18 | 1 µF X5R | 0603 | **50 V** | VBUS (pin 1) to PGND, close to the IC (Table 6-1). This is also the only capacitance at the USB-C VBUS pin (see block 6) | C15849 | B | — | 0.0136 |
+| C18 | **4.7 µF** X5R | **0805** | 25 V | VBUS (pin 1) to PGND, close to the IC. TI's pin table and EVM use 1 µF, but this is also the only capacitance at the USB-C VBUS pin, and **USB requires 1.0–10 µF across 0–5.25 V** (USB 2.0 Device Capacitance ECN): a 1 µF X5R falls below 1 µF at 5 V bias. 4.7 µF stays ≈ 3 µF at 5 V and ≤ 10 µF at 0 V. *Changed from 1 µF 0603 (C15849) on 2026-11-27*; side effects checked in IC_GUIDE §10. Samsung CL21A475KAQNNNE | C1779 | B | 2.50 M | 0.0222 |
 | C19, C30, C31 | 22 µF X5R | 0805 | **25 V** | PMID (pin 23). Table 6-1: "minimum 8.2 µF if OTG is not used; **40 µF for up to 2.4 A** output, 60 µF for up to 3.1 A". 3 × 22 µF = 66 µF nominal; ⚠️ at 5 V DC bias the effective value is lower, so this is aimed at the 2.4 A class. 25 V because PMID sees VBUS. PMID is also the Pi's 5 V supply (block 4) | C45783 | B | 4.36 M | 0.0915 |
 | C20 | 4.7 µF X5R | 0603 | 16 V (≥ 10 V required) | REGN (pin 22) to GND, close to the IC (Table 6-1: "4.7-µF (10 V rating)") | C19666 | B | — | 0.0169 |
 | C21 | 47 nF X7R | 0603 | 50 V | BTST (21) to SW (19/20) bootstrap (Table 6-1: 0.047 µF) | C1622 | B | 1.45 M | 0.0056 |
@@ -156,7 +156,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 **CC reading** (firmware): voltage on Rd: < 0.66 V = Default USB, 0.66–1.23 V = 1.5 A, > 1.23 V = 3.0 A. Read whichever CC line isn't ~0 V. Checked against USB Type-C R2.5 Table 4-36 on 2026-11-27: both thresholds sit inside the spec's decision bands. **Default on a USB 2.0 port means 100 mA until configured, 500 mA after** (USB 2.0 §7.2.1): see IC_GUIDE §10 Firmware.
 
-**VBUS bulk cap.** No separate bulk cap at the connector. USB requires **1.0–10 µF** across VBUS over 0–5.25 V (USB 2.0 Device Capacitance ECN; Type-C R2.5 Table 4-3). ⚠️ **C18 (1 µF X5R 0603) drops below 1.0 µF at 5 V bias: change it to 4.7 µF 25 V X5R 0805** (IC_GUIDE §10). C18 sits directly on VBUS; the 66 µF on PMID (C19, C30, C31) is **behind the BQ25895's reverse-blocking FET** (RBFET, Table 6-1), which turns on only after the source qualifies (§8.2.3.2). So the cable sees 1 µF at attach. ⚠️ The datasheet doesn't say how fast the RBFET charges PMID once it turns on: scope VBUS at plug-in on the first board for a dip or inrush spike. No TVS on VBUS: VBUS is rated to 22 V absolute max (§7.1), so a 5 V-only sink doesn't need one.
+**VBUS bulk cap.** No separate bulk cap at the connector. USB requires **1.0–10 µF** across VBUS over 0–5.25 V (USB 2.0 Device Capacitance ECN; Type-C R2.5 Table 4-3). C18 (4.7 µF 25 V X5R 0805, changed from 1 µF on 2026-11-27 because a 1 µF X5R drops below 1.0 µF at 5 V bias) sits directly on VBUS; the 66 µF on PMID (C19, C30, C31) is **behind the BQ25895's reverse-blocking FET** (RBFET, Table 6-1), which turns on only after the source qualifies (§8.2.3.2). So the cable sees C18 alone at attach (≈ 3–5 µF). ⚠️ The datasheet doesn't say how fast the RBFET charges PMID once it turns on: scope VBUS at plug-in on the first board for a dip or inrush spike. No TVS on VBUS: VBUS is rated to 22 V absolute max (§7.1), so a 5 V-only sink doesn't need one.
 
 ## 7. Battery
 
@@ -255,10 +255,10 @@ Mounting holes at the TI-81 screw positions (NPTH or plated to GND; exclude from
 | Connectors (USB-C, JST PH, FFC) | 3 | 0.6057 |
 | RT8059, AW9364, TPD4E05U06 | 3 | 0.4463 |
 | Inductors (L1, L2) | 2 | 0.1104 |
-| Passives, LED + D2 | 63 | ≈ 0.634 |
-| **Total** | **78** | **≈ 17.46** |
+| Passives, LED + D2 | 63 | ≈ 0.643 |
+| **Total** | **78** | **≈ 17.47** |
 
-JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.46. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
+JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $17.47. ⚠️ Refresh the AO3401A, 2N7002 and 120 Ω prices and stock at JLCPCB before ordering (an automated check on 2026-11-27 couldn't read them).
 
 **Unique Extended parts (10):** STM32H743VGT6, BQ25895RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-40PH20, FNR4030S1R0MT (L1), SMNR4020-2.2UH (L2) → **$30.70** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
 

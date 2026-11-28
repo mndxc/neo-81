@@ -3146,7 +3146,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF 50V"
+		(property "Value" "4.7uF 25V"
 			(at 170.18 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3157,7 +3157,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 167.64 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3168,7 +3168,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A105KB8NNNC_C15849.pdf"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/multilayer-ceramic-capacitors-mlcc-smd-smt_samsung-electro-mechanics-cl21a475kaqnnne_C1779.html"
 			(at 167.64 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3190,7 +3190,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C15849"
+		(property "LCSC" "C1779"
 			(at 167.64 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3201,7 +3201,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A105KB8NNNC"
+		(property "MPN" "CL21A475KAQNNNE"
 			(at 167.64 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8719,7 +8719,9 @@
 			)
 		)
 	)
-	(text "BQ25895RTWR, I2C address 0x6A (sec. 8.2.16). Parts: BOM_DRAFT.md block 2.\n\n- CE tied to GND (charging enabled; firmware can stop it with CHG_CONFIG).\n- D+/D- left open: the USB data lines belong to the STM32 (PA11/PA12). With them\n  open, automatic detection ends as SDP/unknown = 500 mA (Table 8-3). Firmware\n  clears AUTO_DPDM_EN, then sets IINLIM from the CC1/CC2 reading. DSEL unused.\n- R4 ILIM = 120R: hardware ceiling KILIM/R = 2.67 / 2.96 / 3.25 A (min/typ/max,\n  KILIM 320-390). ILIM OPEN WOULD MEAN ZERO INPUT CURRENT (sec. 8.2.12).\n- OTG (pin 8) <- PB7 (CHG_OTG), R7 100k pull-down. Boost runs only if OTG pin high\n  AND OTG_CONFIG = 1 (default 1, restored by the watchdog) AND no VBUS.\n- PMID = 5 V for the Pi: VBUS through the RBFET when USB is in, the boost on\n  battery. C19 + C30 + C31 = 66 uF nominal (PMID min 40 uF for <= 2.4 A boost,\n  60 uF for 3.1 A; Table 6-1). 25 V parts: PMID sees VBUS.\n- SYS: \"1 uH and MINIMUM 20 uF\" (sec. 9.2.2.3): C22 + C23 + C32 = 30 uF nominal,\n  plus C26 (buck input) and C37 (backlight). No upper limit given.\n- Footprint: KiCad Texas_RTW_WQFN-24 (EP 2.7 x 2.7, thermal vias), the symbol\n  default, the same land pattern used for the BQ25601 before.\n\nFirmware rules: set ICHG <= 0.5 C first (default 2.048 A); disable the watchdog\n(REG07 WATCHDOG = 00) or kick it, since a timeout restores ICHG and OTG_CONFIG.\nBoost frequency: clear OTG_CONFIG, set BOOST_FREQ = 0 (1.5 MHz, less ripple in\nL1), then set OTG_CONFIG (writes to BOOST_FREQ are ignored while it is set).\n\nDECIDED 2026-11-27 (rev 1 freeze):\n- No NTC: 2-wire cell with PCM; TS fixed at mid-scale by R2/R3 10k/10k, so\n  temperature protection is OFF (charge AND boost). ICHG <= 0.5 C.\n- ON key -> QON: the ON pad (SW101) pulls QON low directly. D2 1N4148W (anode\n  KEY_POWER/PA0, cathode QON) lets PA0 see the press (~0.45 V, below VIL) and\n  blocks QON's pull-up (200k to BAT) from back-feeding PA0 when +3V3 is off.\n  Hold ON 1.25-2.25 s: leave ship mode. Hold ON 12-18 s on battery: SYS reset\n  (BATFET off 350-550 ms), a hardware \"hard reset\". QON VIL 0.4 V.\n- STAT LED D1: fitted, placed near the USB port.\n\nPWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25895 SYS pins are\npassive in the KiCad symbol) and VBAT (from the battery connector).\nTP1-TP4: copper only (excluded from BOM and position files)."
+	(text "BQ25895RTWR, I2C address 0x6A (sec. 8.2.16). Parts: BOM_DRAFT.md block 2.\n\n- CE tied to GND (charging enabled; firmware can stop it with CHG_CONFIG).\n- D+/D- left open: the USB data lines belong to the STM32 (PA11/PA12). With them\n  open, automatic detection ends as SDP/unknown = 500 mA (Table 8-3). Firmware\n  clears AUTO_DPDM_EN, then sets IINLIM from the CC1/CC2 reading. DSEL unused.\n- R4 ILIM = 120R: hardware ceiling KILIM/R = 2.67 / 2.96 / 3.25 A (min/typ/max,\n  KILIM 320-390). ILIM OPEN WOULD MEAN ZERO INPUT CURRENT (sec. 8.2.12).\n- OTG (pin 8) <- PB7 (CHG_OTG), R7 100k pull-down. Boost runs only if OTG pin high\n  AND OTG_CONFIG = 1 (default 1, restored by the watchdog) AND no VBUS.\n- PMID = 5 V for the Pi: VBUS through the RBFET when USB is in, the boost on\n  battery. C19 + C30 + C31 = 66 uF nominal (PMID min 40 uF for <= 2.4 A boost,\n  60 uF for 3.1 A; Table 6-1). 25 V parts: PMID sees VBUS.\n- SYS: \"1 uH and MINIMUM 20 uF\" (sec. 9.2.2.3): C22 + C23 + C32 = 30 uF nominal,\n  plus C26 (buck input) and C37 (backlight). No upper limit given.\n- C18 VBUS = 4.7 uF 25 V 0805 (not TI's 1 uF): USB needs 1.0-10 uF over 0-5.25 V
+  (USB 2.0 Device Capacitance ECN); a 1 uF X5R drops below 1 uF at 5 V bias.
+- Footprint: KiCad Texas_RTW_WQFN-24 (EP 2.7 x 2.7, thermal vias), the symbol\n  default, the same land pattern used for the BQ25601 before.\n\nFirmware rules: set ICHG <= 0.5 C first (default 2.048 A); disable the watchdog\n(REG07 WATCHDOG = 00) or kick it, since a timeout restores ICHG and OTG_CONFIG.\nBoost frequency: clear OTG_CONFIG, set BOOST_FREQ = 0 (1.5 MHz, less ripple in\nL1), then set OTG_CONFIG (writes to BOOST_FREQ are ignored while it is set).\n\nDECIDED 2026-11-27 (rev 1 freeze):\n- No NTC: 2-wire cell with PCM; TS fixed at mid-scale by R2/R3 10k/10k, so\n  temperature protection is OFF (charge AND boost). ICHG <= 0.5 C.\n- ON key -> QON: the ON pad (SW101) pulls QON low directly. D2 1N4148W (anode\n  KEY_POWER/PA0, cathode QON) lets PA0 see the press (~0.45 V, below VIL) and\n  blocks QON's pull-up (200k to BAT) from back-feeding PA0 when +3V3 is off.\n  Hold ON 1.25-2.25 s: leave ship mode. Hold ON 12-18 s on battery: SYS reset\n  (BATFET off 350-550 ms), a hardware \"hard reset\". QON VIL 0.4 V.\n- STAT LED D1: fitted, placed near the USB port.\n\nPWR_FLAGs: GND, VBUS (from the USB-C connector), SYS (BQ25895 SYS pins are\npassive in the KiCad symbol) and VBAT (from the battery connector).\nTP1-TP4: copper only (excluded from BOM and position files)."
 		(exclude_from_sim no)
 		(at 7.62 15.24 0)
 		(effects

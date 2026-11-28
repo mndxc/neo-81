@@ -399,10 +399,10 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | R18, R19 | 10 kΩ 1 % | Isolate the ADC pins from CC: limits current into an unpowered MCU (below) and into PC4/PC5 if CC is ever shorted to VBUS | 🔶 |
 | C38, C39 | 100 nF 50 V X7R | ADC hold caps after the 10 k: the 12-bit ADC needs R_AIN ≤ 1150 Ω, so it samples from the cap. τ = 1 ms; read CC no faster than every ~10 ms | ✅ [ST-DS T184] |
 | U6 | TPD4E05U06DQAR | IEC 61000-4-2 ±12 kV contact on D+, D−, CC1, CC2; 5.5 V stand-off; 0.5 pF | ✅ [TI-TPD §5.2, §5.4] |
-| C18 | 1 µF 50 V X5R, 0603 | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach. **USB requires 1.0–10 µF across the whole 0–5.25 V range** (C_RPB). A 1 µF X5R 0603 loses capacitance under 5 V DC bias, so it falls **below the 1.0 µF minimum**. **Fix: 4.7 µF 25 V X5R 0805** (≈ 3–4 µF at 5 V, under 10 µF at 0 V). The BQ25895 is fine with more than 1 µF | ✅ [USB2 Device Capacitance ECN, T7-7], [USB-C §4.4.2 T4-3]; ⚠️ **schematic change open** |
+| C18 | **4.7 µF 25 V X5R 0805** (C1779, Samsung CL21A475KAQNNNE) | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach. **USB requires 1.0–10 µF across the whole 0–5.25 V range** (C_RPB). The original 1 µF X5R 0603 lost capacitance under 5 V DC bias and fell below the minimum; 4.7 µF is ≈ 3 µF at 5 V and under 10 µF at 0 V. Changed 2026-11-27 | ✅ [USB2 Device Capacitance ECN, T7-7], [USB-C §4.4.2 T4-3] |
 | — | D+/D− straight to PA12/PA11, no series resistors | The OTG_FS PHY is internal and needs no external pull-up or series R | ✅ [ST-AN2606 T145] (DFU note "no external pull-up") |
 
-**Why C18 was 1 µF, and what changes at 4.7 µF.** The 1 µF came straight from TI: the pin table says "place a 1-uF ceramic capacitor from VBUS to PGND", and TI's own EVM fits 1 µF 25 V X7R 0805 [TI-BQ5 pin table; TI-EVM BOM C1]. Neither is written with the USB minimum in mind, and the datasheet gives no maximum. The charger's buck input capacitor is on **PMID**, not VBUS [TI-BQ5 §9.2.2.2], so C18 is only decoupling. Effects of 4.7 µF (≈ 3 µF at 5 V) 🔶:
+**Why C18 was 1 µF, and what changed at 4.7 µF** (swapped 2026-11-27). The 1 µF came straight from TI: the pin table says "place a 1-uF ceramic capacitor from VBUS to PGND", and TI's own EVM fits 1 µF 25 V X7R 0805 [TI-BQ5 pin table; TI-EVM BOM C1]. Neither is written with the USB minimum in mind, and the datasheet gives no maximum. The charger's buck input capacitor is on **PMID**, not VBUS [TI-BQ5 §9.2.2.2], so C18 is only decoupling. Effects of 4.7 µF (≈ 3 µF at 5 V) 🔶:
 
 | Effect | Result |
 |---|---|
@@ -481,7 +481,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 1. **Decide the J2 position and case opening** (blocks placement of U2, U6, L1, STAT LED).
 2. Fix the EasyEDA J2 footprint: 0.1 mm VBUS–GND pad gaps; the two Ø0.50 locating pegs should be **NPTH Ø0.60** holes per the drawing.
-3. **Change C18 to 4.7 µF 25 V X5R 0805** (USB minimum 1.0 µF under bias; see Parts). Pick a Basic part with live stock.
+3. ~~Change C18 to 4.7 µF~~: done 2026-11-27 (C1779; ERC 0, DRC parity 0).
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
 5. Confirm the copper weight with the JLCPCB stackup when ordering.
 6. **Is VBUS live while the boost runs?** TI's application figure puts the boost load on PMID, but the boost section says "the VBUS output is 5 V" and specifies boost current at "I(VBUS) = 0 A", which suggests the RBFET conducts in boost mode. If it does, the USB-C VBUS pins carry 5 V whenever the Pi is powered from the battery. A sink must never drive VBUS [USB2 §7.2.1], and a host plugged in then would see our 5 V. Check on the bench (measure J2 VBUS with OTG on and no cable) or with TI; if it's live, firmware must turn the boost off before a cable is plugged, which it can't predict, so rev 2 would need a switch. ⚠️
@@ -502,7 +502,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 | Firmware: I_CHG and watchdog before IINLIM | Default 2.048 A charge | [TI-BQ5 REG04, REG07] |
 | Firmware: no flash erase below the battery warning | 400 ms sector erase | [WB §9.6 AC Electrical Characteristics] |
 | USB-C: 5.1 kΩ Rd on both CC pins | Without Rd a USB-C source never turns VBUS on | [USB-C §4.8.5, T4-28] |
-| USB: VBUS capacitance 1.0–10 µF across 0–5.25 V | Below 1 µF breaks attach detection; above 10 µF breaks the inrush limit. Here C18 (to become 4.7 µF); PMID's 66 µF sits behind the RBFET | [USB2 Device Capacitance ECN], [USB-C §4.4.2 T4-3], [USB2 §7.2.4.1] |
+| USB: VBUS capacitance 1.0–10 µF across 0–5.25 V | Below 1 µF breaks attach detection; above 10 µF breaks the inrush limit. Here C18 (4.7 µF); PMID's 66 µF sits behind the RBFET | [USB2 Device Capacitance ECN], [USB-C §4.4.2 T4-3], [USB2 §7.2.4.1] |
 | USB: ≤ 100 mA from a Default port until configured | 500 mA only after enumeration; 2.5 mA in suspend | [USB2 §7.2.1, §7.2.3] |
 
 ---
