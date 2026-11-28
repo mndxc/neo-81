@@ -1,0 +1,211 @@
+"""Route the display carrier (rev A) with KiCad's Python API.
+
+Run with KiCad's bundled Python, from hardware/display-carrier:
+  /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/3.9/bin/python3 route/route_carrier.py
+
+It removes every track and via, moves C1-C3 and R1, draws the route, fills
+the zones and saves. Re-running gives the same board. Coordinates are bay
+coordinates (README "Coordinates"); the board origin is at (50, 50).
+
+Route (README "Routing"):
+  * Bus (DB0-15, RDX, WRX, DCX, CSX, TE; 21 lines): F.Cu fan-out from J1
+    under its body to a via column at x 16.2, B.Cu down and under the slot,
+    up to a via row above J2 (y 38.2), F.Cu fan-in to J2.
+  * LEDK, LEDA, +3V3, RESX: F.Cu round the top of the slot to J2 pins 2-10.
+  * +3V3 to VDDI/VCI (J1 9-11) and C1-C3: B.Cu jumper down the left edge.
+"""
+import pcbnew
+
+OX, OY = 50.0, 50.0
+B = pcbnew.LoadBoard('display-carrier.kicad_pcb')
+F_CU, B_CU = pcbnew.F_Cu, pcbnew.B_Cu
+MM = pcbnew.FromMM
+
+SIG_W = 0.15     # bus lines: 0.3 mm pitch with the 0.15 mm net-class clearance
+PWR_W = 0.3      # LEDK, LEDA, +3V3 (backlight ~80 mA total)
+GND_W = 0.25
+VIA_D, VIA_DRILL = 0.6, 0.3
+
+
+def pt(x, y):
+    return pcbnew.VECTOR2I(MM(x + OX), MM(y + OY))
+
+
+def net(name):
+    n = B.FindNet(name)
+    assert n is not None, name
+    return n
+
+
+def path(layer, netname, w, pts):
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        if abs(x1 - x2) < 1e-9 and abs(y1 - y2) < 1e-9:
+            continue
+        t = pcbnew.PCB_TRACK(B)
+        t.SetStart(pt(x1, y1))
+        t.SetEnd(pt(x2, y2))
+        t.SetWidth(MM(w))
+        t.SetLayer(layer)
+        t.SetNet(net(netname))
+        B.Add(t)
+
+
+def via(netname, x, y):
+    v = pcbnew.PCB_VIA(B)
+    v.SetPosition(pt(x, y))
+    v.SetWidth(MM(VIA_D))
+    v.SetDrill(MM(VIA_DRILL))
+    v.SetViaType(pcbnew.VIATYPE_THROUGH)
+    v.SetLayerPair(F_CU, B_CU)
+    v.SetNet(net(netname))
+    B.Add(v)
+
+
+def place(ref, x, y, deg):
+    f = [f for f in B.GetFootprints() if f.GetReference() == ref][0]
+    f.SetPosition(pt(x, y))
+    f.SetOrientationDegrees(deg)
+
+
+# ---- clean slate ---------------------------------------------------------
+for t in list(B.GetTracks()):
+    B.Delete(t)
+
+# ---- parts that move -----------------------------------------------------
+# C1-C3 rotated 180 so pad 1 (+3V3) faces J1; R1 sits on the +3V3 / RESX
+# verticals near J2 (pad 1 = +3V3 at x 30.335, pad 2 = RESX at x 31.985).
+place('C2', 6.0, 39.0, 180)
+place('C1', 6.0, 40.7, 180)
+place('C3', 6.0, 42.4, 180)
+place('R1', 31.16, 30.0, 0)
+
+J1X = 9.51                       # J1 pad centres (pad n at y 45.7 - 0.5 n)
+def j1y(n): return 45.7 - 0.5 * n
+def j2x(n): return 26.985 + 0.5 * n   # J2 pad centres, y 47.81
+J2Y = 47.81
+
+# ---- bus ------------------------------------------------------------------
+# i = 0..20 from the top of J1: DB15..DB0 (J1 34..19), RDX, WRX, DCX, CSX, TE (J1 16..12)
+bus = [('/DB%d' % (15 - i), j1y(34 - i)) for i in range(16)]
+bus += [(n, j1y(16 - k)) for k, n in enumerate(['/RDX', '/WRX', '/DCX', '/CSX', '/TE'])]
+
+# J2 fan-in slots k = 0..26 = J2 pins 11..37, left to right
+slots = ['/TE', '/CSX', '/DCX', 'GND', '/WRX', 'GND', '/RDX', 'GND',
+         '/DB0', '/DB1', '/DB2', '/DB3', 'GND', '/DB4', '/DB5', '/DB6', '/DB7', 'GND',
+         '/DB8', '/DB9', '/DB10', '/DB11', 'GND', '/DB12', '/DB13', '/DB14', '/DB15']
+ROW_Y, ROW_X0, ROW_P = 38.2, 32.6, 0.8     # via row above J2
+FAN_Y = 38.8                               # fan-in diagonals start here
+def slot_X(k): return ROW_X0 + ROW_P * k
+def slot_x(k): return j2x(11 + k)
+
+VCOL_X = 16.2                              # via column between J1 and the slot
+LEAD = 10.535                              # fan-out diagonals start here
+C1, C2 = 1.0, 0.3                          # B.Cu corner chamfers
+
+for i, (n, yp) in enumerate(bus):
+    yv = 24.2 + i
+    dy = yv - yp
+    # F.Cu fan-out under J1
+    path(F_CU, n, SIG_W, [(J1X, yp), (LEAD, yp), (LEAD + abs(dy), yv), (VCOL_X, yv)])
+    via(n, VCOL_X, yv)
+    # B.Cu: left, down, right under the slot, up to the row
+    xd = 9.675 + 0.3 * i
+    yh = 46.775 + 0.3 * (20 - i)
+    k = slots.index(n)
+    X = slot_X(k)
+    path(B_CU, n, SIG_W, [(VCOL_X, yv), (xd, yv), (xd, yh - C1), (xd + C1, yh),
+                          (X - C2, yh), (X, yh - C2), (X, ROW_Y)])
+    via(n, X, ROW_Y)
+
+for k, n in enumerate(slots):
+    X, x = slot_X(k), slot_x(k)
+    off = X - x
+    fan = [(X, ROW_Y), (X, FAN_Y), (x, FAN_Y + off), (x, J2Y)]
+    if n == 'GND':
+        # up past the row into the F.Cu pour, with a stitching via
+        path(F_CU, n, 0.2, list(reversed(fan))[:-1] + [(X, FAN_Y), (X, 37.3)])
+        via(n, X, 37.3)
+    else:
+        path(F_CU, n, SIG_W, fan)
+
+# J2 38-40 GND: bar under the body to J2's right mounting tab (GND)
+for p in (38, 39, 40):
+    path(F_CU, 'GND', 0.2, [(j2x(p), J2Y), (j2x(p), 48.9)])
+path(F_CU, 'GND', 0.2, [(j2x(38), 48.9), (47.8, 48.9), (47.8, 49.6)])
+
+# ---- LEDK, LEDA, +3V3, RESX round the top of the slot --------------------
+c = 0.8   # top corners (clears the board's 1 mm corner radius)
+d = 0.5   # bottom-left corners
+# LEDK: J1 50 -> J2 2, 3
+path(F_CU, '/LEDK', PWR_W, [(J1X, j1y(50)), (5.75 + d, j1y(50)), (5.75, j1y(50) - d),
+     (5.75, 3.75 + c), (5.75 + c, 3.75), (28.235 - c, 3.75), (28.235, 3.75 + c), (28.235, 46.3)])
+# LEDA: J1 46-49 bar -> J2 4, 5
+for p in (46, 47, 48, 49):
+    path(F_CU, '/LEDA', 0.25, [(J1X, j1y(p)), (8.45, j1y(p))])
+path(F_CU, '/LEDA', PWR_W, [(8.45, j1y(49)), (8.45, j1y(46))])
+path(F_CU, '/LEDA', PWR_W, [(8.45, 21.95), (5.05 + d, 21.95), (5.05, 21.95 - d),
+     (5.05, 3.05 + c), (5.05 + c, 3.05), (29.235 - c, 3.05), (29.235, 3.05 + c), (29.235, 46.3)])
+# +3V3: J1 45 (IM0) -> J2 7, 8, with R1 on the way down
+path(F_CU, '+3V3', PWR_W, [(J1X, j1y(45)), (4.35 + d, j1y(45)), (4.35, j1y(45) - d),
+     (4.35, 2.35 + c), (4.35 + c, 2.35), (30.335 - c, 2.35), (30.335, 2.35 + c),
+     (30.335, 43.6), (30.735, 44.0), (30.735, 46.3)])
+# RESX: J1 41 -> J2 10 (straight into the pad), through R1 pad 2
+path(F_CU, '/RESX', SIG_W, [(J1X, j1y(41)), (3.65 + d, j1y(41)), (3.65, j1y(41) - d),
+     (3.65, 1.65 + c), (3.65 + c, 1.65), (31.985 - c, 1.65), (31.985, 1.65 + c), (31.985, J2Y)])
+# split the 0.3 mm lines onto their pad pairs
+for netn, xm, pads in (('/LEDK', 28.235, (2, 3)), ('/LEDA', 29.235, (4, 5)), ('+3V3', 30.735, (7, 8))):
+    for p in pads:
+        path(F_CU, netn, 0.2, [(xm, 46.3), (j2x(p), 46.55), (j2x(p), J2Y)])
+# J2 GND pins among them: 1 -> pour on the left; 6 and 9 -> vias
+path(F_CU, 'GND', 0.2, [(j2x(1), J2Y), (j2x(1), 46.2), (26.6, 46.2)])
+path(F_CU, 'GND', 0.2, [(j2x(6), J2Y), (j2x(6), 45.3)])
+via('GND', j2x(6), 45.3)
+path(F_CU, 'GND', 0.2, [(j2x(9), J2Y), (j2x(9), 46.0), (31.3975, 45.3)])
+via('GND', 31.3975, 45.3)
+
+# ---- J1 power and ground on the left edge ---------------------------------
+# +3V3 to VDDI/VCI (J1 9-11) and C1-C3, jumpered on B.Cu from the J1 45 line
+for p in (9, 10, 11):
+    path(F_CU, '+3V3', 0.25, [(J1X, j1y(p)), (8.45, j1y(p))])
+path(F_CU, '+3V3', PWR_W, [(8.45, j1y(11)), (8.45, j1y(9))])
+path(F_CU, '+3V3', PWR_W, [(8.45, 40.7), (6.775, 40.7)])
+path(F_CU, '+3V3', PWR_W, [(6.775, 39.0), (6.775, 42.4)])
+via('+3V3', 7.65, j1y(45))
+via('+3V3', 7.65, 40.7)
+path(B_CU, '+3V3', PWR_W, [(7.65, j1y(45)), (7.65, 40.7)])
+# GND 42-44 (between the +3V3 and RESX lines): bar + via
+for p in (42, 43, 44):
+    path(F_CU, 'GND', GND_W, [(J1X, j1y(p)), (8.4, j1y(p))])
+path(F_CU, 'GND', GND_W, [(8.4, j1y(42)), (8.4, j1y(44))])
+path(F_CU, 'GND', PWR_W, [(8.4, 24.2), (6.3, 24.2)])
+via('GND', 6.3, 24.2)
+# GND 35-40: bar + via
+for p in range(35, 41):
+    path(F_CU, 'GND', GND_W, [(J1X, j1y(p)), (8.3, j1y(p))])
+path(F_CU, 'GND', GND_W, [(8.3, j1y(35)), (8.3, j1y(40))])
+path(F_CU, 'GND', PWR_W, [(8.3, 27.0), (6.0, 27.0)])
+via('GND', 6.0, 27.0)
+# GND 17 (between the data and control lines)
+path(F_CU, 'GND', GND_W, [(J1X, j1y(17)), (6.3, j1y(17))])
+via('GND', 6.3, j1y(17))
+# GND 1-3 and 8: bar + via
+for p in (1, 2, 3, 8):
+    path(F_CU, 'GND', GND_W, [(J1X, j1y(p)), (8.4, j1y(p))])
+path(F_CU, 'GND', GND_W, [(8.4, j1y(8)), (8.4, j1y(1))])
+path(F_CU, 'GND', PWR_W, [(8.4, 45.0), (7.2, 45.0)])
+via('GND', 7.2, 45.0)
+
+# ---- stitching vias (open areas, both pours) ------------------------------
+for x, y in [(4.2, 30.0), (4.2, 34.0), (4.2, 46.0), (8.0, 49.5),
+             (21.0, 22.0), (21.0, 30.0), (21.0, 38.0), (24.5, 10.0), (24.5, 44.0),
+             (14.0, 8.0), (14.0, 14.0), (22.0, 8.0), (38.0, 8.0), (46.0, 8.0),
+             (54.0, 8.0), (62.0, 8.0), (70.0, 8.0), (38.0, 20.0), (46.0, 20.0),
+             (54.0, 20.0), (62.0, 20.0), (70.0, 20.0), (38.0, 30.0), (46.0, 30.0),
+             (54.0, 30.0), (62.0, 30.0), (70.0, 30.0), (58.0, 40.0), (64.0, 44.0),
+             (70.0, 40.0), (60.0, 50.0), (70.0, 47.0), (36.0, 34.0), (52.0, 34.0)]:
+    via('GND', x, y)
+
+# ---- fill and save ---------------------------------------------------------
+pcbnew.ZONE_FILLER(B).Fill(B.Zones())
+B.Save('display-carrier.kicad_pcb')
+print('tracks+vias:', len(B.GetTracks()))
