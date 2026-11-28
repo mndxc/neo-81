@@ -31,6 +31,16 @@ The tail (26.7 ± 0.5 mm, contacts on its front face) folds flat behind the pane
 
 The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per the datasheet drawing), with panel pin 1 at the top (y = 20.7). The folds run parallel to y, so each conductor keeps its y position. Panel pin 1 therefore lands on **J1 pad 50**, and the schematic maps **J1 pad n = panel pin 51 − n**. The schematic labels show the panel pin number next to each J1 pin. The 2.5 mm slot width absorbs the tail's ±0.5 mm length tolerance.
 
+### Why a slot, and not a wrap round the carrier edge (checked 2026-11-28)
+
+The other option is one bigger fold round the panel and the carrier together, into a ZIF near the carrier's left edge. It was checked against the panel drawing (datasheet p. 6) and rejected:
+
+- **The tail has a built-in bend zone, and the slot uses it.** On the tail's back face, from the root out: a wide (45.9 mm) multilayer section that carries components (1.00 mm max), then a narrow "single layer area", then the 3.5 mm stiffener. The datasheet fold sits at the root and lays the component section flat in the back frame's recess, which is why the 2.80 mm folded thickness includes it. With the slot, the U-turn lands ~18 mm from the root, inside the single-layer area.
+- **A wrap moves the root bend onto the components.** The fold has to clear ~3.5 mm (from where the tail leaves the panel, near the front glass, to the carrier's back) instead of ~2.5 mm. That makes the arc ~5.5 mm long instead of ~3.9, so it runs into the component section: a bend over parts and multilayer copper.
+- **The parts end up on the outside.** After a wrap the tail's components face the carrier's back face. That needs a keep-out at about x 4–12 and y 2–48, so C1–C3 have to move, and it adds ~1.1 mm of height on the back at the post end, where depth is already short ([Depth behind J2](#depth-behind-j2-checked-2026-11-27)).
+- **The contacts face away from the board**, so it needs a top-contact ZIF. XUNPU's single-sided part isn't on JLCPCB; the dual-contact FPC-05FB-50PH20 (C2856838) would do, but stock wasn't checked.
+- **What a wrap would gain:** no slot and no routing detour round it. J1 would move to about x 21–28 (tip at x ≈ 25, ± 0.5 tolerance, ± ~1 bend), and a loose bend would take up spare length (≈ 2.2 mm from the bay wall). Not enough to outweigh the points above.
+
 ## Panel straps (J1)
 
 | Panel pins | Connection | Why |
