@@ -50,17 +50,17 @@ The stiffener sits at y 20.2–45.7 (4.50 mm from the panel's bottom edge per th
 | Pin | Signal | Pin | Signal | Pin | Signal | Pin | Signal |
 |---|---|---|---|---|---|---|---|
 | 1 | GND | 11 | TE | 21 | DB2 | 31 | DB10 |
-| 2 | LEDK | 12 | GND | 22 | DB3 | 32 | DB11 |
-| 3 | LEDK | 13 | WRX | 23 | GND | 33 | GND |
+| 2 | LEDK | 12 | CSX | 22 | DB3 | 32 | DB11 |
+| 3 | LEDK | 13 | DCX | 23 | GND | 33 | GND |
 | 4 | LEDA | 14 | GND | 24 | DB4 | 34 | DB12 |
-| 5 | LEDA | 15 | RDX | 25 | DB5 | 35 | DB13 |
-| 6 | GND | 16 | CSX | 26 | DB6 | 36 | DB14 |
-| 7 | +3V3 | 17 | DCX | 27 | DB7 | 37 | DB15 |
+| 5 | LEDA | 15 | WRX | 25 | DB5 | 35 | DB13 |
+| 6 | GND | 16 | GND | 26 | DB6 | 36 | DB14 |
+| 7 | +3V3 | 17 | RDX | 27 | DB7 | 37 | DB15 |
 | 8 | +3V3 | 18 | GND | 28 | GND | 38 | GND |
 | 9 | GND | 19 | DB0 | 29 | DB8 | 39 | GND |
 | 10 | RESX | 20 | DB1 | 30 | DB9 | 40 | GND |
 
-WRX, the fastest strobe, has GND on both sides. Each group of four data lines is bounded by GND. **The main board's connector must use the same numbering.** Which end is pin 1 at the far end depends on the FFC cable type: same-side contacts (type A) or opposite-side (type B). Pick the cable type once both connectors are placed.
+WRX, the fastest strobe, has GND on both sides. Each group of four data lines is bounded by GND. **The main board's connector must use the same numbering.** Pins 12–17 were reordered on 2026-11-27 (were GND, WRX, GND, RDX, CSX, DCX) so the carrier routes without crossings: this is the order the control lines leave the panel. The main board's J4 sheet was changed to match. Which end is pin 1 at the far end depends on the FFC cable type: same-side contacts (type A) or opposite-side (type B). Pick the cable type once both connectors are placed.
 
 ## Parts
 

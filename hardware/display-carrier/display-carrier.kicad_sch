@@ -5488,7 +5488,7 @@
 		(uuid "48a5519f-7800-4203-9c58-98b9fc2d5a70")
 	)
 	(label "DCX"
-		(at 195.58 95.25 180)
+		(at 195.58 85.09 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5728,7 +5728,7 @@
 		(uuid "bddd049e-deca-4f4a-a35e-fb550cb0130d")
 	)
 	(label "RDX"
-		(at 195.58 90.17 180)
+		(at 195.58 95.25 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5738,7 +5738,7 @@
 		(uuid "be7b14c8-e7d6-48fa-a5d7-7eed73305156")
 	)
 	(label "CSX"
-		(at 195.58 92.71 180)
+		(at 195.58 82.55 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -5808,7 +5808,7 @@
 		(uuid "dba7d6e8-31ab-4ea3-bdf8-94258dca2cbf")
 	)
 	(label "WRX"
-		(at 195.58 85.09 180)
+		(at 195.58 90.17 180)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -9790,7 +9790,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 195.58 82.55 270)
+		(at 195.58 92.71 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -9843,7 +9843,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 195.58 82.55 0)
+			(at 195.58 92.71 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects

@@ -2611,7 +2611,7 @@
 	)
 	(global_label "DCX"
 		(shape passive)
-		(at 139.7 116.84 180)
+		(at 139.7 127 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2621,7 +2621,7 @@
 		)
 		(uuid "771fa80b-16cc-5dac-ab3e-e675858f60ef")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 139.7 116.84 0)
+			(at 139.7 127 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2644,7 +2644,7 @@
 	)
 	(global_label "CSX"
 		(shape passive)
-		(at 139.7 119.38 180)
+		(at 139.7 129.54 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2654,7 +2654,7 @@
 		)
 		(uuid "efdeee42-bc20-54cd-8948-ac416e80344e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 139.7 119.38 0)
+			(at 139.7 129.54 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2677,7 +2677,7 @@
 	)
 	(global_label "RDX"
 		(shape passive)
-		(at 139.7 121.92 180)
+		(at 139.7 116.84 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2687,7 +2687,7 @@
 		)
 		(uuid "13a3fce4-95ff-563d-bf22-5cac88ac92db")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 139.7 121.92 0)
+			(at 139.7 116.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2798,7 +2798,7 @@
 	)
 	(global_label "WRX"
 		(shape passive)
-		(at 139.7 127 180)
+		(at 139.7 121.92 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2808,7 +2808,7 @@
 		)
 		(uuid "2263660c-a9fc-5e59-ac88-bb7b8be3b96e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 139.7 127 0)
+			(at 139.7 121.92 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -2831,7 +2831,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 139.7 129.54 270)
+		(at 139.7 119.38 270)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -2841,7 +2841,7 @@
 		(dnp no)
 		(uuid "bf605404-93c1-52cb-a3dd-bc4f255b2d01")
 		(property "Reference" "#PWR096"
-			(at 139.7 129.54 0)
+			(at 139.7 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2862,7 +2862,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 139.7 129.54 0)
+			(at 139.7 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2873,7 +2873,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 139.7 129.54 0)
+			(at 139.7 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -2884,7 +2884,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 139.7 129.54 0)
+			(at 139.7 119.38 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(hide yes)
@@ -3818,7 +3818,7 @@
 		)
 		(uuid "038723e7-fb20-5d47-933f-483e6d83d8e8")
 	)
-	(text "21 -> 20  DB1\n22 -> 19  DB0\n23 -> 18  GND\n24 -> 17  DCX\n25 -> 16  CSX\n26 -> 15  RDX\n27 -> 14  GND\n28 -> 13  WRX\n29 -> 12  GND\n30 -> 11  TE\n31 -> 10  RESX\n32 ->  9  GND\n33 ->  8  +3V3\n34 ->  7  +3V3\n35 ->  6  GND\n36 ->  5  LEDA\n37 ->  4  LEDA\n38 ->  3  LEDK\n39 ->  2  LEDK\n40 ->  1  GND"
+	(text "21 -> 20  DB1\n22 -> 19  DB0\n23 -> 18  GND\n24 -> 17  RDX\n25 -> 16  GND\n26 -> 15  WRX\n27 -> 14  GND\n28 -> 13  DCX\n29 -> 12  CSX\n30 -> 11  TE\n31 -> 10  RESX\n32 ->  9  GND\n33 ->  8  +3V3\n34 ->  7  +3V3\n35 ->  6  GND\n36 ->  5  LEDA\n37 ->  4  LEDA\n38 ->  3  LEDK\n39 ->  2  LEDK\n40 ->  1  GND"
 		(exclude_from_sim no)
 		(at 228.6 34.29 0)
 		(effects
