@@ -213,7 +213,7 @@ Three behaviours drive most of the design:
 | Q1 AO3401A | P-channel, V_DS −30 V; I_D −4 A at 25 °C, −3.2 A at 70 °C; **R_DS(on) 47 typ / 60 mΩ max at V_GS −4.5 V** (50 mΩ max is at −10 V); V_GS(th) −0.5 to −1.3 V; **V_GS ±12 V max**; body diode 2 A continuous; R_θJA 100 typ / 125 °C/W steady state | [AOS AO3401A] |
 | Q2 2N7002 | N-channel, 60 V, **0.115 A**, V_GS ±20 V; **V_GS(th) 1.0–2.5 V at 250 µA**. It only sinks PMID / (R12 + R13) ≈ 46 µA, so a PB0 high of ≥ 2.8 V (V_DD − 0.4 V) turns it fully on with margin | [JCET 2N7002] |
 | Gate drive | R12 100 k to PMID, R13 10 k to Q2: V_GS ≈ −PMID × 100/110 ≈ −4.6 V when on | BOM block 4 |
-| Loss at 2 A | ≤ 60 mΩ × 2² = 0.24 W → ≈ 30 °C rise at 125 °C/W (more at 70 °C ambient, where R_DS(on) rises ~1.5×). Fine, but give Q1's drain some copper | [AOS AO3401A] |
+| Loss at 2 A | ≤ 60 mΩ × 2² = 0.24 W → ≈ 30 °C rise at 125 °C/W (more at 70 °C ambient, where R_DS(on) rises ~1.5×). Fine, but give Q1's drain some copper (done in routing stage 2: a 4.6 × 3.8 mm +5V pour) | [AOS AO3401A] |
 | Soft start | C33 100 nF with R13: ~1 ms ramp | BOM block 4 |
 
 **Gotchas:**
@@ -480,7 +480,7 @@ Inner layers carry about half as much at the same width: keep high-current runs 
 
 | Net | Worst-case current | Rule |
 |---|---|---|
-| VBUS (J2 → C18 → U2 pin 1) | **3.25 A** (ILIM ceiling, max K_ILIM) | **≥ 1.0 mm, prefer 1.5 mm or a pour**; keep it on one outer layer. If it must change layers, **≥ 4 vias** (0.8/0.4 mm). **As routed (stage 2, 2026-11-28): an In2 pour (0.5 oz), 3.4–4.8 mm wide, 3 vias at each J2 pad and 4 at C18**: B.Cu was blocked by the SW node, L1 and J3. ≈ 8 mΩ; see ROUTING_PLAN.md Stage 2 "For review" |
+| VBUS (J2 → C18 → U2 pin 1) | **3.25 A** (ILIM ceiling, max K_ILIM) | **≥ 1.0 mm, prefer 1.5 mm or a pour**; keep it on one outer layer. If it must change layers, **≥ 4 vias** (0.8/0.4 mm). **As routed (stage 2, 2026-11-28): an In2 pour (0.5 oz), 3.4–4.8 mm wide, 3 vias at each J2 pad and 4 at C18**: B.Cu was blocked by the SW node, L1 and J3. Measured 13.5 mΩ (41 mV, 0.12 W at 3 A); see ROUTING_PLAN.md Stage 2 "Measured" |
 | GND return near J2 | same as VBUS | Solid plane; ≥ 4 stitching vias at J2 |
 | PMID (U2 → C19/C30/C31 → Q1) | 3.25 A pass-through, or ≈ 2.4 A boost out | ≥ 1.0 mm |
 | +5V (Q1 → J5 Pi) | ≈ 2.4 A | ≥ 1.0 mm |

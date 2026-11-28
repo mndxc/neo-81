@@ -17,7 +17,7 @@ What it routes (layer plan in ROUTING_PLAN.md "Stage 2"):
     clearances. SW is kept small: L1 pad, pins 19/20, C21 and TP10 only.
   * VBUS J2 -> C18/U2: B.Cu at both ends, an In2 pour in between (>= 4 vias
     each end). VBAT J3 -> C24/U2: In2 + In3 pours (3 + 3 vias).
-  * SYS: B.Cu round the charger, then a 1.2 mm In3 trunk up the column gap
+  * SYS: B.Cu round the charger, then a 2.0 mm In3 trunk up the column gap
     to U7/J4 (backlight LEDA) and the RT8059 input. EN is tied to SYS
     through its own via (no room round U3 on B.Cu).
   * RT8059 U3: VIN cap C32 at pin 4, GND pin 2 to C32 under the body, LX to
@@ -234,9 +234,13 @@ for x in (156.4, 157.3, 158.2):
     via('VBAT', x, 154.1)
 zone('VBAT_IN2', IN2, 'VBAT', 3, rect(155.8, 152.6, 169.0, 157.1))
 zone('VBAT_IN3', IN3, 'VBAT', 3, rect(155.8, 152.6, 169.0, 157.1))
-# J3 ground pin
+# J3 ground pin: all the battery current (up to 3.3 A in boost) goes this
+# way, so three vias, not one (a single via was a single point of failure).
 path(BK, 'GND', 0.5, [(159.65, 157.4), (160.8, 157.4)])
-via('GND', 160.8, 157.4)
+path(BK, 'GND', 0.5, [(159.65, 157.4), (159.25, 158.0)])
+path(BK, 'GND', 0.5, [(159.65, 157.4), (160.25, 158.5)])
+for x, y in ((160.8, 157.4), (159.25, 158.0), (160.25, 158.5)):
+    via('GND', x, y)
 
 # ===================================================== Pi 5 V switch
 path(BK, GATE, 0.25, [(179.05, 143.5), (178.925, 145.0), (178.9, 145.65), (178.875, 146.7)])
@@ -248,11 +252,17 @@ via('GND', 183.9, 143.4, 0.6, 0.3)
 path(BK, '+5V', 1.0, [(178.1, 141.06), (178.1, 139.6), (183.75, 139.6),
                       (183.75, 123.04), (182.1, 123.04)])
 path(BK, '+5V', 1.0, [(183.75, 123.04), (183.75, 120.5), (182.1, 120.5)])
+# Q1 drain copper (IC_GUIDE §4): ≤ 0.24 W at 2 A, and the datasheet's
+# 125 °C/W assumes a real pad, not a 1 mm track. Leaves room for PI_EN
+# (R14/TP17 above, Q2 pin 1 to the right).
+zone('5V_Q1', BK, '+5V', 2, rect(175.8, 137.6, 180.4, 141.4))
 
 # ===================================================== SYS trunk (In3)
 # From the charger vias up the column gap to U7/J4 (via at 166.0, 98.3) and
 # on to the buck input (vias at 168.2, 72.3 / 73.5).
-path(IN3, 'SYS', 1.2, [(166.8, 150.2), (167.7, 150.0), (167.7, 100.0), (166.0, 98.3),
+# 2.0 mm: ≈ 80 mm of 0.5 oz copper; 1.2 mm measured 77 mOhm (≈ 25 mV at the
+# buck's 0.3 A low-battery input), 2.0 mm ≈ 46 mOhm.
+path(IN3, 'SYS', 2.0, [(166.8, 150.2), (167.7, 150.0), (167.4, 149.4), (167.4, 99.7), (166.0, 98.3),
                        (166.0, 77.5), (168.2, 73.5), (168.2, 72.3)])
 via('SYS', 166.0, 98.3)
 
