@@ -540,6 +540,44 @@
         "via_diameter": 0.8,
         "via_drill": 0.4,
         "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.25,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "HighCurrent",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 0,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 1.0,
+        "tuning_profile": "",
+        "via_diameter": 0.8,
+        "via_drill": 0.4,
+        "wire_width": 6
+      },
+      {
+        "bus_width": 12,
+        "clearance": 0.15,
+        "diff_pair_gap": 0.2,
+        "diff_pair_via_gap": 0.25,
+        "diff_pair_width": 0.2,
+        "line_style": 0,
+        "microvia_diameter": 0.3,
+        "microvia_drill": 0.1,
+        "name": "USB",
+        "pcb_color": "rgba(0, 0, 0, 0.000)",
+        "priority": 3,
+        "schematic_color": "rgba(0, 0, 0, 0.000)",
+        "track_width": 0.2,
+        "tuning_profile": "",
+        "via_diameter": 0.6,
+        "via_drill": 0.3,
+        "wire_width": 6
       }
     ],
     "meta": {
@@ -558,35 +596,35 @@
       },
       {
         "netclass": "Power",
-        "pattern": "+5V"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "VBUS"
-      },
-      {
-        "netclass": "Power",
         "pattern": "SYS"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "VBAT"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Charger/PMID"
-      },
-      {
-        "netclass": "Power",
-        "pattern": "/Charger/SW_CHG"
       },
       {
         "netclass": "Power",
         "pattern": "/Buck 3V3/SW_3V3"
       },
       {
-        "netclass": "Power",
-        "pattern": "/Boost 5V/SW_5V"
+        "netclass": "HighCurrent",
+        "pattern": "VBUS"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "PMID"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "+5V"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "VBAT"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "/Charger/SW_CHG"
+      },
+      {
+        "netclass": "USB",
+        "pattern": "USB_D*"
       }
     ]
   },

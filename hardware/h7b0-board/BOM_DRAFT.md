@@ -143,6 +143,8 @@ Load estimate on +3V3 (⚠️ not measured): STM32H743 at 480 MHz ~150–250 mA,
 
 ## 6. USB-C (TYPE-C-31-M-12)
 
+Safety analysis, placement, trace widths and open checks for this block: [IC_GUIDE §10](IC_GUIDE.md#10-usb-c-connection-subsystem). Connector rating checked against the HRO drawing on 2026-11-27 (5 A, 20 V).
+
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
 | J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, EasyEDA footprint (PARTS_VERIFICATION.md). Shell to GND | C165948 | E | 393,818 | 0.1872 |

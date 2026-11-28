@@ -4,7 +4,7 @@
 
 **Written 2026-11-27**, from the datasheet revisions listed under [References](#references). Before trusting a number for a design decision, open the cited table, because vendors revise datasheets.
 
-Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-power-path-and-5-v-boost) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V switch](#4-ao3401a--2n7002-pi-zero-2-w-5-v-switch) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
+Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-power-path-and-5-v-boost) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V switch](#4-ao3401a--2n7002-pi-zero-2-w-5-v-switch) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
 
 ---
 
@@ -284,6 +284,8 @@ Three behaviours drive most of the design:
 | ESD | IEC 61000-4-2 ±12 kV contact, ±15 kV air; ±4 kV HBM | [TI-TPD §5.2] |
 | Capacitance | 0.5 pF typ per line (DQA package): negligible for USB FS | [TI-TPD §5.4] |
 
+**The whole USB-C path (placement, trace widths, safety) is in [§10](#10-usb-c-connection-subsystem).**
+
 **Gotchas:** place it **between the connector and everything else**, as close to the connector as possible, with the shortest possible GND path. The protection depends on the trace inductance between connector, clamp and GND **[TI-TPD §7.4 Layout]**.
 
 ---
@@ -366,6 +368,108 @@ Plain "Off" (Stop) runs a 1000 mAh cell flat in about a month, so firmware shoul
 
 ---
 
+## 10. USB-C connection (subsystem)
+
+**What this section is:** the single place for the whole USB-C path, from the receptacle to the charger and the MCU: circuit, parts, safety, placement, trace widths, firmware and what is still unverified. Per-IC limits stay in §1 (STM32 USB), §2 (BQ25895) and §7 (TPD4E05U06); part numbers and prices stay in BOM_DRAFT block 6. **Audited 2026-11-27** against the schematic netlist (`kicad-cli` export) and the connector drawing.
+
+**Status legend:** ✅ checked against the source named · 🔶 reasoned from datasheet figures, not measured · ⚠️ open (needs a decision, a bench test or a document check).
+
+### Circuit (from the netlist, 2026-11-27) ✅
+
+```
+J2 VBUS (A4B9, B4A9) ── VBUS ── C18 1 µF 50 V ── U2 BQ25895 pin 1 ─(RBFET)─ PMID (66 µF) ─► SYS / Pi
+J2 CC1 (A5) ── U6 pin 4 ── R16 5.1 k ─ GND
+                        └─ R18 10 k ── CC1_ADC ── C38 100 nF ─ GND,  U1 pin 32 (PC4)
+J2 CC2 (B5) ── U6 pin 5 ── R17 5.1 k ─ GND
+                        └─ R19 10 k ── CC2_ADC ── C39 100 nF ─ GND,  U1 pin 33 (PC5)
+J2 D+ (A6 + B6) ── U6 pin 1 ── U1 pin 71 (PA12, OTG_FS DP)
+J2 D− (A7 + B7) ── U6 pin 2 ── U1 pin 70 (PA11, OTG_FS DM)
+J2 GND (A1B12, B1A12) + shell tabs 1–4 ── GND;  U6 GND pins 3, 8
+J2 SBU1/SBU2 (A8, B8): unconnected.  U6 NC 6, 7, 9, 10: unconnected (flow-through)
+```
+
+Both D+ pins and both D− pins are joined, so the plug works either way up. Nothing else touches VBUS: no TVS, no fuse, no bulk cap (reasons below).
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| J2 | HRO TYPE-C-31-M-12 (C165948), USB 2.0, 16-pin top-mount SMD + 4 shell tabs in plated slots | **5 A, 20 V rating; 10,000 mating cycles; −30 to +80 °C; reflow 260 °C for 10 s.** Body 8.94 × 7.35 mm, **3.26 mm above the board**; front lip sits at the PCB edge line on the drawing | ✅ [HRO drawing, notes 3–6] |
+| R16, R17 | 5.1 kΩ 1 % | Sink Rd on CC1/CC2. Without Rd a USB-C source never turns on VBUS | ✅ value; ⚠️ spec section number from memory [USB-C] |
+| R18, R19 | 10 kΩ 1 % | Isolate the ADC pins from CC: limits current into an unpowered MCU (below) and into PC4/PC5 if CC is ever shorted to VBUS | 🔶 |
+| C38, C39 | 100 nF 50 V X7R | ADC hold caps after the 10 k: the 12-bit ADC needs R_AIN ≤ 1150 Ω, so it samples from the cap. τ = 1 ms; read CC no faster than every ~10 ms | ✅ [ST-DS T184] |
+| U6 | TPD4E05U06DQAR | IEC 61000-4-2 ±12 kV contact on D+, D−, CC1, CC2; 5.5 V stand-off; 0.5 pF | ✅ [TI-TPD §5.2, §5.4] |
+| C18 | 1 µF 50 V X5R, 0603 | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach (≤ 10 µF allowed) | ✅ [TI-BQ5 T6-1]; ⚠️ [USB-C §4.4] from memory |
+| — | D+/D− straight to PA12/PA11, no series resistors | The OTG_FS PHY is internal and needs no external pull-up or series R | ✅ [ST-AN2606 T145] (DFU note "no external pull-up") |
+
+### Safety and fault analysis
+
+| Hazard | What protects the board | Status |
+|---|---|---|
+| ESD on D±/CC | U6 at the connector, clamps 10 V at 1 A | ✅ |
+| ESD / hot-plug ringing on VBUS | A 1 µF ceramic behind a cable can ring to about 2 × 5 V ≈ 10–11 V at plug-in. VBUS is rated **22 V abs max** and C18 is 50 V, so there's ~2× margin. No TVS needed | 🔶 [TI-BQ5 §7.1]; ⚠️ scope it on the first board |
+| Higher-voltage source | The board never asks for more than 5 V: no PD controller, D+/D− open on the charger. A 9 or 12 V supply that forces it anyway is still accepted (OVP at 14–14.6 V) | ✅ [TI-BQ5 §7.5] |
+| Overcurrent from the port | The BQ25895 limits input current (IINLIM ≤ ILIM ceiling 2.67–3.25 A). Firmware sets IINLIM from the CC reading, so a 500 mA port is never asked for more. Before firmware runs, the default is 500 mA | ✅ [TI-BQ5 §8.2.12]; ⚠️ the 500 mA default with D+/D− open needs a bench read of VBUS_STAT |
+| Short between VBUS and GND **on this board** (before the charger) | **Nothing on the board.** It relies on the source's own current limit, which every USB port and charger must have. A fuse/PTC was left out on purpose (rev 1 scope); the real risk is a solder bridge on the footprint's **0.1 mm VBUS–GND pad gap**, so fix the footprint and inspect J2 after assembly | 🔶; ⚠️ footprint fix is open |
+| CC shorted to VBUS (bad cable) | At 5 V: below U6's 5.5 V stand-off; R18/R19 limit PC4/PC5 injection to ≤ 0.2 mA, inside the STM32 limit. At 20 V (only a faulty PD source that ignores the protocol) U6 would conduct and may fail: accepted risk | 🔶 |
+| Flat battery, MCU unpowered, USB plugged in | With 3 A advertised, CC sits at ≈ 1.7 V; PC4/PC5 clamp to the dead VDD rail, so ≈ 0.1 mA flows through the 10 k. CC drops a little but stays above Ra, so the source still sees a sink and turns VBUS on. The charger starts on its own (ILIM fitted, 500 mA, OTG pulled down) | 🔶 |
+| Reverse plug, reverse polarity | Not possible: USB-C is keyed for power, and both D± pairs are joined | ✅ |
+| Shell | Straight to GND. Fine for a battery device with no earth connection | ✅ design choice |
+| Back-feed from the Pi's own USB into PMID | See §4 gotchas | ⚠️ user rule |
+
+### Placement (PCB)
+
+| Item | Rule | Status |
+|---|---|---|
+| **Where J2 goes on the board** | **Not decided.** The original TI-81 has no port, so the case needs a new opening. J2 is 3.26 mm tall and its mouth must sit on a board edge. The choice also places U6, U2, the charger inductor and the STAT LED ("near the USB port", decision 7) | ⚠️ **open: needs a decision before layout** |
+| Board side | Same side as all other SMT parts (single-sided assembly); the keypad pads are on the front, so J2 goes on the back | ✅ from the scope rules |
+| U6 | Between J2 and everything else, as close to J2 as possible; short GND path with its own vias to the GND plane | ✅ [TI-TPD §7.4] |
+| R16/R17 | After U6, close to it | 🔶 |
+| R18/R19 + C38/C39 | Near the MCU (PC4/PC5), so the long run is the 10 k-isolated side | 🔶 |
+| C18 | At U2 pin 1, not at the connector (TI places it at the IC) | ✅ [TI-BQ5 T6-1] |
+| U2 (BQ25895) | Close to J2 so the 3 A VBUS run is short; and close to the cell connector J3 for the BAT run | 🔶 |
+| Shell tabs and GND pins | Solder all four shell tabs (plated slots, paste-in-hole); stitch ≥ 4 GND vias around J2 to the plane | 🔶 |
+
+### Trace widths and current
+
+JLCPCB 4-layer default copper: **1 oz outer, 0.5 oz inner** ⚠️ (confirm when ordering). Widths from IPC-2221 (external layer, 1 oz) 🔶:
+
+| Width (outer, 1 oz) | ≈ current at +10 °C | ≈ current at +20 °C |
+|---|---|---|
+| 0.5 mm | 1.4 A | 2.0 A |
+| 1.0 mm | 2.4 A | 3.2 A |
+| 1.5 mm | 3.2 A | 4.3 A |
+
+Inner layers carry about half as much at the same width: keep high-current runs on the outer layers or use pours.
+
+| Net | Worst-case current | Rule |
+|---|---|---|
+| VBUS (J2 → C18 → U2 pin 1) | **3.25 A** (ILIM ceiling, max K_ILIM) | **≥ 1.0 mm, prefer 1.5 mm or a pour**; keep it on one outer layer. If it must change layers, **≥ 4 vias** (0.8/0.4 mm) |
+| GND return near J2 | same as VBUS | Solid plane; ≥ 4 stitching vias at J2 |
+| PMID (U2 → C19/C30/C31 → Q1) | 3.25 A pass-through, or ≈ 2.4 A boost out | ≥ 1.0 mm |
+| +5V (Q1 → J5 Pi) | ≈ 2.4 A | ≥ 1.0 mm |
+| SW_CHG, SYS (L1 ↔ U2), VBAT (J3 ↔ U2) | ≈ 3.8 A average, 4.2 A peak while boosting 2.4 A out | ≥ 1.5 mm or pour; SW_CHG as short and small as possible (switch node) |
+| CC1/CC2, CC_ADC | µA | 0.2 mm (Default class) |
+| USB_D+ / USB_D− | signal | Route as a pair, 0.2 mm, side by side, same length within ~1 mm, ≤ ~50 mm. **No impedance control needed at full speed (12 Mb/s)** for runs this short. Keep the A6/B6 and A7/B7 joins under J2 as short stubs; keep the pair away from SW_CHG and L1 |
+
+A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 pin. **The KiCad netclasses carry these widths** (`HighCurrent`, 1.0 mm, for VBUS, PMID, +5V, SW_CHG and VBAT; `USB` pair class for D±), so the router defaults to them. SYS stays in `Power` (0.5 mm) because it also runs to the display FFC: widen its L1 ↔ U2 segment by hand.
+
+### Firmware
+
+- Disable OTG_FS VBUS sensing (PA9 is the debug UART); "USB present" = BQ25895 VBUS_GD after an INT on PB5. Set PWR_CR3 USB33DEN. Clock USB from HSI48 + CRS. ✅ (§1)
+- Read CC1/CC2 on PC4/PC5, whichever isn't ~0 V: < 0.66 V Default (500 mA), 0.66–1.23 V → 1.5 A, > 1.23 V → 3.0 A; only then raise IINLIM. ⚠️ thresholds are the midpoints of the Type-C vRd ranges, from memory.
+- Clear AUTO_DPDM_EN; set ICHG and the watchdog first (§2).
+
+### Still to verify ⚠️
+
+1. **Decide the J2 position and case opening** (blocks placement of U2, U6, L1, STAT LED).
+2. Fix the EasyEDA J2 footprint: 0.1 mm VBUS–GND pad gaps; the two Ø0.50 locating pegs should be **NPTH Ø0.60** holes per the drawing.
+3. Check the [USB-C] spec section numbers and the CC thresholds against Release 2.4.
+4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
+5. Confirm the copper weight with the JLCPCB stackup when ordering.
+
+---
+
 ## Cross-IC checklist
 
 | Check | Why | Source |
@@ -405,6 +509,7 @@ Local copies are in `_reference/datasheets/` (local-only, not in git; see CLAUDE
 | ILI | ILITEK **ILI9341 V1.11** datasheet | <https://cdn-shop.adafruit.com/datasheets/ILI9341.pdf> | `ILI9341.pdf` |
 | ER | EastRising **ER-TFT028A2-4 Datasheet V1.0** (pin table, §4.4 backlight) | buydisplay.com (the site blocks automated checks; search the part number) | `ER-TFT028A2-4_Datasheet.pdf` |
 | USB-C | USB Type-C Cable and Connector Specification, Release 2.4 (Rd = 5.1 kΩ, CC voltage ranges, sink inrush) | <https://www.usb.org/document-library/usb-type-cr-cable-and-connector-specification-release-24> | — |
+| HRO | HRO (Korean Hroparts) TYPE-C-31-M-12 drawing (sheet 1 of 1, 2020-12-08): pinout, land pattern, notes 3–6 (current, voltage, cycles, temperature, reflow) | via LCSC C165948 | datasheets.md library |
 | TAG | Tag-Connect TC2030-IDC-NL (footprint and pinout) | <https://www.tag-connect.com/product/tc2030-idc-nl> | — |
 
 The USB Type-C section numbers above are from memory of Release 2.x and **were not re-checked against the document**; verify them before quoting.
