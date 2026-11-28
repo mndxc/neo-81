@@ -103,6 +103,18 @@ VCOL_X = 16.2                              # via column between J1 and the slot
 LEAD = 10.535                              # fan-out diagonals start here
 C1, C2 = 1.0, 0.3                          # B.Cu corner chamfers
 
+# The left screw notch (centre x 16.065, top at y 51.7; README "Outline from
+# the TIETL") leaves room under the slot for 15 lines (y 46.775-50.975, 0.5 mm
+# from both edges). The 6 outermost lines, DB15-DB10 (i = 0-5), hop to F.Cu
+# around the notch: B.Cu down and spread to a 0.6 mm pitch, vias below the
+# band (left), F.Cu corridor at y 48.6-50.1 over the notch, vias below the band
+# right of the notch, B.Cu up to their usual y and on to the via row.
+N_HOP = 6
+def hop_xs(i): return 7.9 + 0.6 * i                 # left fan, line 0 leftmost
+def hop_xr(i): return 19.6 + 0.6 * (N_HOP - 1 - i)  # right fan, line 0 rightmost
+def hop_yv(i): return 53.9 + 0.8 * (i % 2)          # staggered via rows
+def hop_yf(i): return 48.6 + 0.3 * i                # F.Cu corridor, line 0 on top
+
 for i, (n, yp) in enumerate(bus):
     yv = 24.2 + i
     dy = yv - yp
@@ -114,8 +126,18 @@ for i, (n, yp) in enumerate(bus):
     yh = 46.775 + 0.3 * (20 - i)
     k = slots.index(n)
     X = slot_X(k)
-    path(B_CU, n, SIG_W, [(VCOL_X, yv), (xd, yv), (xd, yh - C1), (xd + C1, yh),
-                          (X - C2, yh), (X, yh - C2), (X, ROW_Y)])
+    if i >= N_HOP:
+        path(B_CU, n, SIG_W, [(VCOL_X, yv), (xd, yv), (xd, yh - C1), (xd + C1, yh),
+                              (X - C2, yh), (X, yh - C2), (X, ROW_Y)])
+    else:
+        xs, xr, yvh, yf = hop_xs(i), hop_xr(i), hop_yv(i), hop_yf(i)
+        yj = 51.4 + 0.2 * i                        # 45-degree spread starts here
+        path(B_CU, n, SIG_W, [(VCOL_X, yv), (xd, yv), (xd, yj), (xs, yj + (xd - xs)),
+                              (xs, yvh)])
+        via(n, xs, yvh)
+        path(F_CU, n, SIG_W, [(xs, yvh), (xs, yf), (xr, yf), (xr, yvh)])
+        via(n, xr, yvh)
+        path(B_CU, n, SIG_W, [(xr, yvh), (xr, yh), (X - C2, yh), (X, yh - C2), (X, ROW_Y)])
     via(n, X, ROW_Y)
 
 for k, n in enumerate(slots):
@@ -200,7 +222,8 @@ path(F_CU, 'GND', PWR_W, [(8.4, 45.0), (7.2, 45.0)])
 via('GND', 7.2, 45.0)
 
 # ---- stitching vias (open areas, both pours) ------------------------------
-for x, y in [(4.2, 30.0), (4.2, 34.0), (4.2, 46.0), (8.0, 49.5),
+for x, y in [(4.2, 30.0), (4.2, 34.0), (4.2, 46.0), (5.0, 48.5),
+             (30.0, 55.2), (40.0, 55.2), (50.0, 55.2), (64.0, 55.0),
              (21.0, 22.0), (21.0, 30.0), (21.0, 38.0), (24.5, 10.0), (24.5, 44.0),
              (14.0, 8.0), (14.0, 14.0), (22.0, 8.0), (38.0, 8.0), (46.0, 8.0),
              (54.0, 8.0), (62.0, 8.0), (70.0, 8.0), (38.0, 20.0), (46.0, 20.0),

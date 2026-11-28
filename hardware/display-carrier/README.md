@@ -2,13 +2,13 @@
 
 A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 50-pin FFC (the same connector part as the panel's J1). It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
 
-**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4).
+**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4). **2026-11-28 (later):** keypad end re-drawn from the original TIETL board ([Outline from the TIETL](#outline-from-the-tietl-2026-11-28)): horns around the holes, two notches for the main board's top screws, corner cuts; DB10–DB15 re-routed round the left notch; DRC 0 at every severity, parity 0.
 
 ## Board
 
 | Item | Value |
 |---|---|
-| Size | 70.47 × 52.70 mm, 1 mm corner radius |
+| Size | 70.47 × 55.72 mm (keypad edge at bay y 56.72); 1 mm radius on the top corners; keypad end from the TIETL (see below) |
 | Stackup | 2 layers, **1.0 mm** thick (the post end of the bay has little depth), GND pour on both layers |
 | Parts | All on F.Cu (one side for SMT assembly). F.Cu is the side **facing the back of the calculator**; the panel lies against B.Cu |
 | Mounting | H1/H2, 2.2 mm NPTH, 63.02 mm apart centre to centre, at the case posts |
@@ -82,9 +82,24 @@ WRX, the fastest strobe, has GND on both sides. Each group of four data lines is
 4. **Do a 1:1 paper print test.** Print F.Cu + Edge.Cuts at 100 %, set the panel on it, and check the slot position against the real tail before ordering.
 5. **Check the FFC route and length** from J2 (bottom edge, mouth toward the keypad) to the main board's back, once the main board's top edge is placed. **Estimate (2026-11-28):**
    - **Original cable** (`IMG_4091`, 9081NMB-30C / TI81LCDB-32A, scaled from the main board at ≈ 12.2 px/mm): the flex is ≈ 33 mm long overall and ≈ 34 mm wide. It is bonded ≈ 3.5 mm onto each board, which leaves ≈ 25.6 mm free between the board edges. In the case, the display board lies over the main board's top edge, so that 25.6 mm was a Z-fold or service slack, not the straight distance between the boards.
-   - **Our geometry:** the display posts sit in the main board's top-corner notches. The post centres are at about main-board (54.7 / 117.7, ≈ 114.7), so the main board coordinates are x = 123.42 − bay x and y = bay y + 63.0, with the main board seen from the front and the carrier from the back. Under that mapping the carrier's keypad edge lands at main y ≈ 116.75, about 4 mm over the main board, like the TIETL. J2's mouth is at main (≈ 83.6, ≈ 116.5) facing +y, and the cable end inside J2 is at y ≈ 111.8. A straight run lies flat over the main board's back.
+   - **Our geometry:** the display posts sit in the main board's top-corner notches. The post centres are at about main-board (54.7 / 117.7, ≈ 114.7), so the main board coordinates are x = 123.42 − bay x and y = bay y + 63.0, with the main board seen from the front and the carrier from the back. Under that mapping the carrier's keypad edge (since the TIETL outline, 2026-11-28) lands at main y ≈ 119.7, about 7 mm over the main board, as the TIETL does. Keep main-board parts under that strip low. J2's mouth is at main (≈ 83.6, ≈ 116.5) facing +y, and the cable end inside J2 is at y ≈ 111.8. A straight run lies flat over the main board's back.
    - **Shortest stock type-A 50-pin cables:** LCSC lists 50 mm (C2857544, JS05A-50P-050-4-8; length not yet checked on its page) and 60 mm (C18212931, JS05A-50P-060-3-4). Nothing shorter is stocked. So **place J4 to fit the cable**, not the other way round. J4 on the back, mouth toward the top edge, centred at x ≈ 83.6. For the 50 mm cable, J4's mouth goes at y ≈ 157 (cable end ≈ 161.8 minus 1–2 mm of slack). For 60 mm, it goes at y ≈ 167. Check this against the battery-recess floor; J4 is only 2.0 mm tall.
 6. ~~**Check the depth behind J2.**~~ Done 2026-11-27 from the drawing and the teardown photos: **J2 stays at the post end. It probably fits, but that isn't proven.** Details in [Depth behind J2](#depth-behind-j2-checked-2026-11-27) below. Settle it with a clay test on the first fit, or thin the back shell locally.
+
+## Outline from the TIETL (2026-11-28)
+
+The keypad end copies the original version-B display board (`TIETL`), measured from `IMG_4987` and `IMG_4988` (`_reference/TI-81 Stuff/disassembly/`) against the ruler in the photo (16.08 px/mm); the TIETL's own holes come out 63.25 mm apart, within 0.4 % of the caliper's 63.02. Drawn by `route/outline_carrier.py` (run it before `route_carrier.py`).
+
+| Feature | TIETL (photo) | Carrier |
+|---|---|---|
+| Keypad edge past the hole line | 5.0–5.1 mm, straight across the whole width | **5.0** (bay y 56.72; was 2.0, which left only 0.9 mm of board outside each 2.2 mm hole) |
+| Screw notches | Two U-notches, ≈ 4.2–5.1 mm wide, reaching to the hole line, ≈ 42 mm apart | **4.8 mm wide, r 2.4, to the hole line**, centred on the main board's two top screws (main x 65.0 / 107.35 → **bay x 58.415 / 16.065**, 42.35 apart). The TIETL lies over the main board's top edge, and these notches clear the screw heads; our carrier overlaps the same screws, so it needs them too |
+| Outer corners | Concave cut, ≈ r 3, centred on the body corner | r 3.0, centred at bay (0.5, 56.72) and (73.97, 56.72) where the TIETL's corners would be. Our sides are narrower (3.0 / 73.47 vs 0.5 / 73.97), so the left cut is only a sliver |
+| Mounting holes | 2.2 mm, brass ring on one side | unchanged: 2.2 mm NPTH, 63.02 apart (caliper), bay y 51.72 |
+
+The earlier version-A display board (`TI81LCDB-32A`, the larger board in the photos) has a different shape: a 65.6 mm-wide tongue reaching 17.9 mm past its holes, and holes about 64 mm apart. It isn't used here.
+
+**Re-route for the left notch:** under the slot, the notch leaves room for 15 bus lines (y 46.775–50.975, 0.5 mm from both the slot and the notch). The six outermost lines (DB15–DB10) now hop to F.Cu: on B.Cu they go down and spread to a 0.6 mm pitch, then vias at y 53.9 / 54.7 left of the notch take them to an F.Cu corridor at y 48.6–50.1 over the notch. Vias right of the notch (x 19.6–22.6) bring them back to B.Cu, and they continue at their old y to the via row. That adds 12 vias and about 10 mm per line, which doesn't matter against 8080 timing.
 
 ## Routing
 
