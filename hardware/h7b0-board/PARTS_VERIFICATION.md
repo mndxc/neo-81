@@ -21,6 +21,8 @@ Not in the library: the ER-TFT028A2-4 display and IP5310 (neither is on DigiKey)
 
 Nothing is marked "reviewed" in datasheets.md yet.
 
+**Library synced to the rev 1 BOM (2026-11-27):** removed the STM32H7B0VBT6, RT9471GQW and RT4812GJ8F (superseded); added the STM32H743VGT6, BQ25895RTWR and 2N7002 (JCET, = LCSC C8545) from the public catalogue; uploaded the AW9364DNR, SMNR4020-2.2UH and FNR4030S1R0MT PDFs (private). Copies of the two inductor PDFs are in `_reference/datasheets/`. Still not in the library: the ER-TFT028A2-4 panel, the XUNPU FPC connectors and the passives.
+
 ## Footprints used in the schematic (2026-11-27)
 
 | Part | Footprint | Check |
@@ -30,8 +32,8 @@ Nothing is marked "reviewed" in datasheets.md yet.
 | JST S2B-PH-SM4-TB | KiCad `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` | Pin 1 = cell + is an **assumption**; check the cell's polarity |
 | TYPE-C-31-M-12 | `libs/JP-USB-C.kicad_sym` + `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` | Pad names match the symbol. **Fixed 2026-11-27:** new footprint built from the HRO drawing (2020-12-08), all 21 dimensions checked; the old `USB-C_SMD-TYPE-C-31-M-12_1` (0.1 mm VBUS–GND gaps, oversized slots, plated pegs) stays only for neo81-v1. Details: IC_GUIDE §10 "J2 footprint" |
 | AW9364DNR | KiCad `DFN-8-1EP_2x2mm_P0.5mm_EP0.6x1.2mm` | EP 0.6 × 1.2 mm per the Awinic package drawing (p. 13); pin 9 = EP |
-| L1 FNR4030S | KiCad `L_Changjiang_FNR4030S` | Exact part |
-| L2 SXN SMNR4020 | KiCad `L_Changjiang_FNR4020S` | Same 4 × 4 × 2 NR type; not checked against the SXN drawing |
+| L1 FNR4030S | KiCad `L_Changjiang_FNR4030S` | ✅ Exact part. **Checked 2026-11-27** against the cjiang FNR series datasheet (LCSC C167865, "Shape and Dimensions" p. 2): terminals D 3.3 × E 0.95, gap F 2.1; recommended land 1.1 × 3.7 mm pads, 1.9 mm gap. The KiCad pads (1.1 × 3.7 at ±1.5) are exactly that |
+| L2 SXN SMNR4020 | KiCad `L_Changjiang_FNR4020S` | ✅ **Checked 2026-11-27** against the SXN datasheet (LCSC C135262, p. 4 "Shape and Dimensions"). SXN terminals: E 3.3 wide, D 2.1 gap, so 0.95 long; the same as cjiang's FNR4020S (3.3 / 2.1 / 0.95). SXN's "recommended land" (F 0.95 × H 3.3, G 2.1 gap) is just the terminal size with no margin; KiCad's pads (1.1 × 3.7 at ±1.5, gap 1.9, span 4.1) are cjiang's recommended land and contain SXN's pads with 0.05–0.2 mm to spare on every side. **Keep the KiCad footprint.** Side note: SXN lists DCR 0.040 Ω ± 30 % (≤ 52 mΩ), not the 46 mΩ in BOM_DRAFT; at 0.5 A that's 26 mV instead of 23 mV, negligible |
 | Q1 AO3401A, Q2 2N7002 | KiCad `Package_TO_SOT_SMD:SOT-23`, KiCad `Transistor_FET` symbols (G/S/D = 1/2/3) | Standard SOT-23 pinout for both |
 | J5 Pi pads | KiCad `PinHeader_1x06_P2.54mm_Vertical` | Copper only, hand-wired |
 
