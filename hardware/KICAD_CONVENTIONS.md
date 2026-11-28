@@ -26,7 +26,7 @@ These came out of the 2026-11-27 review of `neo81-v1`. Each rule names the probl
 11. **Keep the schematic and board in sync:** *Update PCB from Schematic* (F8), then DRC with **Test for parity** ticked. Parity errors must be 0 before ordering.
 12. **Put a board name, revision and date on the silkscreen**, using the `${REVISION}` and `${ISSUE_DATE}` text variables. *neo81-v1* has none.
 13. **Exposed pads need full thermal connections** on every plane. *neo81-v1:* the IP5310's center-pad vias have only 1 spoke on In2.Cu.
-14. **Centre the board on the page sheet.** A script that draws or places a board works from one origin offset (`OX, OY`) and sets it so the board sits near the middle of the sheet (A4 landscape: about 148.5, 105). *Current boards:* the main board sits at x 50–122, y 113–228 (coordinates inherited from neo81-v1), so it runs off the bottom of the A4 sheet. The carrier sits at the top left. They stay where they are until someone decides to move them, because moving one changes every absolute coordinate in the scripts and docs.
+14. **Centre the board on the page sheet.** A script that draws or places a board works from one origin offset (`OX, OY`) and sets it so the board sits near the middle of the sheet (A4 landscape: about 148.5, 105). *Current boards:* the main board was moved to the middle of the A4 sheet on 2026-11-28 (x 112.4–184.9, y 47.7–162.8; offset (+62.5, −65.0) from the neo81-v1 coordinates, which `place/place_main.py` still uses through `OX, OY`). The carrier still sits at the top left; it stays there until someone decides to move it, because moving it changes every absolute coordinate in its scripts and docs.
 
 ## Libraries
 

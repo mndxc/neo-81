@@ -11,7 +11,10 @@ the outline, the SW keypad footprints, J2, tracks or zones. Re-running gives
 the same board. Once parts are moved by hand in KiCad, KiCad is the source of
 truth: don't re-run this over those edits.
 
-Coordinates are absolute board mm, seen from the FRONT (KiCad's view), so a
+Coordinates below are in the neo81-v1 frame (board x 50-122.3, y 112.7-227.8),
+seen from the FRONT (KiCad's view). The board was moved to the middle of the
+A4 sheet on 2026-11-28, so KiCad position = (x + OX, y + OY); OX, OY are set
+below. All numbers in this file's tables and comments use the old frame, so a
 part at larger x is further right when the board is viewed from the keypad
 side and further LEFT when viewed from the back.
 
@@ -32,6 +35,7 @@ import pcbnew
 B = pcbnew.LoadBoard('h7b0-board.kicad_pcb')
 MM = pcbnew.FromMM
 ToMM = pcbnew.ToMM
+OX, OY = 62.5, -65.0   # neo81-v1 frame -> KiCad sheet (board centred on A4)
 
 # ref: (x, y, rotation in degrees as KiCad shows it for a back-side part)
 P = {
@@ -218,7 +222,7 @@ def place():
         if not f.IsFlipped():
             f.Flip(f.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
         f.SetOrientationDegrees(rot)
-        f.SetPosition(pcbnew.VECTOR2I(MM(x), MM(y)))
+        f.SetPosition(pcbnew.VECTOR2I(MM(round(x + OX, 4)), MM(round(y + OY, 4))))
 
 
 def draw_zones():
@@ -228,8 +232,8 @@ def draw_zones():
     for x1, y1, x2, y2, label in ZONES:
         r = pcbnew.PCB_SHAPE(B)
         r.SetShape(pcbnew.SHAPE_T_RECT)
-        r.SetStart(pcbnew.VECTOR2I(MM(x1), MM(y1)))
-        r.SetEnd(pcbnew.VECTOR2I(MM(x2), MM(y2)))
+        r.SetStart(pcbnew.VECTOR2I(MM(round(x1 + OX, 4)), MM(round(y1 + OY, 4))))
+        r.SetEnd(pcbnew.VECTOR2I(MM(round(x2 + OX, 4)), MM(round(y2 + OY, 4))))
         r.SetLayer(pcbnew.Dwgs_User)
         r.SetWidth(MM(0.15))
         B.Add(r)
@@ -239,13 +243,13 @@ def draw_zones():
         t.SetTextSize(pcbnew.VECTOR2I(MM(0.8), MM(0.8)))
         t.SetTextThickness(MM(0.12))
         t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
-        t.SetPosition(pcbnew.VECTOR2I(MM(x1 + 0.5), MM(y2 - 0.8)))
+        t.SetPosition(pcbnew.VECTOR2I(MM(round(x1 + 0.5 + OX, 4)), MM(round(y2 - 0.8 + OY, 4))))
         B.Add(t)
     for x, y, r in HOLES:
         c = pcbnew.PCB_SHAPE(B)
         c.SetShape(pcbnew.SHAPE_T_CIRCLE)
-        c.SetCenter(pcbnew.VECTOR2I(MM(x), MM(y)))
-        c.SetEnd(pcbnew.VECTOR2I(MM(x + r), MM(y)))
+        c.SetCenter(pcbnew.VECTOR2I(MM(round(x + OX, 4)), MM(round(y + OY, 4))))
+        c.SetEnd(pcbnew.VECTOR2I(MM(round(x + r + OX, 4)), MM(round(y + OY, 4))))
         c.SetLayer(pcbnew.Dwgs_User)
         c.SetWidth(MM(0.15))
         B.Add(c)
@@ -261,7 +265,8 @@ def check():
             continue
         cy = f.GetCourtyard(pcbnew.B_CrtYd)
         bb = cy.BBox() if cy.OutlineCount() else f.GetBoundingBox(False)
-        boxes[f.GetReference()] = tuple(ToMM(v) for v in (bb.GetX(), bb.GetY(), bb.GetRight(), bb.GetBottom()))
+        x1, y1, x2, y2 = (ToMM(v) for v in (bb.GetX(), bb.GetY(), bb.GetRight(), bb.GetBottom()))
+        boxes[f.GetReference()] = (x1 - OX, y1 - OY, x2 - OX, y2 - OY)   # back to this file's frame
     bad = 0
     refs = sorted(boxes)
     for i, a in enumerate(refs):

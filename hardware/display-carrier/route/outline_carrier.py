@@ -13,7 +13,7 @@ from IMG_4987 / IMG_4988 on 2026-11-28 (README "Outline from the TIETL"):
   * edge 5.0 mm past the mounting-hole line (was 2.0), so the screw holes sit
     in solid "horns" like the TIETL's;
   * two U-notches, 4.8 mm wide, reaching to the hole line, centred on the main
-    board's two top screws (main-board x 65.0 / 107.35 -> bay x 58.415 / 16.065);
+    board's two top screws (main-board x 127.5 / 169.85 -> bay x 58.415 / 16.065);
   * concave corner cuts, r 3.0, centred on the TIETL's body corners
     (bay x 0.5 / 73.97 at the keypad edge).
 """
