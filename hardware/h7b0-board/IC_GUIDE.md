@@ -444,6 +444,24 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | U2 (BQ25895) | Close to J2 so the 3 A VBUS run is short; and close to the cell connector J3 for the BAT run | 🔶 |
 | Shell tabs and GND pins | Solder all four shell tabs (plated slots, paste-in-hole); stitch ≥ 4 GND vias around J2 to the plane | 🔶 |
 
+### J2 footprint (fixed 2026-11-27)
+
+J2 now uses `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` (`libs/EasyEDA.pretty/`), built from the HRO drawing (2020-12-08, "recommended PCB layout, component side"). The old easyeda2kicad footprint stays in the library for neo81-v1. KiCad's stock `USB_C_Receptacle_HRO_TYPE-C-31-M-12` was not used: it follows an older 2018 HRO drawing (power pads at ±3.25/±2.45, 1.45 mm pads), which disagrees with ours.
+
+| Feature | Drawing | Old EasyEDA footprint | New footprint |
+|---|---|---|---|
+| Signal pads | 8 × 0.30, 0.50 pitch | ✅ | ✅ |
+| Power pads | 4 × 0.60 at ±2.40 / ±3.20 → 0.20 mm VBUS–GND gap | 0.70 wide (0.1 mm polygon stroke) → 0.10 mm gap | ✅ 0.60, 0.20 mm gap |
+| Pad length | 1.14 mm (1.64 pad top → peg, minus 0.50 slot → peg), ending level with the rear slot centres | 1.30 mm, 0.11 mm further back | ✅ 1.14 |
+| Shell slots, drill | 0.60 × 1.70 rear, 0.60 × 1.40 front | 0.80 × 1.60 / 0.80 × 1.40 | ✅ |
+| Shell slots, copper | 0.90 × 2.00 rear, 0.90 × 1.70 front | 1.20 × 2.00 / 1.20 × 1.80 | ✅ |
+| Slot spacing | 8.65 across, 4.18 rear → front | ≈ ✅ | ✅ |
+| Locating pegs | Ø0.60 holes at ±2.89, 0.50 in front of the rear slots | Ø0.75 plated, no copper, ±2.90 | ✅ NPTH Ø0.60 |
+| Board edge | 5.79 in front of the rear slots | — | Fab line; on the board y = 227.86 vs tab 227.8 |
+| Silkscreen | — | front line 1.1 mm off the board | ✅ kept on the board; body outline on Fab |
+
+All 21 dimensions were checked on the placed footprint (KiCad Python) against the drawing, and the pin order matches the drawing's top row. **JLCPCB capabilities (checked 2026-11-27):** NPTH to track 0.2 mm (pegs: 0.200 / 0.235 ✅, at the limit); non-plated hole ≥ 0.50 (✅ 0.60); plated slot ≥ 0.35 multilayer (✅ 0.60); PTH annular ring multilayer 1 oz: minimum 0.15, recommended 0.20 (⚠️ the drawing's 0.90-on-0.60 slot gives exactly 0.15: allowed); SMD pad to pad 0.15 (✅ 0.20); hole tolerance +0.13/−0.08, so a 0.60 peg hole is ≥ 0.52 for the 0.50 peg. `h7b0-board.kicad_dru` allows 0.2 mm hole clearance inside J2 only (the board rule stays 0.25 mm). DRC: no J2 violations; ERC 0; parity 0.
+
 ### Trace widths and current
 
 JLCPCB 4-layer default copper: **1 oz outer, 0.5 oz inner** ⚠️ (confirm when ordering). Widths from IPC-2221 (external layer, 1 oz) 🔶:
@@ -480,7 +498,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 ### Still to verify ⚠️
 
 1. ~~Decide the J2 position~~: bottom-edge tab, placed 2026-11-27 (see Placement). Remaining: the case opening.
-2. Fix the EasyEDA J2 footprint (DRC on the placed part, 2026-11-27): the combined A1B12/A4B9/B4A9/B1A12 pads are ≈ 0.7 mm wide, but the HRO drawing gives **0.60 mm on 0.8 mm pitch** (0.2 mm gap, not 0.1 mm); the two locating pegs are modelled as copperless PTH and should be **NPTH**. The peg holes also sit 0.19–0.22 mm from the A1B12/A4B9 pads, below the 0.25 mm hole-clearance rule: that's the vendor land pattern, so allow it with a rule exception rather than move anything.
+2. ~~Fix the J2 footprint~~: done 2026-11-27, see "J2 footprint" below.
 3. ~~Change C18 to 4.7 µF~~: done 2026-11-27 (C1779; ERC 0, DRC parity 0).
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
 5. Confirm the copper weight with the JLCPCB stackup when ordering.

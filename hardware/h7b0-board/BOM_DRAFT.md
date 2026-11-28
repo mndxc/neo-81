@@ -147,7 +147,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
-| J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, EasyEDA footprint (PARTS_VERIFICATION.md). Shell to GND | C165948 | E | 393,818 | 0.1872 |
+| J2 | TYPE-C-31-M-12 (Korean Hroparts) | 16-pin SMD + 4 shell tabs | 5 A, 20 V | USB 2.0 receptacle. Symbol `libs/JP-USB-C.kicad_sym`, footprint `EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020` (from the HRO drawing; IC_GUIDE §10). Shell to GND | C165948 | E | 393,818 | 0.1872 |
 | R16, R17 | 5.1 kΩ 1 % | 0603 | — | Rd pull-downs on CC1, CC2 (USB Type-C spec, sink role). **Without them a USB-C charger never turns VBUS on** (PARTS_VERIFICATION.md) | C23186 | B | 17.3 M | 0.0015 |
 | R18, R19 | 10 kΩ 1 % | 0603 | — | Series resistors CC1 → **PC4** (pin 32, ADC12_INP4), CC2 → **PC5** (pin 33, ADC12_INP8; pin numbers corrected 2026-11-27 against DS12110 Table 9). Both pins are **TT_a** (3.6 V-tolerant, not 5 V-tolerant). CC sits at ≤ 2.04 V across Rd, but with a flat battery the MCU is unpowered while VBUS is live: 10 k keeps the CC level correct and the injection current tiny | C25804 | B | — | 0.0017 |
 | C38, C39 | 100 nF X7R | 0603 | 50 V | Hold caps at PC4 and PC5 (after the 10 k). **Needed:** the ADC's maximum source impedance is 1150 Ω at 12 bits (DS12110 Table 184, R_AIN), so a 10 k source only reads correctly from a charged cap. τ = 1 ms; sample CC no faster than every ~10 ms. *Added 2026-11-27 (missed in the first draft).* | C14663 | B | — | 0.0048 |

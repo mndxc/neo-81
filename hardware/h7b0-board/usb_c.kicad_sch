@@ -2454,7 +2454,7 @@
 				)
 			)
 		)
-		(property "Footprint" "EasyEDA:USB-C_SMD-TYPE-C-31-M-12_1"
+		(property "Footprint" "EasyEDA:USB-C_TYPE-C-31-M-12_HRO-2020"
 			(at 101.6 88.9 0)
 			(show_name no)
 			(do_not_autoplace no)

@@ -53,7 +53,7 @@ All of BOM_DRAFT's open decisions are now settled for rev 1:
 
 None of these add features; they finish the frozen design.
 
-1. **Footprint fixes:** USB-C footprint (0.1 mm VBUS–GND pad gaps, copperless pegs); check L2 against the SXN drawing; JST pin 1 against the cell you buy (`h7b0-board/PARTS_VERIFICATION.md`).
+1. **Footprint fixes:** ~~USB-C footprint~~ (fixed 2026-11-27); check L2 against the SXN drawing; JST pin 1 against the cell you buy (`h7b0-board/PARTS_VERIFICATION.md`).
 2. **Display carrier:** check the depth behind J2; route; FFC length once the main board's top edge is placed (`display-carrier/README.md`).
 3. **Main board layout:** place and route (keypad pads and outline are already placed); keep tall parts clear of the battery recess floor.
 4. **Paper checks:** print both boards 1:1; lay the original TI-81 board on the main board print (top row and bottom margin) and the panel on the carrier print.

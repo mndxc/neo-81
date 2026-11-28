@@ -1,0 +1,10 @@
+(version 1)
+
+# J2 (HRO TYPE-C-31-M-12): the manufacturer's land pattern (drawing 2020-12-08)
+# puts the Ø0.60 locating-peg NPTHs 0.20-0.235 mm from the A1B12/A4B9/B4A9/B1A12
+# pads. JLCPCB's capabilities page allows "NPTH to Track 0.2mm" (checked
+# 2026-11-27), so allow 0.2 mm inside J2 only; the board rule stays 0.25 mm.
+# See IC_GUIDE.md section 10.
+(rule "J2 peg NPTH to own pads (HRO land pattern, JLCPCB min 0.2 mm)"
+	(condition "A.memberOfFootprint('J2') && B.memberOfFootprint('J2')")
+	(constraint hole_clearance (min 0.2mm)))
