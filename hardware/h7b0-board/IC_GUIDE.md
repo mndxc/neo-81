@@ -99,7 +99,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 | Input thresholds | V_IL ≤ 0.3 × VDD, V_IH ≥ 0.7 × VDD (CMOS); hysteresis 250 mV | [ST-DS T157] |
 | Per-pin and total supply current | 100 mA per VDD/VSS pin, 620 mA total | [ST-DS T120] |
 | Supply current (sizing the buck) | Run at 480 MHz from ITCM, peripherals off: **148 mA typ**, 226 mA max at TJ 25 °C (peripherals add more) | [ST-DS T129, T137] |
-| Stop mode current | **≈ 1.3 mA typ** at 25 °C (SVOS5, flash off), up to 6.3 mA at 85 °C. That's far more than the F429; it sets standby battery life (≈ 1 month per 1000 mAh: ~2–3 months on the frozen ~2000–2500 mAh cell, REV1_SCOPE) | [ST-DS T133] |
+| Stop mode current | **≈ 1.3 mA typ** at 25 °C (SVOS5, flash off), **up to 6.3 mA max at 25 °C** (42.5 mA max at 85 °C; corrected 2026-11-29, §9). Standby with backup SRAM + RTC: ≈ 4.3 µA typ [ST-DS T135], the option in §9 Firmware rule 3. That's far more than the F429; it sets standby battery life (≈ 1 month per 1000 mAh: ~2–3 months on the frozen ~2000–2500 mAh cell, REV1_SCOPE) | [ST-DS T133] |
 
 ### Timing
 
@@ -154,7 +154,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 3. **USB:** set PWR_CR3 USB33DEN; clock from HSI48 + CRS; disable OTG_FS VBUS sensing (PA9 is the debug UART); "USB present" = BQ25895 VBUS_GD.
 4. **FMC region Device / non-cacheable in the MPU**, or the M7 merges or reorders display writes.
 5. **ADC:** CC and battery sources sit behind hold caps; sample slowly (CC no faster than every ~10 ms).
-6. **Stop draws ≈ 1.3 mA:** after a long time in Stop, drop to ship mode (timeout not decided; §9).
+6. **Stop draws ≈ 1.3 mA typ, up to 6.3 mA:** either use Standby for Off or, after a long time in Stop, drop to ship mode (both open; §9 Firmware rule 3).
 7. **DFU traps:** never pull PB15 low; keep the Pi (PI_EN low) and any UART on J6 quiet; on a bootloader older than V9.1, PWR_CR3 stays locked until a power cycle.
 8. **Keypad:** drive all rows low before Stop so any key wakes it (EXTI10–14 on the columns); KeyRow7 is on PC1.
 
@@ -1095,56 +1095,139 @@ Checked pin by pin on 2026-11-29: every main-board net lands on **J4 pin 51 − 
 
 ## 9. ON key: the power button
 
-**Where it is:** the **bottom-left key** of the keypad, left of `0`, as on the original TI-81. On the board it's pad **SW101** (front copper, x = 120.5 mm / y = 152.25 mm in sheet coordinates since the board was centred on the A4 sheet on 2026-11-28: the left column and the bottom row). In the matrix numbering it takes the Row 10 / Col 1 slot, but it isn't wired to the matrix: it has its own circuit.
+**Role:** the **bottom-left key** of the keypad, left of `0`, as on the original TI-81. It is the only key that works when the calculator is off, and it has its own circuit instead of a place in the matrix. One press does two things at once:
 
-**What it does:** it's the only key that works when the calculator is off. A press does two things at once:
+1. **It wakes the MCU** through PA0 (U1 pin 22), from Stop or Standby.
+2. **It pulls the charger's QON pin low.** That brings the board out of ship mode (true off), and a hold of 12 s or more on battery cuts the power and restores it (hard reset).
 
-1. **Wakes the MCU** from Stop (or Standby) through PA0 (WKUP0).
-2. **Pulls the charger's QON pin low**, which brings the board out of ship mode (true off) and, if held long enough on battery, resets the power.
+**What this section is:** the ON key written up as a subsystem (like §3–§8) on 2026-11-29. Sources: the netlist (`kicad-cli` export), the board file (KiCad Python API), a re-read of the BQ25895 QON, ship-mode and REG09 text (datasheets.md library copy of SLUSC88), DS12110 Tables 133, 135 and 157 with the pin table, RM0433 PWR (wake-up pins), and the Diodes Inc. BAV16W/1N4148W datasheet as a stand-in for D2 (the fitted part is ST(Semtech) C81598, whose sheet isn't in the library). Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
 
-### Circuit
+### Why this design ✅
+
+- **One key, two jobs, no extra parts.** The ON key has to wake a running-but-stopped MCU, and it also has to wake a board whose +3V3 is off (ship mode). Only the charger is alive in ship mode, and its QON pin is built for a push button: internal pull-up, deglitched, with a long-press system reset **[TI-BQ5 pin table, §8.2.10]**. So the key goes to QON, and the MCU listens in through one diode.
+- **Why a diode and not a wire:** in ship mode QON sits at BAT (up to 4.2 V) while the MCU is unpowered. A wire would push ≈ 4 V into an unpowered PA0 and back-power the chip through its protection structure. D2 blocks that, and still lets PA0 see the press (Circuit).
+- **Why silicon (1N4148W), not Schottky:** in ship mode D2 is reverse-biased by ≈ 4 V for months. A 1N4148W leaks ≤ 25 nA at 20 V **[1N4148W EC]**; a small Schottky leaks µA, which is comparable to the whole ship-mode budget (12 µA). The price is a higher forward drop, which costs margin on PA0 (Limits).
+- **Why PA0:** it's a wake-up pin (DS12110 calls it **WKUP0**; RM0433's registers number the same pin **1**: WKUPEN1, WKUPP1, WKUPPUPD1, because "WKUP1 to WKUP6 correspond to WKUPn pin+1" **[ST-RM0433 Table 150 note 4]**). So it can wake the chip from Standby as well as Stop, which keeps the cheaper "Off" option open (Power states).
+- **Cost:** one diode (C81598, Basic) and one test pad. The decision was made 2026-11-27 (BOM_DRAFT decision 3, REV1_SCOPE).
+
+### Circuit (from the netlist and board file, 2026-11-29) ✅
 
 ```
-              BQ25895 pin 12 (QON) ── 200 kΩ internal pull-up ── BAT
-                    │
- ON pad (SW101) ────┤ (QON net, test pad TP3)
-  other side = GND  │
-                    ▼ D2 1N4148W (cathode at QON)
-                    │
-            PA0 (KEY_POWER, WKUP0) ── internal pull-up ── +3V3
+                    U2 BQ25895 pin 12 (~QON) ── 200 kΩ internal pull-up ── BAT (battery only) / ≈ 4.3 V (VBUS 5 V)
+                          │
+ SW101 pad 2 ─────────────┼──────── TP3 (QON test pad)                    net QON
+ SW101 pad 1 ── GND       │
+ (carbon pill bridges     ▼ D2 1N4148W: pin 1 = K on QON, pin 2 = A on KEY_POWER
+  pad 1 ↔ pad 2)          │
+                    U1 pin 22 PA0 ── internal pull-up 30–50 kΩ ── +3V3     net KEY_POWER
 ```
 
-- **Released:** QON sits at BAT (~3.0–4.2 V) and PA0 at +3V3 (3.15 V). D2 is reverse-biased or nearly so (a few hundred mV at most), so it carries no current, and PA0 reads high.
-- **Pressed:** the pad shorts QON to GND (0 V, below its 0.4 V VIL **[TI-BQ5 §7.5]**). PA0's pull-up current flows through D2 into the pad, so PA0 sits one diode drop up, **~0.45 V**, well below the STM32's VIL (≈ 1 V) **[ST-DS T157]**. PA0 reads low.
-- **In ship mode** (+3V3 off): QON is still pulled up to BAT, and D2 stops that pull-up from back-feeding the unpowered PA0 pin. That's why D2 is there; a direct wire would put ~4 V on an unpowered MCU pin. D2 is silicon, not Schottky, for its nA-level leakage at 4 V.
-- **No debounce parts.** Carbon pill on ENIG copper; debounce in firmware.
+Netlist: **QON** = D2-1 (K), SW101-2, TP3-1, U2-12. **KEY_POWER** = D2-2 (A), U1-22 (PA0). SW101-1 is on GND. The board file matches pad for pad. Nothing else is on either net: no debounce cap, no ESD part, no external pull.
+
+How it reads:
+
+- **Released:** QON sits at its pull-up (BAT on battery; ≈ 4.3 V with USB in **[TI-BQ5 §7.5 V(QON)]**). PA0 sits at +3V3 (3.15 V). D2 is reverse-biased (or forward by ≤ 0.15 V on a nearly flat cell, which passes nA). PA0 reads high.
+- **Pressed:** the pill shorts QON to GND, below QON's 0.4 V V_IL. PA0's pull-up current (≈ 65 µA typ) flows through D2 into the pill, so PA0 sits one diode drop up: **≈ 0.5 V typ, up to ≈ 0.65 V worst** 🔶 (Limits). That's below the STM32's V_IL (0.3 × VDD = 0.95 V at 3.15 V) **[ST-DS T157]**. PA0 reads low.
+- **Ship mode (+3V3 off):** QON is pulled to BAT, PA0 is unpowered at ≈ 0 V, and D2 blocks the 4 V. A press pulls QON low; PA0 doesn't take part.
+
+### Parts and why each value
+
+| Ref | Part | Why | Status |
+|---|---|---|---|
+| SW101 | `softKey:softkeyViaImage3` pad pair (F.Cu, ENIG), under the TI-81's own rubber key | Same interdigitated pad as the 49 matrix keys; pad 2 on QON, pad 1 on GND. Matrix slot Row 10 / Col 1, left unused in the matrix | ✅ netlist, board |
+| D2 | 1N4148W, SOD-123 (C81598, Basic) | 75–100 V, 150–300 mA ratings are irrelevant here; what matters is the leakage (≤ 25 nA at 20 V, 25 °C) and V_F at ≈ 0.1 mA (≤ 0.715 V at 1 mA, so ≈ 0.6 V max at 0.1 mA 🔶) | ✅ [1N4148W EC] |
+| TP3 | 1.5 mm pad, B.Cu | Scope or short QON on the bench: ship-mode exit and the hard reset can be tested without the key mat | ✅ board |
+| — | QON pull-up, internal 200 kΩ | Pulls to BAT on battery, ≈ 4.3 V typ with VBUS = 5 V (5.8 V with a 9 V input, which can't happen here: the charger's D± are open, so it never asks for HVDCP, §2) | ✅ [TI-BQ5 §7.5] |
+| — | PA0 pull-up, internal 30 / 40 / 50 kΩ | Set by firmware; no external part. It's the only thing that drives KEY_POWER | ✅ [ST-DS T157 R_PU] |
+
+### Limits
+
+| Item | Value | Source |
+|---|---|---|
+| QON levels | V_IL ≤ **0.4 V**, V_IH ≥ 1.3 V; abs max −0.3 to 7 V | [TI-BQ5 §7.1, §7.5] |
+| PA0 levels | V_IL ≤ **0.3 × VDD** (0.90 V at the 3.007 V worst-case +3V3, 0.95 V at 3.15 V); V_IH ≥ 0.7 × VDD; hysteresis 250 mV typ. PA0 is FT_a (5 V tolerant only while VDD is up) | [ST-DS T157, pin table] |
+| D2 forward drop | ≤ 0.715 V at 1 mA. At the 50–95 µA PA0 pull-up current that is ≈ 0.5 V typ, ≈ 0.6 V max at 25 °C, ≈ 0.65 V at 0 °C 🔶 (≈ 0.11 V per decade, +2 mV/°C cooler). *The earlier figure, 0.45 V, was optimistic.* | [1N4148W EC] 🔶 |
+| D2 leakage | ≤ 25 nA at 20 V, 25 °C. In ship mode that's < 1 % of the 12 µA budget | [1N4148W EC] |
+| Pill current while pressed | PA0: (3.15 − 0.5) V / 40 kΩ ≈ 65 µA typ (≤ 95 µA with a 30 kΩ pull-up); QON: 4.3 V / 200 kΩ ≈ 21 µA. **≈ 86 µA typ, ≈ 115 µA worst** through the pill | 🔶 from the above |
+| **Pill resistance the ON key tolerates** | PA0 low: (V_IL − V_F) / I. **≈ 5 kΩ typ, ≈ 2 kΩ worst** (0.90 − 0.65 V at 115 µA). QON low with the MCU on (hard reset): 0.4 V / I ≈ **4.7 kΩ typ, 3.5 kΩ worst**. QON low in ship mode (only the 18–21 µA QON current): **≈ 19 kΩ**. A matrix key, for comparison, tolerates ≈ 11 kΩ worst (row driven low, 30 kΩ pull-up, V_IL 0.9 V) | 🔶 |
+| ESD | QON ±2 kV HBM; the pad is under the rubber mat, like the matrix keys; no ESD part (none on the TI-81 either) | [TI-BQ5 §7.2] |
+
+The ON key is the **least tolerant key on the board** to a worn carbon pill: about 5× less margin than a matrix key, because the diode drop eats most of PA0's low window and QON's threshold is only 0.4 V. New pills are tens to a few hundred Ω, so it works; but the mat is a reused, decades-old TI-81 part. **Measure the ON pill's resistance** on the actual mat (Still to verify 1).
+
+### Timing
+
+All from **[TI-BQ5 §7.6, T_J −10 to +60 °C]**:
+
+| Item | Min | Max | What it means |
+|---|---|---|---|
+| t_SHIPMODE (QON low to leave ship mode) | 1.25 s | 2.25 s | Only a hold ≥ 2.25 s is certain. Tell the user "hold ON about 3 s" |
+| t_QON_RST (QON low to start the hard reset; battery only, BATFET on) | 12 s | 18 s | A hold this long on battery cuts SYS |
+| t_BATFET_RST (BATFET off during the hard reset) | 350 ms | 550 ms | SYS and +3V3 collapse; the MCU gets a clean power-on reset 🔶 (Gotchas) |
+| t_SM_DLY (ship-mode entry delay, BATFET_DLY = 1) | 10 s | 15 s | Time firmware has between writing BATFET_DIS and losing power |
+| Ship-mode exit trigger | — | — | "A logic **high to low transition** on QON with t_SHIPMODE deglitch" **[TI-BQ5 §8.2.10.2]**: an edge, then a held low. A key that is already down when the BATFET opens doesn't count; it has to be released and pressed again |
+| Wake from Stop | — | — | µs (EXTI0 falling edge). Firmware debounces after waking |
+| Wake from Standby | — | — | A full reset and boot, then the panel's 120 ms Sleep Out (§8); ≈ 0.2–0.3 s before the screen is back 🔶 |
 
 ### Power states
 
 | State | What's running | How you get there | How ON gets you out | Battery drain |
 |---|---|---|---|---|
-| **On** | Everything | — | — | tens of mA (display, MCU) |
-| **Off** (`2nd` + `ON`, as on the TI-81) | +3V3 stays up (the RT8059 has no enable); MCU in **Stop**, display and backlight off | Firmware | **Any press**: PA0 falling edge on EXTI0 wakes the MCU; firmware restores the screen | ≈ 1.3 mA (STM32 Stop) + 32 µA (charger) **[ST-DS T133], [TI-BQ5 §7.5]** |
-| **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, so SYS and +3V3 drop | Firmware sets BATFET_DLY = 1, then BATFET_DIS = 1 (both in REG09) over I²C; the board turns off **10–15 s later**. With BATFET_DLY = 0 (the default) it turns off at once **[TI-BQ5 REG09, §7.6]** | **Hold ON about 3 s** (the exit needs 1.25–2.25 s, so only ≥ 2.25 s is certain), or plug in USB; the MCU then cold-boots | 12 µA typ / 23 µA max **[TI-BQ5 §7.5, §7.6]** |
-| **Hard reset** | — | **Hold ON 12–18 s on battery** (no USB) | Automatic: the BATFET turns off for 350–550 ms, then back on, so the MCU cold-boots | — **[TI-BQ5 §7.6]** |
+| **On** | Everything | — | — | tens of mA (MCU, panel) plus the backlight (§6) |
+| **Off, Stop** (`2nd` + `ON`, as on the TI-81) | +3V3 stays up (the RT8059 has no enable); MCU in **Stop**, RAM and GPIO states kept; panel in Sleep In, backlight off, flash powered down | Firmware | **Any press**: falling edge on PA0 → EXTI0 → the MCU resumes; firmware wakes the panel (§8) | MCU **1.27 mA typ, 6.3 mA max at 25 °C** (SVOS5, flash off) **[ST-DS T133]** + charger 32 µA + buck ≥ 78 µA + panel ≤ 100 µA → **≈ 1.5 mA typ, up to ≈ 6.5 mA** 🔶 |
+| **Off, Standby** (option, Firmware rule 3) | +3V3 up; MCU in **Standby** (RAM lost except the 4 KB backup SRAM; I/Os high-Z); panel, flash and backlight as above | Firmware saves state, then enters Standby with WKUP pin 1 (PA0) armed | **Any press** → reset → boot → state restored | MCU **≈ 4.3 µA typ** (backup SRAM + RTC on, 3 V) **[ST-DS T135]** + the same ≈ 0.2 mA of other loads → **≈ 0.2 mA** 🔶 |
+| **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, SYS and +3V3 fall | Firmware sets BATFET_DLY = 1, then BATFET_DIS = 1 (REG09, read-modify-write); power goes 10–15 s later | **Hold ON ≥ 2.25 s** (fresh press), or plug in USB; the MCU cold-boots | **12 µA typ / 23 µA max** **[TI-BQ5 §7.5]** |
+| **Hard reset** | — | **Hold ON 12–18 s on battery** (no USB) | Automatic: BATFET off for 350–550 ms, then on; the MCU cold-boots | — |
 
-Plain "Off" (Stop) runs a cell flat in about a month per 1000 mAh (~2–3 months on the frozen ~2000–2500 mAh cell), so firmware should drop to ship mode after a long time in Stop (the timeout is a firmware choice; not decided).
-
-### Firmware requirements
-
-- **PA0:** input, internal pull-up on, falling-edge interrupt (EXTI0). For Standby wake, enable WKUP1 with falling polarity and pull-up in PWR_WKUPEPR **[ST-RM0433 PWR]**. Don't drive PA0 as an output.
-- **Debounce** the press (the carbon pill bounces), as on the F429 build.
-- **After a cold boot from ship mode the key is still held.** Wait for PA0 to go high before treating ON as a keypress, or the wake-up press turns into a stray `ON` key.
-- **Nothing on a 12 s+ hold.** A long press that reaches 12 s on battery cuts the power. To turn the hard reset off, clear **BATFET_RST_EN (REG09 bit 2, default 1)** **[TI-BQ5 §8.2.10.3, Table 8-17]**. It's reset only by software (REG_RST or power-on), not by the watchdog, which leaves BATFET_RST_EN, BATFET_DLY and BATFET_DIS alone **[TI-BQ5 §8.3.1]**. Recommendation: leave it enabled. It's the only way to recover a hung MCU on battery without opening the case.
-- **Use BATFET_DLY = 1 for storage off.** With the default (0) the BATFET opens the moment BATFET_DIS is written, cutting +3V3 mid-I²C. With the delay, firmware has 10–15 s to save state and blank the display. Write REG09 as a read-modify-write: it also holds FORCE_ICO, TMR2X_EN and BATFET_RST_EN.
-- **With USB plugged in,** ship mode can't be entered (VBUS exits it), and the 12–18 s hold doesn't reset (it needs no VBUS) **[TI-BQ5 §7.6]**.
-- The current F429 firmware handles ON in `app_init.c` (EXTI on PE6, `KEYPAD_ON_PIN`); the H743 port moves it to PA0 / EXTI0.
+What that means on the frozen ≈ 2000–2500 mAh cell 🔶: **Off in Stop ≈ 2 months typ, but only ≈ 2 weeks on a worst-case MCU**; Off in Standby **≈ a year**; ship mode is limited by the cell's own self-discharge. *Correction 2026-11-29: §1 Limits gave 6.3 mA as the 85 °C figure; DS12110 Table 133 gives it as the **25 °C maximum** (85 °C max is 42.5 mA).*
 
 ### Gotchas
 
-- **The ON pad is wired to QON, not to PA0 directly.** Anyone reading `keypad.kicad_sch` sees SW101 between GND and QON; the PA0 connection is D2 on the Charger sheet.
-- **A short tap doesn't leave ship mode.** QON needs 1.25–2.25 s depending on the part, so only ≥ 2.25 s is certain. Tell users "hold ON to turn on" after storage off.
-- **The ON key can't be part of the matrix scan.** It isn't on a row or column line, so `2nd` + `ON` is detected by reading PA0 while `2nd` is latched.
+- **The ON pad is wired to QON, not to PA0.** In `keypad.kicad_sch` SW101 sits between GND and QON; the PA0 connection is D2 on the Charger sheet. A probe on PA0 while pressed reads ≈ 0.5 V, not 0 V. That's normal.
+- **A worn pill fails the ON key first** (Limits). Symptom: ON works for ship-mode exit (19 kΩ tolerance) but not for waking from Off or for reading the key while on (2–5 kΩ). If the bench shows it, the rev 2 fix is a key-side change (a fresh pill or a dedicated contact), not firmware.
+- **A short tap doesn't leave ship mode.** QON needs 1.25–2.25 s low. And because the exit wants a high-to-low edge, the user can't stay on the key from the "storage off" command through to the power-down and expect it to wake; release, then press and hold.
+- **After a cold boot from ship mode or a hard reset, ON is still held.** The MCU starts while the user is still on the key. Wait for PA0 to go high before accepting ON, or the wake-up press becomes a stray `ON` keypress.
+- **Ship mode with USB in isn't specified.** The datasheet lists *plugging in* an adapter as an exit event **[TI-BQ5 §8.2.10.2]**; what BATFET_DIS = 1 does with VBUS already present (SYS stays up on VBUS with the cell disconnected, then dies at unplug?) isn't stated 🔶. Firmware shouldn't offer storage off with USB in (§2 reads VBUS_GD).
+- **The hard reset works only on battery.** With USB in, a 12–18 s hold does nothing **[TI-BQ5 §8.2.10.3]**. For a hung MCU on USB: unplug, then hold ON 12 s. The watchdog doesn't touch BATFET_RST_EN, BATFET_DLY or BATFET_DIS **[TI-BQ5 §8.3.1]**, so a hung MCU can't have turned the hard reset off by accident unless firmware cleared it.
+- **Does 0.35 s with the BATFET off actually reset the MCU?** 🔶 In Stop (≈ 1.5 mA) on ≈ 100 µF of SYS + 3V3 capacitance, SYS falls ≈ 15 V/s, so it's gone well before 350 ms; with the MCU running it's faster still. Check it on the bench anyway (Still to verify 4).
+- **KEY_POWER is a long high-impedance line.** ≈ 85 mm from D2 to PA0, held only by a 40 kΩ pull-up. A coupled spike can raise a false wake: harmless (firmware wakes, finds no key and goes back to Off), but it costs battery if it repeats. Route it over solid GND and clear of the switch nodes (L1/U2 SW, L2, L3/U8). QON (200 kΩ) is even higher impedance, but it is deglitched by seconds, so it can't be falsely triggered.
+- **Entering Off while ON is still held.** `2nd` + `ON` is pressed, so at the moment firmware goes to Off the key is usually still down. In Stop, EXTI0 is edge-triggered and the release is a rising edge, so nothing happens; in Standby, arming the wake pin while it's low wakes the chip immediately (Firmware rule 3). Wait for PA0 high (debounced) first.
+- **Standby lets every GPIO float** (except the wake pin). The board has pulls where it matters: AW9364 EN internal pull-down (§6), R14 on PI_EN (§4), R15 on flash /CS (§5). The panel's bus and control lines have nothing but R1 (§8). Floating CMOS inputs on a sleeping ILI9341 could draw extra current or see stray edges 🔶; a Standby Off has to be measured (Still to verify 3) before it's adopted.
+- **The ON key can't be part of the matrix scan.** It isn't on a row or column, so `2nd` + `ON` is read from PA0 while `2nd` is latched.
+
+### Placement and routing (board file, 2026-11-29)
+
+| Item | As placed | Note |
+|---|---|---|
+| SW101 | (120.50, 152.25), F.Cu; pad 2 (QON) anchor (117.95, 149.55), pad 1 (GND) anchor (123.18, 154.92) | Bottom-left key; fixed with the keypad |
+| D2 | (119.65, 155.00), B.Cu, directly under the key; pad 1 (K, QON) (118.00, 155.00), pad 2 (A, KEY_POWER) (121.30, 155.00) | `place/place_main.py` |
+| TP3 | (118.00, 157.50), B.Cu, below D2 | |
+| U2 pin 12 (QON) | (169.45, 153.56), B.Cu, facing down (§2 placement) | ≈ 52 mm right of D2 |
+| U1 pin 22 (PA0) | (134.18, 70.50), B.Cu | ≈ 85 mm above D2 |
+| Copper | **None yet**: QON and KEY_POWER have no tracks (stage 8) | |
+
+Routing rules for stage 8:
+
+1. **Vias stay out of `KP_NOVIA_SW101`** (x 116.53–124.61, y 148.76–155.71). D2's pads and SW101's pad 2 are inside it, so the F.Cu → B.Cu hop for QON goes just outside: left of x 116.5 (the 4 mm strip to the edge) or below y 155.7 next to TP3. SW101's GND pad needs its own via below y 155.7 too.
+2. **QON to U2** crosses the bottom band, where U6, R16/R17 and J2 sit (x ≈ 129–138). Take it on In2 (horizontal layer) under that block, back up to B.Cu near pin 12. It's DC; 0.2 mm Default class.
+3. **KEY_POWER to PA0** goes up through the keypad on In3 (vertical layer) or a column gap, over In1/In4 GND, away from the switch nodes. 0.2 mm, Default class.
+
+### Firmware (all the rules this block creates)
+
+1. **PA0:** input, internal pull-up on, falling-edge EXTI0. Never drive it as an output: a high output would push current through D2 into the pill on every press. Debounce in firmware (carbon pill), as on the F429 build, where ON is EXTI on PE6 (`KEYPAD_ON_PIN`, `app_init.c`); the port moves it to PA0 / EXTI0.
+2. **Boot:** if PA0 is low at start-up, wait for it to go high before treating ON as a keypress.
+3. **Choose the Off mode (open decision, firmware port).** Stop is the simple choice: RAM and screen state survive, wake is instant, but drain is ≈ 1.5 mA typ and up to ≈ 6.5 mA. **Standby** cuts that to ≈ 0.2 mA, at the cost of a cold boot (≈ 0.2–0.3 s) and saving state before going off (to the flash persist block, or the 4 KB backup SRAM if it fits). For Standby, set WKUPEN1, WKUPP1 = 1 (falling) and WKUPPUPD1 = pull-up in PWR_WKUPEPR, because in Standby "all I/O pins are high impedance without pull" except enabled WKUP pins **[ST-RM0433 PWR Standby "I/O states", §6.8.9]**. **Arm it only after ON is released:** enabling a falling-edge WKUP pin that is already low raises a wake-up at once **[ST-RM0433 §6.8.9 note]**, so `2nd` + `ON` would bounce straight back on. Either way, put the panel in Sleep In, the flash in power-down and PD12 low first (§5, §6, §8).
+4. **Storage off:** write REG09 read-modify-write with BATFET_DLY = 1, then BATFET_DIS = 1, so firmware has 10–15 s to save state and blank the screen. Turn the Pi off first (§4). Refuse with USB in (Gotchas). If ON is pressed during the delay, clear BATFET_DIS to cancel ⚠️ (Still to verify 5). After a long time in Stop, firmware can drop to ship mode by itself (timeout not decided).
+5. **Leave BATFET_RST_EN = 1** (REG09 bit 2, default). It's the only way to recover a hung MCU on battery without opening the case. Firmware does nothing on a 12 s+ hold; the charger does it.
+6. **User text:** "Hold ON to turn on" after storage off; a short press is enough from Off.
+
+### Still to verify ⚠️
+
+1. **ON pill resistance** on the actual TI-81 mat, pressed with a normal finger force: needs ≤ ≈ 2 kΩ for full margin (Limits). Then check PA0 while pressed (expect ≈ 0.5 V).
+2. **Ship-mode exit time** on the real key: hold times 1.0 / 1.5 / 2.5 s; ship-mode current at BAT (expect 12 µA).
+3. **Off current** in Stop and, if rule 3 goes that way, in Standby, measured on BAT with everything in its off state. Watch for extra current from the panel's floating lines in Standby.
+4. **Hard reset:** hold ON (or short TP3 to GND) for 18 s on battery, with the MCU running and in Stop; check the MCU cold-boots.
+5. **Cancelling storage off:** set BATFET_DIS with BATFET_DLY = 1, clear it within 10 s, and check the power stays up. Also what happens if BATFET_DIS is written with USB in.
+6. **False wakes:** leave the board in Off overnight with USB charging (switch nodes running) and count wake-ups.
 
 ---
 
