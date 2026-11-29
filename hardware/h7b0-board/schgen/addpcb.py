@@ -60,6 +60,9 @@ for comp in find(find1(nl, 'components'), 'comp'):
     props = {find1(p, 'name')[1]: (find1(p, 'value') or [0, ''])[1] for p in find(comp, 'property')}
     for f in ('LCSC', 'MPN', 'Manufacturer'):
         fp.SetField(f, props.get(f, ''))
+    ds = find1(comp, 'datasheet')
+    if ds and ds[1] and ds[1] != '~':
+        fp.SetField('Datasheet', ds[1])
     desc = find1(comp, 'description')
     if desc and desc[1]:
         fp.SetField('Description', desc[1])

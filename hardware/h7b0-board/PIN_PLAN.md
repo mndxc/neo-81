@@ -67,9 +67,9 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 | USB D− / D+ (OTG_FS, internal PHY; 48 MHz from HSI48 + CRS) | PA11, PA12 | 70, 71 |
 | BQ25895 I²C1 SCL / SDA (address 0x6A) | PB8, PB9 | 95, 96 |
 | BQ25895 INT (EXTI5) | PB5 | 91 |
-| BQ25895 OTG (boost enable, 100 kΩ pull-down; was BQ25601 PG until 2026-11-27) | PB7 | 93 |
+| BQ25895 OTG (boost enable, 100 kΩ pull-down; was BQ25601 PG until 2026-11-27). **Keep low: the charger's boost is unused** since 2026-11-28 | PB7 | 93 |
 | Pi Zero 2 W UART: USART2_TX → Pi RXD / USART2_RX ← Pi TXD (AF7, 1 kΩ series) | PA2, PA3 | 24, 25 |
-| Pi 5 V switch enable PI_EN (100 kΩ pull-down) | PB0 | 34 |
+| Pi 5 V boost enable PI_EN → U8 TPS61023 EN (100 kΩ pull-down) | PB0 | 34 |
 | USB-C CC1 / CC2 sense (ADC12_INP4 / INP8, TT_a, 10 kΩ series) | PC4, PC5 | 32, 33 |
 | Battery voltage (ADC123_INP10, divider) | PC0 | 15 |
 | SWDIO / SWCLK / SWO | PA13, PA14, PB3 | 72, 76, 89 |

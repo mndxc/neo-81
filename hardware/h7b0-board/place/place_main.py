@@ -134,8 +134,7 @@ P = {
     # vias reach F.Cu, so its pad stays in the keypad-pad gap x 103.95-110.18.
     'U2': (108.2, 216.6, 180),
     'C19': (110.5, 212.85, 0),  # PMID, 22 uF: PMID pad right over pin 23
-    'C30': (110.5, 210.75, 0),  # PMID stack runs up the gap toward Q1
-    'C31': (110.5, 208.65, 0),
+    'C30': (110.5, 210.75, 0),  # PMID stack (C31 removed 2026-11-28)
     'C21': (107.7, 212.35, 90), # BTST: pad 1 over pin 21, pad 2 to SW
     'C20': (107.6, 209.0, 90),  # REGN, fed straight up past C21
     'L1': (103.15, 215.0, 270), # SW pad (top) 3 mm from pins 19/20; SYS pad level with pins 15/16
@@ -161,17 +160,20 @@ P = {
     'TP3': (71.5, 219.5, 0),    # QON
     'TP4': (74.8, 219.5, 0),    # GND
 
-    # ---- Pi Zero 2 W: switch at PMID, pads on the right edge strip
-    # Re-arranged in routing stage 2 (2026-11-28) so PMID, the gate and +5V
-    # don't cross: PMID strip from the caps reaches Q1 S (pin 2, bottom-left);
-    # R12 and C33 hang under Q1 between its S and G pins; R13 to Q2 on the
-    # right; Q1 D (pin 3) on top runs +5V along y 204.6 to the edge and up to J5.
-    'Q1': (115.6, 207.0, 90),
-    'Q2': (119.8, 207.7, 270),  # pins 1/2 on top, drain (3) down to R13
-    'R12': (115.6, 210.0, 0),   # pad 1 PMID (left), pad 2 gate
-    'C33': (115.6, 211.7, 0),
-    'R13': (118.7, 210.6, 0),
-    'R14': (114.6, 199.8, 90),
+    # ---- Pi Zero 2 W: 5 V boost from SYS (U8 TPS61023), pads on the right
+    # edge strip. Replaced the PMID switch (Q1, Q2, R12, R13, C33) and C31 on
+    # 2026-11-28 (BOM correction 11); placed and routed by route/pi_boost.py,
+    # positions copied back here. Tall parts (L3, the 0805 caps) at old-frame
+    # x >= 117.5, outside the cell recess even if it is 3 mm wider than estimated.
+    'U8': (119.8, 169.3, 90),   # GND/SW/VOUT row faces L3
+    'L3': (119.8, 165.0, 270),  # SYS pad up (feed from the trunk), SW pad down
+    'C40': (118.1, 169.5, 90),  # VIN cap beside VIN/GND
+    'C41': (120.1, 172.2, 180), # output caps under U8
+    'C42': (120.1, 174.4, 180),
+    'R25': (120.3, 176.7, 180), # FB divider + feed-forward
+    'C43': (120.3, 178.3, 180),
+    'R26': (118.0, 177.7, 270),
+    'R14': (115.1, 172.25, 180),# PI_EN pull-down
     'J5': (119.6, 185.5, 180),  # pins 1 -> 6 run down the edge
     'R22': (116.2, 188.0, 90),  # UART series, at J5
     'R23': (116.2, 191.2, 90),
@@ -208,8 +210,8 @@ P = {
     'TP7': (110.5, 205.5, 0),   # PMID, above C31
     'TP10': (101.0, 210.8, 0),  # SW_CHG, above L1 (scope only)
     'TP6': (94.0, 211.5, 0),    # VBUS, above J3 on the J2 -> C18 run
-    'TP17': (112.0, 201.0, 0),  # PI_EN, at R14 / Q2
-    'TP16': (120.4, 202.0, 0),  # +5V, on the run up the edge to J5 (stage 2)
+    'TP17': (115.9, 174.4, 0),  # PI_EN, by R14 (2026-11-28, route/pi_boost.py)
+    'TP16': (117.9, 181.4, 0),  # +5V, beside the lane to J5 (2026-11-28)
     'TP21': (82.4, 213.0, 0),   # CC1, above R16
     'TP22': (90.3, 213.0, 0),   # CC2, above R17
 }
@@ -272,7 +274,7 @@ def draw_zones():
 def check():
     """Courtyard overlaps among back-side parts, hole keep-outs, the
     carrier strip, and tall parts in the low zones."""
-    TALL = {'U1', 'U5', 'L1', 'L2', 'J3', 'J2'}
+    TALL = {'U1', 'U5', 'L1', 'L2', 'L3', 'J3', 'J2'}
     boxes = {}
     for f in B.GetFootprints():
         if not f.IsFlipped():

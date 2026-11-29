@@ -1,6 +1,6 @@
 # Main board routing plan
 
-**Status: stages 0–2 done (2026-11-28); stage 2 ★ reviewed by the user 2026-11-28 (no issues; follow-ups done the same day, see Progress log); next stage 3 ★ (USB-C).** Placement in `place/place_main.py`; layer plan in `route/layer_plan.py`; power stage in `route/route_power.py`.
+**Status: stages 0–2 done (2026-11-28); stage 2 ★ reviewed by the user 2026-11-28 (no issues; follow-ups done the same day, see Progress log); Pi 5 V block replaced by a TPS61023 boost the same day (new copper, worth a look ★); next stage 3 ★ (USB-C).** Placement in `place/place_main.py`; layer plan in `route/layer_plan.py`; power stage in `route/route_power.py`.
 
 This plan can be paused and resumed. Work goes stage by stage; each stage ends with a commit, a DRC run and a status line in the [Progress log](#progress-log). To resume: read this file, the last log entry, and the open items it names, then start the next unchecked stage.
 
@@ -96,12 +96,12 @@ Drawn by `route/route_power.py`, **frozen 2026-11-28: don't re-run it.** Its cop
 |---|---|
 | SW_CHG | B.Cu pour of L1 pad 1 + pins 19/20 + C21 + TP10 only (≈ 6 × 1.5 mm) |
 | BTST, REGN | Pin 21 straight into C21. Pin 22 up past C21 to C20 and TP8, stepping right to x 171.1 to clear C20's GND pad. REGN → R2 (TS divider) is left for stage 8 |
-| PMID | B.Cu pour: pin 23, the C19/C30/C31 column, a 1.45 mm strip under C31 to TP7 and Q1 S; 0.4 mm on to R12/C33 |
+| PMID | B.Cu pour: pin 23, the C19/C30/C31 column, a 1.45 mm strip under C31 to TP7 and Q1 S; 0.4 mm on to R12/C33 . **Changed 2026-11-28:** C31, the arm to Q1 and the 0.4 mm run to R12/C33 removed (`route/pi_boost.py`) |
 | VBUS | J2 pads → 2 + 3 vias (0.8/0.4) → **In2 pour**, 3.4–4.8 mm wide → 3 vias → B.Cu pour at C18 pad 1 → pin 1. TP6 has its own via |
 | VBAT | J3 pin 1 → B.Cu pour → 3 vias → **In2 and In3 pours in parallel** (4.5 × 13 mm) → 3 vias → B.Cu pour at C24 → a 1.25 mm neck past C22 to pins 13/14. TP2 by the vias |
 | SYS | B.Cu pour: L1 pad 2, pins 15/16, C22, C23; 2 vias → **2.0 mm In3 trunk** up the column gap (x 167.4 / 166.0) → via at U7/J4 (B.Cu to U7 pin 3, C37, J4 46/47) → vias at the buck (pour round C32, C26, U3 VIN, TP1). U3 EN reaches SYS through its own via (no room round U3 on B.Cu) |
 | +3V3 (buck) | U3 LX → L2 (0.6 mm); GND pin 2 → C32 under the body; B.Cu pour round L2 pad 2, C27, C28, TP5 with 3 vias to the In3 plane. FB divider above FB, away from LX |
-| +5V | Q1 D → a 4.6 × 3.8 mm B.Cu pour (drain heat-sinking, IC_GUIDE §4) → 1.0 mm B.Cu along y 139.6 and up the right edge (x 183.75) to J5 pins 2 and 1; TP16 on it |
+| +5V | Q1 D → a 4.6 × 3.8 mm B.Cu pour (drain heat-sinking, IC_GUIDE §4) → 1.0 mm B.Cu along y 139.6 and up the right edge (x 183.75) to J5 pins 2 and 1; TP16 on it . **Replaced 2026-11-28:** Q1 and its pour are gone; +5V now runs from U8 (the TPS61023 boost) down the edge to J5 (`route/pi_boost.py`) |
 | LEDK, U7 | U7 LEDK pins joined → J4 48/49, TP29; SYS → pin 3 and C37; EP → GND via; BL_EN → TP30 (MCU run in stage 8) |
 | GND | Local B.Cu pours at the PMID caps, the SYS/BAT caps and the buck, with vias to In1/In4; J3 pin 2 (battery −) has 3 vias; U2's PGND pins and pin 9 join the exposed pad (its thermal vias reach the planes) |
 
@@ -125,8 +125,8 @@ Drawn by `route/route_power.py`, **frozen 2026-11-28: don't re-run it.** Its cop
 | **J3 pin 2 (battery −) → PGND** | was **one via** for all battery current | 3.3 A | **Changed:** 3 vias (1.28 / 1.16 / 0.86 A share at 3.3 A), 1.64 mΩ. Heat was never the issue; a single via was a single point of failure |
 | **SYS U2 → U3 VIN** | was 77 mΩ at 1.2 mm (≈ 80 mm of 0.5 oz) | ≈ 25 mV at 0.3 A (low battery, buck near dropout) | **Changed:** trunk 2.0 mm (moved to x 167.4 to clear C20's GND via), now **47 mΩ**. The 2 SYS vias carry 0.29 / 0.25 A of 0.5 A: fine |
 | +3V3 L2 → either side of the trunk | 3.8–3.9 mΩ | 1 mV at 0.25 A | Fine (one island) |
-| PMID U2 → Q1 S / +5V Q1 D → J5 / J5 GND → PGND | 5.5 / 11.6 / 1.6 mΩ | 11 / 23 / 3 mV at 2 A | Fine; Q1's own 47–60 mΩ dominates |
-| **Q1 drain copper** | was only the 1 mm track | 0.24 W at 2 A | **Changed:** 4.6 × 3.8 mm +5V pour (16.9 mm² filled). At the Pi's normal ≤ 1 A, ≈ 0.06 W |
+| PMID U2 → Q1 S / +5V Q1 D → J5 / J5 GND → PGND | 5.5 / 11.6 / 1.6 mΩ | 11 / 23 / 3 mV at 2 A | Fine; Q1's own 47–60 mΩ dominates  (superseded 2026-11-28: no Q1) |
+| **Q1 drain copper** | was only the 1 mm track | 0.24 W at 2 A | **Changed:** 4.6 × 3.8 mm +5V pour (16.9 mm² filled). At the Pi's normal ≤ 1 A, ≈ 0.06 W  (superseded 2026-11-28: no Q1) |
 
 **Rules for later stages (from the re-check):**
 
@@ -167,3 +167,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-11-28: **+3V3 divider values changed** (BOM correction 10): R10 330 k → 510 k, R24 100 k → 0 Ω, R11 100 k → 120 k. Footprint fields only; no copper or placement change (R24 stays as a link so the stage 2 FB routing is untouched). DRC 0 errors, parity 0, 331 unconnected, 145 silkscreen warnings (unchanged).
 - 2026-11-28: **stage 4 (part): crystals placed and routed** (`route/route_crystals.py`, re-runnable: deletes only its crystal-net tracks and the GND vias in the crystal box, refills zones). Y1 turned 90° → 270° (pad 1 = HSE_IN now faces pin 12; as placed the HSE traces had to cross), Y2/C14–C17 re-placed, C2 nudged 0.05 mm. LSE_OUT and HSE_IN run straight in; LSE_IN and HSE_OUT turn off without crossing; C2's GND pad + a via guard between the fans; each load cap has its own GND via to In4; C15's via sits above SW23's no-via box. **KeyRow7 moved PC13 → PC1** (ES0392 2.2.30; schematic + PCB nets, J7 pin 11 now NC). **Rest of stage 4:** pin 10 (VSS) and pins 14–16 (NRST, VBAT_SENSE, KeyRow7) fan **inward** to vias under U1, so nothing else crosses the crystal area on B.Cu; no via below y 68.76 between x 130.5–138.6 or 144.5–152.6 (SW22/SW23 boxes). DRC: 0 copper errors (silk only, 148), parity 0.
 - 2026-11-28: **C13 (NRST cap) moved to pin 14** (stage 4 part; KiCad Python, one-off): (148.5, 66.5, 90°) → (136.9, 67.3, 0°), in the pocket between the HSE_OUT trace (y 66.0) and C10, so the NRST pad is 2.1 mm from the pin (was 14.3 mm; the internal pull-up is weak, so the cap belongs at the pin). Stub pin 14 → C13 on B.Cu (0.2 mm), GND pad → via at (137.7, 68.25), above SW22's no-via line. NRST's onward run to J1/J6 still fans inward under U1. `place/place_main.py` updated. IC_GUIDE §1 rewritten as a subsystem section (circuit, parts, placement, firmware, still to verify). DRC 0 errors, parity 0, 315 unconnected; silkscreen warnings only (stage 9).
+- 2026-11-28: **Pi 5 V changed to a TPS61023 boost from SYS** (BOM_DRAFT correction 11; REV1_SCOPE "Changes after the freeze"). Schematic: `schgen/pi_boost.py` (ERC 0). Board: `schgen/addpcb.py` (now also copies the Datasheet field), then `route/pi_boost.py` (run once; refuses once U8 is placed): removed Q1, Q2, R12, R13, C33, C31 with their copper (PI_GATE tracks, the PMID arm, zone PWR_5V_Q1, the old +5V run, Q2's GND via); placed U8, L3, C40–C43, R25, R26 in the empty right-edge strip north of J5 (KiCad x 179.5–184.4, y 96–117) and moved R14, TP16, TP17 there; routed the block on B.Cu (SYS feed 1.2 mm from the trunk's via at (166.0, 98.3) along the key-row gap; +5V 0.8 mm round the edge slot into J5 pad 1; EN through one via on In2 to R14/TP17). All vias outside the keypad no-via areas. Small group `PI_BOOST` (one block; dissolve freely). DRC: 0 errors, parity 0, 0 footprint errors; block nets all connected; 312 unconnected (later stages, incl. PI_EN → PB0); silkscreen 161 warnings (stage 9; 152 before). **Worth a look ★** in KiCad before stage 3: the block is new power-stage copper. `place/place_main.py` table updated to the new positions.

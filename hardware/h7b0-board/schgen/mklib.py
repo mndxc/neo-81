@@ -3,6 +3,7 @@
 RT8059GJ5  - Richtek DS8059-04, "Functional Pin Description" (TSOT-23-5)
 RT4812GJ8F - Richtek DS4812-09, "Functional Pin Description" (TSOT-23-8 FC)
 AW9364DNR  - Awinic AW9364 V2.3, "PIN DEFINITION" + Figure 1 (DFN2x2-8L, EP = pin 9)
+TPS61023DRLR - TI SLVSF14B, "Pin Functions" (SOT563 DRL; added 2026-11-28, the Pi 5 V boost)
 """
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sexp import Sym, dump
@@ -105,6 +106,17 @@ syms = [
         'https://datasheet.lcsc.com/datasheet/pdf/8c5ae30172767f1f924421fef9e41c88.pdf?productCode=C401007',
         'Awinic 4-channel 20 mA low-dropout LED current SINK (LEDx pins go to LED cathodes), 16-step pulse-count dimming on EN, DFN-8 2x2',
         'LED driver backlight current sink', 'DFN*2x2*P0.5mm*', 'C401007', 'AW9364DNR', 'Awinic'),
+    symbol('TPS61023DRLR', 'U', 7.62, 5.08, [
+        ('power_in', 'L', 2.54, 'VIN', '3'),
+        ('input', 'L', -2.54, 'EN', '2'),
+        ('passive', 'R', 2.54, 'SW', '5'),
+        ('power_out', 'R', 0, 'VOUT', '6'),
+        ('input', 'R', -2.54, 'FB', '1'),
+        ('power_in', 'B', 0, 'GND', '4'),
+    ], 'Package_TO_SOT_SMD:SOT-563', 'https://www.ti.com/lit/ds/symlink/tps61023.pdf',
+        'TI 1 MHz synchronous boost, VIN 0.5-5.5 V, VOUT 2.2-5.5 V, 3.7 A valley switch limit, VREF 0.595 V, '
+        'true input/output disconnect in shutdown, SOT563 (DRL)',
+        'boost step-up regulator', 'SOT?563*', 'C919459', 'TPS61023DRLR', 'Texas Instruments'),
 ]
 
 lib = [Sym('kicad_symbol_lib'), [Sym('version'), 20251024], [Sym('generator'), 'kicad_symbol_editor'],

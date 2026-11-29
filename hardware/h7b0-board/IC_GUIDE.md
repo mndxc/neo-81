@@ -4,7 +4,7 @@
 
 **Written 2026-11-27**, from the datasheet revisions listed under [References](#references). Before trusting a number for a design decision, open the cited table, because vendors revise datasheets.
 
-Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-power-path-and-5-v-boost) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V switch](#4-ao3401a--2n7002-pi-zero-2-w-5-v-switch) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
+Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-and-power-path) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V boost](#4-tps61023-pi-zero-2-w-5-v-boost) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
 
 ---
 
@@ -12,14 +12,15 @@ Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-s
 
 ```
 USB-C VBUS ─► BQ25895 ─┬─ SYS ─┬─► RT8059 ─► +3V3 ─► STM32 (VDD, VDDA via ferrite, VBAT), W25Q128, panel VCI/VDDI
-   (CC1/CC2 → ADC)     │       └─► panel LEDA ─ backlight ─ LEDK ─► AW9364 sinks ─► GND
-                       ├─ PMID (VBUS via RBFET, or boost on battery) ─► Q1 switch (PB0) ─► +5V ─► Pi Zero 2 W
+   (CC1/CC2 → ADC)     │       ├─► panel LEDA ─ backlight ─ LEDK ─► AW9364 sinks ─► GND
+                       │       └─► U8 TPS61023 boost (EN = PB0) ─► +5V ─► Pi Zero 2 W
+                       ├─ PMID (VBUS via the RBFET; C19, C30; the charger's own OTG boost is not used)
                        └─ BAT ◄─► LiPo (JST PH)
 ```
 
 Three behaviours drive most of the design:
 
-1. **SYS depends on the source.** With USB present, the BQ25895 holds SYS ≥ VSYS_MIN (3.5 V default, 3.65 V typ) **[TI-BQ5 §8.2.6.1, §7.5]**. On battery alone the BATFET is just switched on, so **SYS ≈ VBAT** **[TI-BQ5 §8.2.2]**, falling as the cell discharges to the 2.15–2.5 V depletion threshold **[TI-BQ5 §7.5 VBAT_DPL]**. Everything powered from SYS (RT8059, AW9364) must work down to the firmware's low-battery cutoff. The Pi's 5 V comes from PMID, not SYS; the boost stops at VBAT 2.6–2.9 V.
+1. **SYS depends on the source.** With USB present, the BQ25895 holds SYS ≥ VSYS_MIN (3.5 V default, 3.65 V typ) **[TI-BQ5 §8.2.6.1, §7.5]**. On battery alone the BATFET is just switched on, so **SYS ≈ VBAT** **[TI-BQ5 §8.2.2]**, falling as the cell discharges to the 2.15–2.5 V depletion threshold **[TI-BQ5 §7.5 VBAT_DPL]**. Everything powered from SYS (RT8059, AW9364, U8) must work down to the firmware's low-battery cutoff. The Pi's 5 V is boosted from SYS by U8 (§4, since 2026-11-28), so it has no gap at USB plug/unplug: the NVDC power path hands SYS from the buck to the BATFET without a break.
 2. **+3V3 has no enable.** The RT8059's EN is tied to SYS, so +3V3 is up whenever a cell is fitted. "Off" means STM32 Stop mode. The only true off is the BQ25895's ship mode (block 2).
 3. **A flat battery plus USB means the MCU is unpowered while VBUS and CC are live.** The charger must come up safely on its own (ILIM resistor fitted, 500 mA default input limit, OTG held off by its pull-down), and nothing from VBUS or CC may drive an unpowered STM32 pin hard (10 kΩ series on CC).
 
@@ -32,7 +33,7 @@ Three behaviours drive most of the design:
 | 3.25–3.45 V | AW9364 loses regulation and the backlight dims (Vf + 50 mV) | [AW T-EC], [ER §4.4] |
 | < 3.0 V on +3V3 | W25Q128 limited to 104 MHz (needs ≥ 3.0 V for 133 MHz) | [WB §9.2] |
 | 2.62 V on +3V3 | STM32 BOR3 trips, if enabled | [ST-DS T126] |
-| 2.6–2.9 V | BQ25895 boost stops: the Pi loses 5 V | [TI-BQ5 §7.5 V_OTG_BAT] |
+| < 2.6 V | U8 (the Pi boost, VIN ≥ 0.5 V) still runs until the BATFET opens; firmware should have shut the Pi down at the ~3.6 V warning | [TI-61023 §6.3] |
 | 2.15–2.5 V | BQ25895 turns the BATFET off (battery depletion) | [TI-BQ5 §7.5] |
 
 ---
@@ -168,9 +169,9 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 
 ---
 
-## 2. BQ25895: charger, power path and 5 V boost
+## 2. BQ25895: charger and power path
 
-**Role:** charges the single-cell LiPo from USB (switching buck, 1.5 MHz), generates SYS (NVDC power path), and **boosts the battery to 5 V on PMID for the Pi Zero 2 W** (OTG mode, up to 3.1 A). It also has a built-in ADC (VBUS, VBAT, SYS, TS, charge current) and a ship mode (true off). The firmware controls it over I²C at address **0x6A** **[TI-BQ5 §8.2.16]**.
+**Role:** charges the single-cell LiPo from USB (switching buck, 1.5 MHz) and generates SYS (NVDC power path). Its 5 V OTG boost on PMID is **not used** since 2026-11-28: the Pi has its own boost from SYS (§4, BOM correction 11). It also has a built-in ADC (VBUS, VBAT, SYS, TS, charge current) and a ship mode (true off). The firmware controls it over I²C at address **0x6A** **[TI-BQ5 §8.2.16]**.
 
 **What this section is:** the single place for the charger and its support circuit, written up as a subsystem (like §1 and §10) on 2026-11-28, from the netlist, the board file and a re-read of SLUSC88**C** (TI's current PDF, October 2022; downloaded and searched on 2026-11-28). Part numbers and prices stay in BOM_DRAFT block 2; the ON key in §9; the USB-C side in §10; the Pi switch in §4. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
 
@@ -178,14 +179,15 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 
 - **RT9471 → BQ25601 → BQ25895** (PARTS_VERIFICATION "Charger alternatives"). The RT9471GQW was out of stock. The BQ25601 was a pin-compatible drop-in. The **BQ25895** replaced it on 2026-11-27 (BOM correction 8) because the Pi Zero 2 W became a firm plan: its **built-in 3.1 A boost on PMID** replaced the separate RT4812 boost, and it adds a **built-in ADC** (VBAT, SYS, VBUS, TS, charge current) for free.
 - **The price of that choice:** a new pin-out (no PSEL or PG), D+/D− detection that has to be switched off (the STM32 owns USB data), and a register map where several defaults are unsafe for this board (2.048 A charge, boost on in the register, 500 kHz boost). All are handled by firmware rules below.
+- **The boost turned out to be the wrong source for the Pi** (2026-11-28, BOM correction 11). It is built to power a USB peripheral through the port, so PMID switches between VBUS and the boost, and 5 V drops out for ~30–40 ms at every plug/unplug (TI E2E reports ~30 ms; a Hackaday build measured 38 ms with the rail at ~3.6 V, which shut its Pi down). It may also drive the USB-C VBUS pin (§10 item 6). The charger stays (its power path, ADC and ship mode are what this board needs); the Pi gets U8 (§4), and the OTG boost stays off. Alternatives looked at: PARTS_VERIFICATION.md "Pi 5 V: separate boost from SYS".
 - **Stock:** 5,909 at JLCPCB (2026-11-28), $1.73, Extended.
 
 ### Circuit (from the netlist, 2026-11-28) ✅
 
 ```
-J2 VBUS ── C18 4.7 µF ── VBUS 1 ══RBFET══ PMID 23 ── C19, C30, C31 3 × 22 µF ── Q1 S (Pi switch, §4), TP7
+J2 VBUS ── C18 4.7 µF ── VBUS 1 ══RBFET══ PMID 23 ── C19, C30 2 × 22 µF ── TP7   (C31 and the Pi switch removed 2026-11-28)
                                   SW 19/20 ── L1 1 µH ── SYS 15/16 ── C22, C23 10 µF (at U2) ── TP1
-                                     │                     └── 2.0 mm In3 trunk ── U3 buck (C26, C32), U7/C37 backlight, J4 46/47
+                                     │                     └── 2.0 mm In3 trunk ── U3 buck (C26, C32), U7/C37 backlight, J4 46/47, U8 Pi boost (§4)
 BTST 21 ── C21 47 nF ── SW;  TP10 on SW
 BAT 13/14 ── C24 10 µF ── J3 pin 1 (cell +), R20 (VBAT_SENSE divider, block 7), TP2
 REGN 22 ── C20 4.7 µF;  REGN ── R2 10 k ── TS 11 ── R3 10 k ── GND;  TP8 (REGN), TP9 (TS)
@@ -205,17 +207,17 @@ The netlist matches BOM_DRAFT block 2 part for part (values, footprints, pin end
 | Ref | Part | Why this value | Status |
 |---|---|---|---|
 | C18 | 4.7 µF X5R 25 V 0805 | TI asks for 1 µF on VBUS; it's also the only capacitance at the USB-C VBUS pin, and USB requires 1.0–10 µF across 0–5.25 V. 4.7 µF stays ≈ 3 µF at 5 V | ✅ [TI-BQ5 T6-1], [USB2 Device Capacitance ECN]; §10 |
-| C19, C30, C31 | 3 × 22 µF X5R 25 V 0805 | PMID: ≥ 8.2 µF without OTG, **40 µF for ≤ 2.4 A boost**, 60 µF for 3.1 A. 66 µF nominal, but **≈ 25–35 µF effective at 5 V bias** 🔶, so in practice this is a ~1–2 A boost. A Pi Zero 2 W normally draws ≤ 1 A. 25 V because PMID sees VBUS | ✅ [TI-BQ5 T6-1]; 🔶 bias derating; ⚠️ bench (boost ripple under load, before any Pi) |
+| C19, C30 | 2 × 22 µF X5R 25 V 0805 | PMID: **≥ 8.2 µF without OTG**. 44 µF nominal, ≈ 20 µF effective at 5 V. 25 V because PMID sees VBUS. C31 removed 2026-11-28 (the 40/60 µF figures are for the OTG boost, now unused), which also halves what the RBFET switches onto VBUS at attach (§10 Safety) | ✅ [TI-BQ5 T6-1] |
 | C20 | 4.7 µF X5R 25 V 0805 | REGN: 4.7 µF, ≥ 10 V rating | ✅ [TI-BQ5 T6-1] |
 | C21 | 47 nF X7R 0603 | BTST bootstrap | ✅ [TI-BQ5 T6-1] |
-| L1 | FNR4030S 1 µH, Isat 5.7 A, 18 mΩ | TI recommends 1 µH. Peak 2.37 A charging at the 2.048 A default; ≈ 4.2 A boosting 2.4 A **at 1.5 MHz** (≈ 4.9 A at the 500 kHz default, too close to 5.7 A → firmware sets 1.5 MHz) | ✅ [TI-BQ5 §9.2.2.1, §9.2.2.3]; footprint ✅ PARTS_VERIFICATION |
+| L1 | FNR4030S 1 µH, Isat 5.7 A, 18 mΩ | TI recommends 1 µH. Peak 2.37 A charging at the 2.048 A default. (Boosting, which needed 1.5 MHz to keep the peak off saturation, no longer happens.) Same part as L3 (§4) | ✅ [TI-BQ5 §9.2.2.1, §9.2.2.3]; footprint ✅ PARTS_VERIFICATION |
 | C22, C23 | 2 × 10 µF X5R 10 V 0603 | SYS: "Connect a 20 µF closely to the SYS pin", "**minimum** of 20 µF". 20 µF nominal at U2, but a 10 V 0603 keeps only ≈ 40–50 % at 4 V 🔶, so **≈ 8–10 µF effective locally**. C32/C26 (at the buck) and C37 (at the backlight) add capacitance on SYS but sit ≈ 80 mm away on the trunk | ✅ [TI-BQ5 T6-1, §9.2.2.3]; ⚠️ effective value below 20 µF (see Still to verify) |
 | C24 | 10 µF X5R 10 V 0603 | BAT: "Connect a 10 µF closely to the BAT pin". ≈ 5 µF effective; less critical, the cell itself is low impedance | ✅ [TI-BQ5 T6-1]; 🔶 |
 | R2, R3 | 10 k / 10 k 1 % | **No NTC** (frozen decision 2): TS held at 50 % of REGN, TI's own no-thermistor circuit (Fig 9-14). Charge window V_HTF 47.75–48.75 % to V_LTF 72.75–73.75 %; during a charge V_TCO 44.25–45.25 % applies; boost window BHOT1 34.75 % to BCOLD0 77 %. Worst case 49.5 % is **0.75 % of REGN above V_HTF max** (checked only when a charge starts). Fallback R2 = 6.8 k (59.5 %) | ✅ [TI-BQ5 §7.5 thresholds, re-read 2026-11-28]; decided 2026-11-28 |
 | R4 | 120 Ω 1 % | ILIM ceiling I = K_ILIM / R = **2.67 / 2.96 / 3.25 A**. The real limit is the lower of this and IINLIM. **Open ILIM = zero input current** | ✅ [TI-BQ5 §8.2.12, §7.5] |
 | R5, D1 | 1 kΩ, red 0603 | STAT LED from +3V3: ≈ 1.3 mA while charging; blinks 1 Hz on a fault; off in ship mode (+3V3 is down) | ✅ [TI-BQ5 T6-1] |
 | R6 | 10 kΩ | INT open-drain pull-up to +3V3 (256 µs pulses) | ✅ [TI-BQ5 T6-1] |
-| R7 | 100 kΩ | **OTG pull-down**: the pin is the real boost switch, because OTG_CONFIG defaults to 1 | ✅ [TI-BQ5 T6-1, §8.2.5] |
+| R7 | 100 kΩ | **OTG pull-down**: the pin is the real boost switch, because OTG_CONFIG defaults to 1. The boost is unused, so PB7 stays low | ✅ [TI-BQ5 T6-1, §8.2.5] |
 | R8, R9 | 10 kΩ | I²C pull-ups to +3V3, at the MCU end. The bus runs ≈ 100 mm from U1 to U2: ≈ 25 pF → rise time ≈ 0.85 × RC ≈ 0.2 µs, inside fast mode's 300 ns but not by much 🔶 → run it at 100 kHz | ✅ [TI-BQ5 T6-1]; 🔶 |
 | D2 | 1N4148W | ON key → QON; blocks QON's pull-up (to BAT, or ≈ 5.8 V with VBUS) from reaching an unpowered PA0. Details in §9 | ✅ §9 |
 | CE | tied to GND | Charging enabled in hardware; firmware stops it with CHG_CONFIG | ✅ [TI-BQ5 T6-1] |
@@ -230,7 +232,7 @@ The netlist matches BOM_DRAFT block 2 part for part (values, footprints, pin end
 | BAT, SYS | −0.3 to **6 V** | [TI-BQ5 §7.1] |
 | SDA, SCL, INT, OTG, REGN, TS, CE, QON, D+/D− | −0.3 to 7 V; ILIM 5 V; **INT, STAT, DSEL sink ≤ 6 mA** | [TI-BQ5 §7.1] |
 | Currents | Input ≤ 3.25 A, fast charge ≤ 5 A, discharge ≤ 6 A continuous (9 A peak for 1 s); BATFET OCP 9 A | [TI-BQ5 §7.3, §7.5] |
-| Boost (OTG) | 4.55–5.55 V in 64 mV steps, default **5.126 V ± 3 %**; ≥ 3.1 A; OVP 5.8–6 V; stops when VBAT falls to **2.6–2.9 V** | [TI-BQ5 §7.5 BOOST MODE] |
+| Boost (OTG) | **Not used** (kept off by PB7 / R7). For reference: 4.55–5.55 V, default 5.126 V ± 3 %, ≥ 3.1 A, stops at VBAT 2.6–2.9 V | [TI-BQ5 §7.5 BOOST MODE] |
 | VSYS_MIN | 3.5 V default (3.50–3.65 V), only while VBUS is present | [TI-BQ5 §7.5, §8.2.6.1] |
 | VINDPM | Relative by default: VBUS at no load − **VINDPM_OS (500 mV)**, clamped ≥ 3.9 V. On a 5 V source the charger backs off its input current once VBUS sags to ≈ 4.5 V. This is the backstop if a port is weaker than the limit says | [TI-BQ5 §8.2.3.4, REG01] |
 | Battery depletion | BATFET off at 2.15–2.5 V; **only VBUS brings it back** (then 100 mA below V_SHORT, precharge to BATLOWV) | [TI-BQ5 §7.5, §8.2.15.2] |
@@ -248,7 +250,7 @@ The netlist matches BOM_DRAFT block 2 part for part (values, footprints, pin end
 | Watchdog | 40 s default; on expiry the "by Watchdog" registers return to default, **including ICHG, OTG_CONFIG and BOOST_FREQ**. **Not** IINLIM, VINDPM, VINDPM_OS or the BATFET bits, and not the "by REG_RST" bits (AUTO_DPDM_EN, ICO_EN, HVDCP_EN, MAXC_EN) | [TI-BQ5 §8.3.1, REG02–REG07] |
 | Safety timer | 12 h fast charge (5/8/12/20 h), 4 h below BATLOWV; **runs at half rate in DPM or thermal regulation** (TMR2X_EN) | [TI-BQ5 §8.2.7.6, REG07] |
 | INT | Active-low **256 µs** pulse per event. Catch the edge (EXTI on PB5) | [TI-BQ5 T6-1] |
-| Boost start | 30 ms after the boost is enabled | [TI-BQ5 §8.2.5] |
+| Boost start | 30 ms after the boost is enabled (the source of the old Pi rail's plug/unplug gap; boost unused) | [TI-BQ5 §8.2.5] |
 | Ship mode entry | **Immediately** on BATFET_DIS (default), or **10–15 s** later (t_SM_DLY) if BATFET_DLY = 1 | [TI-BQ5 §7.6, §8.2.10.1, REG09] |
 | Ship mode exit | QON **high-to-low transition** held for t_SHIPMODE **1.25–2.25 s**, so only a hold of **≥ 2.25 s is certain** (tell users "hold ON about 3 s"); or plug in USB; or clear BATFET_DIS / REG_RST | [TI-BQ5 §7.6, §8.2.10.2] |
 | System reset by QON | QON low **12–18 s** (no VBUS, BATFET_DIS = 0): BATFET off for 350–550 ms. Disabled by BATFET_RST_EN = 0 | [TI-BQ5 §7.6, §8.2.10.3] |
@@ -258,13 +260,12 @@ The netlist matches BOM_DRAFT block 2 part for part (values, footprints, pin end
 
 - **ILIM must have its resistor.** Left open, the input current limit is zero and the board can't charge or run from USB **[TI-BQ5 §8.2.12]**.
 - **The default charge current is 2.048 A, and the watchdog restores it.** Set I_CHG first, then disable the watchdog (REG07 WATCHDOG = 00) or kick it within 40 s. Until firmware runs (flat battery, fresh board), the charger is in **default mode**: it charges on its own at up to 2.048 A, limited by the 500 mA input, with the 12 h timer **[TI-BQ5 §8.3.1]**. That's safe for a ~2000 mAh cell (≈ 0.25 C), and it's how the board comes back from a flat cell with no help from the MCU.
-- **The boost is on by default in the register** (OTG_CONFIG = 1, and the watchdog restores it), so the **OTG pin is the real switch**: PB7 with a pull-down keeps it off while the MCU is in reset.
-- **Set the boost to 1.5 MHz.** BOOST_FREQ defaults to 500 kHz (and the watchdog restores it), where L1's peak current gets near saturation at 2.4 A out. Writes to BOOST_FREQ are ignored while OTG_CONFIG is set: clear it, write BOOST_FREQ = 0, set it again **[TI-BQ5 REG02]**.
+- **The boost is on by default in the register** (OTG_CONFIG = 1, and the watchdog restores it), so the **OTG pin is the real switch**: PB7 with a pull-down keeps it off. The board never uses it (2026-11-28): firmware keeps PB7 low.
 - **D+/D− are left open, and detection runs once before firmware does.** AUTO_DPDM_EN defaults to 1, so at the first plug-in (or with a flat cell) the charger runs BC1.2 on floating pins. The likely result is "Unknown adapter" = **500 mA** 🔶: open pins don't look like a DCP short (3.25 A) or the 1.2 / 2.0 / 2.7 V divider levels (1–2.4 A), and the D− pull-down (14–25 kΩ) holds D− low **[TI-BQ5 T8-3, §7.5 D+/D− comparators]**. If it ever came out as DCP, R4 caps the input at 2.67–3.25 A, and VINDPM (≈ 4.5 V) stops it from collapsing a weak port. ⚠️ Read VBUS_STAT after plug-in on the first board. HVDCP/MaxCharge (9 V / 12 V requests) only run after a DCP result; firmware clears them anyway.
 - **ICO is on by default.** After a DCP result it hunts for the source's maximum current; with D+/D− open it shouldn't run, but clear ICO_EN so the input limit is exactly what firmware sets from CC **[TI-BQ5 §8.2.4]**.
 - **No PG pin.** "USB present" comes from VBUS_GD / VBUS_STAT over I²C after an INT.
 - **SYS ≠ 3.5 V on battery** (see Power tree).
-- **No NTC means no temperature protection** while charging or boosting. TREG (die temperature) still works.
+- **No NTC means no temperature protection** while charging. TREG (die temperature) still works.
 - **The board runs with no cell fitted** ("instant-on works with no battery", feature list): useful on the bench. Expect STAT and the charge status to cycle (charge, terminate, recharge) with nothing on BAT; that's normal without a cell.
 - **QON is wired to the ON key** (§9). A 12–18 s hold on battery resets SYS: don't use long-press ON for anything at 12 s or more.
 
@@ -275,7 +276,7 @@ All on B.Cu, in the bottom-right corner between J2 (USB-C) and J3 (cell). Distan
 | Item | As placed | Status |
 |---|---|---|
 | U2 | (170.7, 151.6), 180°; EP with nine 0.2 mm thermal vias into In1/In4 | ✅ routed (stage 2) |
-| PMID caps | C19 1.9 mm, C30 3.9 mm, C31 6.0 mm from pin 23, in a column on a B.Cu pour; returns through 3 vias to In4 directly under the pour (1.05 mΩ) | ✅ TI rule 1 |
+| PMID caps | C19 1.9 mm, C30 3.9 mm from pin 23, in a column on a B.Cu pour; returns through 3 vias to In4 directly under the pour (1.05 mΩ). C31 (6.0 mm) and the pour's arm to Q1 removed 2026-11-28 | ✅ TI rule 1 |
 | SW node | B.Cu pour over pins 19/20, C21 and L1 pad 1 only (≈ 6 × 1.5 mm); L1 3.1 mm from pin 16 on its SYS side | ✅ TI rule 2 |
 | SYS / BAT caps | C22 2.0 mm, C24 2.4 mm, C23 4.8 mm from their pins | ✅ TI rule 3 |
 | REGN, BTST, ILIM | C21 1.5 mm, R4 1.4 mm, **C20 4.8 mm** (pin 22 runs up past C21) | ✅; C20 is the furthest decoupling cap, accepted in the stage 2 review |
@@ -285,7 +286,7 @@ All on B.Cu, in the bottom-right corner between J2 (USB-C) and J3 (cell). Distan
 
 **Two deviations from TI's layout list, both kept** (stage 2 review, 2026-11-28): the analog grounds (C20, R4, R3) drop into the plane through vias instead of running to the PowerPAD by trace (rules 4/5; the ILIM offset is ≈ 1 mV of 0.8 V); and In4/In3/In2 lie under the SW pour (rule 2; In4 GND is 0.1 mm under it and shields the other two, SW sees ≈ 8 pF). **Keep In4 solid under the charger** (x 160–180, y 140–158) in later stages.
 
-**Heat:** U2 loses ≈ 0.5 W charging at 1 A or boosting 1 A, and the 0.5 oz inner planes spread heat poorly. Measure on the bench; lower TREG or ICHG in firmware if it runs hot.
+**Heat:** U2 loses ≈ 0.5 W charging at 1 A, and the 0.5 oz inner planes spread heat poorly. Measure on the bench; lower TREG or ICHG in firmware if it runs hot.
 
 ### Firmware (all the rules this chip creates)
 
@@ -295,20 +296,20 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 2. **Watchdog:** disable (REG07 WATCHDOG = 00), or kick WD_RST well inside 40 s. On expiry, ICHG, OTG_CONFIG and BOOST_FREQ go back to their unsafe defaults.
 3. **Detection off:** clear AUTO_DPDM_EN, HVDCP_EN, MAXC_EN and ICO_EN (REG02 bits 0, 3, 2, 4).
 4. **Input limit from CC** (§10): Default → 500 mA (and 100 mA until USB enumerates, 2.5 mA / EN_HIZ in suspend); 1.5 A advertisement → 1.5 A; 3 A → up to 3.0 A (R4 caps it at 2.67 A worst case). Follow changes while attached. Pi, SYS and charging share this limit.
-5. **Boost:** clear OTG_CONFIG, write BOOST_FREQ = 0 (1.5 MHz), set OTG_CONFIG, then drive PB7 (OTG) high. **While boosting, poll CC1/CC2 every ≤ 10 ms and drop OTG when either goes above 0.2 V** (§10 item 6).
+5. **Boost (OTG): never used.** Keep PB7 low. (The Pi's 5 V is U8, §4, switched by PB0.)
 6. **INT on PB5 (falling edge):** read REG0B (status) and **REG0C (faults) twice**: the first read returns the latched fault, the second the present state.
 7. **Ship mode for storage off:** read-modify-write REG09: BATFET_DLY = 1, then BATFET_DIS = 1; save state and blank the display within 10 s. Leave BATFET_RST_EN = 1 (the 12–18 s hard reset).
 8. **ADC:** one-shot (CONV_START) when needed, or 1 s continuous only while the screen is on; it costs current.
-9. **Keep OTG (PB7) and PI_EN (PB0) low** on the first build (no Pi).
+9. **Keep OTG (PB7) low always, and PI_EN (PB0) low** on the first build (no Pi).
 
 ### Still to verify ⚠️
 
 1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. Also on a 1.5 A and a 3 A USB-C charger.
 2. **Effective SYS capacitance at U2** (C22, C23: ≈ 8–10 µF effective against TI's "minimum of 20 µF"). Cheapest fix if wanted before ordering: the same footprint with **22 µF 0603 10 V** parts (doubles it, no layout change; check that a Basic part is in stock). Otherwise, scope SYS ripple and load-step response on the bench.
-3. **Boost on PMID under load** (C19/C30/C31 ≈ 25–35 µF effective): with a load resistor on J5 before any Pi, scope PMID ripple at 1 A and 2 A.
-4. **Is VBUS live while the boost runs?** (§10 item 6.) Note from the 2026-11-28 re-read: §8.2.14.2.1 says the boost OVP trips when **PMID** rises above V_OTG_OVP, while the block diagram labels the comparator on VBUS. So the datasheet doesn't settle it either way; the bench check (J2 VBUS with OTG on and no cable) decides.
+3. ~~Boost on PMID under load~~: moot, the OTG boost is not used (2026-11-28). The Pi rail's bench check is in §4.
+4. ~~Is VBUS live while the boost runs?~~ Moot for the same reason (§10 item 6).
 5. **TS margin:** no NTC faults (REG0C NTC_FAULT) at charge start; if there are, R2 = 6.8 k.
-6. **Heat:** U2 case temperature charging at 1 A and boosting 1 A; set ICHG from it.
+6. **Heat:** U2 case temperature charging at 1 A; set ICHG from it.
 7. **Ship mode:** current draw (12 µA typ) and the exit hold time on the real ON key.
 8. **Thermal vias:** confirm JLCPCB fills and caps U2's in-pad vias on the order.
 
@@ -353,26 +354,74 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ---
 
-## 4. AO3401A + 2N7002: Pi Zero 2 W 5 V switch
+## 4. TPS61023: Pi Zero 2 W 5 V boost
 
-**Role:** switches the BQ25895's PMID (5 V from USB or the boost) to the Pi header J5, under firmware control (PB0, PI_EN). Replaced the RT4812 boost (DNP) on 2026-11-27. ✅ **Checked 2026-11-27** against the AOS AO3401A and JCET 2N7002 (LCSC C8545) datasheets in the datasheets.md library: both pinouts are G 1, S 2, D 3, matching Q1 (S = PMID, D = +5V) and Q2 (S = GND, D = PI_GATE_DRV).
+**Role:** boosts SYS to +5V for the Pi header J5, under firmware control (PB0, PI_EN). **Added 2026-11-28** (BOM correction 11), replacing the AO3401A + 2N7002 switch on the BQ25895's PMID: that rail dropped out for ~30–40 ms at every USB plug/unplug (§2 "Why this part"). SYS has no such gap, so neither does +5V. U8's shutdown is a true input/output disconnect, so it is also the Pi's on/off switch. Status legend as in §10.
 
-| Item | Value | Source |
+### Circuit (from the netlist, 2026-11-28) ✅
+
+```
+SYS (In3 trunk) ── 2 vias ── 1.2 mm B.Cu feed ── L3 1 µH ── SW 5 ┐
+                                    └── C40 10 µF ── VIN 3   U8 TPS61023   VOUT 6 ── C41, C42 2 × 22 µF ── +5V ── TP16 ── J5 1/2
+PI_EN (PB0, R14 100 k pull-down, TP17) ── EN 2              FB 1 ── R25 510 k (C43 220 pF across it) to +5V; R26 68 k to GND
+                                                            GND 4
+```
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| U8 | TPS61023DRLR, SOT-563 (0.6 mm tall) | TI's §8.2 typical application is this job: Li-ion (2.7–4.35 V) → 5 V at 1.5 A. VIN 0.5–5.5 V, VOUT 2.2–5.5 V, valley switch limit 3.7 A typ / **2.7 A min** at 3.6 V in. 94 % efficient at 3.6 V in, 5 V, 1.5 A | ✅ [TI-61023 §1, §6.5, §8.2] |
+| L3 | FNR4030S 1 µH, Isat 5.7 A, 18 mΩ (same part as L1) | Effective L 0.37–2.9 µH. Peak at 1.5 A out from 3.0 V with L −30 %: 2.78 A DC + 1.71 A / 2 ripple = **3.6 A** (Eq. 5–7). At the switch limit (3.7 A valley + ripple) ≈ 5.4 A, still under Isat | ✅ [TI-61023 §6.3, §8.2.2.2] |
+| C40 | 10 µF X5R 10 V 0603 | VIN: "a 10-µF input capacitor is sufficient"; effective ≥ 1 µF. At the VIN and GND pins | ✅ [TI-61023 §6.3, §8.2.2.5] |
+| C41, C42 | 2 × 22 µF X5R 25 V 0805 | VOUT: effective 4–1000 µF; TI's example uses 2 × 22 µF. ≈ 20–25 µF effective at 5 V | ✅ [TI-61023 §6.3, Fig 8-1] |
+| R25, R26 | 510 k / 68 k 1 % | V_OUT = V_REF (1 + R25/R26), V_REF 580/595/610 mV (PWM): **5.06 V typ, 4.84–5.28 V worst case**. R26 < 300 k keeps the divider current ≥ 100 × FB leakage (20 nA max) | ✅ [TI-61023 §6.5, §8.2.2.1] |
+| C43 | 220 pF | Feed-forward across R25: zero at 1/(2π × 510 k × 220 pF) ≈ 1.4 kHz. TI asks for ≈ 1 kHz once the output capacitance exceeds 40 µF, which the Pi's own input caps can bring | ✅ [TI-61023 §8.2.2.4]; 🔶 stability with the Pi attached |
+| R14 | 100 kΩ | PI_EN pull-down: U8 (and the Pi) off while the MCU is in reset. EN high ≥ 1.2 V, low ≤ 0.35 V | ✅ [TI-61023 §6.5] |
+
+### Limits
+
+| Item | Limit | Source |
 |---|---|---|
-| Q1 AO3401A | P-channel, V_DS −30 V; I_D −4 A at 25 °C, −3.2 A at 70 °C; **R_DS(on) 47 typ / 60 mΩ max at V_GS −4.5 V** (50 mΩ max is at −10 V); V_GS(th) −0.5 to −1.3 V; **V_GS ±12 V max**; body diode 2 A continuous; R_θJA 100 typ / 125 °C/W steady state | [AOS AO3401A] |
-| Q2 2N7002 | N-channel, 60 V, **0.115 A**, V_GS ±20 V; **V_GS(th) 1.0–2.5 V at 250 µA**. It only sinks PMID / (R12 + R13) ≈ 46 µA, so a PB0 high of ≥ 2.8 V (V_DD − 0.4 V) turns it fully on with margin | [JCET 2N7002] |
-| Gate drive | R12 100 k to PMID, R13 10 k to Q2: V_GS ≈ −PMID × 100/110 ≈ −4.6 V when on | BOM block 4 |
-| Loss at 2 A | ≤ 60 mΩ × 2² = 0.24 W → ≈ 30 °C rise at 125 °C/W (more at 70 °C ambient, where R_DS(on) rises ~1.5×). Fine, but give Q1's drain some copper (done in routing stage 2: a 4.6 × 3.8 mm +5V pour) | [AOS AO3401A] |
-| Soft start | C33 100 nF with R13: ~1 ms ramp | BOM block 4 |
+| VIN, EN, FB, SW, VOUT | −0.3 to 7 V absolute max (SW spikes 8 V for 10 ns, 9 V for 1 ns) | [TI-61023 §6.1] |
+| VIN operating | 0.5–5.5 V: covers SYS (2.15–4.4 V) | [TI-61023 §6.3] |
+| Output OVP | 5.5 / 5.7 / 6.0 V | [TI-61023 §6.5] |
+| Output current | 1.5 A from a Li-ion cell (§8.2); a Pi Zero 2 W normally draws well under 1 A | [TI-61023 §8.2] |
+| Quiescent | 0.9 µA from VIN + 20 µA from VOUT while running light; **shutdown 0.1 µA typ / 0.2 µA max** (VIN and SW, 25 °C) | [TI-61023 §6.5] |
+| Soft start | 700 µs typ (2.5 V in, 10 µF out, no load) | [TI-61023 §6.5] |
+| Thermal | shutdown 150 °C, 20 °C hysteresis | [TI-61023 §6.5] |
 
-**Gotchas:**
-- **5 V dips on USB plug and unplug.** The boost only runs without VBUS and starts 30 ms after enable **[TI-BQ5 §8.2.5]**. Expect the Pi to reset unless that's fixed on rev 2.
-- **Over-voltage on VBUS reaches Q1's gate limit.** V_GS = −PMID × 100/110, so V_GS hits −12 V at PMID ≈ 13.2 V. The BQ25895 passes VBUS up to its 14–14.6 V OVP. A compliant USB-C source won't give more than 5 V here (Rd sink only, D+/D− open), so this needs a broken charger, which would also kill the Pi. No change for rev 1.
-- **Back-feed:** if the Pi is powered from its own USB while wired to J5, Q1's body diode feeds 5 V into PMID.
-- **Shared input limit:** with USB in, the Pi, SYS and charging all share IINLIM.
-- At 2 A out from a 3.5 V cell, battery current is ~3.3 A: check the cell's protection-circuit (PCM) limit. **That's also over the 2 A rating of the battery connector J3** (JST PH; BOM block 7). A Pi Zero 2 W normally draws well under 1 A (≈ 1.6 A from the cell at 1 A out), so rev 1 accepts it; firmware or a bench test should confirm the Pi's real draw before relying on heavy loads. Found in the 2026-11-28 review.
+### Gotchas
 
----
+- **The disconnect is the switch.** With EN low the output is cut off from the input (no body-diode path), so no separate high-side FET is needed, and a Pi powered from its own USB can't feed SYS (VOUT leakage 1 µA typ / 3 µA max into an off U8). Still, don't power the Pi from both at once while U8 is on.
+- **Input current:** at 1 A out, ≈ 1.6 A from SYS at 3.5 V. On battery it flows through the BATFET and J3 (2 A rating, BOM block 7); at 1.5 A out (≈ 2.5 A in) J3 is over its rating, so a Pi drawing more than ~1 A for long needs checking. With USB in it shares IINLIM with the rest of SYS and charging; past it the battery supplements.
+- **Low battery:** U8 keeps going until the BQ25895 opens the BATFET (2.15–2.5 V), long after the +3V3 rail sags. Firmware shuts the Pi down at the low-battery warning (~3.6 V), over the UART first.
+- **With USB in, the Pi's power goes buck → SYS → boost** (≈ 10 % more loss than the old PMID pass-through: a few hundred mW, taken from USB, not the cell).
+- **Layout (TI §10.1):** SW short, input cap at VIN/GND, output caps close to VOUT and GND, ground plane under the part. As routed: SW is 1.2 mm from L3 to pin 5; C40 sits beside VIN/GND with a GND via between L3 and U8; C41/C42 are 2–4 mm from VOUT with two GND vias; In4/In1 are solid GND.
+
+### Placement and routing (board file, 2026-11-28) ✅
+
+All on B.Cu, in the empty right-edge strip north of J5 (KiCad x 179.5–184.4, y 96–117), placed and routed by `route/pi_boost.py`. L3 (3 mm) and the 0805 caps (1.25 mm) sit at x ≥ 180, outside the cell recess even with its ±3 mm uncertainty. Vias only where the keypad rules allow (x > 180.6, or in the gaps between key rows); DRC 0 errors, parity 0.
+
+| Item | As placed |
+|---|---|
+| U8 | (182.3, 104.3), GND / SW / VOUT on the north row facing L3 |
+| L3 | (182.3, 100.0), pads at y 98.5 (SYS) and 101.5 (SW) |
+| SYS feed | the trunk's via at (166.0, 98.3) + one at (166.9, 98.3), then 1.2 mm along y 98.3 (the key-row gap) to L3; 0.5 mm branch down x 179.6 to C40 |
+| +5V | VOUT → C41, C42 → 0.8 mm lane down x 183.55, round the edge slot at y 116–118.5, into J5 pad 1 (J5's pad 1–2 link is unchanged); TP16 beside it |
+| FB | 0.2 mm from pin 1 between the output caps' pads to R25 / C43 / R26 |
+| EN | boxed in by VIN and FB, so a via under the package and In2 to R14 / TP17; PI_EN → PB0 is routed in stage 8 |
+
+### Firmware
+
+- PB0 high = Pi on; low = off (0.1 µA). R14 holds it low in reset.
+- Shut the Pi down over the UART before clearing PI_EN, or its SD card can be corrupted.
+- Never drive PB7 (the charger's OTG) high: the charger's boost is not part of this design any more.
+
+### Still to verify ⚠️
+
+1. **Bench, before any Pi:** load resistor on J5 (5 Ω ≈ 1 A, then 3.3 Ω ≈ 1.5 A): +5V at TP16 (expect 4.84–5.28 V), ripple, load step, U8 and L3 temperature.
+2. **Plug/unplug:** with the load on, plug and unplug USB and scope TP16: there should be no dip (that was the point of the change).
+3. **With the Pi:** stability with its input caps added (C43); its real current draw against J3's 2 A.
+4. **DFU:** keep PI_EN low (the ROM bootloader also listens on USART2, §1).
 
 ## 5. W25Q128JV: QSPI NOR flash
 
@@ -532,7 +581,7 @@ Plain "Off" (Stop) runs a cell flat in about a month per 1000 mAh (~2–3 months
 ### Circuit (from the netlist, 2026-11-27) ✅
 
 ```
-J2 VBUS (A4B9, B4A9) ── VBUS ── C18 4.7 µF 25 V ── U2 BQ25895 pin 1 ─(RBFET)─ PMID (66 µF) ─► SYS / Pi
+J2 VBUS (A4B9, B4A9) ── VBUS ── C18 4.7 µF 25 V ── U2 BQ25895 pin 1 ─(RBFET)─ PMID (44 µF) ─► buck ─► SYS (─► U8 ─► Pi)
 J2 CC1 (A5) ── U6 pin 4 ── R16 5.1 k ─ GND
                         └─ R18 10 k ── CC1_ADC ── C38 100 nF ─ GND,  U1 pin 32 (PC4)
 J2 CC2 (B5) ── U6 pin 5 ── R17 5.1 k ─ GND
@@ -582,9 +631,9 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | CC shorted to VBUS (bad cable) | At 5 V: below U6's 5.5 V stand-off; R18/R19 limit PC4/PC5 injection to ≤ 0.2 mA, inside the STM32 limit. At 20 V (only a faulty PD source that ignores the protocol) U6 would conduct and may fail: accepted risk | 🔶 |
 | Flat battery, MCU unpowered, USB plugged in | PC4/PC5 clamp to the dead VDD rail (≈ 0.4 V), so some current leaks through the 10 k. Worked out with the spec's pull-ups: Default (56 k to 5 V) → CC ≈ 0.41 V; 3 A current source (330 µA) → ≈ 1.25 V; 3 A resistor (10 k to 5 V) → ≈ 1.36 V. All are inside the dead-battery window the spec requires (vRd-connected 0.249–2.181 V) and above the source's Ra threshold, so the source still turns VBUS on. The charger starts on its own (ILIM fitted, OTG pulled down) | ✅ windows [USB-C §4.8.5, T4-35, T4-37]; 🔶 the 0.4 V clamp figure |
 | Reverse plug, reverse polarity | Not possible: USB-C is keyed for power, and both D± pairs are joined | ✅ |
-| 66 µF on PMID switched in after attach | USB 2.0 allows at most 10 µF of **change** in capacitive load; anything more needs surge limiting. PMID's 66 µF is connected by the BQ25895's RBFET after the source qualifies, and TI doesn't say whether that turn-on is current-limited | ✅ rule [USB2 §7.2.4.1]; ⚠️ scope VBUS droop at plug-in (≤ 330 mV at the host) |
+| 44 µF on PMID switched in after attach (66 µF until C31 was removed, 2026-11-28) | USB 2.0 allows at most 10 µF of **change** in capacitive load; anything more needs surge limiting. PMID's 44 µF is connected by the BQ25895's RBFET after the source qualifies, and TI doesn't say whether that turn-on is current-limited | ✅ rule [USB2 §7.2.4.1]; ⚠️ scope VBUS droop at plug-in (≤ 330 mV at the host) |
 | Shell | Straight to GND. Fine for a battery device with no earth connection | ✅ design choice |
-| Back-feed from the Pi's own USB into PMID | See §4 gotchas | ⚠️ user rule |
+| Back-feed from the Pi's own USB | U8's shutdown disconnect blocks it while the Pi is off (§4) | ✅ [TI-61023 §7.3] |
 
 ### Placement (PCB)
 
@@ -633,9 +682,10 @@ Inner layers carry about half as much at the same width: keep high-current runs 
 |---|---|---|
 | VBUS (J2 → C18 → U2 pin 1) | **3.25 A** (ILIM ceiling, max K_ILIM) | **≥ 1.0 mm, prefer 1.5 mm or a pour**; keep it on one outer layer. If it must change layers, **≥ 4 vias** (0.8/0.4 mm). **As routed (stage 2, 2026-11-28): an In2 pour (0.5 oz), 3.4–4.8 mm wide, 3 vias at each J2 pad and 4 at C18**: B.Cu was blocked by the SW node, L1 and J3. Measured 13.5 mΩ (41 mV, 0.12 W at 3 A); see ROUTING_PLAN.md Stage 2 "Measured" |
 | GND return near J2 | same as VBUS | Solid plane; ≥ 4 stitching vias at J2 |
-| PMID (U2 → C19/C30/C31 → Q1) | 3.25 A pass-through, or ≈ 2.4 A boost out | ≥ 1.0 mm |
-| +5V (Q1 → J5 Pi) | ≈ 2.4 A | ≥ 1.0 mm |
-| SW_CHG, SYS (L1 ↔ U2), VBAT (J3 ↔ U2) | ≈ 3.8 A average, 4.2 A peak while boosting 2.4 A out | ≥ 1.5 mm or pour; SW_CHG as short and small as possible (switch node) |
+| PMID (U2 → C19/C30) | 3.25 A pass-through | ≥ 1.0 mm |
+| +5V (U8 → J5 Pi) | ≈ 1.5 A (U8's rating) | ≥ 0.8 mm (routed 0.8 mm B.Cu, 2026-11-28) |
+| SYS → U8 (L3) | ≈ 2.8 A at 1.5 A out from 3.0 V | 1.2 mm B.Cu feed (routed 2026-11-28) |
+| SW_CHG, SYS (L1 ↔ U2), VBAT (J3 ↔ U2) | ≈ 3.25 A charging + SYS | ≥ 1.5 mm or pour; SW_CHG as short and small as possible (switch node) |
 | CC1/CC2, CC_ADC | µA | 0.2 mm (Default class) |
 | USB_D+ / USB_D− | signal | Route as a pair, 0.2 mm, side by side, same length within ~1 mm, ≤ ~50 mm. **No impedance control needed at full speed (12 Mb/s)** for runs this short. Keep the A6/B6 and A7/B7 joins under J2 as short stubs; keep the pair away from SW_CHG and L1 |
 
@@ -657,7 +707,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 3. ~~Change C18 to 4.7 µF~~: done 2026-11-27 (C1779; ERC 0, DRC parity 0).
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
 5. Confirm the copper weight with the JLCPCB stackup when ordering.
-6. **Is VBUS live while the boost runs?** TI's application figure puts the boost load on PMID, but the boost section says "the VBUS output is 5 V" and specifies boost current at "I(VBUS) = 0 A", which suggests the RBFET conducts in boost mode. If it does, the USB-C VBUS pins carry 5 V whenever the Pi is powered from the battery. A sink must never drive VBUS [USB2 §7.2.1], and a host plugged in then would see our 5 V. Check on the bench (measure J2 VBUS with OTG on and no cable) or with TI; if it's live, firmware must turn the boost off before a cable is plugged, which it can't predict, so rev 2 would need a switch. ⚠️
+6. ~~**Is VBUS live while the boost runs?**~~ **Moot since 2026-11-28: the BQ25895's OTG boost is never used** (the Pi has U8, §4; PB7 stays low), so nothing drives VBUS. Kept for the record: TI's application figure puts the boost load on PMID, but the boost section says "the VBUS output is 5 V" and specifies boost current at "I(VBUS) = 0 A", which suggests the RBFET conducts in boost mode. If it does, the USB-C VBUS pins carry 5 V whenever the Pi is powered from the battery. A sink must never drive VBUS [USB2 §7.2.1], and a host plugged in then would see our 5 V. Check on the bench (measure J2 VBUS with OTG on and no cable) or with TI; if it's live, firmware must turn the boost off before a cable is plugged, which it can't predict, so rev 2 would need a switch. ⚠️
    **Datasheet re-read 2026-11-27: almost certainly live** 🔶. The functional block diagram (§8.1) compares **VBUS**, not PMID, against V_OTG_OVP (comparator `VBUS_OVP_BOOST`), and §8.2.14.2 says that in boost mode the device "monitors the VBUS voltage". It is an OTG part: the boost is meant to feed the USB port. TI never says in words that Q1 is on in boost, so the bench check still stands. (Re-read 2026-11-28, SLUSC88C: §8.2.14.2.1 says the boost OVP trips when **PMID** exceeds V_OTG_OVP, so the text itself is mixed; see §2 "Still to verify" 4.) **What this means:** (a) **No effect on the first prototype**, which is built without a Pi and keeps OTG low. (b) No rev 1 hardware change: the scope is frozen, and firmware can catch most cases. A source's Rp pulls CC up **before** it applies VBUS, and a Type-C source applies VBUS only once VBUS is at vSafe0V, after a tCCDebounce of 100–200 ms [USB-C §4.5.2.2.8.2, T4-34]. So **while the boost is on, firmware polls CC1/CC2 (≤ 10 ms) and drives OTG low as soon as either rises above 0.2 V.** On the bench, check that VBUS then falls below vSafe0V (0.8 V per USB PD, not in our local specs ⚠️) well inside 100 ms. (c) A legacy USB-A-to-C cable always carries host VBUS, so for the few ms before firmware reacts, two 5 V supplies meet: accepted for rev 1. Rev 2 parking lot: a VBUS load switch.
 
 ---
@@ -669,14 +719,14 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 | +3V3 inside 3.0–3.3 V (set to 3.15 V; 3.007–3.298 V worst case) | Panel VCI/VDDI max 3.3 V; STM32 USB min 3.0 V | [ILI §18.2.1], [ST-DS T122], [RT-8059 EC] |
 | VBAT ≤ 3.6 V (from +3V3) | STM32 VBAT operating range | [ST-DS §3.5.1] |
 | ILIM resistor fitted (120 Ω) | Open ILIM = zero input current | [TI-BQ5 §8.2.12] |
-| OTG pin pulled down; SYS ≥ 20 µF; PMID ≥ 40 µF | Boost off in reset; charger loop; boost output | [TI-BQ5 T6-1, §9.2.2.3] |
+| OTG pin pulled down; SYS ≥ 20 µF; PMID ≥ 8.2 µF | Boost off (never used); charger loop; PMID without OTG | [TI-BQ5 T6-1, §9.2.2.3] |
 | No TT pin sees > VDD + 0.3 V | PC4/PC5 (CC sense) are TT | [ST-DS T122, pin table] |
 | ADC sources > 1.15 kΩ have a hold cap | R_AIN limit | [ST-DS T184] |
-| Every EN pin tied or pulled | RT8059, AW9364 EN must not float; BQ25895 CE tied, OTG pulled down; PI_EN pulled down | [RT-8059], [AW], [TI-BQ5] pin tables |
+| Every EN pin tied or pulled | RT8059, AW9364 EN must not float; BQ25895 CE tied, OTG pulled down; U8 EN (PI_EN) pulled down by R14 | [RT-8059], [AW], [TI-BQ5] pin tables |
 | Firmware: I_CHG and watchdog before IINLIM | Default 2.048 A charge | [TI-BQ5 REG04, REG07] |
 | Firmware: no flash erase below the battery warning | 400 ms sector erase | [WB §9.6 AC Electrical Characteristics] |
 | USB-C: 5.1 kΩ Rd on both CC pins | Without Rd a USB-C source never turns VBUS on | [USB-C §4.8.5, T4-28] |
-| USB: VBUS capacitance 1.0–10 µF across 0–5.25 V | Below 1 µF breaks attach detection; above 10 µF breaks the inrush limit. Here C18 (4.7 µF); PMID's 66 µF sits behind the RBFET | [USB2 Device Capacitance ECN], [USB-C §4.4.2 T4-3], [USB2 §7.2.4.1] |
+| USB: VBUS capacitance 1.0–10 µF across 0–5.25 V | Below 1 µF breaks attach detection; above 10 µF breaks the inrush limit. Here C18 (4.7 µF); PMID's 44 µF sits behind the RBFET | [USB2 Device Capacitance ECN], [USB-C §4.4.2 T4-3], [USB2 §7.2.4.1] |
 | USB: ≤ 100 mA from a Default port until configured | 500 mA only after enumeration; 2.5 mA in suspend | [USB2 §7.2.1, §7.2.3] |
 
 ---
@@ -696,6 +746,7 @@ Local copies are in `_reference/datasheets/` (local-only, not in git; see CLAUDE
 | YXC-5032 | YXC YSX530GA (X50328MSB2GI, Y1) spec sheet: 8–16 MHz ESR 80 Ω max, C0 5 pF max, drive 10–300 µW max (100 µW typ), ±10/±20 ppm, 5.0 × 3.2 × 1.2 mm; no C1 given | via datasheets.md library (read 2026-11-28) | `X50328MSB2GI_YXC.pdf` (image-only; the library has a text copy) |
 | ST-AN2606 | ST AN2606 Rev 71, STM32 system memory boot mode: §63 STM32H74xxx/75xxx, Tables 145–146 | <https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf> | `_reference/datasheets/AN2606.pdf` |
 | TI-BQ5 | TI **SLUSC88** (BQ25895; read from the datasheets.md library copy on 2026-11-27; §2 re-read from **SLUSC88C**, October 2022, on 2026-11-28) | <https://www.ti.com/lit/ds/symlink/bq25895.pdf> | not kept (datasheets.md library) |
+| TI-61023 | TI **SLVSF14B** (Aug 2020), TPS61023 (U8, the Pi boost): §6.3 recommended conditions, §6.5 electrical characteristics, §7.3 (disconnect, soft start), §8.2 Li-ion → 5 V 1.5 A typical application, §10 layout, DRL land pattern | <https://www.ti.com/lit/ds/symlink/tps61023.pdf> (read 2026-11-28) | `TPS61023Boost.pdf` |
 | TI-BQ | TI **SLUSCK5A** (rev March 2023), BQ25601: **superseded** by the BQ25895 on 2026-11-27 | <https://www.ti.com/lit/ds/symlink/bq25601.pdf> | `BQ25601Charger.pdf` |
 | TI-EVM | TI **SLUUBA2B**, BQ25895EVM-664 user's guide (schematic, BOM: C1 = 1 µF 25 V X7R 0805 on VBUS; boost test measures PMID only) | <https://www.ti.com/lit/ug/sluuba2b/sluuba2b.pdf> | not downloaded |
 | TI-TPD | TI **SLVSBO7O** (rev Aug 2024), TPDxE05U06 | <https://www.ti.com/lit/ds/symlink/tpd4e05u06.pdf> | `TPD4E05U06_TI.pdf` (the older `TPD4E05U06DQARDiode.pdf` is an image-only copy) |

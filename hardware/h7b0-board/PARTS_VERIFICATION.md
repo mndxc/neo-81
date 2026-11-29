@@ -12,7 +12,7 @@
 | RT4812GJ8F | ✅ 8/8 | ✅ TSOT-23-8 (Richtek land pattern: P 0.65, pad 1.0×0.45) | **Superseded**: removed with the BQ25895's boost (2026-11-27) |
 | RT9471GQW | ✅ 25/25 (plain RT9471) | ⚠️ generated from the outline drawing; the land pattern was not read | **Superseded** by the BQ25895 (2026-11-27). Was: use the symbol, swap the footprint for KiCad `QFN-24-1EP_4x4mm_P0.5mm_EP2.6x2.6mm` (Richtek Option 2) |
 | TPD4E05U06DQAR | ✅ 10/10 | ✅ USON-10 2.5×1.0 | Use. TI makes this part only in USON-10 (DQA). NC pins 6, 7, 9 and 10 are for optional straight-through routing |
-| AO3401A | ✅ G/S/D = 1/2/3 | ✅ SOT-23 | Use. S and D are typed power_in, which causes cosmetic ERC noise only |
+| AO3401A | ✅ G/S/D = 1/2/3 | ✅ SOT-23 | **Superseded** 2026-11-28 (the Pi switch gave way to the TPS61023 boost, BOM correction 11) |
 | BAT54WS-7-F | ✅ 1 = K, 2 = A | ✅ SOD-323 | **Superseded**: VBAT now comes from +3V3 (BOM correction 1) |
 | JST S2B-PH-SM4-TB | pins OK | ❌ none | Use KiCad `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` |
 | TYPE-C-31-M-12 | numbered 1–16, not A1–B12, no shield | ❌ none | Don't use. Use `libs/JP-USB-C.kicad_sym` with the EasyEDA footprint |
@@ -36,7 +36,9 @@ Nothing is marked "reviewed" in datasheets.md yet.
 | AW9364DNR | KiCad `DFN-8-1EP_2x2mm_P0.5mm_EP0.6x1.2mm` | EP 0.6 × 1.2 mm per the Awinic package drawing (p. 13); pin 9 = EP |
 | L1 FNR4030S | KiCad `L_Changjiang_FNR4030S` | ✅ Exact part. **Checked 2026-11-27** against the cjiang FNR series datasheet (LCSC C167865, "Shape and Dimensions" p. 2): terminals D 3.3 × E 0.95, gap F 2.1; recommended land 1.1 × 3.7 mm pads, 1.9 mm gap. The KiCad pads (1.1 × 3.7 at ±1.5) are exactly that |
 | L2 SXN SMNR4020 | KiCad `L_Changjiang_FNR4020S` | ✅ **Checked 2026-11-27** against the SXN datasheet (LCSC C135262, p. 4 "Shape and Dimensions"). SXN terminals: E 3.3 wide, D 2.1 gap, so 0.95 long; the same as cjiang's FNR4020S (3.3 / 2.1 / 0.95). SXN's "recommended land" (F 0.95 × H 3.3, G 2.1 gap) is just the terminal size with no margin; KiCad's pads (1.1 × 3.7 at ±1.5, gap 1.9, span 4.1) are cjiang's recommended land and contain SXN's pads with 0.05–0.2 mm to spare on every side. **Keep the KiCad footprint.** Side note: SXN lists DCR 0.040 Ω ± 30 % (≤ 52 mΩ), not the 46 mΩ in BOM_DRAFT; at 0.5 A that's 26 mV instead of 23 mV, negligible |
-| Q1 AO3401A, Q2 2N7002 | KiCad `Package_TO_SOT_SMD:SOT-23`, KiCad `Transistor_FET` symbols (G/S/D = 1/2/3) | ✅ **Checked 2026-11-27** against the AOS AO3401A and JCET 2N7002 pinout drawings (datasheets.md library): G 1, S 2, D 3 for both. Ratings in IC_GUIDE §4 |
+| U8 TPS61023DRLR | KiCad `Package_TO_SOT_SMD:SOT-563`; symbol `Neo81:TPS61023DRLR` (drawn by `schgen/mklib.py` from SLVSF14B "Pin Functions": FB 1, EN 2, VIN 3, GND 4, SW 5, VOUT 6) | ✅ **Checked 2026-11-28** against TI's DRL0006A land pattern (SLVSF14B p. 26 of the PDF): 0.5 mm pitch, 6 × 0.67 × 0.30 mm pads; KiCad's are 0.675 × 0.35 at the same pitch, pin 1 top-left. Package 0.6 mm tall |
+| L3 FNR4030S | Same footprint as L1 | ✅ Same part as L1 |
+| Q1 AO3401A, Q2 2N7002 (**removed 2026-11-28**) | KiCad `Package_TO_SOT_SMD:SOT-23`, KiCad `Transistor_FET` symbols (G/S/D = 1/2/3) | ✅ **Checked 2026-11-27** against the AOS AO3401A and JCET 2N7002 pinout drawings (datasheets.md library): G 1, S 2, D 3 for both. Ratings in IC_GUIDE §4 |
 | J5 Pi pads | KiCad `PinHeader_1x06_P2.54mm_Vertical` | Copper only, hand-wired |
 
 ## Charger USB detection: RT9471 vs RT9471D (evaluated 2026-11-27)
@@ -83,3 +85,28 @@ The RT9471GQW (C2983592) had **0 stock** at JLCPCB: pre-order only, minimum 16. 
 **Decision (2026-11-27): switched to the BQ25601RTWR.** The RT9471 sections above stay for the history; all their design decisions apply unchanged to the BQ25601, which has PSEL and PG on the same pins.
 
 **Recommendation: swap to the BQ25601RTWR.** It has the same pins and the same design decisions (PSEL high, D+/D− to the STM32, AICR set from CC sensing). The only extra cost is a different charger driver when the firmware gets one.
+
+## Pi 5 V: separate boost from SYS (researched 2026-11-28)
+
+**The question** (user, after the IC_GUIDE §2 charger write-up): is the BQ25895 the right part, and is there a better fit for this board's needs? Stock and prices below are live JLCPCB figures from 2026-11-28.
+
+**What the review found.** Most of the BQ25895's awkward points (2.048 A default charge, a watchdog that restores defaults, no PG pin) are normal for every I²C charger in this class; the BQ25601 has the same kind. What is specific to this board is **using the charger's OTG boost as the Pi's always-on 5 V rail**. That boost is built to power a USB peripheral through the port, so PMID switches between VBUS (USB in) and the boost (on battery). Two faults follow:
+- **A 5 V gap at every USB plug/unplug.** The boost starts 30 ms after it is allowed (SLUSC88 §8.2.5). TI E2E posters report ~30 ms with PMID falling to a diode drop below the battery; a Hackaday Pi UPS build measured ~38 ms with the rail at ~3.6 V, and its Pi shut down. Both moved to a separate boost fed from the battery.
+- **VBUS may be driven by the boost** (IC_GUIDE §10 item 6), which a USB-C sink must never do.
+
+**Is this project unusual?** Partly. A 1-cell charger with USB-C and a power path is very common. An internal 5 V load that must stay up across plug/unplug is a UPS requirement, and the usual answer is **charger + separate boost from the system rail or battery**, not the charger's OTG.
+
+| Option | Stock / price (JLCPCB, 2026-11-28) | Verdict |
+|---|---|---|
+| **Keep the BQ25895, add a TPS61023 boost from SYS** | TPS61023DRLR C919459: 10,405, $0.2336, Extended | **Chosen.** Fixes both faults; the charger, its frozen stage-2 copper and its ADC stay |
+| BQ25601RTWR + TPS61023 | C468236: 5,385, $1.2238 | Also fine (has PSEL and PG), but means re-routing the reviewed power stage to save $0.50 and lose the ADC |
+| BQ25892RTWR (BQ25895 sibling: PSEL/PG instead of D+/D−) | C165480: 510, $3.1266 | Fixes only the floating D+/D− point |
+| MPS MP2722 (USB-C CC detection built in, 1.5 A OTG) | C20099551: **2** in stock | Not buyable |
+| TI BQ25630 (USB-C detection) | C53283867: 50, $5.52, WCSP | Too new, low stock, chip-scale package |
+| TI BQ25620 / BQ25622 | 113 at $3.37 / 5,394 at $8.04 | No advantage here |
+| Power-bank SoCs (IP5306 C181692 33,416 at $0.35; IP5310 C191176 4,742 at $0.67, used on neo81-v1) | plenty | Rejected: Chinese-only datasheets, no regulated SYS rail for the MCU, light-load auto-off on IP5306-class parts, the same switchover gap |
+| Other boosts: TPS61088 (C87357, 5,216, $1.43), TPS61089 (C165129, 14,980, $0.97), SY7088 (C178240, 26,161, $0.39), TPS61022 (1–28 in stock), TPS61236P (1,017, $2.54) | | Larger or pricier than needed, or out of stock; the SY7088 has no documented output disconnect |
+
+**Why the TPS61023** (SLVSF14B, downloaded 2026-11-28, `_reference/datasheets/TPS61023Boost.pdf`): its §8.2 typical application is "Li-ion battery to 5 V, 1.5 A" (1 µH, 10 µF in, 2 × 22 µF out), which is this job; its shutdown is a **true input/output disconnect** (0.1 µA typ / 0.2 µA max), so it also replaces the Q1/Q2 switch; it reuses L1's inductor and the 22 µF / 10 µF caps already on the BOM; SOT-563, 0.6 mm tall. Standby cost: none worth counting (0.1 µA against ≈ 130 µA for the charger, buck and battery divider). Cost: +$0.29 per board, one more Extended part (+$3.07 per order).
+
+Sources: TI E2E "bq25895 PMID problems" (893733), "PMID drop off on unplugging causes CM5 to shutdown" (1553134), "can this IC work as UPS" (1017182); hackaday.io project 177256 log 195091; TI SLUSC86D (BQ25890/BQ25892 pin functions); MPS MP2722 datasheet; TI SLUSEG2D (BQ25620/22); TI SLUSFN0A (BQ25630); TI SLVSF14B (TPS61023).

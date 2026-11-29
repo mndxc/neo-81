@@ -15,7 +15,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **Backlight** | AW9364 constant-current driver, pulse-count dimming from PD12 | BOM_DRAFT block 8 |
 | **Keypad** | 50 pads (49 matrix + ON) under the reused original TI-81 rubber mat; positions traced from the original board (neo81-v1); ENIG finish | BOM_DRAFT block 10 |
 | **Battery** | 1-cell LiPo in the Dremeled-out AAA compartment, ~805060 class (~2000–2500 mAh), 2-wire with protection board, **no NTC**; JST PH connector | BOM_DRAFT block 7, `enclosure/CASE_MEASUREMENTS.md` |
-| **Charging and power path** | BQ25895: USB-C charging, runs from USB while charging, input current set from the USB-C CC reading, hardware input ceiling ~2.7–3.2 A (ILIM 120 Ω); charge current ≤ 0.5 C | BOM_DRAFT block 2 |
+| **Charging and power path** | BQ25895 (its OTG boost unused): USB-C charging, runs from USB while charging, input current set from the USB-C CC reading, hardware input ceiling ~2.7–3.2 A (ILIM 120 Ω); charge current ≤ 0.5 C | BOM_DRAFT block 2 |
 | **On / off** | ON key wakes the MCU (PA0) **and** drives the charger's QON (D2): true off (ship mode, ~12 µA) for storage, hold ON ~3 s to wake (exit needs 1.25–2.25 s); hold ON 12–18 s on battery = hardware hard reset | BOM_DRAFT block 2, decision 3 |
 | **3.3 V rail** | RT8059 buck from SYS | BOM_DRAFT block 3 |
 | **Battery monitoring** | VBAT_SENSE divider to an ADC pin, plus the charger's own ADC over I²C | BOM_DRAFT block 7 |
@@ -24,9 +24,9 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **User storage** | W25Q128 16 MB QSPI flash for user data | BOM_DRAFT block 5 |
 | **Clock** | RTC with the Basic 32.768 kHz crystal (trimmed in firmware); 8 MHz HSE crystal | BOM_DRAFT block 1, decisions 5–6 |
 | **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST); bring-up test pads TP1–TP34; unfitted header pads J6 (SWD + USART1 console) and J7 (every spare GPIO); display-bus test pads on the carrier (TP1–TP23) | BOM_DRAFT blocks 1 and 11, `display-carrier/README.md` |
-| **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: 5 V switch from the charger's boost (PB0), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 and PB7 low until the Pi is tried | BOM_DRAFT block 4 |
+| **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: TPS61023 5 V boost from SYS, enabled by PB0 (since 2026-11-28; was a switch on the charger's boost), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 low until the Pi is tried, and PB7 (charger OTG) low always | BOM_DRAFT block 4 |
 | **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
-| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 2 assembled of 5 (**everything assembled by JLCPCB, nothing hand-soldered**, 2026-11-28); 79 fitted parts, 10 Extended | `PRICING.md` |
+| **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 2 assembled of 5 (**everything assembled by JLCPCB, nothing hand-soldered**, 2026-11-28); 81 fitted parts, 11 Extended | `PRICING.md` |
 
 **Firmware for rev 1** is a port of what already runs on the Discovery prototype, not new calculator features: H743 bring-up, FMC display driver, new keypad matrix, BQ25895 driver (rules in BOM_DRAFT block 2), QSPI user data, USB DFU entry. New calculator features keep going through CLAUDE.md "Next session priorities" as before.
 
@@ -43,7 +43,7 @@ All of BOM_DRAFT's open decisions are now settled for rev 1:
 | 5 | 32 kHz crystal | Basic part, trimmed in firmware |
 | 6 | HSE | 8 MHz 5032 |
 | 7 | STAT LED | Fitted, near the USB port |
-| 8 | AO3401A | Fitted (Pi switch) |
+| 8 | AO3401A | ~~Fitted (Pi switch)~~ Removed 2026-11-28 with the switch (see Changes after the freeze) |
 | 9 | Key pad geometry | From neo81-v1; ✅ confirmed by the user's 1:1 paper test of neo81-v1 (identical outline and pads, checked 2026-11-28) |
 | 10 | USB DFU | Confirmed (AN2606) |
 | 11 | Crystal stray capacitance | Assumed; measured on the first board (no design change) |
@@ -63,13 +63,11 @@ None of these add features; they finish the frozen design.
 
 Ideas and known improvements that are **not** in rev 1:
 
-- Hold-up capacitance or a supervisor so the Pi rides through the ~30 ms 5 V dip on USB plug/unplug (if the bench test shows it resets).
 - SPI or a shutdown-request line to the Pi, if UART isn't enough.
 - NTC / 3-wire cell support.
 - Exact-match 7 pF 32 kHz crystal (+$3.07 per order).
 - Series resistors on the key lines, if any pad turns out exposed at the case gap.
 - Switch the VBAT_SENSE divider (23 µA standing drain) through a GPIO FET.
-- VBUS load switch, so the boost (Pi on battery) can never drive the USB-C VBUS pins; rev 1 relies on firmware dropping OTG when CC rises (IC_GUIDE §10 item 6).
 - Basic-part power inductors, if any come into stock (saves Extended fees).
 
 ## Changes after the freeze
@@ -77,3 +75,4 @@ Ideas and known improvements that are **not** in rev 1:
 | Date | Change | Reason |
 |---|---|---|
 | 2026-11-28 | Bring-up test pads TP6–TP34 and unfitted 2.54 mm SMD header pads J6 (SWD + USART1) and J7 (all spare GPIO) on the main board; display-bus test pads TP1–TP23 on the carrier | User's decision: the first board has to be debuggable, and a pad can't be added after it's built. Copper only: no parts, no BOM or assembly cost, nothing fitted. Not "nice to have" in rev 2 terms, because rev 2 is designed from what rev 1's bring-up shows |
+| 2026-11-28 | **Pi 5 V from a TPS61023 boost fed from SYS** (U8, L3, C40–C43, R25, R26) instead of a P-FET switch on the BQ25895's PMID (Q1, Q2, R12, R13, C33 removed); C31 removed (PMID needs ≥ 8.2 µF without OTG). 81 fitted, 11 Extended, +$0.29 per board, +$3.07 per order. Two items leave the rev 2 parking lot (Pi hold-up/supervisor, VBUS load switch) | **A bug that stops the frozen Pi feature from working.** The charger's boost sits on PMID, which switches between VBUS and the boost: the Pi's 5 V dropped out for ~30–40 ms at every USB plug/unplug (TI E2E reports; a Hackaday build measured 38 ms down to 3.6 V and its Pi shut down), and the boost may drive the USB-C VBUS pin, which a sink must never do. A boost from SYS has neither problem (BOM_DRAFT correction 11; IC_GUIDE §2, §4; PARTS_VERIFICATION "Pi 5 V: separate boost from SYS") |
