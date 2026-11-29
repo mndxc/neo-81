@@ -23,6 +23,7 @@ Generated 2026-11-29 by `route/make_fab.sh` (run from `hardware/display-carrier/
 | Colour | Green (cheapest, fastest) |
 | Surface finish | HASL, as priced in `PRICING.md`. The 0.5 mm ZIF pads assemble fine on HASL; ENIG is only worth it if it costs little extra |
 | Outer copper | 1 oz |
+| **Hole metallization** (if offered) | **Horizontal electroless copper**, not conductive adhesive. 110 vias at 0.3 mm drill; every bus line goes through 2 (DB7–DB15 through 4), and one bad via is an intermittent display fault that's hard to find. Copper-plated holes are the standard process; conductive coatings have higher hole resistance and are less proven through thermal cycling. Worth a few dollars (2026-11-29) |
 | Everything else | Defaults. The 28.5 × 2.5 mm tail slot is on Edge.Cuts, and JLCPCB routes it as part of the outline |
 | Mark on PCB | Default (JLCPCB may print an order number somewhere on the board) or "Remove mark" (small fee). Neither matters here |
 
