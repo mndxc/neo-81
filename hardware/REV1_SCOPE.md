@@ -64,6 +64,7 @@ None of these add features; they finish the frozen design.
 Ideas and known improvements that are **not** in rev 1:
 
 - SPI or a shutdown-request line to the Pi, if UART isn't enough.
+- Keep the Pi powered through an MCU reset (PI_EN latch, or a hold-up the Pi can shut down on): today any reset, SWD flash or DFU entry cuts the Pi's 5 V with no shutdown (IC_GUIDE §4 Gotchas).
 - NTC / 3-wire cell support.
 - Exact-match 7 pF 32 kHz crystal (+$3.07 per order).
 - Series resistors on the key lines, if any pad turns out exposed at the case gap.

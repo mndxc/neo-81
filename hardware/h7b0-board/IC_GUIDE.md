@@ -356,72 +356,113 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ## 4. TPS61023: Pi Zero 2 W 5 V boost
 
-**Role:** boosts SYS to +5V for the Pi header J5, under firmware control (PB0, PI_EN). **Added 2026-11-28** (BOM correction 11), replacing the AO3401A + 2N7002 switch on the BQ25895's PMID: that rail dropped out for ~30–40 ms at every USB plug/unplug (§2 "Why this part"). SYS has no such gap, so neither does +5V. U8's shutdown is a true input/output disconnect, so it is also the Pi's on/off switch. Status legend as in §10.
+**Role:** boosts SYS (2.15–4.4 V) to +5V for the Pi header J5, switched by firmware (PB0, PI_EN). Its shutdown is a true input/output disconnect, so U8 is both the Pi's supply and its on/off switch.
 
-### Circuit (from the netlist, 2026-11-28) ✅
+**What this section is:** the single place for the Pi's 5 V supply, written up as a subsystem (like §1, §2 and §10) on 2026-11-29, from the netlist, the board file (KiCad Python API) and a full re-read of SLVSF14B (local copy `TPS61023Boost.pdf`). Part numbers and prices stay in BOM_DRAFT block 4; the UART link to the Pi is in PIN_PLAN. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
+
+### Why this part ✅
+
+- **The old Pi rail had a gap.** Until 2026-11-28 the Pi ran from the BQ25895's PMID through an AO3401A + 2N7002 high-side switch: VBUS through the RBFET with USB in, the charger's OTG boost on battery. PMID switches between the two, and the boost starts 30 ms after it is allowed [TI-BQ5 §8.2.5], so 5 V dropped out for ~30–40 ms at every USB plug/unplug (TI E2E reports; a Hackaday Pi UPS build measured 38 ms to ~3.6 V, and its Pi shut down). The boost may also drive the USB-C VBUS pin (§10 item 6).
+- **SYS has no gap.** The NVDC power path hands SYS from the charger's buck to the BATFET without a break, so a boost fed from SYS keeps +5V up across plug/unplug. This is the usual UPS answer: charger + separate boost from the system rail.
+- **Why the TPS61023:** its own typical application (§8.2) is this job, Li-ion 2.7–4.35 V → 5 V at 1.5 A with 1 µH, 10 µF in and 2 × 22 µF out. Its shutdown disconnect (0.1 µA) replaces the Q1/Q2 switch. It reuses L1's inductor and caps already on the BOM. SOT-563, 0.6 mm tall.
+- **Alternatives** (PARTS_VERIFICATION "Pi 5 V: separate boost from SYS"): TPS61088/61089 (larger, pricier), SY7088 (no documented output disconnect), TPS61022 (out of stock), a BQ25601 + boost (means re-routing the reviewed power stage).
+- **Stock:** 10,405 at JLCPCB (2026-11-28), $0.23, Extended (+$3.07 per order). Net +$0.29 per board after removing Q1, Q2, R12, R13, C33 and C31.
+
+### Circuit (from the netlist and board file, 2026-11-29) ✅
 
 ```
-SYS (In3 trunk) ── 2 vias ── 1.2 mm B.Cu feed ── L3 1 µH ── SW 5 ┐
-                                    └── C40 10 µF ── VIN 3   U8 TPS61023   VOUT 6 ── C41, C42 2 × 22 µF ── +5V ── TP16 ── J5 1/2
-PI_EN (PB0, R14 100 k pull-down, TP17) ── EN 2              FB 1 ── R25 510 k (C43 220 pF across it) to +5V; R26 68 k to GND
-                                                            GND 4
+SYS (In3 trunk) ── 2 vias ── 1.2 mm B.Cu feed ─┬─ L3 1 µH ── SW_5V ── SW 5 ┐
+                                               └─ C40 10 µF ── VIN 3        U8 TPS61023     VOUT 6 ── C41, C42 2 × 22 µF ── +5V ── TP16 ── J5 1/2 (Pi pins 2/4)
+PI_EN: PB0 ── R14 100 k to GND ── TP17 ── EN 2                              FB 1 ── R25 510 k to +5V (C43 220 pF across it); R26 68 k to GND
+                                                                            GND 4 ── GND planes (In1/In4) ── J5 3/4 (Pi pins 6/9)
+UART:  PA2 ── R22 1 k ── J5 5 (Pi RXD, pin 10);  PA3 ── R23 1 k ── J5 6 (Pi TXD, pin 8)
 ```
+
+The board matches the netlist pad for pad (U8 1 FB_5V, 2 PI_EN, 3 SYS, 4 GND, 5 SW_5V, 6 +5V).
+
+### Parts and why each value
 
 | Ref | Part | Why this value | Status |
 |---|---|---|---|
-| U8 | TPS61023DRLR, SOT-563 (0.6 mm tall) | TI's §8.2 typical application is this job: Li-ion (2.7–4.35 V) → 5 V at 1.5 A. VIN 0.5–5.5 V, VOUT 2.2–5.5 V, valley switch limit 3.7 A typ / **2.7 A min** at 3.6 V in. 94 % efficient at 3.6 V in, 5 V, 1.5 A | ✅ [TI-61023 §1, §6.5, §8.2] |
-| L3 | FNR4030S 1 µH, Isat 5.7 A, 18 mΩ (same part as L1) | Effective L 0.37–2.9 µH. Peak at 1.5 A out from 3.0 V with L −30 %: 2.78 A DC + 1.71 A / 2 ripple = **3.6 A** (Eq. 5–7). At the switch limit (3.7 A valley + ripple) ≈ 5.4 A, still under Isat | ✅ [TI-61023 §6.3, §8.2.2.2] |
-| C40 | 10 µF X5R 10 V 0603 | VIN: "a 10-µF input capacitor is sufficient"; effective ≥ 1 µF. At the VIN and GND pins | ✅ [TI-61023 §6.3, §8.2.2.5] |
-| C41, C42 | 2 × 22 µF X5R 25 V 0805 | VOUT: effective 4–1000 µF; TI's example uses 2 × 22 µF. ≈ 20–25 µF effective at 5 V | ✅ [TI-61023 §6.3, Fig 8-1] |
-| R25, R26 | 510 k / 68 k 1 % | V_OUT = V_REF (1 + R25/R26), V_REF 580/595/610 mV (PWM): **5.06 V typ, 4.84–5.28 V worst case**. R26 < 300 k keeps the divider current ≥ 100 × FB leakage (20 nA max) | ✅ [TI-61023 §6.5, §8.2.2.1] |
-| C43 | 220 pF | Feed-forward across R25: zero at 1/(2π × 510 k × 220 pF) ≈ 1.4 kHz. TI asks for ≈ 1 kHz once the output capacitance exceeds 40 µF, which the Pi's own input caps can bring | ✅ [TI-61023 §8.2.2.4]; 🔶 stability with the Pi attached |
-| R14 | 100 kΩ | PI_EN pull-down: U8 (and the Pi) off while the MCU is in reset. EN high ≥ 1.2 V, low ≤ 0.35 V | ✅ [TI-61023 §6.5] |
+| U8 | TPS61023DRLR, SOT-563 | VIN 0.5–5.5 V (start needs ≥ 1.8 V), VOUT 2.2–5.5 V; valley switch limit **2.7 A min** / 3.7 A typ at 3.6 V in; 1 MHz above 1.5 V in; 94 % at 3.6 V in, 5 V, 1.5 A; 47 / 68 mΩ FETs | ✅ [TI-61023 §1, §6.5, §7.3.1] |
+| L3 | FNR4030S 1 µH, Isat 5.7 A, Irms 4.7 A, 18 mΩ (same part as L1) | TI allows 0.37–2.9 µH effective. Worst-case peak (Eq. 2, 5–7: 1.5 A out, VIN 3.0 V, VOUT 5.28 V, η 90 %, L −30 % = 0.7 µH): D = 0.49, I_DC 2.93 A, ripple 2.10 A → **peak 3.98 A**, DC under Irms. In current limit the peak is valley + ripple ≈ 3.7 + 2.1 = **5.8 A typ with L at −30 %** (5.1 A at 1 µH): right at Isat, but only during an overload 🔶 | ✅ [TI-61023 §6.3, §8.2.2.2]; corrected 2026-11-29 (was 3.6 A / 5.4 A: the old figure used D = 0.4) |
+| C40 | 10 µF X5R 10 V 0603 | VIN: "a 10-µF input capacitor is sufficient"; effective ≥ 1 µF (≈ 5 µF at 3.6 V 🔶). Next to VIN and GND | ✅ [TI-61023 §6.3, §8.2.2.5] |
+| C41, C42 | 2 × 22 µF X5R 25 V 0805 | VOUT: effective 4–1000 µF; TI's example is 2 × 22 µF. ≈ 20–25 µF effective at 5 V. Ripple by Eq. 8: 1.5 A × 0.49 / (1 MHz × 20 µF) ≈ **37 mV p-p** worst case (≈ 17 mV at 1 A from 3.6 V), inside TI's ±50 mV design target | ✅ [TI-61023 §6.3, §8.2.1, §8.2.2.3] |
+| R25, R26 | 510 k / 68 k 1 % | V_OUT = V_REF (1 + R25/R26) = 8.5 × V_REF. PWM V_REF 580/595/610 mV → **5.06 V typ, 4.84–5.28 V worst case** with 1 % parts; light load (PFM, V_REF 601 mV typ, +1 %) ≈ 5.11–5.16 V. R26 < 300 k keeps the divider current (8.8 µA) ≥ 100 × FB leakage (20 nA max). The divider only draws while U8 runs (VOUT is disconnected in shutdown) | ✅ [TI-61023 §6.5, §7.4.2, §8.2.2.1] |
+| C43 | 220 pF | Feed-forward across R25: f_FFZ = 1 / (2π × 510 k × 220 pF) ≈ **1.4 kHz**. TI asks for 1 kHz once output capacitance passes 40 µF, which the Pi's own input caps will bring | ✅ [TI-61023 §8.2.2.4]; 🔶 stability with the Pi attached |
+| R14 | 100 kΩ | PI_EN pull-down: U8 and the Pi are off whenever PB0 isn't driven (reset, DFU, unprogrammed MCU). EN high ≥ 1.2 V, low ≤ 0.35 V min | ✅ [TI-61023 §6.5] |
+| R22, R23 | 1 kΩ | UART series resistors: limit the current when one side drives a line into the other side unpowered (see Gotchas) | ✅ BOM block 4 |
 
 ### Limits
 
 | Item | Limit | Source |
 |---|---|---|
-| VIN, EN, FB, SW, VOUT | −0.3 to 7 V absolute max (SW spikes 8 V for 10 ns, 9 V for 1 ns) | [TI-61023 §6.1] |
-| VIN operating | 0.5–5.5 V: covers SYS (2.15–4.4 V) | [TI-61023 §6.3] |
-| Output OVP | 5.5 / 5.7 / 6.0 V | [TI-61023 §6.5] |
-| Output current | 1.5 A from a Li-ion cell (§8.2); a Pi Zero 2 W normally draws well under 1 A | [TI-61023 §8.2] |
-| Quiescent | 0.9 µA from VIN + 20 µA from VOUT while running light; **shutdown 0.1 µA typ / 0.2 µA max** (VIN and SW, 25 °C) | [TI-61023 §6.5] |
-| Soft start | 700 µs typ (2.5 V in, 10 µF out, no load) | [TI-61023 §6.5] |
-| Thermal | shutdown 150 °C, 20 °C hysteresis | [TI-61023 §6.5] |
+| VIN, EN, FB, SW, VOUT | −0.3 to **7 V** absolute max; SW spikes 8 V for 10 ns, 9 V for 1 ns | [TI-61023 §6.1] |
+| VIN | 0.5–5.5 V operating; UVLO 1.7/1.8 V rising (start), 0.4/0.5 V falling (once running). SYS 2.15–4.4 V is inside it. **Pass-through (VIN > VOUT) never happens here**: SYS ≤ 4.4 V < 5.06 V | [TI-61023 §6.5, §7.3.1, §7.3.5] |
+| Output current | **1.82 A** before current limit at VIN 3.0 V with the 2.7 A minimum valley limit and L at 1 µH (Eq. 1: (1 − 0.47) × (2.7 + 1.40 / 2)); 1.63 A at VIN 2.7 V. So the §8.2 rating of 1.5 A holds down to ≈ 2.7 V on SYS | ✅ [TI-61023 §7.3.4, Eq. 1–3] |
+| Input current from SYS | ≈ 1.6 A at 1 A out (3.5 V in); **≈ 2.8 A at 1.5 A out from 3.0 V** | 🔶 Eq. 5, η 90 % |
+| Output OVP | 5.5 / 5.7 / 6.0 V (stops switching; resumes 0.1 V below) | [TI-61023 §6.5, §7.3.6] |
+| Output short | Below 1.8 V the output current folds back; below 0.4 V it is held at ≈ 350 mA (200 mA min); recovers through soft start | [TI-61023 §6.5, §7.3.7] |
+| Quiescent | 0.9 µA (VIN) + 20 µA (VOUT) running unloaded; **shutdown 0.1 µA typ / 0.2 µA max** (25 °C) | [TI-61023 §6.5] |
+| Thermal | RθJA **142.7 °C/W** (JEDEC board), 91.4 °C/W (TI's 2 oz EVM); keep T_J ≤ 125 °C; shutdown 150 °C, recovers at 130 °C | [TI-61023 §6.4, §7.3.8, §10.3] |
+| Pi Zero 2 W | Pi's 5 V input tolerance and real current draw not checked against Raspberry Pi documents yet (often quoted 5 V ± 5 %, i.e. 4.75–5.25 V, and well under 1 A without USB peripherals). U8's worst-case 5.28 V is just above 5.25 V | ⚠️ |
+
+### Timing
+
+| Item | Value | Source |
+|---|---|---|
+| Start-up | EN high → pre-charge ≈ 350 mA until VOUT 0.4 V → "2 Ω load" capability until VOUT reaches VIN (pre-charge 750 / 1200 mA at 2.4 V in) → switching soft start. **700 µs typ** to regulation (2.5 V in, 10 µF effective, no load); longer with the Pi's caps and load | [TI-61023 §6.5, §7.3.2] |
+| Shutdown | EN below ≈ 0.4 V: off and disconnected; the Pi's caps discharge into the Pi | [TI-61023 §7.3.2, Fig 8-6] |
+| Switching | 1 MHz quasi-constant (VIN > 1.5 V); PFM at light load. Min on-time 130 ns max: at SYS 4.4 V the on-time is ≈ 220 ns, so no pulse skipping in PWM | [TI-61023 §6.5, §7.3.3, §7.4] |
+| Load transient | TI's curve: 0.8 → 1.5 A step with 20 µs slew (Fig 8-7) | [TI-61023 Fig 8-7] |
 
 ### Gotchas
 
-- **The disconnect is the switch.** With EN low the output is cut off from the input (no body-diode path), so no separate high-side FET is needed, and a Pi powered from its own USB can't feed SYS (VOUT leakage 1 µA typ / 3 µA max into an off U8). Still, don't power the Pi from both at once while U8 is on.
-- **Input current:** at 1 A out, ≈ 1.6 A from SYS at 3.5 V. On battery it flows through the BATFET and J3 (2 A rating, BOM block 7); at 1.5 A out (≈ 2.5 A in) J3 is over its rating, so a Pi drawing more than ~1 A for long needs checking. With USB in it shares IINLIM with the rest of SYS and charging; past it the battery supplements.
-- **Low battery:** U8 keeps going until the BQ25895 opens the BATFET (2.15–2.5 V), long after the +3V3 rail sags. Firmware shuts the Pi down at the low-battery warning (~3.6 V), over the UART first.
-- **With USB in, the Pi's power goes buck → SYS → boost** (≈ 10 % more loss than the old PMID pass-through: a few hundred mW, taken from USB, not the cell).
-- **Layout (TI §10.1):** SW short, input cap at VIN/GND, output caps close to VOUT and GND, ground plane under the part. As routed: SW is 1.2 mm from L3 to pin 5; C40 sits beside VIN/GND with a GND via between L3 and U8; C41/C42 are 2–4 mm from VOUT with two GND vias; In4/In1 are solid GND.
+- **Any MCU reset cuts the Pi's power uncleanly.** PB0 goes high-Z in reset and R14 pulls EN low, so a watchdog reset, a brown-out, an SWD flash or a DFU entry powers the Pi off with no shutdown, which can corrupt its SD card. Same for **ship mode** and the BQ25895's **12–18 s QON hard reset** (§2, §9): both remove SYS. Accepted for rev 1 (first build has no Pi); the firmware rule is to shut the Pi down over the UART before any planned reset, ship mode or Stop mode. A rev 2 fix would be a latch or a Pi "power-off request" line (REV1_SCOPE parking lot). 🔶
+- **No cell fitted + Pi on can brown out the MCU.** With USB only, everything on SYS shares IINLIM (500 mA default, 100 mA before enumeration on a Default port). The Pi alone can need more than that at boot, and with no cell nothing supplements SYS, so SYS and then +3V3 sag. Firmware: enable PI_EN only with a cell present (VBAT from the charger ADC) or with IINLIM ≥ 1.5 A from a CC advertisement (§10). With a cell, the BATFET covers the shortfall. 🔶
+- **Turn-on pulls current from SYS.** The pre-charge phase draws up to ≈ 1.2 A for a fraction of a millisecond. On a healthy cell that's a few tens of mV at U8 (≈ 18 mΩ of trunk + the cell's resistance); on a nearly flat cell it could dip +3V3. Enable the Pi only above the low-battery warning (~3.6 V).
+- **Heat at high load.** At 1 A out from 3.6 V, U8 loses ≈ 0.3 W (≈ 0.38 W total with L3) → ≈ +43 °C on a JEDEC board, ≈ +27 °C on TI's EVM. At 1.5 A from 3.0 V the loss is ≈ 0.8 W → **+73 to +115 °C**, so it can reach thermal shutdown in a closed case. This board has only 0.5 oz inner copper and small B.Cu pours. Fine for a Pi Zero 2 W's normal draw; a sustained 1.5 A from a low cell is not a supported load. 🔶
+- **J3 carries the boost's input current.** ≈ 2.8 A from SYS at 1.5 A out (above) is over J3's 2 A rating; ≈ 1.6 A at 1 A out is inside it.
+- **UART phantom power.** With the Pi off, PA2 idling high (USART TX) feeds the Pi's GPIO15 through R22: ≈ (3.15 − 0.6) V / 1 k ≈ 2.5 mA into the Pi's 3.3 V rail through its protection diode. Not damaging at 1 k, but it wastes battery and can half-power the Pi. **Set PA2/PA3 to analog (or input) whenever PI_EN is low.** 🔶
+- **Short protection is useful here.** J5 is hand-wired, so a +5V-to-GND mistake is plausible: U8 holds a hard short to ≈ 350 mA from SYS, which the rest of the board survives.
+- **The disconnect is the switch.** With EN low there's no body-diode path from VIN to VOUT, and a Pi powered from its own USB can't feed SYS (VOUT leakage 1 µA typ / 3 µA max into an off U8). Still, don't power the Pi from its own USB while U8 is on: two 5 V supplies would meet on +5V.
+- **With USB in, the Pi's power goes charger buck → SYS → boost.** ≈ 10 % more loss than the old PMID pass-through, a few hundred mW taken from USB, not the cell.
 
-### Placement and routing (board file, 2026-11-28) ✅
+### Placement and routing (board file, 2026-11-29) ✅
 
-All on B.Cu, in the empty right-edge strip north of J5 (KiCad x 179.5–184.4, y 96–117), placed and routed by `route/pi_boost.py`. L3 (3 mm) and the 0805 caps (1.25 mm) sit at x ≥ 180, outside the cell recess even with its ±3 mm uncertainty. Vias only where the keypad rules allow (x > 180.6, or in the gaps between key rows); DRC 0 errors, parity 0.
+All on B.Cu, in the empty right-edge strip north of J5 (KiCad x 179.5–184.4, y 96–117), placed and routed by `route/pi_boost.py`. L3 (3 mm tall) and the 0805 caps (1.25 mm) sit at x ≥ 180, outside the cell recess even with its ±3 mm uncertainty. Vias only where the keypad rules allow (x > 180.6, or in the key-row gaps). DRC 0 errors, parity 0.
 
-| Item | As placed |
-|---|---|
-| U8 | (182.3, 104.3), GND / SW / VOUT on the north row facing L3 |
-| L3 | (182.3, 100.0), pads at y 98.5 (SYS) and 101.5 (SW) |
-| SYS feed | the trunk's via at (166.0, 98.3) + one at (166.9, 98.3), then 1.2 mm along y 98.3 (the key-row gap) to L3; 0.5 mm branch down x 179.6 to C40 |
-| +5V | VOUT → C41, C42 → 0.8 mm lane down x 183.55, round the edge slot at y 116–118.5, into J5 pad 1 (J5's pad 1–2 link is unchanged); TP16 beside it |
-| FB | 0.2 mm from pin 1 between the output caps' pads to R25 / C43 / R26 |
-| EN | boxed in by VIN and FB, so a via under the package and In2 to R14 / TP17; PI_EN → PB0 is routed in stage 8 |
+| Item | As placed | Against TI §10.1 |
+|---|---|---|
+| U8 | (182.3, 104.3), 90°; GND / SW / VOUT on the row facing L3 | ✅ |
+| L3 | (182.3, 100.0), pads at y 98.5 (SYS) and 101.5 (SW) | — |
+| SW node | **2.1 mm** of 0.35 mm track, L3 pad 2 → pin 5 | ✅ "minimise length and area" |
+| C40 | (180.6, 104.5), beside VIN and GND, GND via between L3 and U8 | ✅ close to VIN **and** GND |
+| C41, C42 | (182.6, 107.2 / 109.4), 2–4 mm from VOUT, two GND vias | ✅ the critical loop (SW FET → rectifier → C_OUT → GND) is short |
+| FB | R25 / C43 / R26 at y 111.7–113.3; **10.2 mm** of 0.2 mm track from pin 1, run between the output caps' pads | 🔶 longer than TI's example, but it runs beside quiet +5V/GND copper, not SW; the divider sits at the output caps, so it senses there |
+| SYS feed | the trunk's via at (166.0, 98.3) + one at (166.9, 98.3), then 1.2 mm along y 98.3 (the key-row gap) to L3; 0.5 mm branch down x 179.6 to C40. Trunk resistance charger → U8 ≈ 18 mΩ | ✅ ROUTING_PLAN "Measured" |
+| +5V | VOUT → C41, C42 → 0.8 mm lane down x 183.55, round the edge slot at y 116–118.5, into J5 pad 1 (25.5 mm of B.Cu in all, 0.35–1.0 mm); TP16 at (180.4, 116.4) | ✅ |
+| EN / PI_EN | boxed in by VIN and FB, so a via under the package, then In2 to R14 (177.6, 107.25) and TP17; PI_EN → PB0 is routed in stage 8 | stage 8 |
+| Ground | In1 / In4 solid GND under the block | ✅ "ground plane under the regulator" |
 
-### Firmware
+### Firmware (all the rules this block creates)
 
-- PB0 high = Pi on; low = off (0.1 µA). R14 holds it low in reset.
-- Shut the Pi down over the UART before clearing PI_EN, or its SD card can be corrupted.
-- Never drive PB7 (the charger's OTG) high: the charger's boost is not part of this design any more.
+1. **PB0 = PI_EN**: high = Pi on, low = off (0.2 µA max). Default low; R14 holds it low through reset.
+2. **Before setting PI_EN:** a cell is present and VBAT ≥ the low-battery warning (~3.6 V), or IINLIM ≥ 1.5 A from a CC advertisement. Then configure USART2 (PA2/PA3) and raise PB0.
+3. **Before clearing PI_EN:** ask the Pi to shut down over the UART and wait for it (or a timeout), then lower PB0 and set PA2/PA3 to analog.
+4. **Before any planned reset, Stop mode, ship mode or DFU entry:** shut the Pi down first (point 3). In DFU R14 keeps the Pi off, which also keeps it from capturing the ROM bootloader on USART2 (§1).
+5. **Low battery:** at the warning (~3.6 V) shut the Pi down; U8 itself would run on until the BATFET opens at 2.15–2.5 V.
+6. **Never drive PB7 (the charger's OTG) high**: the charger's boost is not part of this design (§2).
+7. **First build: PI_EN stays low** (no Pi fitted).
 
 ### Still to verify ⚠️
 
-1. **Bench, before any Pi:** load resistor on J5 (5 Ω ≈ 1 A, then 3.3 Ω ≈ 1.5 A): +5V at TP16 (expect 4.84–5.28 V), ripple, load step, U8 and L3 temperature. Also measure SYS at C40 (U8's input) against SYS at C22 / C23 (the charger end) under load: the trunk to U8 is ≈ 18 mΩ, so expect ≈ 30 mV at 1 A out.
-2. **Plug/unplug:** with the load on, plug and unplug USB and scope TP16: there should be no dip (that was the point of the change).
-3. **With the Pi:** stability with its input caps added (C43); its real current draw against J3's 2 A.
-4. **DFU:** keep PI_EN low (the ROM bootloader also listens on USART2, §1).
+1. **Bench, before any Pi:** load resistor on J5 (5 Ω ≈ 1 A, then 3.3 Ω ≈ 1.5 A): +5V at TP16 (expect 4.84–5.28 V), ripple (expect ≲ 40 mV p-p), a load step, and U8 / L3 temperature in the closed case. Measure SYS at C40 against SYS at C22 / C23 under load (≈ 30 mV expected at 1 A out).
+2. **Plug/unplug:** with the load on, plug and unplug USB and scope TP16: no dip (the point of the change).
+3. **Turn-on:** scope SYS and +3V3 (TP5) as PI_EN rises with the load on, on a cell near 3.6 V.
+4. **With the Pi:** stability with its input caps (C43, look for ringing after a load step); its real current, boot peak included, against J3's 2 A and U8's heat.
+5. **Pi supply tolerance:** check the Pi Zero 2 W's 5 V range in Raspberry Pi's documents against U8's 4.84–5.28 V worst case. If its maximum is 5.25 V, R26 = 69.8 k (if a Basic part exists) or a 0.1 % R26 would close the gap; the typical 5.06 V is fine either way.
+6. **UART phantom power:** with the Pi off and PA2 left as a UART output, measure the current into J5 pin 5 to confirm the firmware rule is needed.
 
 ## 5. W25Q128JV: QSPI NOR flash
 
