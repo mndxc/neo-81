@@ -388,7 +388,7 @@ The board matches the netlist pad for pad (U3 1 SYS, 2 GND, 3 SW_3V3, 4 SYS, 5 F
 ### Gotchas
 
 - **The old 100 k / 22.1 k divider was out of spec** (R2 below 60 kΩ) and gave 3.315 V, **above the panel's 3.3 V VCI/VDDI maximum** **[ILI §18.2.1]**. Don't "restore" it.
-- **+3V3 has to sit at ≈ 3.15 V; there's almost no room either side** (BOM correction 10, 2026-11-28). The loads allow **3.0 V** (STM32 USB: VDD33USB = VDD on LQFP100, 3.0–3.6 V with USB in use **[ST-DS T122]**) to **3.3 V** (panel VCI/VDDI operating max **[ILI §18.2.1]**; absolute max 4.6 V). Nothing else needs more than 2.7 V (W25Q128 at ≤ 104 MHz **[WB §9.2]**; the QSPI clock is planned at 60–100 MHz). The RT8059 guarantees its output only to **±3 %**, which includes V_REF ±2 % plus load/line regulation; with 1 % resistors the worst-case spread is ×1.097 against the window's ×1.100. Results: 330 k / 75 k → 3.09–3.39 V; 430 k / 100 k (correction 9) → 3.035–**3.329 V**; **510 k / 120 k → 3.007–3.298 V** (fitted). Don't move the setpoint without redoing this (3.10 V nominal → 2.96 V worst case, under the USB floor). Wider margin needs 0.1 % resistors. Measure TP5 on each board at bring-up.
+- **+3V3 has to sit at ≈ 3.15 V; there's almost no room either side** (BOM correction 10, 2026-11-28). The loads allow **3.0 V** (STM32 USB: VDD33USB = VDD on LQFP100, 3.0–3.6 V with USB in use **[ST-DS T122]**) to **3.3 V** (panel VCI/VDDI operating max **[ILI §18.2.1]**; absolute max 4.6 V). Nothing else needs more than 2.7 V (W25Q128 at ≤ 104 MHz **[WB §9.2]**; the QSPI clock is now recommended at ≈ 50 MHz, §5). The RT8059 guarantees its output only to **±3 %**, which includes V_REF ±2 % plus load/line regulation; with 1 % resistors the worst-case spread is ×1.097 against the window's ×1.100. Results: 330 k / 75 k → 3.09–3.39 V; 430 k / 100 k (correction 9) → 3.035–**3.329 V**; **510 k / 120 k → 3.007–3.298 V** (fitted). Don't move the setpoint without redoing this (3.10 V nominal → 2.96 V worst case, under the USB floor). Wider margin needs 0.1 % resistors. Measure TP5 on each board at bring-up.
 - **The FB leakage isn't in that worst case (found 2026-11-29).** The sheet's ±50 nA FB current flows through R1 = 510 k: up to ±25 mV (±0.8 %), so the strict worst case is **≈ 2.98–3.32 V**. It is a leakage limit tested with FB pulled to VIN, and Richtek's own allowed divider (I_R2 down to 2 µA, where 50 nA would be 2.5 %) only makes sense if real FB current is far below it, so the true error is probably a few mV 🔶. Neither end is a damage risk (panel absolute max 4.6 V; a USB PHY a few mV under 3.0 V still works, out of spec). **Recommendation (open, ⚠️): keep the divider and measure TP5.** If a board reads outside 3.05–3.25 V, halving R1 and R2 (255 k / 60 k, C29 → 22 pF) halves the leakage error.
 - **The low end is also the transient end.** At the worst static corner (≈ 3.01 V) any load-step dip goes under the 3.0 V USB floor; at the typical 3.15 V there's ≈ 150 mV of room. Another reason to measure TP5 on every board, and to scope a load step there.
 - **Dropout on a low battery:** at 100 % duty +3V3 ≈ SYS − 0.37 Ω × I (Limits), so it starts to sag from SYS ≈ 3.2–3.3 V. The firmware's ~3.6 V low-battery cutoff stays ≥ 0.3 V above that. L2 was chosen for low DCR for this reason.
@@ -571,28 +571,132 @@ PB0 has three states: **driven high** = turn the Pi on; **input** (high-Z, no pu
 
 ## 5. W25Q128JV: QSPI NOR flash
 
-**Role:** 16 MB user-data store (variables, programs, settings), accessed by the STM32 QUADSPI in indirect mode only (no code runs from it).
+**Role:** stores the user's data (programs, variables, matrices, STAT lists, settings, brightness level), so it survives power-off and ship mode. 16 MB of NOR flash on the STM32's QUADSPI bank 1, used in **indirect mode only**: the firmware runs from the MCU's internal flash, never from this chip. On the Discovery prototype the same data lives in two internal-flash sectors (F429 sectors 11 and 12: `App/Inc/persist.h`, `App/Inc/prgm_exec.h`). The H7 port moves it here.
 
-| Item | Value | Source |
+**What this section is:** the user-data flash written up as a subsystem (like §3, §4 and §6) on 2026-11-29, from the netlist, the board file (KiCad Python API), a full re-read of the Winbond datasheet (Revision J, local copy `W25Q128JVSIQFlashMem.pdf`), the QUADSPI tables in DS12110 (rev Y Table 84, rev V Table 181) and the QUADSPI errata in ES0392 §2.7. Part numbers and prices stay in BOM_DRAFT block 5; pins in PIN_PLAN "External flash". Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
+
+### Why this part ✅
+
+- **Inherited from the first plan** (`docs/PCB_DESIGN.md`), back when the H7B0's 128 KB flash meant the firmware itself would run from external flash (XIP). The move to the H743 (1 MB internal) left it holding user data only.
+- **16 MB is ≈ 600× what the data needs** (≈ 20–25 KB today: the program store is 19,576 B, `prgm_exec.h`, plus the persist block). It is kept because it is a **Basic** part (no $3 Extended fee, 61,498 in stock, $2.16), and because it is the planned overflow if the firmware outgrows the 1 MB internal flash: LVGL fonts and images could move here (PIN_PLAN). That would need memory-mapped mode (see erratum 2.7.5 in Gotchas). Smaller W25Q parts were not researched.
+- **Why the -IQ ordering code:** "Q" means **QE = 1 is fixed at the factory** and /HOLD is disabled, so /WP and /HOLD are always IO2/IO3 and need no pull-ups; "I" is industrial, −40 to +85 °C **[WB §11 Ordering Information, notes 5]**. The -IM code ships with QE = 0 and a different device ID: don't substitute it.
+
+### Circuit (from the netlist and board file, 2026-11-29) ✅
+
+```
+                        U5 W25Q128JVSIQ (SOIC-8 208 mil, B.Cu)
++3V3 ── R15 10 k ──┐
+PB6  (U1 92) ── QSPI_NCS ── /CS     1    8  VCC ── +3V3 ─┬─ C35 100 nF ── GND
+PC10 (U1 78) ── QSPI_IO1 ── DO/IO1  2    7  /HOLD/IO3 ── QSPI_IO3 ── PA1 (U1 23)
+PE2  (U1  1) ── QSPI_IO2 ── /WP/IO2 3    6  CLK ──────── QSPI_CLK ── PB2 (U1 36)
+              GND ──────── GND     4    5  DI/IO0 ───── QSPI_IO0 ── PC9 (U1 66)
+
+Test pads: TP23 CLK, TP24 NCS, TP25 IO0, TP26 IO1, TP27 IO2, TP28 IO3 (D1.0, B.Cu, x 172.7–177.7)
+```
+
+The board matches the netlist pad for pad (U5 1 NCS, 2 IO1, 3 IO2, 4 GND, 5 IO0, 6 CLK, 7 IO3, 8 +3V3; R15 1 +3V3, 2 NCS; C35 1 +3V3, 2 GND). Pin order follows the SOIC-8 pinout in **[WB §3.1]**. No series resistors, no pull-ups on IO0–IO3: none are needed (Parts, Gotchas).
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| U5 | W25Q128JVSIQ, SOIC-8 208 mil (5.28 × 5.28 mm body, **2.16 mm max height**) | 3.0–3.6 V at 133 MHz, 2.7–3.0 V at 104 MHz; 100k program/erase cycles per sector, > 20 years retention; QE = 1 fixed; output drive **25 %** by default on -IQ (DRV1:0 = 11) | ✅ [WB §9.2, Features, §7.1.6, §10.1] |
+| C35 | 100 nF X7R 50 V 0603 (C14663, Basic) | Local decoupling at VCC. The flash draws ≤ 25 mA when programming or erasing and ≤ 20 mA reading at 104 MHz; the rest of the +3V3 rail (≈ 23 µF, §3) is the bulk | ✅ [WB §9.4] |
+| R15 | 10 kΩ 1 % 0603 (C25804, Basic) | /CS pull-up to +3V3. **/CS must track VCC at power-up and power-down**, and the H7's GPIOs are high-Z (analog mode) from reset until the QUADSPI driver runs; R15 keeps the flash deselected through reset, SWD halts, DFU and Stop with the pins set to analog. 0.3 mA while the MCU drives /CS low, nothing while it's high | ✅ [WB §4.1, §6.5, §9.3 Fig 58b] |
+| — | /WP, /HOLD: no pull-ups | With QE = 1 they are IO2/IO3 and have no control function ("/HOLD function is disabled") | ✅ [WB §7.1.4, §11 note 5] |
+| TP23–TP28 | test pads D1.0 | Logic-analyser points for the driver bring-up (BOM_DRAFT block 11). They lengthen each net (see Placement) | BOM block 11 |
+
+### Limits
+
+| Item | Limit | Source |
 |---|---|---|
-| Support parts | 100 nF at VCC; 10 kΩ /CS pull-up ("a pull-up resistor on /CS can be used" so /CS tracks VCC at power-up) | [WB §4.1] |
-| /WP, /HOLD | **No pull-ups needed**: on the -IQ part, QE = 1 is factory-fixed, so these pins are IO2/IO3 | [WB §7.1.4 Quad Enable] |
-| VCC | −0.6 to **4.6 V absolute max**; operating **3.0–3.6 V for 133 MHz**, 2.7–3.0 V for 104 MHz | [WB §9.1, §9.2] |
-| Pin voltage | −0.6 to VCC + 0.4 V (transients < 20 ns: −2 to VCC + 2 V) | [WB §9.1] |
-| Input levels | V_IL ≤ 0.3 × VCC, V_IH ≥ 0.7 × VCC | [WB §9.4 DC Electrical Characteristics] |
-| Power-up | VCC(min) → /CS low: **≥ 20 µs** (t_VSL); first write ≥ **5 ms** after VCC passes V_WI (t_PUW); write-inhibit threshold 1.0–2.0 V | [WB §9.3] |
-| Clock | 133 MHz max (fast/quad reads); **50 MHz for the plain Read Data (03h)** command | [WB §9.6 AC Electrical Characteristics] |
-| /CS high between commands | ≥ 10 ns after reads, ≥ 50 ns after erase/program/write | [WB AC table t_SHSL] |
-| Write/erase times (typ / max) | Page program 0.4 / 3 ms; 4 KB sector erase **45 / 400 ms**; 32 KB block 120 / 1600 ms; chip erase 40 / 200 s; status write 10 / 15 ms | [WB §9.6 AC Electrical Characteristics] |
-| Currents | Standby 10 / 60 µA; power-down 1 / 20 µA | [WB §9.4 DC Electrical Characteristics] |
+| VCC | −0.6 to **4.6 V absolute max**. Operating **3.0–3.6 V for 133 MHz**, **2.7–3.0 V for 104 MHz**. +3V3 is 3.007–3.298 V worst case (§3), so the full rating holds except on a sagging rail | [WB §9.1, §9.2] |
+| Pin voltage | −0.6 to VCC + 0.4 V (−2 to VCC + 2 V for < 20 ns) | [WB §9.1] |
+| Input levels | V_IL ≤ 0.3 × VCC, V_IH ≥ 0.7 × VCC (≈ 0.95 / 2.2 V at 3.15 V); the STM32 drives rail to rail | [WB §9.4] |
+| Clock | **133 MHz** (≥ 3.0 V) / 104 MHz (2.7–3.0 V) for every command **except Read Data 03h: 50 MHz**. High and low each ≥ 45 % of 1/f_max (≥ 3.4 ns at 133 MHz); clock slew ≥ 0.1 V/ns | [WB §9.6, notes 1–2] |
+| Read output | **t_CLQV ≤ 6 ns** (clock low to data valid), t_CLQX ≥ 1.5 ns (output hold), at C_L 30 pF | [WB §9.6, §9.5] |
+| Input timing | Data setup 1 ns, hold 2 ns; /CS setup and hold 3 ns | [WB §9.6] |
+| /CS high between commands | ≥ 10 ns after a read, **≥ 50 ns** after erase, program or a status write | [WB §9.6 t_SHSL1, t_SHSL2] |
+| Write / erase times (typ / max) | Page program (256 B) **0.4 / 3 ms**; 4 KB sector erase **45 / 400 ms**; 32 KB block 120 / 1600 ms; 64 KB block 150 / 2000 ms; chip erase 40 / 200 s; status-register write 10 / 15 ms | [WB §9.6] |
+| Endurance, retention | **≥ 100,000** program/erase cycles per sector; > 20 years | [WB Features] |
+| Currents | Read 8 / 15 mA (50 MHz), 12 / 20 mA (104 MHz); program or erase 20 / 25 mA; **standby 10 / 60 µA; power-down 1 / 20 µA** (typ / max) | [WB §9.4] |
+| ESD | ±2 kV HBM (an internal part; only the test pads are exposed, at bring-up) | [WB §9.1] |
+| Temperature | −40 to +85 °C (I grade) | [WB §9.2] |
 
-**Gotchas:**
-- **Erases are slow (up to 400 ms per sector).** A "save on power-off" path must allow for that, and must not start an erase below the low-battery threshold. A brown-out mid-erase leaves the sector undefined. Plan the data format so one interrupted erase can't corrupt everything (two copies, or a journal).
-- **Use Power-Down (B9h) in Stop mode:** 1 µA instead of 10 µA standby.
-- On a sagging +3V3 (< 3.0 V) the 133 MHz rating no longer holds. Run QUADSPI ≤ 104 MHz, or refuse flash writes once the battery warning fires.
-- Keep IO0–IO3 and CLK short and on one layer; the STM32's QUADSPI pins are spread out (PB2, PB6, PC9, PC10, PE2, PA1).
-- **Decided 2026-11-28: QUADSPI at 60–100 MHz, GPIO speed medium, no series resistor on CLK.** Reasoning below.
-- **Clock speed vs. trace length (2026-11-28).** Ringing depends on the GPIO edge rate, not the clock: max tr/tf at 10 pF is 2.8 ns (medium), 1.8 ns (high), 1.5 ns (very high) **[ST-DS T160]**. A trace shorter than about 1/6 of the edge length (≈ 150 mm/ns on FR-4) needs no termination: ≈ 70 / 45 / 37 mm for those three. With U5 next to the MCU (CLK ≈ 32 mm), medium speed (Fmax 110 MHz at 10 pF) covers QUADSPI up to ≈ 100 MHz with no series resistor. A 22–33 Ω series resistor on CLK only earns its place at 120–133 MHz with very-high-speed pins. The H743 QUADSPI is rated to 133 MHz at VDD ≥ 2.7 V, 20 pF **[ST-DS T181]**. At 133 MHz the read path (W25Q t_CLQV 6 ns + STM32 setup 1.5 ns + ≈ 0.4 ns of trace) exceeds the 7.5 ns period, so set SSHIFT (sample half a cycle later). For user data (≈ 20–30 KB: 37 programs × 512 B plus the persist block) the clock doesn't matter: a full read takes ≈ 1 ms at 50 MHz quad, and writes are set by the flash's own program/erase times (0.4 ms per 256 B page, 45 ms per 4 KB sector) at any clock.
+**STM32 side (QUADSPI, SDR):** 133 MHz max at VDD ≥ 2.7 V and 20 pF; data input setup **t_s(IN) 1.5 ns, hold t_h(IN) 2 ns on rev Y** **[ST-DS rev Y T84]**, **1 ns / 3.5 ns on rev V** **[ST-DS T181]**. The board may carry either silicon revision (REV1_SCOPE: 400 MHz until rev V is confirmed).
+
+### Timing
+
+| Item | Value | Note |
+|---|---|---|
+| Power-up | VCC(min) → first /CS low ≥ **20 µs** (t_VSL); program/erase ignored until **5 ms** (t_PUW) after VCC passes V_WI (1.0–2.0 V) | Only on a real power-up (cell fitted, ship-mode exit): +3V3 rises in ≈ 0.1–0.15 ms (§3) and the MCU boot takes longer than 20 µs. The first save comes much later than 5 ms | [WB §9.3] |
+| Power-down entry / exit | B9h → power-down within **t_DP 3 µs**; ABh → standby within **t_RES1 3 µs** | | [WB §9.6] |
+| Software reset | 66h then 99h → **t_RST 30 µs**, no command accepted meanwhile | | [WB §6.4, §9.6] |
+| Erase/program suspend | 75h → BUSY clears within **t_SUS 20 µs** | Not needed here (Gotchas) | [WB §8.2.19, §9.6] |
+| A full save | ≈ 25 KB = 7 sectors + ≈ 100 pages: **≈ 0.35 s typ, ≈ 3.1 s worst case** (7 × 45 ms + 100 × 0.4 ms; 7 × 400 ms + 100 × 3 ms) 🔶 | Erase dominates. Pre-erasing removes it (Firmware rule 6): then ≈ 40 ms typ, 0.3 s max | from [WB §9.6] |
+| A full read | ≈ 25 KB at 50 MHz quad ≈ **1 ms** | Clock speed doesn't matter for user data | 🔶 |
+
+### Gotchas
+
+- **Read timing doesn't close at 100 MHz without SSHIFT (found 2026-11-29; corrects the 2026-11-28 note).** The flash changes its output after the **falling** CLK edge; the STM32 samples on the next **rising** edge, half a period later, unless SSHIFT moves the sample to the falling edge **[ST-RM0433 QUADSPI_CR SSHIFT]**. Read path: t_CLQV 6 ns + ≈ 0.4 ns of trace (out on CLK, back on IO) + t_s(IN) 1.5 ns ≈ **7.9 ns**.
+  - **SSHIFT off:** needs T/2 ≥ 7.9 ns → **f ≤ ≈ 63 MHz**. Hold is easy (half a period plus t_CLQX). The old note checked 133 MHz against the full 7.5 ns period and implied 100 MHz was fine without SSHIFT; at 100 MHz the window is 5 ns.
+  - **SSHIFT on:** setup needs T ≥ 7.9 ns → f ≤ ≈ 126 MHz, but hold becomes t_CLQX 1.5 ns + 0.4 ns ≈ 1.9 ns against t_h(IN) **2 ns (rev Y) / 3.5 ns (rev V)**: fails on paper. In practice it works (the CLK pad's own output delay is on the data's side), which is why most W25Q designs run ≈ 100 MHz with SSHIFT, but no datasheet guarantees it.
+  - **Recommendation (⚠️ open, firmware only):** run QUADSPI at **≈ 50 MHz with SSHIFT off** (HCLK 200 MHz / 4, or 240 MHz / 5 = 48 MHz). It closes on paper on both silicon revisions with ≥ 2 ns margin, it is the Read Data 03h limit too (so single-line commands work at the same clock), and it costs nothing (a full read ≈ 1 ms; writes are set by the flash). **The hardware decision of 2026-11-28 stands:** GPIO speed medium, no series resistor on CLK; at 50 MHz it has even more margin.
+- **+3V3 never turns off, so the flash's state survives every MCU reset.** A watchdog, brown-out, SWD flash or DFU reset leaves the flash exactly as it was: possibly in **power-down** (where it ignores every command except ABh, including Read Status and Reset), possibly **still erasing or programming** (BUSY = 1: the operation carries on and finishes), possibly **suspended**, with WEL or volatile status bits set. A boot driver that sends a Read JEDEC ID first and sees 0xFF has to assume this, not a dead chip. Boot sequence: Firmware rule 2.
+- **A reset command during an erase corrupts it.** 66h/99h terminates any ongoing or suspended erase/program and "data corruption may happen"; Winbond says to check BUSY and SUS first **[WB §8.2.37]**. So the boot sequence waits for BUSY = 0 before resetting.
+- **What actually interrupts a save.** On battery the firmware controls every power-off: the save runs on `[2nd][ON]` before Stop, and ship mode is entered only after it. What it doesn't control: **the cell being pulled** (inside the case, so rare), the BQ25895's **12–18 s ON-key hard reset** (§2, §9; only when the firmware is already hung), and an **MCU reset mid-save** (watchdog). In the last case the flash finishes the page or sector it is on, but the rest of the save never happens. So the store must survive one half-written copy (rule 5). The low-battery cutoff (~3.6 V on VBAT) is far above the flash's 2.7 V floor; a dying cell isn't the risk.
+- **Single copy, erase-then-write, loses everything on an interrupted save.** That's what the F429 code does today (`Persist_Save`: erase sector 11, write, XOR checksum). On the W25Q, with 16 MB to spare, use two or more slots with a sequence number (rule 5).
+- **BOR3 (2.62 V) is below the flash's 2.7 V minimum.** In 2.62–2.7 V the MCU still runs and the flash is out of spec. Unreachable in normal use (the firmware stops writing at ~3.6 V VBAT), but it's why the "no writes below the battery warning" rule exists rather than relying on BOR.
+- **Endurance only matters with one slot.** 100k cycles per sector: one fixed slot saved 50 times a day lasts ≈ 5.5 years; rotating through 16 slots, ≈ 90 years. 🔶 (50 saves a day is a heavy user.)
+- **ES0392 QUADSPI errata (§2.7), what each means here:**
+  - **2.7.1** (rev Y only): indirect write with dummy cycles loses the first nibble. **Not hit**: Page Program (02h) and Quad Page Program (32h) have no dummy cycles. Don't add any to a write command.
+  - **2.7.2**: indirect read with only a data phase hangs QUADSPI. **Not hit**: every command here has an instruction phase.
+  - **2.7.3**: writing 0 to QUADSPI_CCR hangs it; only toggling EN recovers. Watch HAL de-init paths.
+  - **2.7.4** (all revisions): internal timing can make the peripheral fail; **run ST's workaround sequence after every reset** (Firmware rule 1).
+  - **2.7.5**: in memory-mapped mode the last byte of the FSIZE region reads 0x00 and a re-read stalls the AXI bus. Not hit in indirect mode; matters only if fonts or images ever move here (set FSIZE one size larger).
+  - **2.7.6**: HCLK as the kernel clock with PRESCALER = 0 gives a non-50 % duty cycle. Not hit: at 200–240 MHz HCLK the prescaler is ≥ 3 for 50 MHz. Odd divisions give 40/60 % duty (e.g. /5), which still meets the flash's ≥ 3.4 ns high/low time.
+- **Keep the factory status registers.** QE is fixed, DRV = 25 % (the -IQ default) is the gentlest edge on the IO lines when the flash drives them, and block protection is off. Writing non-volatile status bits costs 10–15 ms and wears them; nothing here needs it.
+- **Quad reads at 4-byte-aligned addresses.** The AC table's note 6 says "4-bytes address alignment for Quad Read" **[WB §9.6 note 6]**. Lay the data out on 4-byte (better, 256-byte page) boundaries.
+- **U5 sits in the FFC corridor** (2.16 mm tall under the display cable; ROUTING_PLAN "Checked and left as is"). Open with the cable-path check; the fallback is the WSON-8 6 × 5 W25Q128JV**P**IQ (0.80 mm max, C190862, Extended, $3.24), which needs a new footprint. Its exposed pad is unconnected: leave it floating or on GND, and **no exposed vias under it** **[WB §10.3]**.
+
+### Placement and routing (board file, 2026-11-29)
+
+All on B.Cu, east of the MCU (U1 at (126.5, 66), 180°), placed by hand on 2026-11-28 to shorten the traces (ROUTING_PLAN Progress log). **Not routed yet: stage 6.** DRC 0 errors, parity 0.
+
+| Item | As placed | Note |
+|---|---|---|
+| U5 | (151.7, 61.4), 180°: pins 5–8 (IO0, CLK, IO3, VCC) on the west side at x 148.11, facing the MCU; pins 1–4 (NCS, IO1, IO2, GND) on the east side at x 155.29 | NCS, IO1 and IO2 arrive at the far side of the package: they pass under U5 on an inner layer or round its ends |
+| C35 | (146.1, 60.2), 270°: +3V3 pad 2.0 mm from pin 8 | U5's GND (pin 4) is on the opposite corner: give it its own via to In1/In4 |
+| R15 | (157.3, 60.0), 90°: NCS pad 0.3 mm from pin 1's row | |
+| MCU pins | IO2 pin 1 and IO3 pin 23 on U1's east side (x 134.18), CLK pin 36 on the south side, NCS pin 92 and IO1 pin 78 on the north, **IO0 pin 66 on the west side** (x 118.83) | The QUADSPI AFs leave the LQFP from all four sides (PIN_PLAN: PE2 is the only IO2 option; PD11–PD13 are FMC) |
+| Estimated lengths, MCU → U5 | CLK ≈ 32 mm, IO2 ≈ 23, IO3 ≈ 24, NCS ≈ 28, IO1 ≈ 37, IO0 ≈ 30 (under U1 on In2) or ≈ 45 (round the top) | ROUTING_PLAN Progress log, 2026-11-28 |
+| Test pads | TP23–TP28 at x 172.7–177.7, y 57.5–60.0: **≈ 17–25 mm beyond U5** | Route them as a continuation past U5 (MCU → U5 → TP), not as a branch near the MCU. That makes CLK ≈ 57 mm end to end: inside the ≈ 70 mm no-termination length for medium-speed edges, **over the 45 mm for high speed**. Fine at the recommended 50 MHz / medium; if anyone moves to high or very-high speed, move the pads next to U5 or drop them |
+| Via sites | SW13's keep-out (y ≤ 59.9, x 144.5–152.6) covers U5's top row: C35's +3V3 via at x < 144.5, its GND via below y 59.9; U5's vias below y 59.9 or in the gap x 152.6–159.6 | ROUTING_PLAN Progress log |
+| Layers | B.Cu references In4 GND; In2 references In3 (+3V3) first. All six nets lie west of the SYS trunk, so they don't cross its gap in In3 | ROUTING_PLAN stage 1 rules |
+
+### Firmware (all the rules this block creates)
+
+QUADSPI bank 1, indirect mode, SDR, 24-bit addresses (3-byte addressing covers all 16 MB). Pins at GPIO speed medium (decided 2026-11-28).
+
+1. **After every MCU reset, run the ES0392 2.7.4 sequence** before configuring QUADSPI (it must finish within 127 kernel clocks of the first CCR write: run it with interrupts masked). Then set the clock: **≈ 50 MHz, SSHIFT off** (Gotchas; ⚠️ open, replaces "60–100 MHz"), FSIZE = 23 (16 MB), CSHT ≥ 50 ns of /CS high (5 cycles at 50 MHz covers the post-erase t_SHSL2).
+2. **Boot sequence (the flash may be in any state, Gotchas):** send **ABh** (release power-down) and wait ≥ 3 µs → read Status-1 until **BUSY = 0** (allow up to 2 s for a 64 KB erase someone started) → if **SUS = 1**, send Resume (7Ah) and wait for BUSY = 0 again → **66h + 99h**, wait ≥ 30 µs → read the JEDEC ID (9Fh: EFh 40h 18h for -IQ; 70h 18h would be an -IM part **[WB §8.1 ID table]**) and Status-2 (QE = 1). Any mismatch: report a storage fault and run without saving, never erase on a bad ID.
+3. **Commands to use:** Fast Read Quad I/O **EBh** (6 dummy cycles incl. the mode byte, M7–M0 = Fxh so continuous-read mode never starts) or Quad Output **6Bh** (8 dummy); Quad Page Program **32h** (no dummy: avoids erratum 2.7.1); Sector Erase **20h**; Write Enable 06h before each program/erase; poll Status-1 BUSY (or use QUADSPI auto-polling mode). Never send an empty-instruction read (2.7.2) and never write 0 to CCR (2.7.3).
+4. **Never write the status registers** (QE fixed, DRV default, no block protection needed).
+5. **Store layout:** at least two slots (better 8–16, rotating), each a whole number of 4 KB sectors, each with magic, version, **sequence number** and a CRC-32 (in place of today's XOR). Save = erase the oldest slot, program it, read it back and check the CRC; the valid copy with the highest sequence number wins at boot. An interrupted save then only ever loses the save in progress. Keep the existing `PersistBlock_t` / `ProgramFlashBlock_t` contents and per-section versions.
+6. **Pre-erase the next slot** after each save finishes (and at boot if it isn't blank), so the `[2nd][ON]` save is program-only: ≈ 40 ms typ instead of ≈ 0.35 s typ / 3 s worst case. Keep the "Saving..." text regardless.
+7. **No erase or program below the low-battery warning** (~3.6 V VBAT, charger ADC; Cross-IC checklist) and none in the first 5 ms after a cold power-up (t_PUW; automatic with this boot flow).
+8. **Stop mode:** send **B9h** (power-down, 1 µA typ instead of 10 µA standby, 20 / 60 µA worst case) after the save and before Stop; on wake, ABh and ≥ 3 µs before the first command. It also locks the chip against stray writes while the MCU sleeps. Pins may go to analog in Stop: R15 holds /CS high.
+9. **Don't read the flash in normal running.** Everything is loaded to RAM at boot; the flash is touched only at boot and on save. That's why erase-suspend (75h) isn't needed.
+10. **If MDMA or DMA is used** for the transfers, put the buffers in non-cacheable RAM or clean/invalidate the D-cache around them (H7 cache rule). Polling is enough for ≈ 25 KB.
+
+### Still to verify ⚠️
+
+1. **ID and status at bring-up:** JEDEC ID EFh 40h 18h; Status-2 bit QE = 1; Status-3 DRV = 11 (confirms the -IQ part was fitted).
+2. **Logic analyser on TP23–TP28** at the chosen clock: /CS high ≥ 50 ns after erase/program, CLK duty, 6 dummy cycles on EBh.
+3. **Read margin:** write a pseudo-random 1 MB pattern and read it back at 50 MHz, then at 80 and 100 MHz with SSHIFT off and on, at room temperature and warm (MCU at 480 MHz in the closed case). Confirms the timing analysis and shows how much margin 50 MHz has.
+4. **Power-cut test:** start a save, cut the cell (bench supply on BAT) at random points over ≈ 50 tries, and check boot always finds a valid copy (rule 5). Repeat with a watchdog reset in place of the power cut (the flash keeps erasing: rule 2's BUSY wait).
+5. **Stop current with the flash in power-down** (part of §3's "Off" current check; expect ≈ 1 µA here).
+6. **FFC over U5:** the cable-path check (open in CLAUDE.md); if it fails, change to the WSON-8 before ordering.
 
 ---
 
@@ -1080,7 +1184,7 @@ Local copies are in `_reference/datasheets/` (local-only, not in git; see CLAUDE
 | ST-RM0433 | ST RM0433, STM32H742/743/753/750 reference manual (PWR, RCC, FMC, QUADSPI, ADC registers) | <https://www.st.com/resource/en/reference_manual/rm0433-stm32h742-stm32h743753-and-stm32h750-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf> | not downloaded |
 | ST-AN4938 | ST AN4938, Getting started with STM32H74x/H75x hardware development (decoupling, VDDA filter, reset, boot) | <https://www.st.com/resource/en/application_note/an4938-getting-started-with-stm32h74xig-and-stm32h75xig-mcu-hardware-development-stmicroelectronics.pdf> | not downloaded |
 | ST-AN2867 | ST AN2867, Oscillator design guide (g_m,crit method, load capacitors, layout) | <https://www.st.com/resource/en/application_note/an2867-guidelines-for-oscillator-design-on-stm8afals-and-stm32-mcusmpus-stmicroelectronics.pdf> | not downloaded |
-| ST-ES0392 | ST **ES0392 Rev 16** (Oct 2026), STM32H742/743/750/753 errata. Silicon revisions: Y/W = REV_ID 0x1003, X = 0x2001, V = 0x2003, T/4/5/6 = 0x2007 (Table 2). Items used here: 2.2.3, 2.2.13, 2.2.15, 2.2.21, 2.2.25, 2.2.30, 2.9.8 (§1 Gotchas, "Errata") | <https://www.st.com/resource/en/errata_sheet/es0392-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf> | `ES0392.pdf` |
+| ST-ES0392 | ST **ES0392 Rev 16** (Oct 2026), STM32H742/743/750/753 errata. Silicon revisions: Y/W = REV_ID 0x1003, X = 0x2001, V = 0x2003, T/4/5/6 = 0x2007 (Table 2). Items used here: 2.7.1–2.7.6 (§5 Gotchas), 2.2.3, 2.2.13, 2.2.15, 2.2.21, 2.2.25, 2.2.30, 2.9.8 (§1 Gotchas, "Errata") | <https://www.st.com/resource/en/errata_sheet/es0392-stm32h742xig-and-stm32h743xig-device-limitations-stmicroelectronics.pdf> | `ES0392.pdf` |
 | EPS-FC135 | Epson FC-135 / FC-135R crystal brief (Y2): CL 7/9/12.5 pF, ESR 70 kΩ max, C1 3.4 fF typ, C0 1.0 pF typ, drive 0.5 µW (1.0 µW max), ±20 ppm, B −0.04 ppm/°C², turnover 25 °C ± 5 °C, 3.2 × 1.5 × 0.9 mm | <https://download.epsondevice.com/td/pdf/brief/FC-135_en.pdf> (read 2026-11-28) | `FC-135_Epson.pdf` |
 | YXC-5032 | YXC YSX530GA (X50328MSB2GI, Y1) spec sheet: 8–16 MHz ESR 80 Ω max, C0 5 pF max, drive 10–300 µW max (100 µW typ), ±10/±20 ppm, 5.0 × 3.2 × 1.2 mm; no C1 given | via datasheets.md library (read 2026-11-28) | `X50328MSB2GI_YXC.pdf` (image-only; the library has a text copy) |
 | ST-AN2606 | ST AN2606 Rev 71, STM32 system memory boot mode: §63 STM32H74xxx/75xxx, Tables 145–146 | <https://www.st.com/resource/en/application_note/an2606-stm32-microcontroller-system-memory-boot-mode-stmicroelectronics.pdf> | `_reference/datasheets/AN2606.pdf` |
