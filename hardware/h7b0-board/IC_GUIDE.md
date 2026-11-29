@@ -4,7 +4,7 @@
 
 **Written 2026-11-27**, from the datasheet revisions listed under [References](#references). Before trusting a number for a design decision, open the cited table, because vendors revise datasheets.
 
-Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-and-power-path) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V boost](#4-tps61023-pi-zero-2-w-5-v-boost) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [TPD4E05U06](#7-tpd4e05u06--usb-esd) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
+Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-and-power-path) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V boost](#4-tps61023-pi-zero-2-w-5-v-boost) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [USB protection](#7-tpd4e05u06-usb-protection) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
 
 ---
 
@@ -730,23 +730,105 @@ PD12: GPIO push-pull output, low speed, no pull. It's left in analog mode until 
 
 ---
 
-## 7. TPD4E05U06: USB ESD
+## 7. TPD4E05U06: USB protection
 
-**Role:** four-channel ESD clamp on D+, D−, CC1 and CC2, at the USB-C connector.
+**Role:** everything that keeps a static zap, a hot plug or a bad cable at the USB-C port from reaching the MCU and the charger. U6 (a four-channel TVS diode array) clamps **D+, D−, CC1 and CC2** right behind J2; R18/R19 + C38/C39 isolate and filter the CC lines in front of the ADC pins; C18 and the BQ25895's own 22 V rating cover VBUS. The rest of the USB-C path (advertisement, current rules, footprint, trace widths) is in [§10](#10-usb-c-connection-subsystem).
 
-| Item | Value | Source |
+**What this section is:** the USB protection written up as a subsystem (like §3, §4 and §6) on 2026-11-29, from the netlist, the board file (KiCad Python API), a full re-read of the TPD4E05U06 datasheet (TI SLVSBO7O, Aug 2024, local copy `TPD4E05U06_TI.pdf`) and the STM32H743's pin ratings (DS12110 rev 7, Tables 119, 120, 156). Part numbers and prices stay in BOM_DRAFT block 6. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
+
+### Why this part ✅
+
+- **What needs protecting.** Four lines from the connector reach chips: D+ and D− (to PA12/PA11, the MCU's USB PHY) and CC1/CC2 (to Rd and, through 10 k, to the ADC on PC4/PC5). A finger or a charged cable end touching the port can put an IEC 61000-4-2 discharge on any of them (≈ 30 A peak, sub-ns rise at 8 kV contact). The MCU's own pin protection is rated for handling (HBM), not for a system-level zap.
+- **Why the TPD4E05U06:** exactly four channels in one 2.5 × 1.0 mm USON-10, **±12 kV contact / ±15 kV air** (IEC level 4), **5.5 V stand-off** (above anything D± or CC carry: D± ≤ 3.6 V, CC ≤ 2.18 V at the sink), **0.5 pF** per line (irrelevant at 12 Mb/s; the part is built for 6 Gb/s), 10 nA max leakage. The NC pins let the traces run straight through the package ("flow-through"). **[TI-TPD §1, §5.2, §5.4, T4-2]**
+- **What it doesn't cover, on purpose:** VBUS (the 5.5 V stand-off is below what VBUS can ring to; C18 and the charger's 22 V rating take it, see Gotchas), SBU1/SBU2 (unconnected), the shell (straight to GND).
+- **Stock:** 22,012 at JLCPCB, $0.084, Extended (+$3.07 per order) (BOM_DRAFT block 6). The USBLC6-2SC6 (local datasheet) is the common alternative, but it covers only two lines and wants a VBUS pin.
+
+### Circuit (from the netlist and board file, 2026-11-29) ✅
+
+```
+J2 D+ (A6+B6) ── U6 pin 1 ─────────────────────────────────────── PA12 (U1 pin 71)
+J2 D− (A7+B7) ── U6 pin 2 ─────────────────────────────────────── PA11 (U1 pin 70)
+J2 CC1 (A5)   ── U6 pin 4 ──┬─ R16 5.1 k ─ GND        ≈ 75 mm   ┌ R18 10 k ─┬─ PC4 (pin 32)
+                            └─ TP21 ──────────────────────────────┘    C38 100 nF ─ GND
+J2 CC2 (B5)   ── U6 pin 5 ──┬─ R17 5.1 k ─ GND        ≈ 75 mm   ┌ R19 10 k ─┬─ PC5 (pin 33)
+                            └─ TP22 ──────────────────────────────┘    C39 100 nF ─ GND
+U6 GND pins 3, 8 ── GND;  U6 NC pins 6, 7, 9, 10: unconnected (netlist)
+J2 VBUS ── VBUS pour (In2) ── C18 4.7 µF at U2 pin 1      (no TVS on VBUS)
+J2 shell tabs 1–4, GND pins ── GND
+```
+
+The board matches the netlist pad for pad. **Nothing is routed yet** except J2's VBUS pads (stage 2); D± and CC are stage 3, the CC runs to the MCU stage 8.
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| U6 | TPD4E05U06DQAR, USON-10 | See "Why this part". The four channels are identical: TI says any I/O can protect any line ("the symmetry … provides flexibility") | ✅ [TI-TPD §7.2.1.2.1] |
+| R16, R17 | 5.1 kΩ 1 % | Rd (§10). They sit after U6, so the clamp, not the resistor, takes the zap | ✅ §10 |
+| R18, R19 | 10 kΩ 1 % | With C38/C39, a 1 ms low-pass between the long CC run and the ADC pins: whatever reaches the end of 75 mm of track (coupled noise, the residue of a clamped zap) is filtered before PC4/PC5. They also stop the hold caps loading CC at DC | 🔶 |
+| C38, C39 | 100 nF X7R | ADC hold caps (§10), and the filter cap above. A clamped ESD pulse (≈ 10–14 V for ≈ 100 ns, U6's TLP figures) through 10 k into 100 nF moves the pin by **≈ 1.4 mV** (14 V × 100 ns / 1 ms) | 🔶 from [TI-TPD §5.4] |
+| C18 | 4.7 µF 25 V X5R 0805 | **This is VBUS's ESD protection.** An IEC 8 kV contact discharge is 150 pF × 8 kV = 1.2 µC; into C18's ≈ 3 µF at 5 V bias that's **≈ 0.4 V** (15 kV air: ≈ 0.75 V), against the BQ25895's 22 V absolute maximum. The fast edge first meets the VBUS pour's inductance; C18 sits at U2 pin 1, so the charger sees the cap's voltage | 🔶 [IEC 61000-4-2 network 150 pF / 330 Ω], §10 |
+| — | MCU pins | PC4/PC5 are **TT_a**: absolute max **4.0 V** whether or not VDD is up, and **no positive injection path** below that ("positive injection is not possible … for input voltages lower than the specified maximum"). PA11/PA12 are FT_u (5 V tolerant with VDD up) | ✅ [ST-DS T119, T120 note 3] |
+
+### Limits
+
+| Item | Limit | Source |
 |---|---|---|
-| Pinout (USON-10, DQA) | IO on 1, 2, 4, 5; GND on 3 and 8; NC on 6, 7, 9, 10 (for straight-through routing) | [TI-TPD T4-2] |
-| Stand-off V_RWM | **5.5 V**: fine for D± and CC (≤ 5.5 V); **never put it on VBUS** | [TI-TPD §5.4] |
+| Working voltage on each I/O | **0–5.5 V** (V_RWM 5.5 V at < 10 µA). D± ≤ 3.6 V, CC ≤ 2.18 V: fine. **VBUS (up to 5.5 V steady, ≈ 11 V ringing) is not**: never put a channel on VBUS | [TI-TPD Rec Op, §5.4] |
 | Breakdown | 6.5–8.5 V at 1 mA | [TI-TPD §5.4] |
-| Clamp (TLP) | 10 V at 1 A, 14 V at 5 A (IO to GND) | [TI-TPD §5.4] |
-| Surge | 2.5 A / 40 W (8/20 µs); EFT 80 A | [TI-TPD §5.1] |
-| ESD | IEC 61000-4-2 ±12 kV contact, ±15 kV air; ±4 kV HBM | [TI-TPD §5.2] |
-| Capacitance | 0.5 pF typ per line (DQA package): negligible for USB FS | [TI-TPD §5.4] |
+| Clamp, positive (TLP 100 ns) | 10 V at 1 A, 14 V at 5 A (I/O → GND); R_DYN 0.8 Ω | [TI-TPD §5.4] |
+| Clamp, negative | −3 V at 1 A, −7 V at 5 A (GND → I/O). It's **unidirectional**: negative strikes go through the forward diode (it conducts below ≈ −0.6 V) | [TI-TPD §5.4, §6.4] |
+| ESD | IEC 61000-4-2 ±12 kV contact, ±15 kV air; HBM ±4 kV, CDM ±1.5 kV | [TI-TPD §5.1, §5.2] |
+| Surge, EFT | 2.5 A / 40 W (8/20 µs); EFT 80 A (5/50 ns) | [TI-TPD Abs Max] |
+| Leakage | 10 nA max at 2.5 V: 50 µV across Rd, nothing at the ADC | [TI-TPD §5.4] |
+| Capacitance | 0.5 pF typ per line (DQA), 0.05–0.07 pF channel matching | [TI-TPD §5.4] |
+| Temperature | −40 to +125 °C; R_θJA 327 °C/W (irrelevant: it only conducts during a transient) | [TI-TPD Abs Max, §5.3] |
+| PC4/PC5 (TT_a) | **−0.3 to 4.0 V absolute**; operating −0.3 to VDD + 0.3 V; injection −5 / +0 mA; Table 156 (functional): **PC4 tolerates 0 mA negative injection**, PC5 5 mA | [ST-DS T119, T120, T122, T156] |
 
-**The whole USB-C path (placement, trace widths, safety) is in [§10](#10-usb-c-connection-subsystem).**
+### Timing
 
-**Gotchas:** place it **between the connector and everything else**, as close to the connector as possible, with the shortest possible GND path. The protection depends on the trace inductance between connector, clamp and GND **[TI-TPD §7.4 Layout]**.
+| Item | Value | Note |
+|---|---|---|
+| Clamp response | "Usually within tens of nanoseconds" back to passive after the line falls below the trigger levels | [TI-TPD §6.4] |
+| CC filter | R18·C38 = 10 k × 100 nF = **1 ms** | So a brief CC-to-VBUS touch (a plug tilted on the way in, A4 VBUS next to A5 CC1) of ≈ 100 µs moves the pin by ≤ 10 % of the step 🔶 |
+
+### Gotchas
+
+- **⚠️ U6's pin assignment doesn't match J2's pin order, and the keypad makes the crossing unroutable.** J2, left to right on the board: CC2 (147.08) · D+ D− D+ D− (148.08–149.58) · CC1 (150.08). U6, left to right: pin 5 CC2 (147.83) · pin 4 CC1 · pin 3 GND · pin 2 D− · pin 1 D+ (149.83). So CC1 has to cross the D± pair between J2 and U6. That segment, and U6 itself, lie entirely under **SW103's key opening** (no vias in x 145.6–151.53, y 149.0–155.49, plus the 0.25 mm rule), so the crossing can't hop layers, and B.Cu alone has no way round. **Fix (schematic, recommended):** re-assign the channels to J2's order, which TI allows: **pin 5 = CC2, pin 4 = D+, pin 2 = D−, pin 1 = CC1.** That splits the pair around the GND pin (1.0 mm apart for ≈ 1 mm), which costs nothing at 12 Mb/s. Because GND is always the middle pin, every crossing-free assignment splits the pair. ROUTING_PLAN stage 3 needs this first.
+- **⚠️ Flow-through needs the NC pads on the signal nets.** TI's layout runs each trace across pin n and its opposite NC pin (1↔10, 2↔9, 4↔7, 5↔6) **[TI-TPD Fig 7-11, T4-2]**; the 0.2 mm gaps between the 0.3 mm pads leave no room to route out any other way except round the two end pins. In the netlist pins 6, 7, 9 and 10 are on their own `unconnected-` nets, so a track over them is a DRC short. **Fix:** wire each NC pin to its channel's net in the schematic (the symbol's NC pins are type "free", so ERC stays clean). TI allows NC pins "floating or grounded"; joining them to the signal changes nothing electrically.
+- **🔶 R16/R17 and TP21/TP22 sit on the wrong sides.** R16 (CC1) and TP21 are at x 144.9 (left), R17 (CC2) and TP22 at x 152.8 (right), but J2's CC1 is on the right and CC2 on the left. Even with today's U6 pinout, CC2 would cross. With the re-assignment above, **swap R16 ↔ R17 and TP21 ↔ TP22** in `place/place_main.py` (both positions are outside the key's no-via area, so their GND vias are fine).
+- **🔶 U6's ground return runs ≈ 2.8 mm on B.Cu before it can reach a via.** U6 sits in the middle of SW103's no-via area. The nearest legal via above it is at y ≤ 148.45, so the return is pad 8 → a short wide B.Cu track north between the flow-through traces → **two GND vias** just outside the key area → In4 → back to J2's GND vias and shell tabs. Over In4 at 0.1 mm that's ≈ 0.2 nH/mm, ≈ 0.6 nH in all. At the IEC 8 kV edge (≈ 30 A in ≈ 0.8 ns) that adds ≈ 20 V for under 1 ns on top of the clamp, and the 95 mm of track to the MCU (tens of nH) takes most of it 🔶. Moving U6 north out of the key area would shorten the ground but lengthen the unprotected run and break TI's "as close to the connector as possible"; keep U6 where it is.
+- **No positive injection on PC4/PC5: §10's injection reasoning was wrong (corrected 2026-11-29).** TT pins have no diode to VDD below 4.0 V, so they neither clamp nor take current. Two consequences: (a) **flat battery, MCU unpowered:** the pins don't pull CC down to a dead rail, so the source sees Rd alone (Default 0.41 V, 3 A ≈ 1.7 V), inside the dead-battery window, and 1.7 V is inside the 4.0 V absolute maximum with VDD = 0 ✅; (b) **CC shorted to VBUS** (damaged cable): the 10 k doesn't help, because no current flows; the pin sits at 5 V, **1 V over the 4.0 V absolute maximum**. Above 4.0 V the pin's own ESD structure is what conducts, so the current is limited to ≈ (5 − 4) / 10 k ≈ 0.1 mA, and the 1 ms filter keeps a brief touch below 4 V. **Accepted for rev 1** (a damaged-cable fault, current-limited). Rev 2 parking lot: a clamp that doesn't feed a dead rail (e.g. a 3.6 V Zener after R18/R19).
+- **Keep other traces away from the J2–U6 segment, and round its corners.** A zap on a protected trace radiates into neighbours that haven't been clamped yet **[TI-TPD §7.4.1]**. Here the neighbours are VBUS (which C18 handles) and, on F.Cu, SW103's key pads: In1 and In4 (solid GND) lie between them, so the key is shielded. Route the four traces straight, with arcs or 45° corners.
+- **Never move a channel to VBUS** (5.5 V stand-off, VBUS rings to ≈ 11 V at plug-in, §10). A VBUS TVS isn't needed: C18 absorbs the ESD charge (Parts) and the charger is rated 22 V.
+- **SBU1/SBU2 stay unconnected.** A strike there can only arc to a neighbouring pad, and those (CC1, D±) are clamped. Nothing to do.
+
+### Placement and routing (board file, 2026-11-29)
+
+All on B.Cu. Placed in `place/place_main.py`; not routed (stage 3: J2 ↔ U6 ↔ Rd and the D± pair; stage 8: the CC runs to R18/R19).
+
+| Item | As placed | Note |
+|---|---|---|
+| J2 | (148.83, 158.78), 180° | Signal pads at y 156.5; §10 Placement |
+| U6 | (148.83, 151.60), 90°; pins 1–5 at y 151.99 (facing J2), NC row at y 151.22 | **4.5 mm** from J2's pads (pad centre to pad centre): close, as TI asks ✅. Flow-through direction is right: signals enter on the 1–5 row and leave across the NC row toward the MCU |
+| R16, TP21 (CC1) | (144.9, 151.6), (144.9, 148.0) | swap with R17/TP22 (Gotchas) |
+| R17, TP22 (CC2) | (152.8, 151.6), (152.8, 148.0) | |
+| R18/C38, R19/C39 | (129.1, 79.4)/(129.1, 82.7), (130.8, 79.4)/(130.8, 82.7) | Next to PC4/PC5 (U1 pins 32/33), so the filter is at the pin end of the 75 mm run ✅ |
+| Keypad | U6 and the J2–U6 segment sit under SW103 (F.Cu, centre 148.5, 152.25) | no vias in x 145.6–151.53, y 149.0–155.49 (`KP_NOVIA_SW103` + 0.25 mm DRC rule) |
+
+**Stage 3 rules from this section:** (1) the U6 re-assignment and NC-pin nets first (schematic, then update the PCB from the schematic); (2) J2 → U6 straight, no vias, rounded corners, ≈ 0.15–0.2 mm; (3) U6 GND: pads 3 + 8 joined, 0.3–0.4 mm north to two vias at y ≤ 148.45; (4) the D± pair re-forms after the NC row and runs as the 90 Ω `USB` pair; (5) the J2 A6/B6 and A7/B7 joins stay short stubs (§10); (6) leave room for J2 to move back ≈ 1 mm (ROUTING_PLAN stage 3).
+
+### Firmware (all the rules this block creates)
+
+1. **PC4/PC5: analog mode only, no pull-up or pull-down, never an output.** The internal pulls are 30–50 kΩ **[ST-DS GPIO table, R_PU/R_PD]**: a pull-down, seen through R18, puts 10 k + 30 k in parallel with Rd: 5.1 k ∥ 40 k = 4.5 k, outside Rd's ±10 % (4.59 k); a pull-up or an output high lifts CC and misreads the advertisement. The H7's reset state (analog) is already right.
+2. Nothing else: U6 is passive. (CC reading, IINLIM and the suspend rules are §10 Firmware.)
+
+### Still to verify ⚠️
+
+1. **Decide the U6 re-assignment + NC-pin nets** (schematic change, Gotchas 1–2), then swap R16/R17 and TP21/TP22. Prerequisite for stage 3.
+2. Bench: with a cable plugged in, CC1/CC2 at TP21/TP22 read the same with the MCU running and in reset (proves the ADC pins don't load CC).
+3. Flat-battery start on a 3 A charger: CC at TP21/TP22 ≈ 1.7 V with the MCU unpowered (no clamp to a dead rail), and VBUS comes up.
+4. Optional, if an ESD gun is available: ±8 kV contact on the shell and each exposed pin, then check USB enumerates and CC reads correctly.
 
 ---
 
@@ -856,7 +938,7 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 |---|---|---|---|
 | J2 | HRO TYPE-C-31-M-12 (C165948), USB 2.0, 16-pin top-mount SMD + 4 shell tabs in plated slots | **5 A, 20 V rating** (the spec rates every Type-C receptacle for 5 A [USB-C §2.3.4]); 10,000 mating cycles; −30 to +80 °C; reflow 260 °C for 10 s.** Body 8.94 × 7.35 mm, **3.26 mm above the board**; front lip sits at the PCB edge line on the drawing | ✅ [HRO drawing, notes 3–6] |
 | R16, R17 | 5.1 kΩ 1 % | Sink Rd on CC1/CC2: required on **both** pins, also for dead-battery charging. Rd must be 5.1 kΩ ± 10 % to read the current advertisement; this counts the **total** resistance into the CC pin, so nothing else may load CC at DC (true here: the 10 k path ends in a cap and a high-impedance ADC pin while the MCU runs). Max pin voltage 2.04 V | ✅ [USB-C §4.8.5, T4-28 + note 2] |
-| R18, R19 | 10 kΩ 1 % | Isolate the ADC pins from CC: limits current into an unpowered MCU (below) and into PC4/PC5 if CC is ever shorted to VBUS | 🔶 |
+| R18, R19 | 10 kΩ 1 % | Isolate and filter the ADC pins (1 ms with C38/C39) at the end of the long CC run. *They don't limit injection: the TT pins have none below 4.0 V (§7, corrected 2026-11-29)* | 🔶 |
 | C38, C39 | 100 nF 50 V X7R | ADC hold caps after the 10 k: the 12-bit ADC needs R_AIN ≤ 1150 Ω, so it samples from the cap. τ = 1 ms; read CC no faster than every ~10 ms | ✅ [ST-DS T184] |
 | U6 | TPD4E05U06DQAR | IEC 61000-4-2 ±12 kV contact on D+, D−, CC1, CC2; 5.5 V stand-off; 0.5 pF | ✅ [TI-TPD §5.2, §5.4] |
 | C18 | **4.7 µF 25 V X5R 0805** (C1779, Samsung CL21A475KAQNNNE) | BQ25895 VBUS decoupling, and the only capacitance the cable sees at attach. **USB requires 1.0–10 µF across the whole 0–5.25 V range** (C_RPB). The original 1 µF X5R 0603 lost capacitance under 5 V DC bias and fell below the minimum; 4.7 µF is ≈ 3 µF at 5 V and under 10 µF at 0 V. Changed 2026-11-27 | ✅ [USB2 Device Capacitance ECN, T7-7], [USB-C §4.4.2 T4-3] |
@@ -884,8 +966,8 @@ Both D+ pins and both D− pins are joined, so the plug works either way up. Not
 | Overcurrent from the port | The BQ25895 limits input current (IINLIM ≤ ILIM ceiling 2.67–3.25 A). Firmware sets IINLIM from the CC reading | ✅ [TI-BQ5 §8.2.12] |
 | **Drawing more than "Default" allows** | With CC at Default, a USB 2.0 port allows **100 mA until the device is configured** and 500 mA after; in suspend, 2.5 mA. The BQ25895's power-up default is **500 mA** (D+/D− open), so before firmware enumerates (and always with a flat battery) the board draws up to 5× the unconfigured limit. 1.5 A and 3 A advertisements need no enumeration. Rev 1 accepts the flat-battery case as a **known deviation** (nearly every port tolerates it); firmware must handle the rest (see Firmware) | ✅ [USB-C §2.3.4, §4.6.2.1], [USB2 §7.2.1, §7.2.3]; ⚠️ VBUS_STAT bench read |
 | Short between VBUS and GND **on this board** (before the charger) | **Nothing on the board.** It relies on the source's own current limit, which every USB port and charger must have. A fuse/PTC was left out on purpose (rev 1 scope); the real risk is a solder bridge between the VBUS and GND pads. The footprint fix (2026-11-27) widened that gap from 0.1 to the drawing's **0.20 mm**; still inspect J2 after assembly | 🔶; ✅ footprint fixed |
-| CC shorted to VBUS (bad cable) | At 5 V: below U6's 5.5 V stand-off; R18/R19 limit PC4/PC5 injection to ≤ 0.2 mA, inside the STM32 limit. At 20 V (only a faulty PD source that ignores the protocol) U6 would conduct and may fail: accepted risk | 🔶 |
-| Flat battery, MCU unpowered, USB plugged in | PC4/PC5 clamp to the dead VDD rail (≈ 0.4 V), so some current leaks through the 10 k. Worked out with the spec's pull-ups: Default (56 k to 5 V) → CC ≈ 0.41 V; 3 A current source (330 µA) → ≈ 1.25 V; 3 A resistor (10 k to 5 V) → ≈ 1.36 V. All are inside the dead-battery window the spec requires (vRd-connected 0.249–2.181 V) and above the source's Ra threshold, so the source still turns VBUS on. The charger starts on its own (ILIM fitted, OTG pulled down) | ✅ windows [USB-C §4.8.5, T4-35, T4-37]; 🔶 the 0.4 V clamp figure |
+| CC shorted to VBUS (bad cable) | At 5 V: below U6's 5.5 V stand-off. **Corrected 2026-11-29:** PC4/PC5 are TT pins with no positive-injection path below 4.0 V, so R18/R19 don't limit anything: the pin sits at 5 V, 1 V over its 4.0 V absolute maximum, with ≈ 0.1 mA through its ESD structure; a brief touch is filtered by the 1 ms RC. Accepted risk (§7 Gotchas). At 20 V (only a faulty PD source that ignores the protocol) U6 would conduct and may fail: accepted risk | 🔶 [ST-DS T119, T120] |
+| Flat battery, MCU unpowered, USB plugged in | **Corrected 2026-11-29:** PC4/PC5 are TT pins with no positive-injection path below 4.0 V [ST-DS T120 note 3], so they don't clamp to the dead VDD rail and CC sees Rd alone (the first version assumed a ≈ 0.4 V clamp through the 10 k). With the spec's pull-ups: Default (56 k to 5 V) → CC ≈ 0.41 V; 3 A current source (330 µA) → ≈ 1.68 V; 3 A resistor (10 k to 5 V) → ≈ 1.69 V, inside the pins' 4.0 V absolute maximum with VDD = 0. All are inside the dead-battery window the spec requires (vRd-connected 0.249–2.181 V) and above the source's Ra threshold, so the source still turns VBUS on. The charger starts on its own (ILIM fitted, OTG pulled down) | ✅ windows [USB-C §4.8.5, T4-35, T4-37]; ✅ no clamp [ST-DS T120]; ⚠️ bench (§7 Still to verify 3) |
 | Reverse plug, reverse polarity | Not possible: USB-C is keyed for power, and both D± pairs are joined | ✅ |
 | 44 µF on PMID switched in after attach (66 µF until C31 was removed, 2026-11-28) | USB 2.0 allows at most 10 µF of **change** in capacitive load; anything more needs surge limiting. PMID's 44 µF is connected by the BQ25895's RBFET after the source qualifies, and TI doesn't say whether that turn-on is current-limited | ✅ rule [USB2 §7.2.4.1]; ⚠️ scope VBUS droop at plug-in (≤ 330 mV at the host) |
 | Shell | Straight to GND. Fine for a battery device with no earth connection | ✅ design choice |
