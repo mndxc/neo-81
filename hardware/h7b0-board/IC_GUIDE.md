@@ -717,7 +717,7 @@ PD12: GPIO push-pull output, low speed, no pull. It's left in analog mode until 
 4. **Boot:** always start with a full ≥ 2.5 ms low, then light the backlight only after the panel has its first frame (§8).
 5. **Off / Stop / power-off screen:** PD12 low (or analog) before Stop, ship mode or DFU; then the chip draws ≤ 1 µA. On the new board, "off" can be **backlight off + ILI9341 display off / sleep in**: the panel has its own GRAM in 8080 mode, so the RGB-mode white fade (CLAUDE.md "Known issues") doesn't happen there 🔶 (§8).
 6. **Save the user's level** in the persist block and restore it at boot.
-7. **User control:** the TI-81's `[2nd][UP]`/`[2nd][DOWN]` contrast keys have no hardware path on the Discovery (CLAUDE.md "Deliberate Deviations"). On this board they could step the backlight instead (≈ 8 levels, Brightness steps). That would change, not remove, that deviation entry: brightness, not contrast.
+7. **User brightness control (wanted feature, decided 2026-11-29):** the TI-81's `[2nd][UP]`/`[2nd][DOWN]` contrast keys step the backlight brightness on this board. It replaces the original's contrast adjustment and is the same in spirit (CLAUDE.md "Deliberate Deviations", updated). `[2nd][UP]` = brighter, `[2nd][DOWN]` = dimmer; show a 0–9 level in the upper right while adjusting, as the TI-81 does (guidebook p. 1-5). Ten levels fit inside n = 4…16 with a spread subset weighted toward the dim end, e.g. n = 16, 15, 14, 13, 12, 11, 10, 8, 6, 4 🔶 (Brightness steps: the eye is closer to logarithmic). Saved and restored by rule 6.
 8. **Low battery:** optionally drop to a dimmer level at the ~3.6 V warning to stretch the run time (≈ 25 % of the load at full brightness).
 
 ### Still to verify ⚠️
