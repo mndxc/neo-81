@@ -247,6 +247,7 @@ Three behaviours drive most of the design:
 - **Use Power-Down (B9h) in Stop mode:** 1 µA instead of 10 µA standby.
 - On a sagging +3V3 (< 3.0 V) the 133 MHz rating no longer holds. Run QUADSPI ≤ 104 MHz, or refuse flash writes once the battery warning fires.
 - Keep IO0–IO3 and CLK short and on one layer; the STM32's QUADSPI pins are spread out (PB2, PB6, PC9, PC10, PE2, PA1).
+- **Decided 2026-11-28: QUADSPI at 60–100 MHz, GPIO speed medium, no series resistor on CLK.** Reasoning below.
 - **Clock speed vs. trace length (2026-11-28).** Ringing depends on the GPIO edge rate, not the clock: max tr/tf at 10 pF is 2.8 ns (medium), 1.8 ns (high), 1.5 ns (very high) **[ST-DS T160]**. A trace shorter than about 1/6 of the edge length (≈ 150 mm/ns on FR-4) needs no termination: ≈ 70 / 45 / 37 mm for those three. With U5 next to the MCU (CLK ≈ 32 mm), medium speed (Fmax 110 MHz at 10 pF) covers QUADSPI up to ≈ 100 MHz with no series resistor. A 22–33 Ω series resistor on CLK only earns its place at 120–133 MHz with very-high-speed pins. The H743 QUADSPI is rated to 133 MHz at VDD ≥ 2.7 V, 20 pF **[ST-DS T181]**. At 133 MHz the read path (W25Q t_CLQV 6 ns + STM32 setup 1.5 ns + ≈ 0.4 ns of trace) exceeds the 7.5 ns period, so set SSHIFT (sample half a cycle later). For user data (≈ 20–30 KB: 37 programs × 512 B plus the persist block) the clock doesn't matter: a full read takes ≈ 1 ms at 50 MHz quad, and writes are set by the flash's own program/erase times (0.4 ms per 256 B page, 45 ms per 4 KB sector) at any clock.
 
 ---
