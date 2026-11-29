@@ -598,25 +598,135 @@ PB0 has three states: **driven high** = turn the Pi on; **input** (high-Z, no pu
 
 ## 6. AW9364: backlight driver
 
-**Role:** four 20 mA low-side constant-current **sinks** for the panel's parallel, common-cathode backlight. The panel anodes (LEDA) go to SYS, the same supply as VIN. All four LEDx outputs join on the common cathode LEDK **[AW Fig 2, pin table]**. *Corrected 2026-11-27; the first version said "sources" (BOM_DRAFT correction 7).*
+**Role:** four 20 mA low-side constant-current **sinks** for the panel's backlight: four LEDs in parallel with one common cathode (LEDK). The anodes (LEDA) go to SYS, the same supply as the chip's VIN, and all four LEDx outputs are joined on LEDK. Brightness is set by counting rising edges on EN (PD12), not by PWM. *Corrected 2026-11-27; the first version said "sources" (BOM_DRAFT correction 7).*
 
-| Item | Value | Source |
+**What this section is:** the backlight written up as a subsystem (like §3 and §4) on 2026-11-29, from the netlist, the board file (KiCad Python API), a full re-read of the AW9364 datasheet (Awinic V2.3, Feb 2018, local copy `AW9364DNR_LEDDriver.pdf`) and the panel's §4.4. Part numbers and prices stay in BOM_DRAFT block 8. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
+
+### Why this part ✅
+
+- **The supply is a bare cell.** On battery SYS ≈ VBAT, 3.5–4.2 V over the useful range (Power tree, item 1), and the LEDs need Vf = 3.2 V typ / 3.4 V max **[ER §4.4]**. That leaves only 0.1–1.0 V of headroom. A resistor on that headroom gives I = (SYS − Vf) / R, which is a **2–3× brightness swing** from a full cell to a low one. A boost LED driver would fix that, but it needs an inductor and makes switching noise, which you don't want next to the display FFC.
+- **Why the AW9364:** a linear sink with a **50 mV typ / 170 mV max dropout at 20 mA** **[AW EC]**, so the current stays constant down to SYS ≈ Vf + dropout. It has no inductor and no switching noise, and needs one 1 µF cap. 16 brightness steps come from one GPIO. DFN-8 2 × 2 mm, 0.75 mm tall.
+- **Alternatives** (BOM_DRAFT block 8): PWM'd N-FET + resistor (≈ $0.01, Basic parts, but the swing above unless firmware scales the duty from the battery ADC, with Vf spread and temperature still uncorrected); CAT3604 charge pump (0 in stock).
+- **Stock:** 6,908 at JLCPCB, $0.19, Extended (+$3.07 per order) (`PRICING.md`).
+
+### Circuit (from the netlist and board file, 2026-11-29) ✅
+
+```
+SYS ──┬─ C37 1 µF ── GND                        ┌─ LED1 8 ┐
+      ├─ VIN 3                U7 AW9364DNR      ├─ LED2 7 ├─ LEDK ── TP29 ── J4 48/49 ══ FFC ══ carrier J2 2/3 ── panel LEDK (pin 1)
+      └─ J4 46/47 ══ FFC ══ carrier J2 4/5 ── LEDA1–4 joined (panel pins 2–5)
+PD12 (U1 pin 59) ── BL_EN ── TP30 ── EN 2        ├─ LED3 6 │      (4 LEDs in parallel: anodes on SYS, common cathode into the sinks)
+                              (150 kΩ internal  └─ LED4 5 ┘
+                               pull-down)       PGND 1, AGND 4, EP 9 ── GND
+```
+
+The board matches the netlist pad for pad (U7 1 GND, 2 BL_EN, 3 SYS, 4 GND, 5–8 LEDK, 9 GND). Current path: SYS → LEDA → the four LEDs → LEDK → U7's sinks → GND. Every LED milliamp goes out and back through the FFC, two conductors each way.
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| U7 | AW9364DNR, DFN-8 2 × 2 EP | VIN 2.8–5.5 V; 4 sinks, 20 mA typ each (16.5–23.5 mA) at the 100 % setting, ±5 % matching (±1 % typ); dropout 50 mV typ / 170 mV max at 20 mA. The datasheet only draws separate LEDs; here the four sinks share one node. Each sink still regulates its own current, so they just add, and the panel shares the total among its LEDs by their Vf matching. That's how the panel is specified anyway (70–80 mA, "4-chip parallel") | ✅ [AW EC, Fig 2], [ER §4.4] |
+| C37 | 1 µF X5R 50 V 0603 (C15849, Basic) | The datasheet's only support part (Fig 2). 50 V because it shares C15849 with other 1 µF positions; at ≤ 4.4 V its DC-bias loss is small. It also adds to SYS's bulk (BOM_DRAFT block 3) | ✅ [AW Fig 2] |
+| — | EN pull-down: none fitted | EN has an **internal 150 kΩ pull-down** (pin table), so the backlight is off whenever PD12 isn't driven: reset, DFU, unprogrammed MCU. The H7's GPIOs come out of reset in analog mode (high-Z) | ✅ [AW pin table] |
+| TP29, TP30 | test pads | LEDK (sink headroom: the voltage on LEDK *is* the dropout the chip has to work with) and BL_EN (scope the edge train) | BOM_DRAFT block 11 |
+
+### Brightness steps
+
+I = 20 − 1.25 × (n − 1) mA per channel, n = rising edges since shutdown **[AW Table 1]**. The total is 4×. **The firmware uses n = 4…16** (see Gotchas: the 80 mA cap).
+
+| n | mA / ch | Total typ | Total worst (×1.175) | Note |
+|---|---|---|---|---|
+| 1 | 20 | 80 | **94** | over the panel's 80 mA max: not used |
+| 3 | 17.5 | 70 | 82 | still over: not used |
+| **4** | **16.25** | **65** | **76** | brightest used |
+| 6 | 13.75 | 55 | 65 | |
+| 8 | 11.25 | 45 | 53 | |
+| 10 | 8.75 | 35 | 41 | |
+| 12 | 6.25 | 25 | 29 | |
+| 14 | 3.75 | 15 | 18 | |
+| 16 | 1.25 | 5 | 6 | dimmest |
+
+The steps are **linear in current**, and the eye is closer to logarithmic: 4 → 5 is −8 %, 15 → 16 is −50 %. A user brightness control with ~8 levels feels even if it uses a spread subset, e.g. n = 4, 7, 10, 12, 13, 14, 15, 16 🔶.
+
+### Limits
+
+| Item | Limit | Source |
 |---|---|---|
-| Support parts | 1 µF on VIN | [AW Fig 2] |
-| VDD (VIN) and EN | −0.3 to **6 V absolute max**; operating 2.8–5.5 V | [AW Abs Max, EC] |
-| Output current | 20 mA typ per channel (16.5–23.5 mA), matching ±5 % | [AW EC] |
-| Dropout | **50 mV typ at 20 mA** (170 mV max) | [AW EC] |
-| EN thresholds | V_IH ≥ 1.5 V, V_IL ≤ 0.3 V; internal 150 kΩ pull-down | [AW EC, pin table] |
-| Dimming | 16 steps by **counting EN rising edges**: I = 20 − 1.25 × (n − 1) mA per channel, so **1 edge = 20 mA (brightest), 16 edges = 1.25 mA (dimmest)**; pulse high ≥ 0.5 µs, low 0.5–500 µs | [AW Table 1, EC] |
-| Start-up / shutdown | Start-up 20 µs; EN low for the shutdown delay (800–2500 µs) turns it off | [AW EC] |
-| Thermal | 0.44 W max dissipation; OTP at 145 °C | [AW Abs Max, Over Thermal Protection] |
+| VIN, EN | −0.3 to **6 V** absolute max; VIN operating **2.8–5.5 V**. SYS (2.15–4.4 V) is inside the maximum. Below 2.8 V the chip isn't specified, but the firmware's low-battery cutoff comes well before that | [AW Abs Max, EC] |
+| EN levels | V_IH ≥ 1.5 V, V_IL ≤ 0.3 V. PD12 drives 0 / 3.15 V. EN never exceeds VIN: +3V3 ≤ SYS always (the RT8059 can only step down, §3), so the EN pin can't back-feed the chip | [AW EC] |
+| Constant-current headroom | SYS ≥ Vf + V_DO: **3.25 V typ, 3.57 V worst** (3.4 V Vf max + 170 mV) at 20 mA/ch; a little lower at the 16.25 mA cap (lower Vf). With USB in, SYS ≥ VSYS_MIN (3.5–3.65 V), so it's at full current; on battery it starts to dim somewhere in 3.25–3.57 V, gradually (the datasheet's "LED Current vs Dropout" curve) | [AW EC, Efficiency], [ER §4.4], [TI-BQ5 §7.5] |
+| Current | 16.5 / 20 / 23.5 mA per channel at n = 1 (−17.5 % / +17.5 %); panel 70 typ / **80 mA max** total ("normal" forward current; no absolute maximum given) | [AW EC], [ER §4.4] |
+| Quiescent | 330 µA typ running (EN high); **shutdown 0.1 µA typ / 1 µA max** (VIN 5.5 V). With EN high, PD12 also feeds the 150 kΩ pull-down: 21 µA | [AW EC] |
+| Dissipation | P = (SYS − Vf) × I_total. At the cap, typ: (4.2 − 3.1) V × 65 mA ≈ **72 mW** on a full cell. Worst: SYS 4.4 V (USB in, full cell), Vf ≈ 2.9 V 🔶, 76 mA → **≈ 115 mW → +9 °C** at θJA 76 °C/W. Limit 0.44 W (25 °C), T_J 125 °C max | 🔶 from [AW Abs Max] |
+| Thermal protection | Outputs off at 145 °C, back on below 125 °C (20 °C hysteresis). Not reachable here | [AW Over Thermal Protection, EC] |
+| ESD | ±8 kV HBM on every pin | [AW Abs Max] |
+| Efficiency | η = Vf / SYS: ≈ 75 % at 4.2 V, ≈ 88 % at 3.6 V. The loss is the headroom, so it's highest on USB or a full cell | [AW Efficiency] |
 
-**Gotchas:**
-- **It's a current *sink*: the LEDx pins go to LED cathodes** ("connect to the LED cathode", pin table; Figure 2 puts the anodes on VIN). The panel has one common cathode (LEDK) and four anodes **[ER pin table, §4.4]**, so the four sinks are joined on LEDK and LEDA goes to SYS. The datasheet doesn't show joined outputs. Each sink regulates its own 20 mA, so the total is 80 mA, but how the four LEDs share it depends on their Vf matching.
-- **Full brightness can over-drive the panel; firmware caps it at 4 edges.** Each channel is 16.5–23.5 mA at the 20 mA setting **[AW EC]**, so the four together give 66–94 mA. The panel's forward current is 70 typ / **80 mA max** for the 4 parallel chips **[ER §4.4]**. Scaling the +17.5 % spread to each step, the brightest setting whose worst case stays ≤ 80 mA is **4 edges** (16.25 mA/ch: 65 mA typ, ≤ 76 mA worst). 3 edges (17.5 mA) can reach 82 mA, and 1 edge can reach 94 mA. So the firmware never sends fewer than 4 edges. The cost is about 19 % less light than the chip's maximum. Bench check: measure the total LEDK current at 1 edge on the real board; if it's ≤ 80 mA with margin, the cap can be relaxed for that board.
-- **Brightness control isn't PWM.** To change level: hold EN low long enough to shut down (> 2.5 ms to be safe), then send n rising edges (n = 4…16 with the cap above; more edges = dimmer), keeping each low time under 500 µs or the chip shuts down mid-sequence. Don't drive EN from a free-running TIM4 PWM.
-- **Headroom:** VIN = Vf + V_dropout (datasheet, Efficiency section): constant current only while SYS ≥ Vf + dropout ≈ 3.25–3.45 V **[ER §4.4]**. Below that the backlight dims; that's acceptable because firmware warns at ~3.6 V.
-- **Loss** = (SYS − Vf) × 80 mA ≈ 80 mW at a full cell; the exposed pad needs GND copper.
+**What it costs the battery** 🔶: at the cap the backlight takes ≈ 65 mA from SYS (≈ 0.24 W), against ≈ 0.5–0.75 W for +3V3 at the MCU's 148–226 mA typ (BOM_DRAFT block 3). So it's **roughly a quarter of the run-time load at full brightness**, and ≈ 0.09 W at n = 12. Brightness is the biggest knob the user has on battery life after the Pi.
+
+### Timing
+
+From the electrical table and Figure 7 **[AW EC, Fig 7, Enable Input]**:
+
+| Item | Value | Note |
+|---|---|---|
+| Start-up (T_ON) | 20 µs typ; Figure 7 marks the **first high as > 20 µs** ("the ready time is recommended to be greater than 20 µs") | The first edge sets n = 1 (brightest). Hold it ≥ 50 µs before the next edge |
+| Pulse high (T_HI) | ≥ 0.5 µs, **no maximum** | A high can be as long as you like: the level holds while EN stays high |
+| Pulse low (T_LO) | **0.5–500 µs** | > 500 µs isn't a valid pulse; the gap 500–800 µs is undefined |
+| Shutdown delay (T_OFF) | **800–2500 µs** with EN low; Figure 7 marks **T_SHDN > 2.5 ms** to be sure of a shutdown | A shutdown resets the count; the backlight is dark for that time |
+| Deglitch | an internal filter on EN; width not given | So edges must be clean ≥ 0.5 µs pulses; short spikes are ignored |
+| Count past 16 | **Figure 7 shows edge 17 back at 16/16** (n wraps to 1) | 🔶 read off the figure; the text doesn't say it. Check on the bench |
+
+A full set from off: EN low ≥ 2.5 ms → first rising edge, hold ≥ 50 µs → (n − 1) × [low 2 µs, high 2 µs] → leave high. For n = 16: ≈ 2.5 ms + 110 µs.
+
+### Gotchas
+
+- **It's a current *sink*: the LEDx pins go to LED cathodes** ("connect to the LED cathode", pin table; Figure 2 puts the anodes on VIN). The panel has one common cathode (LEDK) and four anodes **[ER pin table, §4.4]**, so the four sinks are joined on LEDK and LEDA goes to SYS.
+- **Full brightness can over-drive the panel; firmware caps it at 4 edges.** The per-channel spread at the 20 mA setting is 16.5–23.5 mA **[AW EC]**, and one internal resistor sets all four channels **[AW Description]**, so on a high-reading part all four read high together: 66–94 mA total. The panel's forward current is 70 typ / **80 mA max** **[ER §4.4]**. Scaling the +17.5 % to each step, the brightest setting whose worst case stays ≤ 80 mA is **4 edges** (16.25 mA/ch: 65 mA typ, ≤ 76 mA worst). 3 edges can reach 82 mA. That costs ≈ 19 % of the chip's maximum light. 🔶 The scaling assumes the error is proportional at every step. The panel's 80 mA is a "normal" maximum, not an absolute one, so the cap is a margin, not a damage line. **Bench:** run the board from a bench supply and read its current with the backlight at n = 1 and then off; the difference is the LED current (plus 0.33 mA quiescent). If it's ≤ 80 mA with margin, the cap can be relaxed for that board.
+- **Brightness isn't PWM.** Don't drive EN from TIM4 PWM: every rising edge counts one step, so a PWM stream would sweep the level, and a low longer than ≈ 0.8 ms turns the chip off.
+- **An interrupt inside a low phase can turn the backlight off.** A low stretched past 500 µs isn't counted as a pulse, and past 800 µs it can shut the chip down. Only the *low* phase has a maximum, so put just each ≈ 2 µs low inside a critical section (interrupts masked) and let the highs be preempted. That keeps interrupt masking to a few µs at a time, not the whole ≈ 100 µs train.
+- **Every change from off flashes full brightness for ~50 µs**, because edge 1 is n = 1. That's harmless: tens of microseconds at ≤ 94 mA.
+- **A shutdown and recount gives a ≈ 2.5 ms dark gap.** That's probably a faint visible flick 🔶. If the count wraps after 16 (Timing, last row), level changes can avoid the gap: k more edges = k steps dimmer, (16 − k) edges = k steps brighter (going through the wrap, so n = 1–3 for a few µs). This needs the firmware to track n, which it does anyway.
+- **The count is the firmware's state, and the chip can't be read back.** If they disagree (a missed or extra edge), the only resync is a shutdown and recount. Whenever the MCU resets, EN floats, the pull-down holds it low, and the chip shuts down after 0.8–2.5 ms. So both forget together. Firmware should still start every boot with a full ≥ 2.5 ms low, in case a reset was shorter than that.
+- **Keep BL_EN away from switch nodes.** A coupled spike past the deglitch filter would be counted as an edge: one step dimmer until the next recount. The deglitch filter makes this unlikely, and a wrong step is cosmetic, but route BL_EN (stage 8) clear of L1/U2 SW and L3/U8 SW_5V. It's slow, so it may cross the SYS trunk on In2 (ROUTING_PLAN stage 2 rules).
+- **Backlight on only after the panel shows a frame.** At power-up the ILI9341's GRAM is random, so lighting the backlight first shows noise or white. Order: panel reset → init → first frame written → backlight on. To turn off: backlight off first, then display off / sleep in (§8).
+- **Stop mode keeps the GPIO state.** If PD12 is high when the MCU enters Stop, the backlight stays on at 65 mA. Drive PD12 low (or set it to analog, letting the pull-down win) before Stop; the chip then draws ≤ 1 µA. On wake, recount from off.
+- **Headroom sets the low-battery look.** Below SYS ≈ 3.3–3.6 V the backlight dims on its own as the dropout runs out. The firmware warns at ~3.6 V, so the user sees the warning before the dimming. With a dim setting (lower Vf) the dimming starts later.
+
+### Placement and routing (board file, 2026-11-29) ✅
+
+All on B.Cu, beside J4's right-hand end (J4's LEDK pads 48/49 at x 157.4–157.9, U7 at x 163), so LEDK is ≈ 6 mm. Placed in `place/place_main.py` and routed in stage 2 (`route/route_power.py`, frozen). DRC 0 errors, parity 0.
+
+| Item | As placed | Note |
+|---|---|---|
+| U7 | (163.10, 95.00), 180°, B.Cu | 0.75 mm tall: no height limit in this zone |
+| C37 | (163.10, 98.00), 3 mm from VIN, joined by a 0.4 mm SYS track | ✅ a linear sink with no switching current; the datasheet gives no layout rule and 3 mm is fine (ROUTING_PLAN stage 0) |
+| SYS | from the trunk via (166.0, 98.3) by a 0.4 mm B.Cu track to C37 and pin 3; the same via feeds J4 46/47 (LEDA) by 0.4 mm along y 98.95 | ✅ 80 mA in 0.4 mm outer copper: ≈ 1 mV |
+| LEDK | pins 5–8 joined by 0.25 mm stubs onto a 0.3 mm spine at x 161.65, then 0.3 mm along y 96.55 to J4 48 and 49; TP29 at (164.8, 92.3) | ✅ 14.3 mm of track in all; ≈ 0.02 Ω, ≈ 2 mV at 80 mA |
+| Ground | PGND (1) and AGND (4) tied by 0.25 mm tracks to the EP, one GND via at (163.10, 96.90) to In1/In4 | ✅ the datasheet asks only that the EP go to GND. One via is enough at ≤ 115 mW (even at twice the datasheet's θJA it's < +20 °C) |
+| BL_EN | U7 pin 2 → 0.25 mm B.Cu to TP30 (167.5, 97.0); **PD12 (U1 pin 59, at 118.8, 68.0) → TP30 is not routed yet** (stage 8, ≈ 50 mm) | stage 8: keep clear of switch nodes (Gotchas) |
+
+### Firmware (all the rules this block creates)
+
+PD12: GPIO push-pull output, low speed, no pull. It's left in analog mode until the backlight is first needed. Keep the current level n in a variable.
+
+1. **Set a level from off:** PD12 low ≥ 2.5 ms → high, hold ≥ 50 µs → (n − 1) times: [enter critical section, low, wait 2 µs, high, exit critical section], wait ≥ 2 µs → leave high. Time the waits with the DWT cycle counter (≥ 0.5 µs is the datasheet's minimum, so 2 µs leaves margin for the deglitch filter); read the GPIO back after each BSRR write so the delay starts when the pin has actually moved.
+2. **Never send fewer than 4 edges** (n = 4 brightest, 16 dimmest) until the bench measurement relaxes it for a given board.
+3. **Changing level while on:** a shutdown and recount (rule 1) always works; that gives a ≈ 2.5 ms dark gap. If the bench confirms the wrap after 16, use relative counting instead (Gotchas).
+4. **Boot:** always start with a full ≥ 2.5 ms low, then light the backlight only after the panel has its first frame (§8).
+5. **Off / Stop / power-off screen:** PD12 low (or analog) before Stop, ship mode or DFU; then the chip draws ≤ 1 µA. On the new board, "off" can be **backlight off + ILI9341 display off / sleep in**: the panel has its own GRAM in 8080 mode, so the RGB-mode white fade (CLAUDE.md "Known issues") doesn't happen there 🔶 (§8).
+6. **Save the user's level** in the persist block and restore it at boot.
+7. **User control:** the TI-81's `[2nd][UP]`/`[2nd][DOWN]` contrast keys have no hardware path on the Discovery (CLAUDE.md "Deliberate Deviations"). On this board they could step the backlight instead (≈ 8 levels, Brightness steps). That would change, not remove, that deviation entry: brightness, not contrast.
+8. **Low battery:** optionally drop to a dimmer level at the ~3.6 V warning to stretch the run time (≈ 25 % of the load at full brightness).
+
+### Still to verify ⚠️
+
+1. **Current at n = 1 and n = 4:** supply current with the backlight on minus off (cap check, Gotchas). Expect 80 / 65 mA typ.
+2. **Count wrap after 16:** send 17 edges and check the level returns to n = 1 (Timing). Decides firmware rule 3.
+3. **Headroom:** run from a bench supply on BAT, sweep SYS 4.2 → 3.0 V at n = 4 and log the current; check that dimming starts below ≈ 3.5 V. Measure LEDK at TP29 (the sink's dropout) at a full cell.
+4. **Recount flicker:** is the ≈ 2.5 ms dark gap visible? If not, rule 3 doesn't matter.
+5. **EN noise:** with the charger and U8 switching at full load, run for a while at a fixed level and check it never steps on its own (BL_EN routing).
 
 ---
 
