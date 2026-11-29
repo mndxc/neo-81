@@ -187,7 +187,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 ```
 J2 VBUS ── C18 4.7 µF ── VBUS 1 ══RBFET══ PMID 23 ── C19, C30 2 × 22 µF ── TP7   (C31 and the Pi switch removed 2026-11-28)
                                   SW 19/20 ── L1 1 µH ── SYS 15/16 ── C22, C23 10 µF (at U2) ── TP1
-                                     │                     └── 2.0 mm In3 trunk ── U3 buck (C26, C32), U7/C37 backlight, J4 46/47, U8 Pi boost (§4)
+                                     │                     └── In3 trunk (3.4 mm to U8's tap, 2.0 mm on to the buck) ── U3 buck (C26, C32), U7/C37 backlight, J4 46/47, U8 Pi boost (§4)
 BTST 21 ── C21 47 nF ── SW;  TP10 on SW
 BAT 13/14 ── C24 10 µF ── J3 pin 1 (cell +), R20 (VBAT_SENSE divider, block 7), TP2
 REGN 22 ── C20 4.7 µF;  REGN ── R2 10 k ── TS 11 ── R3 10 k ── GND;  TP8 (REGN), TP9 (TS)
@@ -282,7 +282,7 @@ All on B.Cu, in the bottom-right corner between J2 (USB-C) and J3 (cell). Distan
 | REGN, BTST, ILIM | C21 1.5 mm, R4 1.4 mm, **C20 4.8 mm** (pin 22 runs up past C21) | ✅; C20 is the furthest decoupling cap, accepted in the stage 2 review |
 | TS divider | R2/R3 at (177.7–181.3, 157.8), 9.6–11.3 mm from pin 11, turned so the TS pads sit together; **not routed yet** (stage 8) | ⚠️ route TS short, away from SW |
 | Control lines | SCL, SDA, INT, OTG, STAT, QON: **not routed** (stage 8). They can't go north on In2 (VBUS strip, VBAT block): escape on B.Cu to vias east or south of U2 (x 173–184, y 150.5–156) | stage 8 |
-| Copper resistance | VBUS 13.5 mΩ (41 mV at 3 A, inner 0.5 oz), VBAT 4.3 mΩ, battery − 1.64 mΩ over 3 vias, SYS trunk 47 mΩ | ✅ ROUTING_PLAN "Measured" |
+| Copper resistance | VBUS 13.5 mΩ (41 mV at 3 A, inner 0.5 oz), VBAT 4.3 mΩ, battery − 1.64 mΩ over 3 vias, SYS trunk 47 mΩ, ≈ 34 mΩ after the 2026-11-29 widening (≈ 18 mΩ charger → U8 tap) | ✅ ROUTING_PLAN "Measured" |
 
 **Two deviations from TI's layout list, both kept** (stage 2 review, 2026-11-28): the analog grounds (C20, R4, R3) drop into the plane through vias instead of running to the PowerPAD by trace (rules 4/5; the ILIM offset is ≈ 1 mV of 0.8 V); and In4/In3/In2 lie under the SW pour (rule 2; In4 GND is 0.1 mm under it and shields the other two, SW sees ≈ 8 pF). **Keep In4 solid under the charger** (x 160–180, y 140–158) in later stages.
 
@@ -418,7 +418,7 @@ All on B.Cu, in the empty right-edge strip north of J5 (KiCad x 179.5–184.4, y
 
 ### Still to verify ⚠️
 
-1. **Bench, before any Pi:** load resistor on J5 (5 Ω ≈ 1 A, then 3.3 Ω ≈ 1.5 A): +5V at TP16 (expect 4.84–5.28 V), ripple, load step, U8 and L3 temperature.
+1. **Bench, before any Pi:** load resistor on J5 (5 Ω ≈ 1 A, then 3.3 Ω ≈ 1.5 A): +5V at TP16 (expect 4.84–5.28 V), ripple, load step, U8 and L3 temperature. Also measure SYS at C40 (U8's input) against SYS at C22 / C23 (the charger end) under load: the trunk to U8 is ≈ 18 mΩ, so expect ≈ 30 mV at 1 A out.
 2. **Plug/unplug:** with the load on, plug and unplug USB and scope TP16: there should be no dip (that was the point of the change).
 3. **With the Pi:** stability with its input caps added (C43); its real current draw against J3's 2 A.
 4. **DFU:** keep PI_EN low (the ROM bootloader also listens on USART2, §1).
