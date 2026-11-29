@@ -1152,7 +1152,7 @@ How it reads:
 | **Pill resistance the ON key tolerates** | PA0 low: (V_IL − V_F) / I. **≈ 5 kΩ typ, ≈ 2 kΩ worst** (0.90 − 0.65 V at 115 µA). QON low with the MCU on (hard reset): 0.4 V / I ≈ **4.7 kΩ typ, 3.5 kΩ worst**. QON low in ship mode (only the 18–21 µA QON current): **≈ 19 kΩ**. A matrix key, for comparison, tolerates ≈ 11 kΩ worst (row driven low, 30 kΩ pull-up, V_IL 0.9 V) | 🔶 |
 | ESD | QON ±2 kV HBM; the pad is under the rubber mat, like the matrix keys; no ESD part (none on the TI-81 either) | [TI-BQ5 §7.2] |
 
-The ON key is the **least tolerant key on the board** to a worn carbon pill: about 5× less margin than a matrix key, because the diode drop eats most of PA0's low window and QON's threshold is only 0.4 V. New pills are tens to a few hundred Ω, so it works; but the mat is a reused, decades-old TI-81 part. **Measure the ON pill's resistance** on the actual mat (Still to verify 1).
+The ON key is the **least tolerant key on the board** to a worn carbon pill: about 5× less margin than a matrix key, because the diode drop eats most of PA0's low window and QON's threshold is only 0.4 V. New pills are tens to a few hundred Ω, so it works; but the mat is a reused, decades-old TI-81 part. **Measured 2026-11-29: ≈ 200 Ω** closed (the user's multimeter, on the reused mat's ON pill), about 10× inside the 2 kΩ worst case: PA0 sits ≈ 25 mV above D2's drop. So no external pull-up is needed; one (≈ 220 kΩ to +3V3, internal pull-up off) was considered and **not added**, since it only helps above ≈ 1–2 kΩ and makes KEY_POWER 5× more open to noise.
 
 ### Timing
 
@@ -1222,7 +1222,7 @@ Routing rules for stage 8:
 
 ### Still to verify ⚠️
 
-1. **ON pill resistance** on the actual TI-81 mat, pressed with a normal finger force: needs ≤ ≈ 2 kΩ for full margin (Limits). Then check PA0 while pressed (expect ≈ 0.5 V).
+1. **ON pill resistance:** ≈ 200 Ω measured 2026-11-29 with a multimeter ✅. Left: a light press (does it stay under ≈ 2 kΩ?), and PA0 while pressed on the board (expect ≈ 0.5 V).
 2. **Ship-mode exit time** on the real key: hold times 1.0 / 1.5 / 2.5 s; ship-mode current at BAT (expect 12 µA).
 3. **Off current** in Stop and, if rule 3 goes that way, in Standby, measured on BAT with everything in its off state. Watch for extra current from the panel's floating lines in Standby.
 4. **Hard reset:** hold ON (or short TP3 to GND) for 18 s on battery, with the MCU running and in Stop; check the MCU cold-boots.
