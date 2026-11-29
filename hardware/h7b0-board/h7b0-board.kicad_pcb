@@ -18968,13 +18968,13 @@
 	(footprint "Diode_SMD:D_SOD-123"
 		(layer "B.Cu")
 		(uuid "04a5a2f7-767c-4f1c-ba3d-6b2423366954")
-		(at 135 150)
+		(at 119.65 155)
 		(descr "SOD-123")
 		(tags "SOD-123")
 		(property "Reference" "D2"
 			(at 0 2 180)
 			(layer "B.SilkS")
-			(uuid "2f48c730-8973-48c2-8b21-0df5355c4ce4")
+			(uuid "d1a171c4-e157-4bfc-b74c-825461f6767c")
 			(effects
 				(font
 					(size 1 1)
@@ -18986,7 +18986,7 @@
 		(property "Value" "1N4148W"
 			(at 0 -2.1 180)
 			(layer "B.Fab")
-			(uuid "61c02cf2-baa7-4bdc-b129-d060f8bda38e")
+			(uuid "cb233432-dda6-45e1-bb64-2426e97178ae")
 			(effects
 				(font
 					(size 1 1)
@@ -19000,7 +19000,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "1c489467-8344-4bb7-9249-bfd282c4195b")
+			(uuid "217aa6f9-2686-487c-be1e-9cc910808b2d")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -19014,7 +19014,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "557a5a4d-3f76-4a20-a031-6395bece056d")
+			(uuid "0834f534-2a05-44ee-9e7d-44c2427ba306")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22735,7 +22735,7 @@
 		(property "Reference" "FB1"
 			(at 0 1.55 180)
 			(layer "B.SilkS")
-			(uuid "6a71cb45-3bf7-469b-ab52-5ff002b5b4a8")
+			(uuid "5a0aca04-1fe9-4620-affa-390f3814bed2")
 			(effects
 				(font
 					(size 1 1)
@@ -22747,7 +22747,7 @@
 		(property "Value" "100R@100MHz"
 			(at 0 -1.55 180)
 			(layer "B.Fab")
-			(uuid "b097649e-1882-47a0-bfa4-a910b17f6785")
+			(uuid "61c6e7fb-2152-4714-b122-e3d07c36f66d")
 			(effects
 				(font
 					(size 1 1)
@@ -22760,7 +22760,7 @@
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "77bbb05a-ef1a-40a0-ac51-ffcb8a16b732")
+			(uuid "302bc6ae-4ee2-4890-9054-fb3fcc93a889")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -22772,7 +22772,7 @@
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "ba86d6d3-ceeb-4b4f-bfc7-7bcead89c76c")
+			(uuid "eea2bbc3-858d-409f-b834-33411fb48409")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -31850,13 +31850,13 @@
 	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "B.Cu")
 		(uuid "858be28b-e683-4742-8c08-85890a75059f")
-		(at 137.3 154.5)
+		(at 141 154.5)
 		(descr "SMD pad as test Point, diameter 1.5mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP4"
 			(at 0 1.648 180)
 			(layer "B.SilkS")
-			(uuid "613f07ae-66e5-4b4d-a99f-b04956fdbd38")
+			(uuid "85e3c352-709a-4c92-80c8-0d7be4c825da")
 			(effects
 				(font
 					(size 1 1)
@@ -31868,7 +31868,7 @@
 		(property "Value" "GND"
 			(at 0 -1.75 180)
 			(layer "B.Fab")
-			(uuid "dc584cea-7db3-41d7-8346-e5b437f876f8")
+			(uuid "c7a0764c-39b2-49ca-adac-9d6d328ed612")
 			(effects
 				(font
 					(size 1 1)
@@ -31882,7 +31882,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "870e79e3-5745-45e8-bc0c-8b5e873a4144")
+			(uuid "10b3ea6d-0d44-4637-9903-ea8a21455912")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -31896,7 +31896,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "4f6d9ab8-1296-4325-8028-2ebee84b0194")
+			(uuid "3394d78e-d549-41d0-b901-4976c6ff1417")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32579,7 +32579,7 @@
 		(property "Reference" "TP32"
 			(at 0 1.648 180)
 			(layer "B.SilkS")
-			(uuid "00f17019-ec02-4cba-91f9-1c15e87debbb")
+			(uuid "62b5bbe5-9f9a-4106-bb48-31550a3ca50b")
 			(effects
 				(font
 					(size 1 1)
@@ -32591,7 +32591,7 @@
 		(property "Value" "VDDA"
 			(at 0 -1.75 180)
 			(layer "B.Fab")
-			(uuid "4b2d0f19-26f0-4719-a41c-6df422a702ef")
+			(uuid "4b3a677e-3f17-4251-a47e-fda08eeb3bb9")
 			(effects
 				(font
 					(size 1 1)
@@ -32605,7 +32605,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "7261c568-8db1-45eb-a08e-2d661da779fc")
+			(uuid "3a69b700-5b70-4d56-aed8-f52827abe40e")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -32619,7 +32619,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "357be6b0-5290-421c-9bba-9d9974a0286e")
+			(uuid "07426956-e8d3-4ef1-83b3-42fb20802509")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -35085,7 +35085,7 @@
 		(property "Reference" "C10"
 			(at 0 1.43 180)
 			(layer "B.SilkS")
-			(uuid "17b0f8a8-c7b8-4187-b4fc-13eca17662a5")
+			(uuid "8e3a2ec6-6416-4b36-8444-486d155b4427")
 			(effects
 				(font
 					(size 1 1)
@@ -35097,7 +35097,7 @@
 		(property "Value" "100nF 50V"
 			(at 0 -1.43 180)
 			(layer "B.Fab")
-			(uuid "03101768-8355-4a07-98aa-f06e2dacf563")
+			(uuid "ea68c261-1d6a-4af6-99ff-beb4d109f390")
 			(effects
 				(font
 					(size 1 1)
@@ -35110,7 +35110,7 @@
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "816e98cc-ee7d-4a93-8569-12e58dbf6ac4")
+			(uuid "1a6808b2-4c0a-4072-acdf-d0052b0f4c41")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -35122,7 +35122,7 @@
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "46d48726-22d4-4f52-addb-508bb9ecff6e")
+			(uuid "96bcccd6-d629-4508-9d52-0820670e77b5")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38757,13 +38757,13 @@
 	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
 		(layer "B.Cu")
 		(uuid "ca3fe5a6-7c86-46ae-9eb6-e9b5572b8992")
-		(at 134 154.5)
+		(at 118 157.5)
 		(descr "SMD pad as test Point, diameter 1.5mm")
 		(tags "test point SMD pad")
 		(property "Reference" "TP3"
 			(at 0 1.648 180)
 			(layer "B.SilkS")
-			(uuid "7dce9d14-908e-4a9c-a017-a7358201bd8c")
+			(uuid "85577edd-cc86-4e2c-8c68-615fd08b0830")
 			(effects
 				(font
 					(size 1 1)
@@ -38775,7 +38775,7 @@
 		(property "Value" "QON"
 			(at 0 -1.75 180)
 			(layer "B.Fab")
-			(uuid "d1b43e53-6fa9-4551-be12-4d44fc13e888")
+			(uuid "e59f1860-b3bb-4140-b4ae-c49f49c71af0")
 			(effects
 				(font
 					(size 1 1)
@@ -38789,7 +38789,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "1b33a4b4-d858-4115-9182-10f9797c2c49")
+			(uuid "01c5b5ce-7d60-4094-a829-a9c6684d924f")
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -38803,7 +38803,7 @@
 			(unlocked yes)
 			(layer "B.Fab")
 			(hide yes)
-			(uuid "4c8b719f-a063-47fe-becd-506e9bfa4ddb")
+			(uuid "50f0ad85-5608-47cd-9c73-a9e856734731")
 			(effects
 				(font
 					(size 1.27 1.27)
