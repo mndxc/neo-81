@@ -15,7 +15,7 @@ All ICs verified available on JLCPCB:
 | STM32H743VGT6 | Main MCU LQFP100: 1 MB internal flash, 1 MB RAM (VIT6 = 2 MB drop-in) |
 | W25Q128JVSIQ | 16MB QUADSPI NOR flash: user data only (variables, programs, settings). JLCPCB Basic part C97521 |
 | BQ25895RTWR | LiPo charger with power path management (TI): I²C programmable, 5 A charge, **3.1 A 5 V boost on PMID for the Pi Zero 2 W**, built-in ADC, WQFN-24 4×4. JLCPCB C80200, in stock. **Replaced the BQ25601 on 2026-11-27** (which had replaced the out-of-stock RT9471GQW the same day); new pin-out, see BOM_DRAFT correction 8 |
-| RT8059 | 3.3V main buck (R_upper=330K, R_lower=75K 1%, 10 pF feed-forward → 3.24 V; changed 2026-11-27) |
+| RT8059 | 3.3V main buck (R_upper = 510 k + 0 Ω link, R_lower = 120 k 1 %, 10 pF feed-forward → 3.15 V; changed 2026-11-28, BOM correction 10) |
 | AW9364DNR | Backlight driver: 4 × 20 mA low-side current sinks on the panel's common cathode LEDK; LEDA from SYS (added 2026-11-27; sink, not source: BOM_DRAFT correction 7) |
 | AO3401A + 2N7002 | Pi Zero 2 W 5 V high-side switch from PMID, enabled by PB0 (replaced the planned RT4812 boost on 2026-11-27) |
 | TPD4E05U06DQAR | USB ESD protection (TI, 4-channel, USON-10 2.5×1.0 mm; TI makes no SOT-563 version) |

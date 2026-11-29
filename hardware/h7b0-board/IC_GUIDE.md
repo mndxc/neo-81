@@ -317,40 +317,119 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ## 3. RT8059: 3.3 V buck
 
-**Role:** steps SYS (2.6–4.4 V) down to +3V3 for the MCU, flash and panel logic. 1.5 MHz, 1 A, 100 % duty cycle (pass-through when SYS gets close to 3.3 V).
+**Role:** steps SYS (2.15–4.4 V) down to +3V3 for the MCU, QSPI flash, panel logic (VCI/VDDI, through the FFC) and the debug/spare headers. 1.5 MHz, 1 A, 100 % duty (pass-through when SYS gets close to 3.15 V). **It has no enable:** EN is tied to SYS, so +3V3 is up whenever the cell is fitted or USB is in, and only ship mode or pulling the cell turns it off.
 
-### Support parts
+**What this section is:** the single place for the 3.3 V supply, written up as a subsystem (like §1, §2, §4 and §10) on 2026-11-29, from the netlist, the board file (KiCad Python API) and a full re-read of DS8059-04 (local copy `RT8059Buck.pdf`) and the SXN inductor sheet (`SMNR4020-2.2UH_SXN.pdf`). Part numbers and prices stay in BOM_DRAFT block 3. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
 
-| Part | Value | Source |
-|---|---|---|
-| CIN | 4.7 µF | [RT-8059 Typical Application] |
-| L | 2.2 µH. Ripple ΔI_L = (V_OUT / (f·L)) × (1 − V_OUT/V_IN); aim for ≈ 0.4 × I_MAX. Ferrite, shielded, I_SAT above the peak current | [RT-8059 Inductor Selection] |
-| COUT | 10 µF (fitted as 2 × 10 µF for DC-bias derating) | [RT-8059 Typical Application] |
-| Feedback | V_OUT = 0.6 V × (1 + R1/R2); **R2 = 60–300 kΩ**, I_R2 = 2–10 µA; feed-forward C1 across R1 with **R1 × C1 = 3–6 µs**. Here: R1 = R10 510 k + R24 0 Ω (a link, kept for the routed copper), R2 = R11 120 k, C1 = 10 pF (5.1 µs) → **3.15 V typ, 3.007–3.298 V worst case** (±3 % output accuracy and 1 % resistors; BOM correction 10) | [RT-8059 Typical Application] |
-| EN | To VIN; **must not float** | [RT-8059 pin table] |
+### Why this part ✅
 
-### Limits and timing
+- **Inherited, then re-checked.** The RT8059 came from the first power plan (`docs/PCB_DESIGN.md`) and survived every revision since: 1-cell Li-ion input range (2.8–5.5 V), 1 A against a ≤ 0.45 A load, **100 % duty** (low-dropout mode, so +3V3 tracks SYS on a low cell instead of collapsing), internal compensation, no Schottky, TSOT-23-5. Six parts round it, all Basic except L2.
+- **Not researched:** alternatives. Nothing about this rail has pushed for one; the part's weak points (±3 % output accuracy, no published light-load behaviour, typ-only current limit) are covered below and in "Still to verify".
+- **Stock:** 39,055 at JLCPCB, $0.17, Extended (BOM_DRAFT block 3).
+
+### Circuit (from the netlist and board file, 2026-11-29) ✅
+
+```
+SYS (In3 trunk, 2.0 mm) ── 2 vias ── B.Cu pour ─┬─ C32 10 µF ─┐
+                                                 ├─ C26 4.7 µF ┤ GND (B.Cu pour)
+                                                 ├─ TP1        │
+                                                 └─ VIN 4 ─┐   │
+SYS ── via ── In3 0.3 mm ── via ── EN 1 ─┐                 │   │
+                                          U3 RT8059     GND 2 ── 0.3 mm under the body ──┘
+                                          LX 3 ── SW_3V3 ── L2 2.2 µH ── +3V3 (B.Cu pour) ─┬─ C27, C28 10 µF ── GND vias
+                                           │         └── TP19                              ├─ TP5
+                                          FB 5 ── FB_3V3 ─┬─ R11 120 k ── GND via          └─ 3 vias ── In3 +3V3 plane ── U1, U5, J4 43/44 (panel), J6, J7 …
+                                                          ├─ R24 0 Ω ── FB_MID ── R10 510 k ─┐
+                                                          └─ C29 10 pF ─────────────────────┴─ +3V3 (via at 164.3, 65.8 into the In3 plane)
+```
+
+The board matches the netlist pad for pad (U3 1 SYS, 2 GND, 3 SW_3V3, 4 SYS, 5 FB_3V3; L2 1 SW_3V3, 2 +3V3). The divider's top (R10, C29) takes +3V3 **from the In3 plane** through its own via, west of U3 toward the MCU, not from the output caps; its bottom (R11) has its own GND via. So the loop regulates the plane, which is what the loads see.
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| U3 | RT8059GJ5, TSOT-23-5 | VIN 2.8–5.5 V, 1 A, 1.2–1.8 MHz, 100 % max duty; P-FET 0.28 Ω, N-FET 0.25 Ω (typ only); P-channel current limit 1.5 A typ | ✅ [RT-8059 EC] |
+| L2 | SXN SMNR4020-2.2UH, 4 × 4 × 2 mm shielded, **2.2 µH ±20 %, DCR 0.040 Ω ±30 % (≤ 52 mΩ)**, rated 3.4 A max | The typical application's 2.2 µH. Ripple ΔI_L = V_OUT / (f L) × (1 − V_OUT / V_IN): **0.27 A** at SYS 4.4 V (1.5 MHz, 2.2 µH), 0.16 A at 3.8 V; worst case 4.4 V, 1.2 MHz, 1.76 µH → **0.42 A**. Peak at the 0.45 A worst-case load ≤ 0.66 A: a fifth of the rating, under the 1.5 A current limit. SXN gives one "rated DC current" without saying whether it's saturation or heating; at ≤ 0.66 A it doesn't matter | ✅ [RT-8059 Inductor Selection], [SXN p. 4]; corrected 2026-11-29 (was "40 mΩ max": the sheet says ±30 %) |
+| C32 | 10 µF X5R 10 V 0603 | Input cap at VIN/GND (≈ 2 mm from both pins, under the package side). Counts toward the charger's ≥ 20 µF on SYS | ✅ [RT-8059 Layout] |
+| C26 | 4.7 µF X5R 25 V 0805 | The typical application's C_IN. With C32: ≈ 9 µF effective at 3.8 V 🔶 (datasheet 4.7 µF). Input RMS current I_OUT √(D(1 − D)) ≤ I_OUT / 2 ≈ 0.23 A, trivial for two MLCCs; input ripple ≈ 0.45 A × 0.25 / (1.5 MHz × 9 µF) ≈ 8 mV | ✅ [RT-8059 C_IN Selection] |
+| C27, C28 | 2 × 10 µF X5R 10 V 0603 | The typical application's 10 µF C_OUT, doubled because a 10 V 0603 keeps ≈ 60 % at 3.15 V. Ripple ΔV ≤ ΔI_L (ESR + 1 / (8 f C)): with ≈ 12 µF here alone, **≈ 3 mV p-p** typ, ≈ 5 mV worst case (ESR ≈ 3 mΩ assumed 🔶). The rest of the rail adds ≈ 11 µF (see Gotchas) | ✅ [RT-8059 C_OUT Selection] |
+| R10, R24, R11 | 510 k + 0 Ω / 120 k, 1 % | V_OUT = 0.6 V × (1 + 510/120) = **3.15 V typ, 3.007–3.298 V worst case** (±3 % output accuracy and 1 % resistors). R2 = 120 k is inside the required 60–300 kΩ; I_R2 = 5 µA inside 2–10 µA. R24 is a link, kept only because the routed copper runs R10 → R24 → FB | ✅ [RT-8059 Typical Application, EC]; BOM corrections 2, 9, 10 |
+| C29 | 10 pF C0G | Feed-forward across R1 (R10 + R24): R1 × C1 = 5.1 µs, inside the required 3–6 µs | ✅ [RT-8059 Typical Application] |
+| EN | tied to SYS | "Do not leave the EN pin floating." EN high ≥ 1.5 V, so it is on whenever VIN is above UVLO | ✅ [RT-8059 pin table, EC] |
+| TP1, TP5, TP19, TP20 | test pads | SYS, +3V3, the switch node and GND, all within 10 mm of U3, for the bring-up scope checks | BOM block 11 |
+
+### Limits
 
 | Item | Limit | Source |
 |---|---|---|
-| VIN | **6.5 V absolute max**; operating 2.8–5.5 V; UVLO 2.3 V (0.2 V hysteresis) | [RT-8059 Abs Max, Rec Op, EC] |
-| EN, FB | ≤ VIN + 0.6 V; EN high ≥ 1.5 V, low ≤ 0.4 V | [RT-8059 Abs Max, EC] |
+| VIN | **6.5 V absolute max**; operating 2.8–5.5 V. SYS never exceeds ≈ 4.4 V (it comes from the charger, not VBUS), so there's 2 V of margin | [RT-8059 Abs Max, Rec Op] |
+| UVLO | 2.3 V, 0.2 V hysteresis (the sheet doesn't say whether 2.3 V is the rising or falling edge). Below 2.8 V the part is outside its operating range anyway | [RT-8059 EC] |
+| EN, FB | ≤ VIN + 0.6 V | [RT-8059 Abs Max] |
 | LX | −0.3 to VIN + 0.3 V (−5 to 7.5 V for < 30 ns) | [RT-8059 Abs Max] |
-| Reference | 0.588 / 0.600 / 0.612 V (min/typ/max): ±2 % on top of resistor tolerance | [RT-8059 EC] |
-| Output range | V_REF to V_IN − 0.2 V | [RT-8059 EC] |
-| Switch resistance | P-FET 0.28 Ω, N-FET 0.25 Ω | [RT-8059 EC] |
-| Current limit | 1.5 A typ (P-channel) | [RT-8059 EC] |
-| Frequency | 1.2–1.8 MHz | [RT-8059 EC] |
-| Thermal | 255 °C/W θ_JA, 0.392 W at 25 °C; shutdown 150 °C | [RT-8059 Abs Max, EC] |
-| Quiescent | 78 µA typ (part of the standby budget) | [RT-8059 EC] |
+| Output accuracy | **±3 %**, 0–1 A, **only for VIN ≥ V_OUT + I_OUT × R_DS(ON)** (note 6): ≈ 3.21 V at 0.2 A. Includes V_REF 0.588 / 0.600 / 0.612 V | [RT-8059 EC, note 6] |
+| FB input current | ±50 nA max, **tested at V_FB = VIN** (a leakage test). Through R1 = 510 k that's up to ±25 mV at the output, not in the 3.007–3.298 V figure (see Gotchas) | [RT-8059 EC] |
+| Output range | V_REF to VIN − 0.2 V (by design) | [RT-8059 EC, note 5] |
+| Dropout | At 100 % duty, +3V3 ≈ SYS − I × (0.28 Ω P-FET + ≤ 52 mΩ L2 + ≈ 34 mΩ SYS trunk) ≈ SYS − 0.37 Ω × I. **+3V3 leaves 3.15 V at SYS ≈ 3.22 V (0.2 A) / 3.31 V (0.45 A)** and reaches the USB floor of 3.0 V at SYS ≈ 3.07 / 3.17 V. The 0.28 Ω is typ only; it rises with temperature | 🔶 from [RT-8059 EC], [SXN p. 4], ROUTING_PLAN "Measured" |
+| Current limit | P-channel 1.5 A **typ** (no min or max; ≈ flat over temperature in the typical curve). The 1 A rating has no guaranteed limit behind it | [RT-8059 EC, Typical Characteristics] |
+| Frequency | 1.2 / 1.5 / 1.8 MHz | [RT-8059 EC] |
+| Thermal | θ_JA 255 °C/W (JEDEC 51-3 single-layer board); recommended T_J ≤ 125 °C; shutdown 150 °C typ (no hysteresis given) | [RT-8059 Abs Max, Rec Op, EC] |
+| Quiescent | 78 µA typ, **measured with V_FB = V_REF + 5 %, i.e. not switching**; shutdown 0.1 / 1 µA (never used here: EN is tied high) | [RT-8059 EC] |
+
+### Timing
+
+| Item | Value | Source |
+|---|---|---|
+| Start-up | Internal soft start, time not specified. The "Power On from EN" curve (V_OUT 1.2 V, 1 A load) rises in ≈ 0.1–0.15 ms 🔶 (read off the 500 µs/div plot). Here EN follows SYS, so +3V3 starts when SYS passes UVLO: cell inserted, ship-mode exit, or USB plugged in with no cell (SYS at VSYS_MIN ≈ 3.65 V) | [RT-8059 Typical Characteristics] |
+| Turn-off | Only when SYS falls (ship mode, cell removed, BATFET opening at 2.15–2.5 V). +3V3 decays on its load; the STM32's BOR/PDR handles the reset | [TI-BQ5 §7.5], [ST-DS T126] |
+| Load transient | Typical curve: 0.1 → 1 A step at V_OUT 1.2 V gives ≈ 75 mV undershoot, recovering in a few tens of µs 🔶 (read off the plot). Here the steps are smaller (MCU clock and peripheral changes, ≈ 0.1–0.3 A) and the rail has ≈ 2× the datasheet's capacitance | [RT-8059 Typical Characteristics] |
+| Switching | Fixed 1.5 MHz PWM; at light load the synchronous rectifier turns off (discontinuous PWM). The sheet doesn't say whether it skips pulses at very light load | [RT-8059 General Description] |
 
 ### Gotchas
 
 - **The old 100 k / 22.1 k divider was out of spec** (R2 below 60 kΩ) and gave 3.315 V, **above the panel's 3.3 V VCI/VDDI maximum** **[ILI §18.2.1]**. Don't "restore" it.
-- **+3V3 has to sit at ≈ 3.15 V; there's almost no room either side** (BOM correction 10, 2026-11-28). The loads allow **3.0 V** (STM32 USB: VDD33USB = VDD on LQFP100, 3.0–3.6 V with USB in use **[ST-DS T122]**) to **3.3 V** (panel VCI/VDDI operating max **[ILI §18.2.1]**; absolute max 4.6 V). Nothing else needs more than 2.7 V (W25Q128 at ≤ 104 MHz **[WB §9.2]**; the QSPI clock is planned at 60–100 MHz). The RT8059 guarantees its output only to **±3 %** (Adjustable Output Voltage Accuracy, 0–1 A **[RT-8059 EC]**), which includes V_REF ±2 % plus load/line regulation; with 1 % resistors the worst-case spread is ×1.097 against the window's ×1.100. Results: 330 k / 75 k → 3.09–3.39 V; 430 k / 100 k (correction 9) → 3.035–**3.329 V**; **510 k / 120 k → 3.007–3.298 V** (fitted). Correction 9's "3.07–3.297 V, 3 mV margin" counted only V_REF ±2 %. Don't move the setpoint without redoing this (3.10 V nominal → 2.96 V worst case, under the USB floor). Wider margin needs 0.1 % resistors. Measure TP5 on each board at bring-up.
-- **Dropout on a low battery:** at 100 % duty, V_OUT ≈ SYS − I × (0.28 Ω + DCR). This is why the inductor chosen has low DCR (40 mΩ max, SXN datasheet).
-- **The buck runs cool; the MCU it feeds doesn't.** RT8059 loss ≈ 20 mW at 0.2 A to ≈ 75 mW at 0.45 A (estimate; allow up to 2×): +5 to +20 °C at the datasheet's 255 °C/W (JEDEC single-layer board), less on this 6-layer board. Give the GND pin copper. The MCU draws 0.5–1.1 W from this rail at 480 MHz (+25 to +50 °C at 45 °C/W, LQFP100 **[ST-DS T228]**), and VOS0 allows only TJ ≤ 105 °C (VOS1 / 400 MHz: 125 °C) **[ST-DS T123]**: about 15 °C of margin in the worst case with a 40 °C case interior. Firmware option: run at 400 MHz VOS1.
-- **Output capacitance is ≈ 4× the datasheet's.** C27 + C28 + C6 + the carrier's C1 + nine 100 nF ≈ 23 µF after DC-bias derating, against the 10 µF typical application; Richtek gives no maximum for its internal compensation. Scope a load step at TP5 at bring-up.
+- **+3V3 has to sit at ≈ 3.15 V; there's almost no room either side** (BOM correction 10, 2026-11-28). The loads allow **3.0 V** (STM32 USB: VDD33USB = VDD on LQFP100, 3.0–3.6 V with USB in use **[ST-DS T122]**) to **3.3 V** (panel VCI/VDDI operating max **[ILI §18.2.1]**; absolute max 4.6 V). Nothing else needs more than 2.7 V (W25Q128 at ≤ 104 MHz **[WB §9.2]**; the QSPI clock is planned at 60–100 MHz). The RT8059 guarantees its output only to **±3 %**, which includes V_REF ±2 % plus load/line regulation; with 1 % resistors the worst-case spread is ×1.097 against the window's ×1.100. Results: 330 k / 75 k → 3.09–3.39 V; 430 k / 100 k (correction 9) → 3.035–**3.329 V**; **510 k / 120 k → 3.007–3.298 V** (fitted). Don't move the setpoint without redoing this (3.10 V nominal → 2.96 V worst case, under the USB floor). Wider margin needs 0.1 % resistors. Measure TP5 on each board at bring-up.
+- **The FB leakage isn't in that worst case (found 2026-11-29).** The sheet's ±50 nA FB current flows through R1 = 510 k: up to ±25 mV (±0.8 %), so the strict worst case is **≈ 2.98–3.32 V**. It is a leakage limit tested with FB pulled to VIN, and Richtek's own allowed divider (I_R2 down to 2 µA, where 50 nA would be 2.5 %) only makes sense if real FB current is far below it, so the true error is probably a few mV 🔶. Neither end is a damage risk (panel absolute max 4.6 V; a USB PHY a few mV under 3.0 V still works, out of spec). **Recommendation (open, ⚠️): keep the divider and measure TP5.** If a board reads outside 3.05–3.25 V, halving R1 and R2 (255 k / 60 k, C29 → 22 pF) halves the leakage error.
+- **The low end is also the transient end.** At the worst static corner (≈ 3.01 V) any load-step dip goes under the 3.0 V USB floor; at the typical 3.15 V there's ≈ 150 mV of room. Another reason to measure TP5 on every board, and to scope a load step there.
+- **Dropout on a low battery:** at 100 % duty +3V3 ≈ SYS − 0.37 Ω × I (Limits), so it starts to sag from SYS ≈ 3.2–3.3 V. The firmware's ~3.6 V low-battery cutoff stays ≥ 0.3 V above that. L2 was chosen for low DCR for this reason.
+- **The buck is the "off" state's other load.** With no enable, the buck runs through Stop mode. Its 78 µA quiescent figure is for a non-switching part; at the ≈ 1.3 mA a stopped MCU draws, fixed-frequency switching losses could add a few hundred µA or more, and the sheet's efficiency curve stops at 10 mA. The standby estimate in §9 (≈ 1.3 mA + 32 µA) doesn't count it. ⚠️ Measure SYS current in "Off" at bring-up.
+- **The buck runs cool; the MCU it feeds doesn't.** RT8059 loss ≈ 15–20 mW at 0.2 A to ≈ 75 mW at 0.45 A (conduction I² × ≈ 0.31 Ω plus a few mW of switching; allow up to 2×): +5 to +20 °C at the datasheet's 255 °C/W single-layer figure, less on this 6-layer board. The MCU draws 0.5–1.1 W from this rail at 480 MHz (+25 to +50 °C at 45 °C/W, LQFP100 **[ST-DS T228]**), and VOS0 allows only TJ ≤ 105 °C (VOS1 / 400 MHz: 125 °C) **[ST-DS T123]**: about 15 °C of margin in the worst case with a 40 °C case interior. Firmware option: run at 400 MHz VOS1.
+- **Output capacitance is ≈ 2× the datasheet's.** C27 + C28 (≈ 12 µF) + C6 + the carrier's C1 + nine 100 nF ≈ 23 µF after DC-bias derating, against the 10 µF typical application; Richtek gives no maximum for its internal compensation. Current-mode bucks usually tolerate this (a slower but well-damped loop) 🔶. Scope a load step at TP5 at bring-up.
+- **+3V3 leaves the board.** It goes to the carrier through J4 pins 43/44 (panel VCI/VDDI) and to the J6/J7 header pads, so an off-board short is plausible. The RT8059 has only its 1.5 A typ current limit and thermal shutdown (no foldback or hiccup is documented): a dead short holds ≈ 1.5 A, ≈ 0.6 W in the package, so it cycles in thermal shutdown. It should survive, but the MCU is browned out the whole time and firmware can't turn the buck off. 🔶
+- **No firmware control at all.** No EN, no PG, no voltage readback on a pin. The MCU can still check its own supply: VREFINT on the ADC gives VDD (see Firmware).
+
+### Placement and routing (board file, 2026-11-29) ✅
+
+All on B.Cu, right of the MCU, behind key SW24 (F.Cu, (170.25, 66.5)); placed in stage 0, routed in stage 2 (`route/route_power.py`, frozen). U3 was turned 180° in stage 0 so LX faces L2. DRC: no errors on these parts (silkscreen warnings only, stage 9).
+
+| Item | As placed | Against the RT8059 "Layout Considerations" |
+|---|---|---|
+| U3 | (171.1, 69.4), 180°: VIN/FB on the west side (x 169.96), EN/GND/LX on the east (x 172.24) | — |
+| Input loop | C32 SYS pad 2 mm south of VIN 4, inside the SYS pour; U3 GND 2 → 0.3 mm trace under the body (x 171.25) → C32 / C26 GND pads in the GND pour. Loop ≈ 2.5 × 3 mm | ✅ "input capacitor as close as possible to VIN and GND" |
+| LX node | pin 3 → **1.3 mm of 0.6 mm** track → L2 pad 1 (1.1 × 3.7 mm), plus a 0.4 mm stub to TP19 (D1.5). In4 GND lies directly under it | ✅ "small area"; TP19 adds ≈ 2.6 mm² (a deliberate scope point) |
+| Feedback | R11 / R24 / C29 / R10 at y 65–66.7, north-west of U3; FB_3V3 runs 7.2 mm of 0.25 mm on the **far side of the package from LX**, over In4 GND | ✅ "away from the LX node"; 🔶 not "as close as possible" (the divider sits ≈ 2–5 mm from FB) |
+| Sense point | R10 / C29 top → own via (164.3, 65.8) → In3 +3V3 plane | ✅ regulates the plane |
+| Output | L2 pad 2 → +3V3 B.Cu pour (x 176–182, y 64–74) with C27, C28, TP5; **3 vias** to the In3 plane. C27 / C28 GND each by 0.4 mm to their own via (177.1, 76.0), (182.6, 70.6) | ✅ |
+| SYS feed | In3 2.0 mm trunk (≈ 34 mΩ from the charger) → 2 vias (168.2, 72.3 / 73.5) → B.Cu pour round C32, C26, VIN, TP1. EN: B.Cu stub → via (175.05, 67.5) → 0.3 mm In3 trace → the SYS vias (it passes under LX, shielded by In4) | ✅ "main current paths short and wide" |
+| Ground | U3 GND has **no via of its own**: SW24's key opening keeps vias ≥ 3.45 mm from (170.25, 66.5), which covers the pin. It reaches In1 / In4 through the B.Cu GND pour and vias at (172.9, 73.3), (171.4, 76.6), (172.9, 76.8) | 🔶 "GND to a strong ground plane": fine for 75 mW and for the input loop (closed on B.Cu); optional: widen the 0.3 mm trace under the body |
+| Inner layers | Under U3 and L2: In1 GND, In2 empty, In3 +3V3, In4 GND | ✅ |
+
+### Firmware (all the rules this block creates)
+
+1. **There's nothing to switch.** +3V3 is on whenever SYS is; "off" is STM32 Stop mode (§9), true off is ship mode (§2).
+2. **Low-battery cutoff stays at ~3.6 V** (charger ADC, VBAT). Below ≈ 3.2–3.3 V on SYS the rail starts to sag (dropout, Limits), and below 3.0 V USB is out of spec.
+3. **Check VDD at boot (and periodically, cheaply):** read VREFINT with the ADC (VDD = 3.3 V × VREFINT_CAL / VREFINT_DATA, with the factory calibration value). Log it; warn below ≈ 3.05 V. This is the only way the firmware sees this rail.
+4. **Enable BOR** (option bytes) at a level below the 3.0 V floor (BOR3 2.62 V, BOR2 2.43 V **[ST-DS T126]**), so a sagging rail resets the MCU instead of running it out of spec.
+5. **Optional, for heat:** run at 400 MHz VOS1 instead of 480 MHz VOS0 if the case runs hot (Gotchas).
+6. **Standby:** put the W25Q128 in Power-Down (§5) and the panel in Sleep-In before Stop; the buck keeps feeding both.
+
+### Still to verify ⚠️
+
+1. **TP5 on each board** (3.007–3.298 V allowed; expect ≈ 3.15 V), at light load and with the MCU at 480 MHz. Outside 3.05–3.25 V: see the FB-leakage gotcha.
+2. **Load step at TP5:** scope +3V3 while firmware switches the MCU from Stop/idle to 480 MHz with peripherals on; look for ringing (the ≈ 23 µF output) and for dips toward 3.0 V. Check TP19 switching is clean (1.2–1.8 MHz, no erratic pulses).
+3. **Dropout:** on a bench supply in place of the cell, lower SYS from 3.6 V and record +3V3 against SYS at the real load; confirm the ~3.6 V firmware cutoff leaves margin.
+4. **"Off" current:** SYS current with the MCU in Stop, flash in Power-Down and panel in Sleep-In, against the §9 estimate (≈ 1.3 mA + 32 µA). The buck's light-load draw is unspecified.
+5. **Temperature:** U3, L2 and U1 in the closed case at 480 MHz with the backlight on.
 
 ---
 
