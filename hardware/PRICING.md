@@ -10,7 +10,7 @@ The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Econ
 |---|---|
 | Display carrier: 5 boards, 2 assembled | **≈ $18.50** |
 | Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $137** |
-| FFC cables, 5 (LCSC; 50–100 mm, length not chosen) | $0.56–0.76 |
+| FFC cables (LCSC, combined shipping): 5 × 50 mm + 5 × 60 mm, length not final (live 2026-11-29) | ≈ $1.22 |
 | **Total** | **≈ $156 + shipping** (≈ $126 with the High-Layer $30 coupon) |
 
 Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
@@ -70,7 +70,7 @@ Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRA
 
 | Item | Source | Cost |
 |---|---|---|
-| FFC cable, **50-pin** 0.5 mm, **same-side contacts** (type A), min 5 | LCSC, 2026-11-28: **50 mm** C2857544 (JS05A-50P-050-4-8) 290 in stock, $0.1117; **60 mm** C18212931 (JS05A-50P-060-3-4) 895, $0.1316; **100 mm** C2857545 (JS05A-50P-100-4-8) 735, $0.1516. Others in the series: 80 mm C5371237, 120 mm C5371238, 150 mm C2857546. The carrier README's estimate points to 50 or 60 mm | $0.56–0.76 for 5 |
+| FFC cable, **50-pin** 0.5 mm, 0.3 mm thick, **same-side contacts** (type A), JUSHUO JS05A series, min 5 | LCSC, **read live 2026-11-29** (stock; 5+ / 50+ price): **50 mm** C2857544 (JS05A-50P-050-4-8) 290, $0.1117 / $0.0894; **60 mm** C18212931 (JS05A-50P-060-3-4) 895, $0.1316 / $0.1028; 80 mm C5371237 (-080-4-8) 585, $0.1344 / $0.1056; 100 mm C2857545 (-100-4-8) 2,735, $0.1516 / $0.1227; 120 mm C5371238 (-120-4-8) 160, $0.1568; 150 mm C2857546 (-150-4-8) 450, $0.1753; 200 mm C2857547 (-200-4-8) 510, $0.2211. Also **-3-4-DJ** variants, sold singly: 50 mm C54557558 1,938, $0.3848 (1+); 100 mm C54557590 1,922, $0.4485 (1+). The suffix (-4-8 / -3-4) differs between lengths; check its stiffener/contact dimensions against J4's drawing before ordering. **Buying:** not a JLCPCB-assembled part. Order it from LCSC and combine the shipment with the JLCPCB order (LCSC help "Combine Your LCSC and JLCPCB Orders": same customer ID and currency; JLCPCB order first, then pick it at LCSC checkout). Recommended: 5 × 50 mm + 5 × 60 mm (≈ $1.22), 80 mm too if unsure (≈ $1.89) | $0.56 (5 × 50 mm) – $1.89 |
 | X-ray inspection | JLCPCB may charge for the BQ25895's QFN: $1.64/pc for 1–10 pcs | ≤ $3.28 |
 | Hand-soldering labour | Only if a through-hole part is added (the Pi pads J5 are wired by hand, not by JLCPCB) | $3.58/order |
 
