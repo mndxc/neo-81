@@ -69,6 +69,7 @@ Ideas and known improvements that are **not** in rev 1:
 - Series resistors on the key lines, if any pad turns out exposed at the case gap.
 - Switch the VBAT_SENSE divider (23 µA standing drain) through a GPIO FET.
 - Basic-part power inductors, if any come into stock (saves Extended fees).
+- Bigger user flash (W25Q256/512, same SOIC-8 footprint, 4-byte addressing) if video or large image sets are wanted: 16 MB holds ≈ 3.5 s of raw 320 × 240 video (IC_GUIDE §5).
 
 ## Changes after the freeze
 
