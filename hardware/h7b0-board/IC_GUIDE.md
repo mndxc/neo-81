@@ -117,7 +117,7 @@ Three behaviours drive most of the design:
 | BAT (13, 14) | 10 µF | [TI-BQ5 T6-1] |
 | ILIM (10) | **Resistor to GND, required**: I_INMAX = K_ILIM / R (K_ILIM 320–390). **Open = zero input current.** Here 120 Ω (2.67–3.25 A) | [TI-BQ5 §8.2.12, §7.5] |
 | OTG (8) | GPIO (PB7) with 100 kΩ pull-down | [TI-BQ5 T6-1, §8.2.5] |
-| TS (11) | No NTC: 10 kΩ REGN→TS + 10 kΩ TS→GND (50 % of REGN, inside the charge and boost windows). With a 103AT NTC: recompute from §8.2.7.5 | [TI-BQ5 §8.2.7.5, §7.5] |
+| TS (11) | No NTC: 10 kΩ REGN→TS + 10 kΩ TS→GND (50 % of REGN, inside the charge and boost windows), as TI's Figure 9-14. **Thin margin:** worst case 49.5 % vs V_HTF max 48.75 % (charge start only); keep TS short and away from SW; R2 = 6.8 k is the fallback if the bench shows NTC faults. With a 103AT NTC: recompute from §8.2.7.5 | [TI-BQ5 §8.2.7.5, §7.5] |
 | SCL/SDA/INT/STAT | 10 kΩ pull-ups (STAT drives the LED through 1 kΩ here) | [TI-BQ5 T6-1] |
 | D+/D− (2, 3), DSEL (24) | Unconnected here (the STM32 owns the USB data lines) | — |
 | CE (9) | GND ("must be pulled High or Low") | [TI-BQ5 T6-1] |

@@ -133,11 +133,13 @@ LX3, FB, FBM = '/Buck 3V3/SW_3V3', '/Buck 3V3/FB_3V3', '/Buck 3V3/FB_MID'
 # Bottom y 153.562: 9 GND (170.95), 10 ILIM (170.45).
 
 # --- SW node: L1 pad 1, pins 19/20, C21 pad 2, TP10. As small as it can be.
+# The pour runs over pins 19/20 themselves (TI rule 2: wide enough for the
+# ~3.8 A inductor current), not through 0.25 mm stubs as first drawn. The fill
+# keeps 0.2 mm from pin 18, pin 21 + the BTST track, C21's BTST pad and the EP.
 zone('SW', BK, SW, 5, [(163.6, 147.75), (168.95, 147.75), (168.95, 146.0),
                        (170.75, 146.0), (170.75, 147.15), (169.55, 147.15),
-                       (169.55, 149.2), (163.6, 149.2)])
-path(BK, SW, 0.25, [(169.45, 149.637), (169.45, 148.8)])
-path(BK, SW, 0.25, [(169.95, 149.637), (169.95, 149.35), (169.5, 148.9)])
+                       (169.55, 148.8), (170.1, 148.8), (170.1, 150.05),
+                       (169.2, 150.05), (169.2, 149.2), (163.6, 149.2)])
 path(BK, SW, 0.5, [(163.5, 145.8), (164.0, 147.9)])                 # TP10
 
 # --- BTST (pin 21 straight up into C21 pad 1) and REGN (pin 22 up past C21
@@ -255,7 +257,10 @@ path(BK, '+5V', 1.0, [(183.75, 123.04), (183.75, 120.5), (182.1, 120.5)])
 # Q1 drain copper (IC_GUIDE §4): ≤ 0.24 W at 2 A, and the datasheet's
 # 125 °C/W assumes a real pad, not a 1 mm track. Leaves room for PI_EN
 # (R14/TP17 above, Q2 pin 1 to the right).
-zone('5V_Q1', BK, '+5V', 2, rect(175.8, 137.6, 180.4, 141.4))
+# The tab (x 177.6-178.6, down to y 141.9) covers all of pin 3, 0.33 mm clear of pins 1/2.
+zone('5V_Q1', BK, '+5V', 2, [(175.8, 137.6), (180.4, 137.6), (180.4, 141.4),
+                             (178.6, 141.4), (178.6, 141.9), (177.6, 141.9),
+                             (177.6, 141.4), (175.8, 141.4)])
 
 # ===================================================== SYS trunk (In3)
 # From the charger vias up the column gap to U7/J4 (via at 166.0, 98.3) and

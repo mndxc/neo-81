@@ -136,8 +136,8 @@ P = {
     'R4': (108.2, 220.8, 270),  # ILIM, under pin 10
     'R7': (115.2, 219.6, 0),    # OTG pull-down
     'R6': (115.2, 221.2, 180),  # CHG_INT pull-up
-    'R3': (115.2, 222.8, 0),    # TS divider
-    'R2': (118.8, 222.8, 0),
+    'R3': (115.2, 222.8, 180),  # TS divider: both turned 180 deg (2026-11-28) so
+    'R2': (118.8, 222.8, 180),  # their TS pads sit side by side (GND | TS TS | REGN)
     'D1': (118.8, 219.6, 0),    # STAT LED (on the back: bench use only)
     'R5': (118.8, 221.2, 0),
     'TP1': (105.1, 142.0, 0),   # SYS, at the buck input (stage 2)
