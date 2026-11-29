@@ -86,10 +86,12 @@ P = {
     'C38': (66.6, 147.7, 90),
     'C39': (68.3, 147.7, 90),
 
-    # ---- QSPI flash, top-right band (tall: SOIC-8)
-    'U5': (103.0, 125.0, 0),
-    'C35': (100.0, 129.5, 0),
-    'R15': (100.0, 131.2, 0),
+    # ---- QSPI flash. Moved by hand in KiCad 2026-11-28 (next to the MCU,
+    # inside the FFC corridor: flagged, ROUTING_PLAN.md). Values below
+    # mirror the board; the first-pass spot was U5 (103.0, 125.0, 0).
+    'U5': (89.2, 126.4, 180),
+    'C35': (83.6, 125.2, 270),  # +3V3 pad 2 mm from pin 8 (VCC)
+    'R15': (94.8, 125.0, 90),   # NCS pad beside pin 1
 
     # ---- 3V3 buck, top-right band (L2 is 2 mm tall). U3 at 180 deg puts
     # LX (pin 3) bottom-right, facing L2; VIN (4) bottom-left with C32 right
