@@ -112,7 +112,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 | HSE oscillation margin | Crystal g_m,crit must stay below **Gm_crit,max = 1.5 mA/V**. This design: ≈ 0.51 mA/V (C0 = 5 pF max) | [ST-DS T141], [ST-AN2867] |
 | LSE oscillation margin | Gm_crit,max 0.5 / 0.75 / 1.7 / 2.7 µA/V for drive Low / Medium-low / Medium-high / High. This design: ≈ 0.96 µA/V → Medium-high | [ST-DS T142], [ST-AN2867] |
 | ADC source impedance | **R_AIN ≤ 1150 Ω at 12 bits**; the minimum sampling time rises with R_AIN (T185). Higher-impedance sources (battery divider 50 kΩ, CC 10 kΩ) need a **hold capacitor** at the pin and a slow sample rate | [ST-DS T184, T185] |
-| FMC → ILI9341 | See section 8: the write cycle must be ≥ 66 ns, reads much slower | [ILI §18.3.1], [ST-RM0433 FMC] |
+| FMC → ILI9341 | See section 8: write cycle ≥ 66 ns and data hold ≥ 10 ns, so the FMC kernel clock runs at ≈ 80 MHz (≤ 100 MHz), not HCLK3; reads ≈ 7× slower | [ILI §18.3.1], [ST-DS T165] |
 
 ### Gotchas
 
@@ -939,24 +939,155 @@ All on B.Cu. Placed in `place/place_main.py`; not routed (stage 3: J2 ↔ U6 ↔
 
 ## 8. ILI9341 (on the panel): display controller
 
-**Role:** the controller inside the ER-TFT028A2-4 panel (on the display carrier). The main board drives it over the 50-pin FFC as an **8080-I, 16-bit** bus from the STM32 FMC (IM[3:0] = 0001, strapped on the carrier).
+**Role:** the controller inside the ER-TFT028A2-4 panel (240 × 320, 2.8", IPS), which sits on the display carrier. The main board drives it over the 50-pin FFC as an **8080-I, 16-bit** bus from the STM32 FMC (bank 1, NE1), with IM[3:0] = 0001 strapped on the carrier. The panel keeps its own frame memory (GRAM), so the MCU only writes what changes, and the picture stays up when the MCU stops.
 
-| Item | Value | Source |
+**What this section is:** the display path written up as a subsystem (like §3–§7) on 2026-11-29, from both netlists (main board and carrier, `kicad-cli`), the board file (KiCad Python API), a full re-read of the ILI9341 datasheet (V1.11, local copy `ILI9341.pdf`: §10 TE, §11–13 sleep and power, §15.4 reset, §18 electrical), the panel datasheet (`ER-TFT028A2-4_Datasheet_Merged.md`), the FMC and I/O tables in DS12110 (rev V Tables 160, 163, 165; rev Y 63, 66, 68) and the FMC errata in ES0392 §2.6. RM0433 is still not downloaded (the sandbox can't fetch it), so the exact ADDSET/DATAST waveform formulas are inferred from the DS12110 tables and marked 🔶. The carrier itself is documented in [`../display-carrier/README.md`](../display-carrier/README.md); pins in PIN_PLAN "Display (FMC, NE1)"; the backlight in §6. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
+
+### Why this part ✅
+
+- **The panels are already bought** (three ER-TFT028A2-4, 50-pin FPC). 240 × 320 at 0.18 mm pitch, active area 43.2 × 57.6 mm, 2.80 mm thick folded, IPS with 80° viewing on all sides **[ER §2]**. It is used in landscape (320 × 240), as on the prototype.
+- **Same controller as the Discovery prototype.** The F429 Discovery's panel is also an ILI9341, so the BSP init (`Drivers/BSP/Components/ili9341/ili9341.c`) and the LVGL port carry over. What changes is the interface: the Discovery runs it in RGB mode from the LTDC, and this board uses the MCU bus.
+- **Why 8080 16-bit and not the other interfaces:**
+  - **SPI** (4-wire): the write clock is ≥ 100 ns per bit **[ILI §18.3.4]**, so a full frame (76,800 px × 16 bit) takes ≈ 123 ms, about 8 frames/s. Graphs and scrolling would visibly crawl.
+  - **RGB (DPI, as on the Discovery):** the LTDC has to scan a framebuffer continuously, the panel shows only what's being clocked in, and when the clock stops the picture fades to white (PROJECT_STATUS "Known issues"). It also needs a separate SPI link for the commands and constant RAM bandwidth for the scan.
+  - **8080 16-bit:** one pixel per write, ≈ 5.8 ms per full frame at this board's timing (Timing), GRAM inside the panel, and 16 data + 4 control lines that the FMC drives with no CPU work beyond the DMA.
+
+### Circuit (from both netlists and the board file, 2026-11-29) ✅
+
+```
+ MAIN BOARD                                       FFC (type A, 50 mm)      CARRIER                         PANEL (FPC)
+ U1 FMC           net    J4 pin                    J4 n ↔ J2 51−n          J2 pin     J1 pad (= 51 − panel pin)  panel pin
+ PD14,PD15,PD0,PD1 DB0–3   32,31,30,29  ══════════════════════════════  19–22  ──  J1 19–22  ──────────────  DB0–3   32–29
+ PE7–PE10          DB4–7   27–24        ══════════════════════════════  24–27  ──  J1 23–26  ──────────────  DB4–7   28–25
+ PE11–PE14         DB8–11  22–19        ══════════════════════════════  29–32  ──  J1 27–30  ──────────────  DB8–11  24–21
+ PE15,PD8–PD10     DB12–15 17–14        ══════════════════════════════  34–37  ──  J1 31–34  ──────────────  DB12–15 20–17
+ PD7  (NE1)        CSX     39           ══════════════════════════════  12     ──  J1 13     ──────────────  CS      38
+ PD11 (A16)        DCX     38           ══════════════════════════════  13     ──  J1 14     ──────────────  D/CX    37
+ PD5  (NWE)        WRX     36 (GND 35,37)══════════════════════════════ 15     ──  J1 15     ──────────────  WRX     36
+ PD4  (NOE)        RDX     34           ══════════════════════════════  17     ──  J1 16     ──────────────  RD      35
+ PD13 (GPIO)       RESX    41           ══════════════════════════════  10     ──┬─ J1 41    ──────────────  RESET   10
+                                                                                  └─ R1 10 k ── +3V3
+ PD6  (EXTI6)      TE      40           ══════════════════════════════  11     ──  J1 12     ──────────────  TE      39
+ +3V3              +3V3    43,44        ══════════════════════════════  7,8    ──┬─ J1 9–11  ──────────────  VDDI 40,41, VCI 42
+                                                                                  ├─ C1 10 µF, C2/C3 100 nF ── GND
+                                                                                  └─ J1 45  ──────────────  IM0 6 (= 1)
+                                                                          GND  ──  J1 42–44 ──────────────  IM1–3 7–9 (= 0)
+                                                                          GND  ──  J1 37–40, 35, 36, 17 ───  VSYNC/HSYNC/DOTCLK/DE, DB17/16, SDI
+                                                                          open ──  J1 4–7, 18  ────────────  touch X±/Y± 44–47, SDO 33
+ SYS / U7 sinks    LEDA / LEDK 46,47 / 48,49  ══════════════════════════  4,5 / 2,3 ── backlight, §6
+ GND               J4 1–13, 18, 23, 28, 33, 35, 37, 42, 45, 50, MP
+```
+
+Checked pin by pin on 2026-11-29: every main-board net lands on **J4 pin 51 − (carrier J2 pin)** (BOM_DRAFT open decision 4, type A cable), and every carrier J1 pad n carries **panel pin 51 − n** (carrier README), with the panel pin names from **[ER §4.1]**. No series resistors, no pull-ups or pull-downs on the main board; the only passives are on the carrier. The FMC address line A16 is D/CX, so the command register is at `0x6000 0000` and the data register at **`0x6002 0000`** (16-bit bank: FMC_A[n] = HADDR[n+1], PIN_PLAN).
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| Panel | ER-TFT028A2-4 (ILI9341, IPS) | Owned. 50-pin 0.5 mm FPC, top-contact per the datasheet, which becomes bottom-contact on J1 after the tail's U-turn (carrier README) | ✅ [ER §2, §4.1] |
+| J4 | XUNPU FPC-05F-50PH20 (C2856813), bottom contact, 2.0 mm | The same part as carrier J1 and J2 (one feeder fee for all three); 0.5 A/pin | ✅ BOM_DRAFT block 9 |
+| Cable | 50-pin 0.5 mm type A, 50 mm (C2857544) or 60 mm (C18212931) | Type A = same-side contacts, so J4 is wired mirrored. 50 mm fits J4 at (146.19, 96.2); 60 mm needs J4 ≈ 10 mm lower | ⚠️ carrier README open item 5 |
+| Carrier C1 | 10 µF 0603 X5R | Bulk at the panel's VCI/VDDI, beside J1, so the supply loop doesn't run through the FFC. The ILI9341's own charge pumps (DDVDH ≈ 2 × VCI, VGH/VGL) have their caps on the panel's FPC | ✅ carrier README, [ILI §18.2.1] |
+| Carrier C2, C3 | 100 nF 0603 X7R | HF decoupling at J1 | ✅ |
+| Carrier R1 | 10 kΩ pull-up on RESX | Holds the panel out of reset when PD13 floats (MCU reset, DFU) or the FFC is unplugged. It also means the power-on case is "RESX high", which **requires** a hardware reset from firmware after power-up (Gotchas) | ✅ [ILI §12.1] |
+| Straps | IM0 = +3V3, IM1–3 = GND; RGB inputs, DB16/17, SDI to GND; SDO, touch open | 8080-I 16-bit; unused inputs fixed "to VDDI or VSS"; outputs left open (the datasheet also says leave NC pins open) | ✅ [ER §4.1 Note 1, §6.1] |
+
+### Limits
+
+| Item | Limit | Source |
 |---|---|---|
-| VCI (analog), VDDI (logic) | Operating **2.5–3.3 V** (VCI) and **1.65–3.3 V** (VDDI); absolute max 4.6 V. **The 3.3 V maximum is why +3V3 is set to 3.15 V** (worst case 3.298 V; §3) | [ILI §18.2.1, §18.1] |
-| Logic inputs | −0.3 to VDDI + 0.3 V; thresholds at 30 % / 70 % of VDDI | [ILI §18.1, §18.3.1 note] |
-| Write cycle t_WC | **≥ 66 ns**; WRX low ≥ 15 ns, high ≥ 15 ns; data setup 10 ns / hold 10 ns; CSX setup 15 ns | [ILI §18.3.1] |
-| Read cycle | **ID read ≥ 160 ns** (RDX low ≥ 45 ns); **frame-memory read ≥ 450 ns** (RDX low ≥ 355 ns); access time up to 340 ns | [ILI §18.3.1] |
-| Edges | t_r, t_f ≤ 15 ns | [ILI §18.3.1] |
-| Hardware reset | RESX low **≥ 10 µs** (< 5 µs is ignored); then wait **5 ms** before commands, **120 ms** if it was in Sleep Out | [ILI §15.4] |
-| Sleep Out (11h) | Wait **5 ms** before the next command, 120 ms before Sleep In | [ILI §8.2.12] |
-| Backlight (panel) | 4 LEDs in parallel, Vf 3.2 typ / 3.4 V max at 80 mA total, 70–80 mA | [ER §4.4] |
+| VCI (analog), VDDI (I/O) | Operating **VCI 2.5–3.3 V, VDDI 1.65–3.3 V**, VDDI ≤ VCI; absolute max 4.6 V. Both are +3V3 here (equal, which is allowed). **+3V3 is set to 3.15 V for this 3.3 V limit**: worst case 3.007–3.298 V (§3), 2 mV under | [ILI §18.2.1 note 2, §18.1], [ER §4.3] |
+| Logic levels | V_IH ≥ 0.7 VDDI, V_IL ≤ 0.3 VDDI; inputs −0.3 to VDDI + 0.3 V; outputs (TE, data on reads) V_OH ≥ 0.8 VDDI at 1 mA. Same rail as the MCU, so no level issue | [ILI §18.1, §18.2.1] |
+| Input edges | **t_r, t_f ≤ 15 ns** (30–70 % of VDDI) on every input | [ILI §18.3.1] |
+| Input leakage | ±0.1 µA (V_IN = VDDI or VSS) | [ILI §18.2.1] |
+| Standby (Sleep In) current | **≤ 100 µA** at VCI 2.8 V. The operating current isn't given in either datasheet; measure it (Still to verify) | [ILI §18.2.1 I_ST] |
+| Temperature | ILI9341 −40 to +85 °C; **the panel −20 to +70 °C operating**, −30 to +80 °C storage | [ILI §18.1], [ER §4.2] |
+| Signals with the panel unpowered | "Do not apply input signals when logic power is off." Met by design: the panel and the MCU share +3V3, which is never switched (§3) | [ER §6.1, §6.2] |
+| Image sticking | A fixed image for **> 2 h** (30 min when hot) can leave a temporary ghost; recovery is hours of black. A calculator home screen is exactly that case | [ER §7] |
 
-**Gotchas:**
-- **Write and read timings differ by ~7×.** Configure the FMC with *extended mode* (separate write timing register) so writes run near 66 ns and reads use ≥ 450 ns **[ST-RM0433 FMC NOR/PSRAM, EXTMOD/BWTR]**. At HCLK = 240 MHz (4.17 ns per cycle), 66 ns is 16 HCLK cycles per write. Check the exact ADDSET/DATAST formula in RM0433, not here.
-- **Use the MPU** to make the FMC region Device / non-cacheable, or the Cortex-M7 can merge or reorder display writes (`PIN_PLAN.md`).
-- **The FFC adds length and capacitance.** Keep WRX between GND conductors (the carrier's pinout already does). If edges ring, use the lowest GPIO speed setting that still meets t_WC.
-- RESX has a 10 kΩ pull-up on the carrier, so an unplugged FFC leaves the panel out of reset (carrier README).
+### Timing
+
+**What the ILI9341 needs, and what the FMC gives** at the proposed **fmc_ker_ck = 80 MHz** (T = 12.5 ns), write ADDSET = 2, DATAST = 3; read ADDSET = 8, DATAST = 29, BUSTURN = 8 (Firmware rule 2). FMC side from DS12110 T165/T163, which were measured at ADDSET = DATAST = 1 and show NE→NWE = ADDSET × T, NWE low = DATAST × T, and one more T before NE rises; the scaling to other values is 🔶 until checked against RM0433's Mode A figures.
+
+| ILI9341 parameter | Needs | FMC at 80 MHz | Note |
+|---|---|---|---|
+| Write cycle t_WC | ≥ 66 ns | (2 + 3 + 1) × T = **75 ns** | 🔶 |
+| WRX low t_WRL | ≥ 15 ns | DATAST × T = 37.5 ns | 🔶 |
+| WRX high t_WRH | ≥ 15 ns | (1 + ADDSET) × T = 37.5 ns between back-to-back writes | 🔶 |
+| CSX setup t_CS | ≥ 15 ns | ADDSET × T = 25 ns | 🔶 (CSX may also just stay low: "CSX can be … permanently grounded", §12) |
+| Data setup t_DST | ≥ 10 ns before WRX ↑ | data valid ≤ T + 2.5 ns after NE ↓, WRX ↑ at 5T → ≈ 47 ns | ✅ [ST-DS T165] |
+| **Data hold t_DHT** | **≥ 10 ns after WRX ↑** | **T + 0.5 ns = 13 ns** (it is one kernel clock, whatever ADDSET/DATAST are) | ✅ [ST-DS T165]: this is what limits the FMC clock (Gotchas) |
+| D/CX setup/hold | ≥ 0 ns | address valid ≤ 2 ns after NE ↓, held T − 0.5 ns after NWE ↑ | ✅ |
+| Read cycle, GRAM (FM) | ≥ 450 ns | (8 + 29 + 8) × T ≈ 560 ns | 🔶 reads are rare (ID check, bring-up test) |
+| RDX low (FM) | ≥ 355 ns, and access ≤ 340 ns + FMC setup 11 ns = 351 ns | 29 × T = 362.5 ns | 🔶 |
+| RDX high (FM) | ≥ 90 ns | ≥ 8 × T = 100 ns | 🔶 |
+| Register/ID read | cycle ≥ 160 ns, RDX low ≥ 45 ns, access ≤ 40 ns | the GRAM read timing covers it | ✅ [ILI §18.3.1] |
+| Edges | ≤ 15 ns | GPIO speed 00: 13.3 ns (30 pF) / **16.6 ns (50 pF)**, marginal; **speed 01: 4.2 / 5.2 ns** | ✅ [ST-DS T160] |
+
+**Throughput:** 76,800 pixel writes × 75 ns = **5.8 ms per full frame** (≈ 170 frames/s of bus bandwidth). The panel scans at **70 Hz by default** (14.3 ms per frame, FRMCTR1 RTNA = 1Bh) **[ILI §8.3.2]**, so a full frame written from the start of a TE pulse finishes well ahead of the scan. Partial updates are proportionally shorter: a 320 × 16 text row is 0.38 ms.
+
+**Control timing** **[ILI §15.4, §8.2.11, §8.2.12, §10.2, §12]**:
+
+| Item | Value | Note |
+|---|---|---|
+| Hardware reset | RESX low **≥ 10 µs** (< 5 µs is rejected as a spike; 5–10 µs may or may not reset) | then **5 ms** before any command, and **120 ms** before Sleep Out |
+| After power-up with RESX high | a hardware reset is **required** before the panel is guaranteed to work | R1 makes this the case here (Case 1, no timing restriction) |
+| Sleep Out (11h) | **5 ms** before the next command; **120 ms** after a Sleep In before it may be sent | the panel runs its self-diagnostic in those 5 ms |
+| Sleep In (10h) | 5 ms before the next command; **takes 120 ms to complete** (blanks, drains the panel, stops the oscillator); 120 ms after a Sleep Out before it may be sent | GRAM is kept |
+| Power off | in Sleep In: any time; in Sleep Out: ≥ 120 ms after RESX. No damage either way, and an uncontrolled power off blanks within 1 s | [ILI §12, §12.3] |
+| TE (mode 1) | high during V-blank, **≥ 1 ms**; one pulse per frame (≈ 14.3 ms at 70 Hz); low in Sleep In; edges ≤ 15 ns | [ILI §10.2] |
+
+### Gotchas
+
+- **The FMC kernel clock has to come down to ≈ 80–100 MHz.** The panel wants ≥ 10 ns data hold after WRX rises; the FMC guarantees only **one kernel clock + 0.5 ns** **[ST-DS T165 th(Data_NWE)]**, and no ADDSET/DATAST value changes that. At the default kernel clock (HCLK3 = 200 MHz on rev Y, 240 MHz on rev V) that's 5.5 / 4.7 ns, half the spec. **This replaces the earlier note in this section** (66 ns writes at "16 HCLK cycles" at 240 MHz), which met t_WC but not the hold time. Feed the FMC from a PLL output instead: 80 MHz gives 13 ns (3 ns margin), 100 MHz gives 10.5 ns (0.5 ns). Many hobby designs run the ILI9341 at full HCLK and it usually works, but rev 1 should be inside the datasheet. The cost is small: 75 ns instead of ≈ 66 ns per write. 🔶 (kernel clock mux per RM0433 RCC_D1CCIPR FMCSEL: HCLK3, PLL1Q, PLL2R or per_ck.)
+- **Use GPIO speed 01 (medium), not 00.** At speed 00 the edges are 13.3 ns into 30 pF and 16.6 ns into 50 pF **[ST-DS T160]**, against the panel's 15 ns limit. The load is roughly 45–67 mm on the main board (Manhattan, not routed yet), 50 mm of FFC, 46–114 mm on the carrier, plus the panel input: probably 20–35 pF 🔶. Speed 01 gives ≈ 4–5 ns, comfortably inside, without the ringing of speeds 10/11.
+- **A glitch on WRX is a real write.** The ILI9341 counts every rising edge of WRX while CSX is low, so ringing or crosstalk that makes a double edge writes an extra pixel and **shifts the rest of the image by one pixel** until the next window command. The lines are long against a ≈ 4 ns edge (≈ 230 mm end to end; at ~150 mm/ns an edge "sees" reflections from anything over ~100 mm) 🔶. The carrier already puts GND on both sides of WRX, and J4 does too (pins 35 and 37). On the main board, keep WRX at ≥ 3 × width from the data lines, with an unbroken reference plane (In1/In4 GND), and don't run it next to a switch node. If the scope shows double edges, slow WRX to speed 00 on its own pin. Data and D/CX glitches are harmless between strobes. *Rev 1 has no series-resistor footprint on WRX; see Still to verify.*
+- **Length matching doesn't matter.** Data, D/CX and WRX differ by up to ≈ 25 mm on the main board, ≈ 0.15 ns, against 13 ns hold and 47 ns setup margins. Route for clean, short and ordered; ROUTING_PLAN stage 5's "roughly matched" can be relaxed 🔶.
+- **Byte writes and memcpy corrupt pixels.** FMC_NBL0/1 aren't wired, so an 8-bit store to the bank drives all 16 data lines with one byte undefined. A 32-bit store becomes two 16-bit writes at the same A16 (two pixels), which is fine. Access the registers only through `volatile uint16_t *` (or 32-bit for pixel pairs), never `memcpy`. ES0392 2.6.4 adds that unaligned halfword reads from the FMC aren't supported (no workaround but aligned code; P on every revision) **[ST-ES0392 2.6.4]**.
+- **The Cortex-M7 treats 0x6000 0000 as Normal, cacheable memory** by default, so it can merge, reorder or even speculatively *read* (pulsing RDX) the display registers. Set an MPU region over the bank as **Device** (§1 firmware rule 4). Device writes are still posted, so put a `__DSB()` after the last pixel before anything that depends on the bus having finished (a RESX pulse, a delay, Sleep In).
+- **The Discovery's init sequence is for RGB mode; parts of it are wrong here.** It sets RGB Interface Signal Control (B0h = C2h) and Interface Control F6h's third byte to 06h (DM = 01 RGB mode, RM = 1). In 8080 mode F6h byte 3 must be **00h** (DM = 00 internal clock, RM = 0 system interface) **[ILI §8.3.28]**, B0h isn't needed, and the pixel format must be **COLMOD 3Ah = 55h** (16 bit/px). Its power, VCOM and gamma values were tuned for the Discovery's panel, not this IPS one: start from EastRising's sample init for the ER-TFT028A2-4 🔶. IPS ILI9341 panels often need **Display Inversion ON (21h)** and BGR = 1 in MADCTL to show correct colours; check on first light 🔶.
+- **Write in the panel's scan order to get tear-free frames.** The panel refreshes its GRAM along its native 320-line portrait axis whatever MADCTL says. If the firmware rotates with MADCTL (MV = 1, the cheap way), a landscape write sweeps *across* the scan, so a moving image can show a diagonal tear. Writing in native order (rotating in software, which the prototype's `lv_port_disp.c` already does) and starting on TE's rising edge keeps the write ahead of the scan (5.8 ms vs 14.3 ms). For a mostly static calculator screen either is acceptable; it matters for graph tracing and scrolling 🔶.
+- **RESX is held high by R1, so "power-on reset" never happens by itself.** ILI §12.1: with RESX high at power-up, a hardware reset must follow, or correct operation "is not guaranteed". Firmware always pulses PD13 at boot.
+- **An MCU reset leaves the panel running.** PD13 goes to analog (high-Z), R1 keeps RESX high, and the panel goes on showing its GRAM, while the AW9364's EN pull-down turns the backlight off (§6). So a crash, watchdog or DFU entry shows a dark screen, not garbage or white. Boot's hardware reset then starts from a known state.
+- **"Off" now looks like off.** In 8080 mode the panel holds its own image, so the prototype's white fade (RGB mode, PROJECT_STATUS "Known issues") goes away: backlight off → Display Off (28h) → Sleep In (10h) blanks the panel and keeps GRAM. The IPS panel is normally black, so the unlit glass is dark 🔶. Sleep In takes 120 ms to finish: don't enter ship mode (which drops +3V3) sooner.
+- **TE is an output that can float.** With the FFC unplugged (bench, carrier swap) PD6 is an open input with EXTI6 armed; enable the MCU's pull-down on PD6. TE is held low in Sleep In and when TE is off, so it generates no interrupts in Stop.
+- **Image sticking is the long-term risk**, not burn-in. The TI-81's automatic power-down (blank after idle) protects the panel; don't add a mode that keeps a static screen lit for hours, and prefer the Sleep In path over "backlight off only" for long idles [ER §7].
+
+### Placement and routing (board file, 2026-11-29)
+
+| Item | As placed | Note |
+|---|---|---|
+| J4 | (146.19, 96.20), 0°, **B.Cu**; body x 131.3–161.1, y 91.8–98.1; signal pads at y 97.49 | placed for the 50 mm cable (carrier README item 5); 2.0 mm tall |
+| U1 | (126.5, 66.0), 180°, B.Cu | §1; FMC pins come out of three sides |
+| DB4–DB12 | U1 pins 37–45 (y 73.7, the side facing J4) → J4 27–17 | shortest: ≈ 43–44 mm Manhattan |
+| DB13–DB15, DB0–1, DCX, RESX | U1 pins 55–62 (x 118.8, the edge-facing side) → J4 | ≈ 50–65 mm; these share the crowded pin 51–75 strip with J1 (§1 "fan-out") |
+| DB2–3, CSX, WRX, RDX, TE | U1 pins 81–88 (y 58.3, the far side) → J4 29–40 | ≈ 64–67 mm; must come round U1 |
+| Status | **None of the 22 nets has copper yet** (stage 5). Manhattan total 1,181 mm (ROUTING_PLAN) | ⚠️ |
+
+**Routing rules for stage 5** (from this section): GPIO-speed-01 edges, so ordinary 0.15–0.2 mm tracks over solid GND; no FMC trace on In2 across the SYS trunk (ROUTING_PLAN In2 rule); WRX spaced from its neighbours (Gotchas); keep RESX and TE as ordinary slow signals. No test pads on the main board: the carrier has TP1–TP22 on every bus line (carrier README "Test pads").
+
+### Firmware (all the rules this block creates)
+
+1. **Clock:** fmc_ker_ck ≈ **80 MHz** from a PLL output (e.g. PLL1Q = 800 MHz VCO / 10 at 400 MHz SYSCLK, or /12 from the 960 MHz VCO at 480 MHz), not HCLK3. Never above ≈ 100 MHz (data hold, Gotchas).
+2. **FMC bank 1, NOR/SRAM, 16-bit, asynchronous, extended mode (EXTMOD = 1), access mode A:** write ADDSET 2 / DATAST 3 (75 ns), read ADDSET 8 / DATAST 29 / BUSTURN 8 (≈ 560 ns). Write FIFO on, no wait, no burst. Set FMCEN in FMC_BCR1 🔶. Check the waveforms against RM0433 and scope WRX on TP4 before trusting them.
+3. **MPU:** the 0x6000 0000 bank as Device (non-cacheable, shareable, execute-never). Only aligned 16- or 32-bit accesses; no `memcpy`, no byte stores. `__DSB()` before RESX changes and delays.
+4. **Pins:** PD0/1/4/5/7–11/14/15 and PE7–15 as FMC AF (AF12; confirm in CubeMX), **speed 01**, no pull. PD13 (RESX) push-pull output; PD6 (TE) input with **pull-down**, EXTI6 rising edge, enabled only while a frame is pending.
+5. **Boot:** RESX low 1 ms (≥ 10 µs) → high → wait 5 ms → read **RDID4 (D3h)**: a dummy byte, then 00h 93h 41h on D[7:0] **[ILI §8.3.23]**. If it doesn't match, the FFC is unplugged, mis-seated or the cable type is wrong: log it and carry on without the display. Then the init registers (power, VCOM, gamma from the panel vendor; COLMOD 55h; F6h 01 00 00; MADCTL; INVON if needed; TEON mode 1) → wait until 120 ms after the reset → Sleep Out (11h) → wait 5 ms → write the first full frame → Display On (29h) → backlight (§6 rule 4).
+6. **Drawing:** CASET (2Ah) / PASET (2Bh) window → RAMWR (2Ch) → pixels by DMA (MDMA or DMA1/2 memory-to-memory, 16-bit, destination fixed at 0x6002 0000). The source buffer lives in AXI SRAM (DMA1/2 can't reach DTCM): clean the D-cache over it before each transfer, or put it in a non-cacheable MPU region.
+7. **Tear-free updates:** write in the panel's native order (keep the software rotation) and start full-frame or large updates on TE's rising edge.
+8. **Off and Stop:** backlight off (PD12 low, §6) → Display Off (28h) → Sleep In (10h) → **wait 120 ms** before ship mode. In Stop the panel stays in Sleep In (≤ 100 µA) with GRAM intact; on wake: Sleep Out (at least 120 ms after the Sleep In) → 5 ms → Display On → backlight. No redraw needed unless the screen content changed 🔶.
+9. **Power-down timeout:** keep the TI-81's automatic power-down; it is also the panel's image-sticking protection [ER §7].
+
+### Still to verify ⚠️
+
+1. **First light:** the D3h ID read at the slow read timing. A pass proves the straps, the J4 mirror, the cable type and all control lines at once.
+2. **Bus integrity:** write a walking-ones and walking-zeros pattern to GRAM and read it back with RAMRD (2Eh). That finds any open or shorted data line among the 16, on either board or the cable.
+3. **Write margins on the scope** at the carrier test pads (TP4 WRX against the DB pads, GND TP23): data hold ≥ 10 ns after WRX ↑, edges ≤ 15 ns, **no double edge on WRX** at speed 01. If WRX rings, compare speed 00 on that pin, and decide whether rev 2 gets a 22–33 Ω series resistor footprint on WRX by U1 (rev 1 has none).
+4. **FMC waveforms vs RM0433:** confirm the ADDSET/DATAST/BUSTURN arithmetic above (Timing 🔶 rows) with RM0433 in hand and on the scope.
+5. **TE:** ≈ 70 Hz on PD6 after TEON; a full-screen scroll started on TE shows no tear.
+6. **Colours:** MADCTL BGR and INVON on this IPS panel (a red test fill should be red, not cyan or blue).
+7. **Panel current:** +3V3 current with the display on (backlight off) and in Sleep In (expect ≤ 100 µA). Neither datasheet gives the operating figure; it goes into the battery budget (BOM_DRAFT block 3).
+8. **Sleep In look and GRAM retention:** dark glass in Sleep In with the backlight off, and the old image back after Sleep Out without a redraw.
 
 ---
 
