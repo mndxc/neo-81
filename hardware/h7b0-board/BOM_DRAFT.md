@@ -171,7 +171,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 ⚠️ **The divider draws 21 µA all the time** (4.2 V / 200 kΩ): ~0.5 mAh/day, so ~5 years to drain a 1000 mAh cell by itself. It's acceptable, but it's the biggest Stop-mode load after the MCU. If it matters later, put the bottom resistor through a GPIO-switched N-FET.
 
-**LiPo size: about 48 × 50 × 8 mm of usable space** in the old 4×AAA section, estimated from photos (`../enclosure/CASE_MEASUREMENTS.md`, "Battery compartment"; the coin cell and AAA pitch agree on the scale). The ribs between the AAA cradles have to be cut flat. The BOM assumes a **2-wire cell with a built-in protection circuit (PCM)** and no NTC. **Recommended: an 804040-class cell (8 × 40 × 40 mm, ~1000–1200 mAh)**: with its PCM it's ~44 mm long, leaving ~4–6 mm margin each way. **The user plans to Dremel out all the old battery structure** (including the coin-cell wall), which gives ~70 × 48 × 8–9 mm: then a **50 × 60 mm footprint cell at 8 mm (e.g. 805060-class, ~2000–2500 mAh, ICHG ~1 A)** fits with its PCM (~64 mm long). Charging at 1 A needs IINLIM raised from the CC reading; on a 500 mA USB port it charges more slowly, which is harmless. 103040 fits in plan but at 10 mm thick only if the depth turns out ≥ 10 mm. ⚠️ Check the depth with a ruler before buying; capacities are typical listings, not checked:
+**LiPo size: about 48 × 50 × 8 mm of usable space** in the old 4×AAA section, estimated from photos (`../enclosure/CASE_MEASUREMENTS.md`, "Battery compartment"; the coin cell and AAA pitch agree on the scale). The ribs between the AAA cradles have to be cut flat. The BOM assumes a **2-wire cell with a built-in protection circuit (PCM)** and no NTC. **Recommended: an 804040-class cell (8 × 40 × 40 mm, ~1000–1200 mAh)**: with its PCM it's ~44 mm long, leaving ~4–6 mm margin each way. **The user plans to Dremel out all the old battery structure** (including the coin-cell wall), which gives ~70 × 48 × 8–9 mm: then a **50 × 60 mm footprint cell at 8 mm (e.g. 805060-class, ~2000–2500 mAh, ICHG ~1 A)** fits with its PCM (~64 mm long). Charging at 1 A needs IINLIM raised from the CC reading; on a 500 mA USB port it charges more slowly, which is harmless. **Depth measured 2026-11-28: 10.5 mm from the board's back to the case, and the cell faces the board's parts (the bays are open on the board side), so the cell is 8 mm thick at most** (`../enclosure/CASE_MEASUREMENTS.md`, "Depth under the main board"): 103040 and 104050 (10 mm) are out. Capacities are typical listings, not checked:
 
 | Cell code | Size (T × W × L, mm) | Typical capacity | ICHG at 0.5 C |
 |---|---|---|---|
@@ -181,7 +181,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 | 104050 | 10 × 40 × 50 | ~2000 mAh | 1000 mA |
 | **804040** (recommended) | 8 × 40 × 40 | ~1000–1200 mAh | 500 mA |
 
-802540 and 804040 fit the ~48 × 50 × 8 mm space; 103040 fits in plan if the depth allows 10 mm; 603450 and 104050 are too long (50 mm + PCM) for the ~52 mm bay unless the coin-cell wall is removed.
+802540 and 804040 fit the ~48 × 50 × 8 mm space; 103040 and 104050 are too thick (10 mm); 603450 and 104050 are too long (50 mm + PCM) for the ~52 mm bay unless the coin-cell wall is removed.
 
 ## 8. Display backlight driver
 

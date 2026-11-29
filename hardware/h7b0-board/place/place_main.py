@@ -25,10 +25,17 @@ Zones (assumptions, drawn on Dwgs.User):
     (mouth y 157). The cable lies flat here, so only low parts (<= ~1.2 mm:
     0603/0805 passives, crystals, QFN/DFN) go under it.
   * Battery recess (estimated from IMG_4386 / IMG_4379, +-3 mm): x 59-113.5,
-    y 141-212. Only low parts under its floor. J4 (2.0 mm) has to be there
-    for the 50 mm cable; flagged.
-  * Tall parts (LQFP, SOIC, inductors, JST, USB-C) go in the top band
-    (y 120.5-141, outside the corridor) or the bottom band (y > 212).
+    y 141-212. The bays are open on the board side, so the cell faces the
+    parts: board back -> case is 10.5 mm (caliper, 2026-11-28), minus the
+    8 mm cell and ~0.8 mm sheet/swelling leaves ~1.7 mm, so only low parts
+    (<= 1.2 mm) over the cell. J4 (2.0 mm) has to be there for the 50 mm
+    cable; flagged (CASE_MEASUREMENTS.md, open: where the recess starts).
+  * Zoning (user, 2026-11-28): lower section = cell, apart from the USB and
+    power parts in the bottom band; most other parts from J4 up.
+  * Tall parts (LQFP, SOIC, inductors, JST, USB-C) go anywhere outside the
+    cell (10.5 mm there): top band, the strips beside the cell, bottom band.
+  * U1 stays top-left (decision 2026-11-28, ROUTING_PLAN.md "Decision: U1
+    stays top-left", which also records the way back to a top-middle U1).
 """
 import pcbnew
 

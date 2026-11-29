@@ -36,7 +36,7 @@ All of BOM_DRAFT's open decisions are now settled for rev 1:
 
 | # | Decision | Frozen as |
 |---|---|---|
-| 1 | LiPo size | ~805060 class after the Dremel work (~70 × 48 × 8–9 mm); confirm the depth before buying |
+| 1 | LiPo size | ~805060 class after the Dremel work (~70 × 48 mm); **8 mm thick maximum** (depth measured 2026-11-28: 10.5 mm board → case, and the parts over the cell need ~1.7 mm; CASE_MEASUREMENTS). Before buying: check where the recess starts relative to J4 |
 | 2 | NTC | None (2-wire cell) |
 | 3 | True power-off | ON key → QON through D2 |
 | 4 | FFC cable / J4 mapping | Type A, J4 mirrored |

@@ -72,6 +72,25 @@ What this means:
 - At the post end, only ~3.3 mm of front-shell depth sits behind the lip. The 2.80 mm panel uses almost all of it, so the carrier and ZIF sit at about the seam or into the back shell there. At the top end there is ~4 mm more room: a good place for the ZIF.
 - To pin the angle down: use the caliper's depth rod from the rim to the lip at both ends of the bay.
 
+## Depth under the main board (caliper, 2026-11-28)
+
+Source: IMG_4991–4995. Caliper depth rod from the flat inside floor of the back shell to the top edge of the battery-bay walls: **10.5 mm** (= one AAA diameter). **Design value (user, 2026-11-28): 10.5 mm from the main board's back (parts side) to the inside of the case.**
+
+**The bays are open on the board side** (IMG_4995: from inside you look straight through the bays). The original had no plastic between the cells and the board, only a grey insulating sheet with the +/− marks and the foil shield (IMG_4992). So the cell itself faces the board's parts.
+
+Height available for parts on the main board's back:
+
+| Where | Budget |
+|---|---|
+| Outside the cell footprint (top band, the strips beside the cell, the bottom band) | **10.5 mm**: any part on the board fits |
+| Over the cell | **10.5 − cell thickness − ~0.8 mm** (insulating sheet + swelling over the cell's life). With the 8 mm rev 1 cell: **~1.7 mm**, so keep the **≤ 1.2 mm low-parts rule** there |
+
+Consequences:
+
+- **Cell thickness: 8 mm maximum.** A 9 mm cell leaves ~0.3 mm over the 1.2 mm parts; 10 mm cells (103040, 104050) don't fit.
+- An LQFP-100 (1.6 mm) can't go over an 8 mm cell. It could over a ≤ 6 mm cell (~3.7 mm left), at about half the capacity.
+- Put a Kapton or thin FR4 sheet between the cell and the board, as the original did.
+
 ## Battery compartment (photo estimate)
 
 Source: IMG_4379 (back shell, door off, empty bays, ruler beside it), checked against IMG_4383 (angled view of the empty bays). There's no caliper reading yet.
@@ -92,13 +111,15 @@ At 15.1 px/mm:
 | AAA section, across the 4 bays | ~755 | **~50** | 4 × 11.9 mm pitch + end walls |
 | Coin-cell section beside it (separated by a wall) | ~300 × 755 | ~20 × 50 | Not needed any more: VBAT comes from +3V3 (BOM_DRAFT correction 1) |
 | Whole recess including the coin-cell section | ~1145 × 780 | ~76 × 52 | |
-| Depth | — | **≥ 10.5** at the bottom of each cradle | Must hold an AAA (10.5 mm) under the door. The floor is 4 curved cradles with ribs between them, so a flat pouch gets less: **plan on 8–9 mm** after cutting the ribs |
+| Depth | — | **10.5** (caliper, 2026-11-28; see "Depth under the main board") | Board back → inside of the case. The cell must leave room for the parts over it: **8 mm cell maximum** |
 
-Error: about ±2 mm on the plan dimensions (scale and edge picking); depth is inferred, not measured.
+Error: about ±2 mm on the plan dimensions (scale and edge picking). Depth measured 2026-11-28.
 
 **Usable space for a pouch LiPo: about 48 × 50 × 8 mm** in the AAA section once the ribs between the cradles are cut flat, with the cell's protection board (PCM, ~3–4 mm) included in the length. The wires go through to the main board (J3, JST PH).
 
-**Plan (user, 2026-11-27): Dremel out everything that held the old batteries** (ribs, cradles, contacts, the coin-cell holder and the wall between the sections). That gives roughly **70 × 48 × 8–9 mm** (recess ~76 × 52 minus wall margins). Keep the recess **floor**: it is the only thing between the cell and the main board, whose parts side faces it. If the floor is cut through for depth, line it with Kapton or a thin FR4 sheet and keep tall parts out from under it.
+**Plan (user, 2026-11-27): Dremel out everything that held the old batteries** (ribs, cradles, contacts, the coin-cell holder and the wall between the sections). That gives roughly **70 × 48 × 8 mm** (recess ~76 × 52 minus wall margins; 8 mm from the depth budget above). There is no floor between the bays and the main board (corrected 2026-11-28; the earlier note assumed one): line the board side with Kapton or a thin FR4 sheet and keep tall parts out from over the cell.
+
+**Board zoning (user, 2026-11-28):** the lower section of the board is the cell's, apart from the USB and power parts in the bottom band along the bottom edge; most other parts go from the display FFC connector (J4) up. **Open:** where the recess starts relative to the board. The estimate (`place_main.py`, recess from neo81 y 141) puts J4 (2.0 mm tall) ~20 mm inside it, which is over the 1.7 mm budget if the cell fills the recess's whole length. Measure the board's top edge → the recess's top wall (coin-cell end) before buying the cell; if J4 lands over the cell, the cell has to start below J4 (shorter cell) or J4 moves up.
 
 ## Case modification is allowed
 
