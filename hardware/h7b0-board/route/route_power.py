@@ -5,18 +5,22 @@ Run from hardware/h7b0-board with KiCad's bundled Python:
 then fill the zones and check:
   kicad-cli pcb drc --refill-zones --save-board --schematic-parity --severity-all h7b0-board.kicad_pcb
 
-Re-runnable: every track and via it draws goes into the group "ROUTE_STAGE2",
-and every zone it draws is named "PWR_*". A re-run deletes both and draws
-them again; nothing else on the board is touched. Coordinates are sheet
-coordinates (mm), as KiCad shows them.
+FROZEN 2026-11-28 -- kept as a record; DO NOT RE-RUN. Its copper used to sit
+in one KiCad group, "ROUTE_STAGE2", so a re-run could find and replace it.
+After the user's stage 2 review the group was dissolved: 149 items in one group
+made small hand edits awkward. A re-run would now find no group and draw a
+second copy of everything over the board's (possibly hand-edited) copper. The
+guard below stops it. Make later stage 2 changes by hand in KiCad or with a
+small one-off script. Coordinates are sheet coordinates (mm), as KiCad shows
+them.
 
 What it routes (layer plan in ROUTING_PLAN.md "Stage 2"):
   * Charger U2 (BQ25895), TI SLUSC88C §11.1 order: PMID caps, SW node, BTST,
     REGN, SYS caps, BAT cap, VBUS cap, PGND. Power nets are B.Cu zones
     (solid pad connections) shaped by hand; the zone filler keeps the
     clearances. SW is kept small: L1 pad, pins 19/20, C21 and TP10 only.
-  * VBUS J2 -> C18/U2: B.Cu at both ends, an In2 pour in between (>= 4 vias
-    each end). VBAT J3 -> C24/U2: In2 + In3 pours (3 + 3 vias).
+  * VBUS J2 -> C18/U2: B.Cu at both ends, an In2 pour in between (5 vias at
+    J2, 3 at C18; up to 3 A; vias kept off the keypad mask openings). VBAT J3 -> C24/U2: In2 + In3 pours (3 + 3 vias).
   * SYS: B.Cu round the charger, then a 2.0 mm In3 trunk up the column gap
     to U7/J4 (backlight LEDA) and the RT8059 input. EN is tied to SYS
     through its own via (no room round U3 on B.Cu).
@@ -32,7 +36,12 @@ What it routes (layer plan in ROUTING_PLAN.md "Stage 2"):
 Every via is checked against the keypad keep-outs (KP_NOVIA_*): all vias are
 through vias and reach the keypad pads on F.Cu.
 """
-import pcbnew
+import sys
+
+sys.exit('route_power.py is frozen (2026-11-28): its group was dissolved, so a '
+         're-run would duplicate the stage 2 copper. See the docstring.')
+
+import pcbnew  # noqa: E402  (kept so the record still reads as a script)
 
 PCB = 'h7b0-board.kicad_pcb'
 B = pcbnew.LoadBoard(PCB)
@@ -56,6 +65,16 @@ grp.SetName(GROUP)
 B.Add(grp)
 BAD = []
 KEEP = [z for z in B.Zones() if z.GetZoneName().startswith('KP_NOVIA_')]
+# Via copper reaches F.Cu. Each key's F.Mask opening (a 6.4 mm circle round
+# its pads) is bare copper where the carbon pill presses, so a via must stay
+# outside it with a mask web: power nets 0.5 mm, everything else 0.25 mm
+# (also enforced by h7b0-board.kicad_dru).
+KP_AREAS = [g.GetEffectiveShape() for f in B.GetFootprints()
+            if f.GetReference().startswith('SW')
+            for g in f.GraphicalItems() if g.GetLayer() == pcbnew.F_Mask]
+KP_AREAS += [p.GetEffectiveShape(pcbnew.F_Cu) for f in B.GetFootprints()
+             if f.GetReference().startswith('SW') for p in f.Pads()]
+KP_POWER = {'VBUS', 'VBAT', 'SYS', 'PMID', '+5V'}
 
 
 def P(x, y):
@@ -86,6 +105,10 @@ def via(netname, x, y, d=0.8, drill=0.4):
     for z in KEEP:
         if z.Outline().Collide(P(x, y), MM(d / 2)):
             BAD.append(f'via {netname} ({x}, {y}) in {z.GetZoneName()}')
+    need = 0.5 if netname in KP_POWER else 0.25
+    c = pcbnew.SHAPE_CIRCLE(P(x, y), MM(d / 2))
+    if any(a.Collide(c, MM(need) - 1) for a in KP_AREAS):
+        BAD.append(f'via {netname} ({x}, {y}) < {need} mm from a key mask opening')
     v = pcbnew.PCB_VIA(B)
     v.SetPosition(P(x, y))
     v.SetWidth(MM(d))
@@ -169,11 +192,11 @@ zone('VBUS_C18', BK, 'VBUS', 3, [(172.9, 150.15), (173.75, 150.15), (173.75, 148
                                  (175.0, 151.2), (173.75, 151.2), (173.75, 150.55),
                                  (172.9, 150.55)])
 path(BK, 'VBUS', 0.25, [(172.662, 150.35), (174.35, 150.35)])
-for x in (175.3, 176.3, 177.3, 178.3):
+for x in (176.3, 177.3, 178.3):   # 3 vias: a 4th at 175.3 was 0.45 mm from SW105's pad
     via('VBUS', x, 149.05)
 # C18 ground
-path(BK, 'GND', 0.5, [(176.25, 150.35), (179.0, 150.6), (179.9, 150.4)])
-via('GND', 179.0, 150.6)
+path(BK, 'GND', 0.5, [(176.25, 150.35), (179.2, 150.1), (179.9, 150.4)])
+via('GND', 179.2, 150.1)
 via('GND', 179.9, 150.4)
 
 # --- SYS round the charger: L1 pad 2, pins 15/16, C22, C23, 2 vias to the
@@ -190,10 +213,10 @@ via('SYS', 166.8, 150.2)
 zone('VBAT_U2', BK, 'VBAT', 2, [(167.9, 152.2), (169.15, 152.2), (169.15, 154.2),
                                 (168.7, 154.2), (168.7, 157.0), (166.5, 157.0),
                                 (166.5, 154.1), (167.9, 154.1)])
-via('VBAT', 167.0, 156.3)
+via('VBAT', 167.3, 156.6)
 via('VBAT', 167.9, 156.3)
 via('VBAT', 168.25, 155.3)   # 3 vias: up to ~3.8 A while boosting
-path(BK, 'VBAT', 0.4, [(164.8, 157.6), (166.0, 156.6), (167.0, 156.3)])
+path(BK, 'VBAT', 0.4, [(164.8, 157.6), (166.0, 156.6), (167.3, 156.6)])
 
 # --- PGND: pins 17/18 and 9 to the exposed pad (its thermal vias reach the
 # GND planes); ILIM to R4, R4 to GND.
@@ -208,8 +231,8 @@ via('GND', 170.7, 158.0, 0.6, 0.3)
 path(BK, 'GND', 0.5, [(165.675, 153.15), (165.675, 154.75), (164.12, 154.775)])
 zone('GND_CHG', BK, 'GND', 1, [(162.8, 154.25), (166.2, 154.25), (166.2, 155.4),
                                (164.9, 156.9), (162.8, 156.9)])
-via('GND', 163.3, 156.3)
-via('GND', 164.2, 156.3)
+via('GND', 163.0, 156.2)
+via('GND', 163.8, 156.5)
 # C20 (REGN cap) ground and TP18.
 path(BK, 'GND', 0.4, [(169.6, 143.05), (169.0, 143.05)])
 via('GND', 169.0, 143.05, 0.6, 0.3)
@@ -219,7 +242,7 @@ path(BK, 'GND', 0.3, [(166.5, 139.0), (168.9, 141.0), (169.0, 143.05)])
 # J2 VBUS pads B4A9 (146.43, 156.5) and A4B9 (151.23, 156.5): each up to a
 # row of vias; In2 pour from there to C18's vias.
 path(BK, 'VBUS', 0.6, [(146.43, 156.2), (146.43, 155.2), (145.8, 154.4), (144.0, 154.4)])
-for x in (144.0, 144.9, 145.8):
+for x in (144.0, 144.9):   # 2 vias: a 3rd at 145.8 touched SW103's mask opening
     via('VBUS', x, 154.4)
 path(BK, 'VBUS', 0.6, [(151.23, 156.2), (151.23, 155.0), (152.0, 154.2), (154.7, 154.2)])
 for x in (152.9, 153.8, 154.7):
@@ -302,9 +325,9 @@ zone('SYS_BUCK', BK, 'SYS', 6, [(167.6, 69.85), (170.45, 69.85), (170.45, 75.3),
 via('SYS', 168.2, 72.3)
 via('SYS', 168.2, 73.5)
 # EN -> its own via -> In3 -> the SYS vias
-path(BK, 'SYS', 0.25, [(172.6, 68.45), (173.2, 67.85), (174.95, 67.6)])
-via('SYS', 174.95, 67.6, 0.6, 0.3)
-path(IN3, 'SYS', 0.3, [(174.95, 67.6), (171.0, 71.55), (168.2, 72.3)])
+path(BK, 'SYS', 0.25, [(172.6, 68.45), (173.2, 67.85), (175.05, 67.5)])
+via('SYS', 175.05, 67.5, 0.6, 0.3)
+path(IN3, 'SYS', 0.3, [(175.05, 67.5), (171.0, 71.55), (168.2, 72.3)])
 # LX -> L2, TP19
 path(BK, LX3, 0.6, [(172.5, 70.35), (173.8, 70.35)])
 path(BK, LX3, 0.4, [(174.1, 72.0), (174.4, 74.2)])
@@ -320,19 +343,19 @@ zone('3V3_BUCK', BK, '+3V3', 2, [(176.2, 68.3), (179.9, 68.3), (179.9, 64.0),
                                  (181.8, 64.0), (181.8, 72.9), (181.2, 72.9),
                                  (181.2, 74.4), (176.0, 74.4), (176.0, 72.5),
                                  (176.2, 72.5)])
-for x, y in ((178.8, 69.4), (178.8, 70.4), (180.0, 69.4)):
+for x, y in ((178.8, 69.4), (178.8, 70.2), (180.0, 69.4)):
     via('+3V3', x, y)
-path(BK, 'GND', 0.4, [(178.075, 74.2), (177.6, 75.6)])            # C27 GND
-via('GND', 177.6, 75.6)
-path(BK, 'GND', 0.4, [(182.075, 73.35), (182.6, 71.3), (182.6, 70.9)])   # C28 GND
-via('GND', 182.6, 70.9)
+path(BK, 'GND', 0.4, [(178.075, 74.2), (177.1, 76.0)])            # C27 GND
+via('GND', 177.1, 76.0)
+path(BK, 'GND', 0.4, [(182.075, 73.35), (182.6, 71.3), (182.6, 70.6)])   # C28 GND
+via('GND', 182.6, 70.6)
 # FB: pin 5 -> R24/R11 (FB) and C29 under the divider; FB_MID R10 -> R24
 path(BK, FB, 0.25, [(169.963, 68.2), (170.125, 67.1)])
 path(BK, FB, 0.25, [(170.125, 66.65), (170.125, 65.0)])
 path(BK, FB, 0.25, [(166.875, 66.65), (166.875, 67.6), (169.7, 67.6), (169.963, 68.2)])
 path(BK, FBM, 0.2, [(166.925, 65.3), (167.3, 65.825), (168.2, 65.825), (168.475, 66.3)])
-path(BK, 'GND', 0.3, [(168.475, 64.6), (166.6, 63.6), (165.9, 63.6)])   # R11 GND
-via('GND', 165.9, 63.6, 0.6, 0.3)
+path(BK, 'GND', 0.3, [(168.475, 64.6), (166.6, 63.6), (165.6, 63.6)])   # R11 GND
+via('GND', 165.6, 63.6, 0.6, 0.3)
 path(BK, '+3V3', 0.3, [(165.3, 65.0), (165.3, 66.65)])            # R10, C29 top
 path(BK, '+3V3', 0.3, [(165.3, 65.8), (164.3, 65.8)])
 via('+3V3', 164.3, 65.8, 0.6, 0.3)

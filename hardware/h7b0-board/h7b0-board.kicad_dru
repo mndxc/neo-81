@@ -8,3 +8,19 @@
 (rule "J2 peg NPTH to own pads (HRO land pattern, JLCPCB min 0.2 mm)"
 	(condition "A.memberOfFootprint('J2') && B.memberOfFootprint('J2')")
 	(constraint hole_clearance (min 0.2mm)))
+
+# Keypad: each SW footprint has a 6.4 mm F.Mask opening (bare ENIG) where the
+# rubber mat's carbon pill presses. Every via is a through via with copper on
+# F.Cu under tenting mask only; if a via's ring sits in or at the edge of an
+# opening, the pill can join it to a key line. So vias stay outside the
+# openings with a mask web: 0.25 mm for any via, 0.5 mm for power nets (a
+# short would put up to 5 V on an MCU GPIO). Decided 2026-11-28 after the
+# stage 2 review found a VBUS via touching SW103's opening.
+# physical_clearance, not clearance: the keypad pads carry a local 0.1 mm
+# clearance, which overrides custom clearance rules. Later rules win.
+(rule "Via to key contact area 0.25 mm"
+	(condition "A.Type == 'Via' && B.memberOfFootprint('SW*') && (B.Type == 'Pad' || B.Layer == 'F.Mask')")
+	(constraint physical_clearance (min 0.25mm)))
+(rule "Power via to key contact area 0.5 mm"
+	(condition "A.Type == 'Via' && (A.NetName == 'VBUS' || A.NetName == 'VBAT' || A.NetName == 'SYS' || A.NetName == 'PMID' || A.NetName == '+5V') && B.memberOfFootprint('SW*') && (B.Type == 'Pad' || B.Layer == 'F.Mask')")
+	(constraint physical_clearance (min 0.5mm)))

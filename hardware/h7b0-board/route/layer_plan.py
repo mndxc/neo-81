@@ -31,7 +31,9 @@ PCB = 'h7b0-board.kicad_pcb'
 B = pcbnew.LoadBoard(PCB)
 MM = pcbnew.FromMM
 ToMM = pcbnew.ToMM
-KEEP_MARGIN = 0.15   # mm past the pad copper (via-to-pad clearance is DRC's job)
+KEEP_MARGIN = 0.15   # mm past the pad copper. Catches vias IN a pad only; the
+# real limit is in h7b0-board.kicad_dru: vias stay outside each key's 6.4 mm
+# F.Mask opening (0.25 mm, power nets 0.5 mm).
 
 # ---------------------------------------------------------------- 1. stackup
 # The stackup isn't exposed to the Python API (KiCad 10), so write_stackup()
