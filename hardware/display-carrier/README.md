@@ -2,7 +2,7 @@
 
 A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 50-pin FFC (the same connector part as the panel's J1). It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
 
-**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4). **2026-11-28 (later):** keypad end re-drawn from the original TIETL board ([Outline from the TIETL](#outline-from-the-tietl-2026-11-28)): horns around the holes, two notches for the main board's top screws, corner cuts; DB10–DB15 re-routed round the left notch; DRC 0 at every severity, parity 0. **2026-11-28 (slot):** the tail slot was lengthened to 28.5 mm with square ends ([Slot clearance](#slot-clearance-2026-11-28)); DB15–DB7 now hop round the notch; DRC 0 at every severity, parity 0.
+**Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4). **2026-11-28 (later):** keypad end re-drawn from the original TIETL board ([Outline from the TIETL](#outline-from-the-tietl-2026-11-28)): horns around the holes, two notches for the main board's top screws, corner cuts; DB10–DB15 re-routed round the left notch; DRC 0 at every severity, parity 0. **2026-11-28 (slot):** the tail slot was lengthened to 28.5 mm with square ends ([Slot clearance](#slot-clearance-2026-11-28)); DB15–DB7 now hop round the notch; DRC 0 at every severity, parity 0. **2026-11-29 (cut links):** every bus line and RESX now passes a copper-bridged solder jumper (JP1–JP22), so the FFC pinout can be re-wired by hand if the main board's J4 order changes ([Cut links](#cut-links-2026-11-29)); they replace probe pads TP1–TP22. DRC 0 at every severity, parity 0.
 
 ## Board
 
@@ -91,7 +91,8 @@ WRX, the fastest strobe, has GND on both sides. Each group of four data lines is
 | C1 | 10 µF 0603 X5R | C19702 | Basic |
 | C2, C3 | 100 nF 0603 X7R | C14663 | Basic |
 | R1 | 10 kΩ 0603 1 % | C25804 | Basic. Placed on the top route near J2 (see Routing) |
-| TP1–TP23 | Test pads, copper only (D1.0; GND D1.5) | — | Excluded from BOM and position files. See [Test pads](#test-pads-2026-11-28) |
+| JP1–JP22 | Copper-bridged solder jumpers (cut links), one per bus line and RESX; copper only | — | Excluded from BOM and position files. See [Cut links](#cut-links-2026-11-29) |
+| TP1 | GND probe pad, copper only (D1.5) | — | Excluded from BOM and position files (was TP23 until 2026-11-29) |
 
 ## Open items before ordering
 
@@ -118,7 +119,7 @@ The keypad end copies the original version-B display board (`TIETL`), measured f
 
 The earlier version-A display board (`TI81LCDB-32A`, the larger board in the photos) has a different shape: a 65.6 mm-wide tongue reaching 17.9 mm past its holes, and holes about 64 mm apart. It isn't used here.
 
-**Re-route for the left notch:** under the slot, the notch leaves room for 12 bus lines (y 47.775–51.075, 0.5 mm from both the slot's bottom end at y 47.2 and the notch). The nine outermost lines (DB15–DB7) hop to F.Cu: on B.Cu they go down and fan to a 0.6 mm pitch (DB15–DB10 fan left, DB9–DB7 right), then vias at y 54.4 / 55.2 left of the notch (x 8.0–12.8) take them to an F.Cu corridor at y 48.6–51.0 over the notch. Vias right of the notch (x 19.3–24.1) bring them back to B.Cu, where they run below the band (y 51.375–53.775) to the via row. That adds 18 vias and about 10 mm per line, which doesn't matter against 8080 timing. (It was 6 lines and 15 under the slot until the slot was lengthened, 2026-11-28.)
+**Re-route for the left notch:** under the slot, the notch leaves room for 12 bus lines (y 47.775–51.075, 0.5 mm from both the slot's bottom end at y 47.2 and the notch). The nine outermost lines (DB15–DB7) hop to F.Cu: on B.Cu they go down and fan to a 0.6 mm pitch (DB15–DB10 fan left, DB9–DB7 right), then vias at y 54.4 / 55.2 left of the notch (x 8.0–12.8) take them to an F.Cu corridor at y 48.6–51.0 over the notch. Vias right of the notch (x 19.3–24.1) bring them back to B.Cu, where they run below the band (y 51.375–53.775) to their columns above J2. That adds 18 vias and about 10 mm per line, which doesn't matter against 8080 timing. (It was 6 lines and 15 under the slot until the slot was lengthened, 2026-11-28.)
 
 ## Routing
 
@@ -130,8 +131,8 @@ Routed on 2026-11-27 by `route/route_carrier.py` (KiCad's Python API). The scrip
 
 | Group | Layer and path |
 |---|---|
-| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm on a 0.3 mm pitch. F.Cu fan-out **under J1's body** to a column of 21 vias at x 16.2 (between J1's mouth and the slot, under the tail); **B.Cu** left, down, and under the slot (y 47.8–53.8; DB15–DB7 hop to F.Cu round the left notch); up to a row of vias at y 38.2 above J2, 0.8 mm pitch; F.Cu fan-in to J2 pins 11–37. J2 pins 38–50 (GND) join a bar under the body to the right mounting tab. J2's interior GND pins (14, 16, 18, 23, 28, 33) run up through the via row into the F.Cu pour, with a stitching via each |
-| **LEDK, LEDA, +3V3, RESX** | F.Cu round the **top** of the slot: out of J1's left side, up the left edge, across the top edge, down to J2 pins 2–10. LEDK, LEDA and +3V3 are 0.3 mm (backlight ≈ 80 mA). R1 (RESX pull-up) sits on the +3V3 and RESX lines at x 31.2, y 30 |
+| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm on a 0.3 mm pitch. F.Cu fan-out **under J1's body** to a column of 21 vias at x 16.2 (between J1's mouth and the slot, under the tail); **B.Cu** left, down, and under the slot (y 47.8–53.8; DB15–DB7 hop to F.Cu round the left notch); up to y 38.2 above J2 (0.8 mm pitch) and on to the cut links ([Cut links](#cut-links-2026-11-29)); from each link's pad 2, F.Cu back down and fan-in to J2 pins 11–37. J2 pins 38–50 (GND) join a bar under the body to the right mounting tab. J2's interior GND pins (14, 16, 18, 23, 28, 33) run up between the bus columns into the F.Cu pour, with a stitching via each |
+| **LEDK, LEDA, +3V3, RESX** | F.Cu round the **top** of the slot: out of J1's left side, up the left edge, across the top edge, down to J2 pins 2–10. LEDK, LEDA and +3V3 are 0.3 mm (backlight ≈ 80 mA). R1 (RESX pull-up) sits on the +3V3 and RESX lines at x 31.2, y 30; RESX then passes its cut link JP6 |
 | **+3V3 to VDDI/VCI** (J1 9–11) and C1–C3 | B.Cu jumper at x 7.65 from the J1 45 (IM0) line down to C1. C1–C3 moved to x 6, y 39.0–42.4, rotated so pad 1 (+3V3) faces J1 |
 | **GND** | Pour on both layers, stitching vias, and short bars that join each run of J1/J2 GND pads to a via or a mounting tab |
 
@@ -140,16 +141,23 @@ Routed on 2026-11-27 by `route/route_carrier.py` (KiCad's Python API). The scrip
 - **B.Cu carries the 21-line bus**, against the panel back. It is under solder mask, like the GND pour that was already there. If the panel's back frame is bare metal, put a strip of Kapton on it at the paper test.
 - The bus reference plane is broken in places (under J1 and under J2 the F.Cu above the B.Cu ribbon is mostly tracks). On the carrier the bus traces are 46–114 mm long (WRX 56 mm; DB15 is the longest), well under a nanosecond of delay against 8080 strobes (t_WC ≥ 66 ns), so this is acceptable on a 2-layer board. If edges ring, slow the FMC timing (IC_GUIDE §8).
 
-## Test pads (2026-11-28)
+## Cut links (2026-11-29)
 
-The main board has no display-bus test pads; they are here, on F.Cu, the side that faces the back of the calculator, so they can be probed with the back shell off. Drawn by `route/add_testpoints_sch.py` (schematic, run once) and placed and routed by `route/route_carrier.py`.
+**What they are for.** The FFC pinout is a contract with the main board, which is still being routed. If J4's order ever has to change after the carriers are built, the carrier can be re-wired by hand rather than re-spun. Every 8080 line (TE, CSX, DCX, WRX, RDX, DB0–DB15) and RESX passes through a **copper-bridged solder jumper** JP1–JP22 (`Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm`, the same footprint as the main board's JP2). Pin 1 is the panel side (net `X`), pin 2 the FFC side (net `X_FFC`, which is what J2 connects to). As built, the bridge joins them. They replace the old probe pads TP1–TP22: the jumper pads are the probe points now. The GND probe pad is TP1 (was TP23), at (62.0, 25.0), D1.5. All of it is copper only: no BOM or CPL lines.
 
-- **TP1–TP5, TP7–TP22:** TE, CSX, DCX, WRX, RDX, DB0–DB15. Each line branches north from its via in the row above J2 (y 38.2) on F.Cu, runs 45° to the right and ends on a D1.0 pad. The pads sit in two staggered rows (y 30.4 and 28.0), 1.27 mm apart line to line, 2.54 mm within a row, in J2 order (TE at x 34.0 … DB15 at x 59.4), so no branch crosses another. Each pad has its net name on the silkscreen.
-- **TP6:** RESX, a stub off its vertical at x 31.985 (pad at 33.4, 22.0).
-- **TP23:** GND, D1.5, in the pour at (62.0, 25.0), for the probe ground.
-- The stubs are ≤ 12 mm, which doesn't matter against 8080 timing. Stitching vias (36, 34), (52, 34), (38, 30), (46, 30) and (54, 30) gave way; (42, 22), (50, 22), (58, 22) and (62, 34) replace them.
+**How to re-wire a line.** Cut the bridge between the two pads with a sharp knife and check with a meter that the pads are open. Then solder a 30 AWG (wire-wrap) wire from the line's pad 1 (the north pad, nearer the top edge) to the pad 2 (south pad) of the J2 pin it should now drive. Example: if J4 swaps DB3 and DB4, cut JP10 and JP11, wire DB3 pad 1 → DB4 pad 2 and DB4 pad 1 → DB3 pad 2. Keep the wires short and flat, and don't run a re-routed WRX alongside data lines.
 
-DRC after the change: 0 at every severity, 0 unconnected, parity 0.
+**What they can't fix.** Mechanical problems (slot, tail, outline, holes, J2 height) and a misplaced or wrongly rotated part. A fully mirrored FFC pinout doesn't need them: use the other cable type (A ↔ B). LEDK, LEDA and +3V3 have no links (0.3 mm lines; a swap there is unlikely).
+
+**Layout.** Drawn by `route/add_cutlinks_sch.py` (schematic, run once), `route/add_cutlinks_pcb.py` plus `../h7b0-board/schgen/addpcb.py` (footprints and nets, run once), and placed and routed by `route/route_carrier.py`.
+
+- **Bus lines (JP1–JP5, JP7–JP22):** jumpers rotated 270° (pad 1 north), 1.27 mm apart line to line in J2 order (TE at x 34.0 … DB15 at x 59.4), in two staggered rows: even lines centred at y 29.75, odd lines at y 25.4, so each line runs up between the pads of the other row. From its bus column at (X, 38.2) above J2, each line takes the old test-pad branch path (up, 45° to the right, up) **on both layers**: F.Cu carries the FFC side from J2 to pad 2; B.Cu carries the panel side on under the jumper to a via 1.75 mm north of the centre, and a short F.Cu stub drops onto pad 1. The via row above J2 is gone for the signal lines (the GND slot vias at y 37.3 stay).
+- **RESX (JP6):** on its vertical at x 31.985, centred at y 33.5, between R1 (which stays on the panel side, so the panel is still held out of reset with the FFC unplugged) and J2.
+- **Labels:** each jumper's Value (the net name) on the silkscreen; lower row below its jumper, upper row above its via.
+
+**Signal integrity.** With the bridges intact, each line gains the branch out to its jumper and back (up to ≈ 25 mm), and the panel and FFC halves of a line run stacked on the two layers over that stretch. The longest line is still under ≈ 140 mm, well under a nanosecond against 8080 strobes (t_WC ≥ 66 ns); the old probe branch was a ≤ 12 mm stub, which a bridged jumper no longer leaves. A re-wired line adds a 20–30 mm wire. Acceptable at these edge rates; if edges ring, slow the FMC timing (IC_GUIDE §8).
+
+DRC after the change: 0 at every severity, 0 unconnected, parity 0; ERC 0.
 
 ## Depth behind J2 (checked 2026-11-27)
 

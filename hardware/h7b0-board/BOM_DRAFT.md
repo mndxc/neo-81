@@ -255,7 +255,7 @@ Either way: **label J4's nets by signal name, not by pin number**, and check the
 
 Mounting holes at the TI-81 screw positions (NPTH or plated to GND; exclude from BOM), test pads for +3V3, SYS, VBAT, GND, QON, and the BOOT0 short pad (block 1). Silkscreen: board name, `${REVISION}`, `${ISSUE_DATE}` (KICAD_CONVENTIONS rule 12).
 
-**Bring-up test pads and unfitted headers (added 2026-11-28, `../REV1_SCOPE.md` "Changes after the freeze").** All copper only on the back (excluded from BOM and position files), drawn by `schgen/add_testpoints.py`, placed by `place/place_main.py`. Flat pads: nothing is fitted; solder pins or wires later if needed. The display-bus test pads are on the carrier instead (`../display-carrier/README.md`, "Test pads").
+**Bring-up test pads and unfitted headers (added 2026-11-28, `../REV1_SCOPE.md` "Changes after the freeze").** All copper only on the back (excluded from BOM and position files), drawn by `schgen/add_testpoints.py`, placed by `place/place_main.py`. Flat pads: nothing is fitted; solder pins or wires later if needed. The display-bus probe points are on the carrier instead: the pads of its cut links JP1–JP22 (`../display-carrier/README.md`, "Cut links").
 
 | Ref | Net(s) | Pad | Why |
 |---|---|---|---|

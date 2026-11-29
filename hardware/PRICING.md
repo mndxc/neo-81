@@ -2,32 +2,33 @@
 
 **Parts re-checked live on 2026-11-28** (every JLCPCB part number and the LCSC cables). PCB quotes and coupons are from 2026-11-27; the fee page was updated 2026-10-22. Prices are in USD, before shipping and import duty. Prices and stock change daily, so re-check before ordering.
 
-The order assumed is the prototype minimum: **5 bare boards, 2 assembled**, Economic PCBA, parts on one side.
+The order assumed is the prototype minimum, **5 bare boards, 2 assembled**, Economic PCBA, parts on one side, except the carrier: **4 assembled of 5** (2026-11-29: one reference, three for the three panels; the fifth bare). JLCPCB's assembly-quantity choices weren't checked: if the quote page doesn't offer 4, assemble all 5 (≈ +$0.75).
 
 ## Summary
 
 | Item | Cost |
 |---|---|
-| Display carrier: 5 boards, 2 assembled | **≈ $18.50** |
+| Display carrier: 5 boards, 4 assembled | **≈ $19.95** |
 | Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $137** |
 | FFC cables (LCSC, combined shipping): 5 × 50 mm + 5 × 60 mm, length not final (live 2026-11-29) | ≈ $1.22 |
-| **Total** | **≈ $156 + shipping** (≈ $126 with the High-Layer $30 coupon) |
+| **Total** | **≈ $158 + shipping** (≈ $128 with the High-Layer $30 coupon) |
 
 Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
 
 ## Display carrier (exact BOM)
 
-| Item | Detail | Cost for 2 assembled |
+| Item | Detail | Cost for 4 assembled |
 |---|---|---|
 | PCB | 2-layer, 70.47 × 52.70 mm, 1.0 mm, qty 5, 2-day build | $4.00 |
-| J1 | XUNPU FPC-05F-50PH20, C2856813, Extended. 9,655 in stock, $0.2737 (2026-11-28) | $0.55 |
-| J2 | XUNPU FPC-05F-50PH20, C2856813: **same part as J1** since 2026-11-28, $0.2737 | $0.55 |
+| J1 | XUNPU FPC-05F-50PH20, C2856813, Extended. 9,655 in stock, $0.2737 (2026-11-28) | $1.09 |
+| J2 | XUNPU FPC-05F-50PH20, C2856813: **same part as J1** since 2026-11-28, $0.2737 | $1.09 |
 | C1–C3, R1 | Basic 0603 parts (C19702, C14663, C25804). Not priced individually: a few cents, plus JLCPCB's minimum part quantities | ≈ $0.20 |
 | Setup fee | Economic PCBA | $8.18 |
 | Stencil | | $1.53 |
 | Extended feeder loading | **1** Extended part (J1 and J2 share it) × $3.07 | $3.07 |
-| SMT joints | 122 per board × 2 × $0.0016 | $0.39 |
-| **Total** | | **≈ $18.47** |
+| SMT joints | 122 per board × 4 × $0.0016 | $0.78 |
+| Cut links JP1–JP22, probe pad TP1 | Copper only (2026-11-29) | $0 |
+| **Total** | | **≈ $19.94** (2 assembled: ≈ $18.47; 5 assembled: ≈ $20.70) |
 
 ## Main board (full component BOM; prices read live 2026-11-28)
 
