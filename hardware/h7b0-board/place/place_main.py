@@ -124,8 +124,8 @@ P = {
 
     # ---- USB-C path, bottom band
     'U6': (86.33, 216.6, 90),   # ESD right behind J2
-    'R16': (82.4, 216.6, 90),   # CC1 Rd
-    'R17': (90.3, 216.6, 90),   # CC2 Rd
+    'R16': (90.3, 216.6, 90),   # CC1 Rd (right: J2's CC1 and U6 pin 1 are on the right; swapped 2026-11-29)
+    'R17': (82.4, 216.6, 90),   # CC2 Rd (left)
 
     # ---- Charger, bottom-right band (stage 0 review, 2026-11-28; BQ25895
     # SLUSC88C §11.1 priority list). U2 at 180 deg: SW/BTST/REGN/PMID face
@@ -212,8 +212,8 @@ P = {
     'TP6': (94.0, 211.5, 0),    # VBUS, above J3 on the J2 -> C18 run
     'TP17': (115.9, 174.4, 0),  # PI_EN, by R14 (2026-11-28, route/pi_boost.py)
     'TP16': (117.9, 181.4, 0),  # +5V, beside the lane to J5 (2026-11-28)
-    'TP21': (82.4, 213.0, 0),   # CC1, above R16
-    'TP22': (90.3, 213.0, 0),   # CC2, above R17
+    'TP21': (90.3, 213.0, 0),   # CC1, above R16
+    'TP22': (82.4, 213.0, 0),   # CC2, above R17
 }
 P.pop('R20_')
 

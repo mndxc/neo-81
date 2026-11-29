@@ -746,18 +746,18 @@ PD12: GPIO push-pull output, low speed, no pull. It's left in analog mode until 
 ### Circuit (from the netlist and board file, 2026-11-29) ✅
 
 ```
-J2 D+ (A6+B6) ── U6 pin 1 ─────────────────────────────────────── PA12 (U1 pin 71)
-J2 D− (A7+B7) ── U6 pin 2 ─────────────────────────────────────── PA11 (U1 pin 70)
-J2 CC1 (A5)   ── U6 pin 4 ──┬─ R16 5.1 k ─ GND        ≈ 75 mm   ┌ R18 10 k ─┬─ PC4 (pin 32)
-                            └─ TP21 ──────────────────────────────┘    C38 100 nF ─ GND
-J2 CC2 (B5)   ── U6 pin 5 ──┬─ R17 5.1 k ─ GND        ≈ 75 mm   ┌ R19 10 k ─┬─ PC5 (pin 33)
-                            └─ TP22 ──────────────────────────────┘    C39 100 nF ─ GND
-U6 GND pins 3, 8 ── GND;  U6 NC pins 6, 7, 9, 10: unconnected (netlist)
+J2 D+ (A6+B6) ── U6 pins 4 + 7 ────────────────────────────────── PA12 (U1 pin 71)
+J2 D− (A7+B7) ── U6 pins 2 + 9 ────────────────────────────────── PA11 (U1 pin 70)
+J2 CC1 (A5)   ── U6 pins 1 + 10 ─┬─ R16 5.1 k ─ GND   ≈ 75 mm   ┌ R18 10 k ─┬─ PC4 (pin 32)
+                                 └─ TP21 ─────────────────────────┘    C38 100 nF ─ GND
+J2 CC2 (B5)   ── U6 pins 5 + 6 ──┬─ R17 5.1 k ─ GND   ≈ 75 mm   ┌ R19 10 k ─┬─ PC5 (pin 33)
+                                 └─ TP22 ─────────────────────────┘    C39 100 nF ─ GND
+U6 GND pins 3, 8 ── GND.  Each NC pin is on its channel's net (flow-through), since 2026-11-29
 J2 VBUS ── VBUS pour (In2) ── C18 4.7 µF at U2 pin 1      (no TVS on VBUS)
 J2 shell tabs 1–4, GND pins ── GND
 ```
 
-The board matches the netlist pad for pad. **Nothing is routed yet** except J2's VBUS pads (stage 2); D± and CC are stage 3, the CC runs to the MCU stage 8.
+**Pin assignment changed 2026-11-29** to follow J2's pin order (it was D+ 1, D− 2, CC1 4, CC2 5, NC pins unconnected; Gotchas). The board matches the netlist pad for pad. **Nothing is routed yet** except J2's VBUS pads (stage 2); D± and CC are stage 3, the CC runs to the MCU stage 8.
 
 ### Parts and why each value
 
@@ -794,9 +794,9 @@ The board matches the netlist pad for pad. **Nothing is routed yet** except J2's
 
 ### Gotchas
 
-- **⚠️ U6's pin assignment doesn't match J2's pin order, and the keypad makes the crossing unroutable.** J2, left to right on the board: CC2 (147.08) · D+ D− D+ D− (148.08–149.58) · CC1 (150.08). U6, left to right: pin 5 CC2 (147.83) · pin 4 CC1 · pin 3 GND · pin 2 D− · pin 1 D+ (149.83). So CC1 has to cross the D± pair between J2 and U6. That segment, and U6 itself, lie entirely under **SW103's key opening** (no vias in x 145.6–151.53, y 149.0–155.49, plus the 0.25 mm rule), so the crossing can't hop layers, and B.Cu alone has no way round. **Fix (schematic, recommended):** re-assign the channels to J2's order, which TI allows: **pin 5 = CC2, pin 4 = D+, pin 2 = D−, pin 1 = CC1.** That splits the pair around the GND pin (1.0 mm apart for ≈ 1 mm), which costs nothing at 12 Mb/s. Because GND is always the middle pin, every crossing-free assignment splits the pair. ROUTING_PLAN stage 3 needs this first.
-- **⚠️ Flow-through needs the NC pads on the signal nets.** TI's layout runs each trace across pin n and its opposite NC pin (1↔10, 2↔9, 4↔7, 5↔6) **[TI-TPD Fig 7-11, T4-2]**; the 0.2 mm gaps between the 0.3 mm pads leave no room to route out any other way except round the two end pins. In the netlist pins 6, 7, 9 and 10 are on their own `unconnected-` nets, so a track over them is a DRC short. **Fix:** wire each NC pin to its channel's net in the schematic (the symbol's NC pins are type "free", so ERC stays clean). TI allows NC pins "floating or grounded"; joining them to the signal changes nothing electrically.
-- **🔶 R16/R17 and TP21/TP22 sit on the wrong sides.** R16 (CC1) and TP21 are at x 144.9 (left), R17 (CC2) and TP22 at x 152.8 (right), but J2's CC1 is on the right and CC2 on the left. Even with today's U6 pinout, CC2 would cross. With the re-assignment above, **swap R16 ↔ R17 and TP21 ↔ TP22** in `place/place_main.py` (both positions are outside the key's no-via area, so their GND vias are fine).
+- **✅ Fixed 2026-11-29: U6's pin assignment didn't match J2's pin order, and the keypad made the crossing unroutable.** J2, left to right on the board: CC2 (147.08) · D+ D− D+ D− (148.08–149.58) · CC1 (150.08). U6, left to right: pin 5 CC2 (147.83) · pin 4 CC1 · pin 3 GND · pin 2 D− · pin 1 D+ (149.83). So CC1 has to cross the D± pair between J2 and U6. That segment, and U6 itself, lie entirely under **SW103's key opening** (no vias in x 145.6–151.53, y 149.0–155.49, plus the 0.25 mm rule), so the crossing can't hop layers, and B.Cu alone has no way round. **Fix (done in the schematic and board, ERC 0, parity 0):** the channels follow J2's order, which TI allows: **pin 5 = CC2, pin 4 = D+, pin 2 = D−, pin 1 = CC1.** That splits the pair around the GND pin (1.0 mm apart for ≈ 1 mm), which costs nothing at 12 Mb/s. Because GND is always the middle pin, every crossing-free assignment splits the pair.
+- **✅ Fixed 2026-11-29: flow-through needs the NC pads on the signal nets.** TI's layout runs each trace across pin n and its opposite NC pin (1↔10, 2↔9, 4↔7, 5↔6) **[TI-TPD Fig 7-11, T4-2]**; the 0.2 mm gaps between the 0.3 mm pads leave no room to route out any other way except round the two end pins. Pins 6, 7, 9 and 10 were on their own `unconnected-` nets, so a track over them would have been a DRC short. **Fix (done):** each NC pin is wired to its channel's net in the schematic (10 CC1, 9 D−, 7 D+, 6 CC2; the symbol's NC pins are type "free", so ERC stays clean). TI allows NC pins "floating or grounded"; joining them to the signal changes nothing electrically.
+- **✅ Fixed 2026-11-29: R16/R17 and TP21/TP22 sat on the wrong sides.** R16 (CC1) and TP21 were at x 144.9 (left), R17 (CC2) and TP22 at x 152.8 (right), but J2's CC1 is on the right and CC2 on the left. They were swapped (board and `place/place_main.py`); both positions are outside the key's no-via area, so their GND vias are fine.
 - **🔶 U6's ground return runs ≈ 2.8 mm on B.Cu before it can reach a via.** U6 sits in the middle of SW103's no-via area. The nearest legal via above it is at y ≤ 148.45, so the return is pad 8 → a short wide B.Cu track north between the flow-through traces → **two GND vias** just outside the key area → In4 → back to J2's GND vias and shell tabs. Over In4 at 0.1 mm that's ≈ 0.2 nH/mm, ≈ 0.6 nH in all. At the IEC 8 kV edge (≈ 30 A in ≈ 0.8 ns) that adds ≈ 20 V for under 1 ns on top of the clamp, and the 95 mm of track to the MCU (tens of nH) takes most of it 🔶. Moving U6 north out of the key area would shorten the ground but lengthen the unprotected run and break TI's "as close to the connector as possible"; keep U6 where it is.
 - **No positive injection on PC4/PC5: §10's injection reasoning was wrong (corrected 2026-11-29).** TT pins have no diode to VDD below 4.0 V, so they neither clamp nor take current. Two consequences: (a) **flat battery, MCU unpowered:** the pins don't pull CC down to a dead rail, so the source sees Rd alone (Default 0.41 V, 3 A ≈ 1.7 V), inside the dead-battery window, and 1.7 V is inside the 4.0 V absolute maximum with VDD = 0 ✅; (b) **CC shorted to VBUS** (damaged cable): the 10 k doesn't help, because no current flows; the pin sits at 5 V, **1 V over the 4.0 V absolute maximum**. Above 4.0 V the pin's own ESD structure is what conducts, so the current is limited to ≈ (5 − 4) / 10 k ≈ 0.1 mA, and the 1 ms filter keeps a brief touch below 4 V. **Accepted for rev 1** (a damaged-cable fault, current-limited). Rev 2 parking lot: a clamp that doesn't feed a dead rail (e.g. a 3.6 V Zener after R18/R19).
 - **Keep other traces away from the J2–U6 segment, and round its corners.** A zap on a protected trace radiates into neighbours that haven't been clamped yet **[TI-TPD §7.4.1]**. Here the neighbours are VBUS (which C18 handles) and, on F.Cu, SW103's key pads: In1 and In4 (solid GND) lie between them, so the key is shielded. Route the four traces straight, with arcs or 45° corners.
@@ -811,12 +811,12 @@ All on B.Cu. Placed in `place/place_main.py`; not routed (stage 3: J2 ↔ U6 ↔
 |---|---|---|
 | J2 | (148.83, 158.78), 180° | Signal pads at y 156.5; §10 Placement |
 | U6 | (148.83, 151.60), 90°; pins 1–5 at y 151.99 (facing J2), NC row at y 151.22 | **4.5 mm** from J2's pads (pad centre to pad centre): close, as TI asks ✅. Flow-through direction is right: signals enter on the 1–5 row and leave across the NC row toward the MCU |
-| R16, TP21 (CC1) | (144.9, 151.6), (144.9, 148.0) | swap with R17/TP22 (Gotchas) |
-| R17, TP22 (CC2) | (152.8, 151.6), (152.8, 148.0) | |
+| R16, TP21 (CC1) | (152.8, 151.6), (152.8, 148.0) | right, beside U6 pin 1 / J2 CC1 (swapped 2026-11-29) |
+| R17, TP22 (CC2) | (144.9, 151.6), (144.9, 148.0) | left, beside U6 pin 5 / J2 CC2 |
 | R18/C38, R19/C39 | (129.1, 79.4)/(129.1, 82.7), (130.8, 79.4)/(130.8, 82.7) | Next to PC4/PC5 (U1 pins 32/33), so the filter is at the pin end of the 75 mm run ✅ |
 | Keypad | U6 and the J2–U6 segment sit under SW103 (F.Cu, centre 148.5, 152.25) | no vias in x 145.6–151.53, y 149.0–155.49 (`KP_NOVIA_SW103` + 0.25 mm DRC rule) |
 
-**Stage 3 rules from this section:** (1) the U6 re-assignment and NC-pin nets first (schematic, then update the PCB from the schematic); (2) J2 → U6 straight, no vias, rounded corners, ≈ 0.15–0.2 mm; (3) U6 GND: pads 3 + 8 joined, 0.3–0.4 mm north to two vias at y ≤ 148.45; (4) the D± pair re-forms after the NC row and runs as the 90 Ω `USB` pair; (5) the J2 A6/B6 and A7/B7 joins stay short stubs (§10); (6) leave room for J2 to move back ≈ 1 mm (ROUTING_PLAN stage 3).
+**Stage 3 rules from this section:** (1) ~~the U6 re-assignment and NC-pin nets~~ done 2026-11-29; (2) J2 → U6 straight, no vias, rounded corners, ≈ 0.15–0.2 mm; (3) U6 GND: pads 3 + 8 joined, 0.3–0.4 mm north to two vias at y ≤ 148.45; (4) the D± pair re-forms after the NC row and runs as the 90 Ω `USB` pair; (5) the J2 A6/B6 and A7/B7 joins stay short stubs (§10); (6) leave room for J2 to move back ≈ 1 mm (ROUTING_PLAN stage 3).
 
 ### Firmware (all the rules this block creates)
 
@@ -825,7 +825,7 @@ All on B.Cu. Placed in `place/place_main.py`; not routed (stage 3: J2 ↔ U6 ↔
 
 ### Still to verify ⚠️
 
-1. **Decide the U6 re-assignment + NC-pin nets** (schematic change, Gotchas 1–2), then swap R16/R17 and TP21/TP22. Prerequisite for stage 3.
+1. ~~Decide the U6 re-assignment + NC-pin nets, swap R16/R17 and TP21/TP22~~: done 2026-11-29 (ERC 0; DRC 0 errors apart from the known J8/J5 courtyard overlap; parity 0).
 2. Bench: with a cable plugged in, CC1/CC2 at TP21/TP22 read the same with the MCU running and in reset (proves the ADC pins don't load CC).
 3. Flat-battery start on a 3 A charger: CC at TP21/TP22 ≈ 1.7 V with the MCU unpowered (no clamp to a dead rail), and VBUS comes up.
 4. Optional, if an ESD gun is available: ±8 kV contact on the shell and each exposed pin, then check USB enumerates and CC reads correctly.
@@ -920,14 +920,14 @@ Plain "Off" (Stop) runs a cell flat in about a month per 1000 mAh (~2–3 months
 
 ```
 J2 VBUS (A4B9, B4A9) ── VBUS ── C18 4.7 µF 25 V ── U2 BQ25895 pin 1 ─(RBFET)─ PMID (44 µF) ─► buck ─► SYS (─► U8 ─► Pi)
-J2 CC1 (A5) ── U6 pin 4 ── R16 5.1 k ─ GND
+J2 CC1 (A5) ── U6 pins 1+10 ── R16 5.1 k ─ GND
                         └─ R18 10 k ── CC1_ADC ── C38 100 nF ─ GND,  U1 pin 32 (PC4)
-J2 CC2 (B5) ── U6 pin 5 ── R17 5.1 k ─ GND
+J2 CC2 (B5) ── U6 pins 5+6 ── R17 5.1 k ─ GND
                         └─ R19 10 k ── CC2_ADC ── C39 100 nF ─ GND,  U1 pin 33 (PC5)
-J2 D+ (A6 + B6) ── U6 pin 1 ── U1 pin 71 (PA12, OTG_FS DP)
-J2 D− (A7 + B7) ── U6 pin 2 ── U1 pin 70 (PA11, OTG_FS DM)
+J2 D+ (A6 + B6) ── U6 pins 4+7 ── U1 pin 71 (PA12, OTG_FS DP)
+J2 D− (A7 + B7) ── U6 pins 2+9 ── U1 pin 70 (PA11, OTG_FS DM)
 J2 GND (A1B12, B1A12) + shell tabs 1–4 ── GND;  U6 GND pins 3, 8
-J2 SBU1/SBU2 (A8, B8): unconnected.  U6 NC 6, 7, 9, 10: unconnected (flow-through)
+J2 SBU1/SBU2 (A8, B8): unconnected.  U6 NC 6, 7, 9, 10: on their channels' nets (flow-through; §7, 2026-11-29)
 ```
 
 Both D+ pins and both D− pins are joined, so the plug works either way up. Nothing else touches VBUS: no TVS, no fuse, no bulk cap (reasons below).
