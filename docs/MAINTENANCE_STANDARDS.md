@@ -8,7 +8,8 @@
 
 | File | What goes stale |
 |---|---|
-| `CLAUDE.md` | Feature %, priority list, overall quality rating, scorecard dimension ratings |
+| `CLAUDE.md` | Priority list (one short entry per item) and standing rules |
+| `docs/PROJECT_STATUS.md` | Feature %, overall quality rating, scorecard dimension ratings, known issues |
 | `docs/PROJECT_HISTORY.md` | Session log, completed features, resolved items, milestone reviews — update after every session |
 | `README.md` | Feature status narrative (prose descriptions per area) |
 | `docs/GETTING_STARTED.md` | OpenOCD path version, toolchain PATH entries (test counts: links to `docs/TESTING.md`) |
@@ -27,15 +28,15 @@
 | `App/Tests/test_persist_roundtrip.c` | Hardcoded `PersistBlock_t` size assertion — must match `persist.h` |
 | `scripts/check_sync.sh` | Hard-coded file paths and grep patterns — update when doc structure changes |
 | `scripts/update_test_counts.sh` | Suite executable names — update when a new test executable is added |
-| This file | Scorecard grading criteria (Rises when / Falls when) — ratings live in `CLAUDE.md` |
+| This file | Scorecard grading criteria (Rises when / Falls when) — ratings live in `docs/PROJECT_STATUS.md` |
 
 ---
 
 ## Quality Scorecard
 
-Grading criteria only. Current ratings and the snapshot date live in `CLAUDE.md` "Quality Scorecard". When a dimension's rating changes: update `CLAUDE.md`, then add a Milestone Reviews entry to `docs/PROJECT_HISTORY.md`.
+Grading criteria only. Current ratings and the snapshot date live in `docs/PROJECT_STATUS.md` "Quality Scorecard". When a dimension's rating changes: update `docs/PROJECT_STATUS.md`, then add a Milestone Reviews entry to `docs/PROJECT_HISTORY.md`.
 
-**Scorecard Change Log** — `CLAUDE.md` must maintain a compact change log immediately after the scorecard table in the format below. This makes trends visible; a single snapshot date hides whether a B is stable or recently degraded from A-.
+**Scorecard Change Log** — `docs/PROJECT_STATUS.md` must maintain a compact change log immediately after the scorecard table in the format below. This makes trends visible; a single snapshot date hides whether a B is stable or recently degraded from A-.
 
 ```markdown
 ### Scorecard Change Log
@@ -65,7 +66,7 @@ When a rating changes: add a row here, update the table above, and add a Milesto
 
 Standing rules that apply regardless of current rating. These define the floor — any new code that violates them is a defect, not a style preference.
 
-**Behavioral specification:** `_reference/guidebook/TI81Guidebook.md` is the authoritative spec for all calculator behavior. Any feature that affects observable behavior must match the guidebook unless the deviation is explicitly recorded in `CLAUDE.md` "Deliberate Deviations from Original TI-81". A deviation without that entry is a defect, not a design choice. Before implementing or modifying any feature, locate and read the relevant guidebook chapter (see Table of Contents, pages iii–vi). Cite the chapter/page in the work item or commit message.
+**Behavioral specification:** `_reference/guidebook/TI81Guidebook.md` is the authoritative spec for all calculator behavior. Any feature that affects observable behavior must match the guidebook unless the deviation is explicitly recorded in `docs/DEVIATIONS.md`. A deviation without that entry is a defect, not a design choice. Before implementing or modifying any feature, locate and read the relevant guidebook chapter (see Table of Contents, pages iii–vi). Cite the chapter/page in the work item or commit message.
 
 **Documentation:** `docs/PROJECT_HISTORY.md` is the canonical session log and history archive. All doc files must stay in sync with code; artifact-based updates happen per-commit, session log and number sync happen once per session at close (see Update Rules).
 
@@ -159,7 +160,7 @@ A **breaking change** is any modification that could cause existing saved state 
 
 An item in "Next session priorities" is **done** only when all applicable checkboxes below are met. Do not remove an item from "Next session priorities" until DoD is satisfied.
 
-- [ ] **Guidebook consulted** — for any feature item (untagged): the relevant `_reference/guidebook/TI81Guidebook.md` chapter is cited in the work item description or commit message; observed behavior matches the guidebook or the deviation is recorded in `CLAUDE.md` "Deliberate Deviations from Original TI-81". This checkbox is automatically satisfied for `[bug]`, `[refactor]`, `[testing]`, `[docs]`, `[hardware]`, and `[complexity]` items.
+- [ ] **Guidebook consulted** — for any feature item (untagged): the relevant `_reference/guidebook/TI81Guidebook.md` chapter is cited in the work item description or commit message; observed behavior matches the guidebook or the deviation is recorded in `docs/DEVIATIONS.md`. This checkbox is automatically satisfied for `[bug]`, `[refactor]`, `[testing]`, `[docs]`, `[hardware]`, and `[complexity]` items.
 - [ ] **Host tests pass** — `ctest --test-dir build-tests` exits 0 with no skipped suites
 - [ ] **Hardware validation complete** — or explicitly waived by appending `(hardware waiver: <reason>, <date>)` inline to the item's entry in "Next session priorities"
 - [ ] **Complexity delta rated** — rated neutral / increase / decrease; if `increase`, a `[complexity]` follow-up item exists in "Next session priorities"
@@ -197,7 +198,7 @@ These triggers fire regardless of change size. If the artifact changed, the upda
 ### After Every Commit
 
 - **Complexity delta** — rate neutral / increase / decrease; record it as a `Complexity: <rating>` footer line in the commit message (e.g. `Complexity: neutral`); if increase, also add a `[complexity]` item to `CLAUDE.md` "Next session priorities"
-- **Completed item** — if the commit resolved a priority item, remove it from `CLAUDE.md` "Next session priorities" and update `Est. Done` % if applicable
+- **Completed item** — if the commit resolved a priority item, remove it from `CLAUDE.md` "Next session priorities" and update `Est. Done` % in `docs/PROJECT_STATUS.md` if applicable
 - **Test count changed** — update `docs/TESTING.md` assertion counts (run `scripts/update_test_counts.sh`); update the scorecard Testing row if the rating changed
 - **RAM or FLASH size changed** — update `docs/TECHNICAL.md` Memory Layout section (lines 686–688)
 
@@ -206,21 +207,21 @@ These triggers fire regardless of change size. If the artifact changed, the upda
 Run these once when closing a session — not after each individual commit. A five-commit session gets one session log entry, not five.
 
 - **Session log** — add one entry to `docs/PROJECT_HISTORY.md` "Session Log" (see Entry Tiers below)
-- **CLAUDE.md sync** — verify Feature Completion %, Est. Done values, and open priorities reflect the full session's work
+- **CLAUDE.md / PROJECT_STATUS.md sync** — verify Feature Completion %, Est. Done values (PROJECT_STATUS.md), and open priorities (CLAUDE.md) reflect the full session's work
 - **Public numbers** — if test counts, feature %, or memory % changed during the session, sync them across all docs (see Numbers to Keep in Sync)
 
 ### After a Small Change (single file, < ~100 lines, no new public API)
 
-- **Gotcha check** — does the change create or resolve a gotcha in `CLAUDE.md` "Common Gotchas"?
-- **Feature status** — if the change advances a feature, update `Est. Done` % in `CLAUDE.md`
+- **Gotcha check** — does the change create or resolve a gotcha in `docs/GOTCHAS.md`?
+- **Feature status** — if the change advances a feature, update `Est. Done` % in `docs/PROJECT_STATUS.md`
 - **Bug fix test** — a bug fix without a new or updated test is incomplete
 
 ### After a Medium Change (multiple files, new logic, new API surface)
 
 **Check the Artifact-Based Update Triggers table first** — CalcMode_t, GraphState_t, PersistBlock_t, PRGM commands, and test count changes are all covered there. The items below are the only Medium Change requirements not already in that table:
 
-- **New math function** — update `docs/TECHNICAL.md` Supported Functions table and `CLAUDE.md` Feature Completion Status
-- **Gotcha created or resolved** — update `CLAUDE.md` "Common Gotchas" numbered list
+- **New math function** — update `docs/TECHNICAL.md` Supported Functions table and `docs/PROJECT_STATUS.md` Feature Completion Status
+- **Gotcha created or resolved** — update the `docs/GOTCHAS.md` numbered list
 
 ### After a Large Change (new module, feature complete, major refactor)
 
@@ -231,7 +232,7 @@ Triggers: module extraction, feature shipped, spec alignment, doc restructure.
 - **`docs/GETTING_STARTED.md`** — verify build commands, OpenOCD paths, and test section are accurate
 - **`docs/TESTING.md`** — update if new test executables or coverage targets added (**canonical source for all test counts** — other docs link here)
 - **`README.md`** — update feature % if completion changed significantly (> ~5%)
-- **`CLAUDE.md` Feature Completion Status** — update the `~95%` header if overall completion changed
+- **`docs/PROJECT_STATUS.md` Feature Completion Status** — update the `~95%` header if overall completion changed
 - **`docs/PROJECT_HISTORY.md`** — add a session log entry and update Completed Features if applicable
 - **Scorecard above** — review all 10 dimensions; update any that changed
 - **Document Map above** — add any new doc file
@@ -241,7 +242,7 @@ Triggers: module extraction, feature shipped, spec alignment, doc restructure.
 ### After a Quality Item is Resolved
 
 - **`CLAUDE.md` "Next session priorities"** — remove the resolved item
-- **`CLAUDE.md` "Project Quality"** — update overall rating % if it changed
+- **`docs/PROJECT_STATUS.md` "Quality Scorecard"** — update overall rating % if it changed
 - **Scorecard above** — update the affected dimension rating if it changed
 - **`docs/PROJECT_HISTORY.md`** — add a row to Resolved Items; add a Milestone Reviews entry if a rating changed or a major milestone was reached
 
@@ -263,8 +264,8 @@ When uncertain: if someone reading the history 6 months from now would want a pa
 |---|---|---|
 | Test counts (per-executable) | `docs/TESTING.md` (canonical) | — (`docs/GETTING_STARTED.md` links here; no hardcoded mirror) |
 | Overall test total | `docs/TESTING.md` | — |
-| Feature completion % | `CLAUDE.md` Feature table | `README.md` Status narrative (prose, not a mirrored table) |
-| Overall quality rating | `CLAUDE.md` "Project Quality" | — |
+| Feature completion % | `docs/PROJECT_STATUS.md` Feature table | `README.md` Status narrative (prose, not a mirrored table) |
+| Overall quality rating | `docs/PROJECT_STATUS.md` "Quality Scorecard" | — |
 | Memory layout % used | `docs/TECHNICAL.md` lines 686–688 | — (`docs/ARCHITECTURE.md` links here; no numeric mirror) |
 | `PersistBlock_t` size (bytes) | `App/Inc/persist.h` comment | `test_persist_roundtrip.c`, `docs/TECHNICAL.md` |
 | `PERSIST_VERSION` | `App/Inc/persist.h` | Migration case in `Persist_Load()`, `docs/TECHNICAL.md` Persist Versions table |
@@ -307,9 +308,9 @@ When uncertain: if someone reading the history 6 months from now would want a pa
 | New architectural boundary or module | `docs/ARCHITECTURE.md` diagram + `docs/TECHNICAL.md` Project Structure listing |
 | Expression pipeline stage changed | `docs/TECHNICAL.md` expression pipeline section |
 | PRGM command added, removed, or changed | `docs/PRGM_COMMANDS.md` (canonical) |
-| New gotcha or known issue | `CLAUDE.md` "Common Gotchas" numbered list |
+| New gotcha or known issue | `docs/GOTCHAS.md` numbered list (known issues: `docs/PROJECT_STATUS.md`) |
 | Memory region added or resized | `CLAUDE.md` "Critical Build Settings → SDRAM layout" + linker script + `docs/TECHNICAL.md` |
-| New FLASH sector assigned | `docs/TECHNICAL.md` FLASH sector map + `CLAUDE.md` gotcha #15 |
+| New FLASH sector assigned | `docs/TECHNICAL.md` FLASH sector map + `docs/GOTCHAS.md` #15 |
 
 ---
 
@@ -321,7 +322,7 @@ Items 1–3 (`PersistBlock_t`, `CalcMode_t`, `GraphState_t`) are covered by the 
 
 1. **Test counts** — drift every time a test is added. Always copy from `cmake --build build-tests` output; never estimate.
 
-2. **Feature completion %** — `CLAUDE.md`'s feature table and `README.md`'s status table are independent text blocks describing the same truth.
+2. **Feature completion %** — `docs/PROJECT_STATUS.md`'s feature table and `README.md`'s status table are independent text blocks describing the same truth.
 
 3. **`CLAUDE.md` Architecture file list** — the `App/Src/` table is manually maintained; easy to forget when adding a new extracted module.
 
@@ -355,7 +356,7 @@ git diff <first-session-hash>^..HEAD --stat   # stat of all changes in this sess
 
 For each commit note: new `CalcMode_t` values? New `GraphState_t` fields? `PersistBlock_t` change? New `App/Src/` files? Test count change? Any artifact triggers (see table above) fired? Any `Complexity: increase` footers?
 
-### Step 3 — Verify `CLAUDE.md` is current
+### Step 3 — Verify `CLAUDE.md` and `docs/PROJECT_STATUS.md` are current
 
 **[AI]**
 - [ ] Feature Completion Status % reflects what shipped
@@ -381,7 +382,7 @@ For each commit note: new `CalcMode_t` values? New `GraphState_t` fields? `Persi
 
 **[AI]** — Run `scripts/check_sync.sh` first; it validates most of these automatically. Address any reported drift before proceeding.
 - [ ] `scripts/check_sync.sh` exits 0 (or all reported drifts are explained and resolved)
-- [ ] Feature completion % in `CLAUDE.md` narrative matches `README.md` Status section
+- [ ] Feature completion % in `docs/PROJECT_STATUS.md` matches `README.md` Status section
 - [ ] Memory layout % in `docs/TECHNICAL.md` lines 686–688 reflects current build (check after any file size change)
 
 ### Step 6 — Verify cross-references
@@ -523,7 +524,7 @@ This document may be updated when:
 **Process:**
 1. Propose the change to the user before editing this file
 2. Add a note to `docs/PROJECT_HISTORY.md` Session Log when a significant rule changes
-3. If a scorecard dimension's rise/fall criteria change, immediately re-evaluate the current rating against the new criteria and update `CLAUDE.md`
+3. If a scorecard dimension's rise/fall criteria change, immediately re-evaluate the current rating against the new criteria and update `docs/PROJECT_STATUS.md`
 
 **Do not add rules to solve one-time problems.** If a rule would only have applied to a single past incident, capture the incident in `docs/PROJECT_HISTORY.md` instead. Rules that exist for one past event become noise that dilutes the signal of rules that apply broadly.
 

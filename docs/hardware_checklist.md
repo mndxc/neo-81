@@ -5,6 +5,27 @@ Mark each test ✅ PASS / ❌ FAIL / ⚠️ PARTIAL.
 
 ---
 
+## Open items
+
+Features still waiting for a test on the device (moved here from `CLAUDE.md` on 2026-11-29; when one passes, follow CLAUDE.md's rule for closing a priority item).
+
+| Item | Feature | Relevant files |
+|---|---|---|
+| P28 | cursor_render() refactor | App/Src/calculator_core.c, App/Src/ui_input.c |
+| P10 | PRGM execution | this checklist, App/Src/ui_prgm.c, App/Src/prgm_exec.c |
+| — | Free-cursor + TRACE toggle | App/Src/graph_ui_cursor.c, App/Src/graph.c |
+| — | `Input` no-arg graph exploration | App/Src/prgm_exec.c, App/Src/graph_ui_cursor.c, App/Src/ui_prgm.c |
+| P33h | Connected/Dot mode | App/Src/graph.c, App/Src/ui_mode.c |
+| P35h | Parametric graphing | App/Src/graph_ui.c, App/Src/graph.c, App/Src/calculator_core.c |
+| P38h | Sequential/Simultaneous | App/Src/graph.c, App/Src/ui_mode.c |
+| P40h | Polar coordinate display | App/Src/graph.c, App/Src/ui_mode.c, App/Src/calc_engine.c, App/Src/ui_input.c |
+| — | Interactive DRAW cursor-pick | App/Src/graph_ui.c, App/Src/ui_draw.c, App/Src/graph.c |
+| P29h | DRAW menu | App/Src/ui_draw.c, App/Src/graph.c, App/Src/calculator_core.c |
+| P30h | STAT | App/Src/ui_stat.c, App/Src/calc_stat.c, App/Src/graph.c |
+| P31h | VARS menu | App/Src/ui_vars.c, App/Inc/ui_vars.h |
+| P32h | Y-VARS menu | App/Src/ui_yvars.c, App/Inc/ui_yvars.h |
+| P7 | Ribbon pad wiring | docs/GETTING_STARTED.md (physical access required, indefinite timeline) |
+
 ## Contents
 
 - [Normal Mode / Home Screen](#normal-mode--home-screen) — NM
