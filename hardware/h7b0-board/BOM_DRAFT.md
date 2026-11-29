@@ -119,6 +119,8 @@ Load estimate on +3V3 (⚠️ not measured): STM32H743 at 480 MHz 148 mA typ wit
 
 **Changed 2026-11-28 (correction 11).** The Pi's 5 V comes from **U8, a TPS61023 boost fed from SYS**, enabled by PI_EN (PB0). SYS stays up without a gap when USB is plugged or unplugged (the NVDC power path), so the Pi does too; the old PMID switch dropped out for ~30–40 ms each time. Reference: TI SLVSF14B, §8.2 "Li-ion battery to 5-V boost converter" (2.7–4.35 V in, 5 V 1.5 A out, 1 µH, 10 µF in, 2 × 22 µF out), which is this circuit.
 
+> ⚠️ **DESIGN RULE (decided 2026-11-29): the Pi never powers USB peripherals.** Nothing is ever plugged into the Pi Zero 2 W's USB port, and nothing else draws from the Pi's 5 V. U8, L3, J3 (2 A), the SYS trunk and the thermal budget are sized for a **bare Pi only** (≈ 0.1–0.6 A, design ceiling 1 A out). A Pi with USB devices could pull 1.5 A+ from U8, which overheats it from a low cell (≈ 0.8 W) and puts ≈ 2.8 A through J3. Wanting peripherals means a rev 2 power redesign, not a firmware change.
+
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
 | U8 | TPS61023DRLR | SOT-563 (DRL), 0.6 mm tall | VIN 0.5–5.5 V, VOUT ≤ 5.5 V; 3.7 A typ / **2.7 A min** valley switch limit; 1.5 A at 5 V from a Li-ion cell (§8.2) | Boost SYS → +5V (Pi). EN high ≥ 1.2 V, low ≤ 0.35 V: driven straight from PB0. **Shutdown = true disconnect** (VOUT cut off from VIN), 0.1 µA typ / 0.2 µA max from VIN at 25 °C (§6.5): no standby drain and no back-feed. Pinout FB 1, EN 2, VIN 3, GND 4, SW 5, VOUT 6; KiCad `SOT-563` matches TI's DRL land pattern (0.5 mm pitch) | C919459 | E | 10,405 | 0.2336 |

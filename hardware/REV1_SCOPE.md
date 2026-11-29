@@ -24,7 +24,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **User storage** | W25Q128 16 MB QSPI flash for user data | BOM_DRAFT block 5 |
 | **Clock** | RTC with the Basic 32.768 kHz crystal (trimmed in firmware); 8 MHz HSE crystal | BOM_DRAFT block 1, decisions 5–6 |
 | **Debug** | Tag-Connect TC2030-NL footprint (SWD + SWO + NRST); bring-up test pads TP1–TP34; unfitted header pads J6 (SWD + USART1 console) and J7 (every spare GPIO); display-bus test pads on the carrier (TP1–TP23) | BOM_DRAFT blocks 1 and 11, `display-carrier/README.md` |
-| **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: TPS61023 5 V boost from SYS, enabled by PB0 (since 2026-11-28; was a switch on the charger's boost), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 low until the Pi is tried, and PB7 (charger OTG) low always | BOM_DRAFT block 4 |
+| **Pi Zero 2 W option** | Parts fitted but **no Pi on the first build**: TPS61023 5 V boost from SYS, enabled by PB0 (since 2026-11-28; was a switch on the charger's boost), USART2 link (PA2/PA3), pads J5. Firmware keeps PB0 low until the Pi is tried, and PB7 (charger OTG) low always. **The Pi never powers USB peripherals** (design rule, 2026-11-29: the 5 V supply is sized for a bare Pi; IC_GUIDE §4) | BOM_DRAFT block 4 |
 | **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
 | **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 2 assembled of 5 (**everything assembled by JLCPCB, nothing hand-soldered**, 2026-11-28); 81 fitted parts, 11 Extended | `PRICING.md` |
 

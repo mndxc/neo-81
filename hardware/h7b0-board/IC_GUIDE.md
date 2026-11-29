@@ -358,6 +358,8 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 **Role:** boosts SYS (2.15–4.4 V) to +5V for the Pi header J5, switched by firmware (PB0, PI_EN). Its shutdown is a true input/output disconnect, so U8 is both the Pi's supply and its on/off switch.
 
+> ⚠️ **DESIGN RULE (decided 2026-11-29): the Pi never powers USB peripherals.** Nothing is ever plugged into the Pi Zero 2 W's USB port, and nothing else draws from the Pi's 5 V. U8, L3, J3 (2 A), the SYS trunk and the thermal budget are sized for a **bare Pi only** (≈ 0.1–0.6 A, design ceiling 1 A out). A Pi with USB devices could pull 1.5 A+ from U8, which overheats it from a low cell (≈ 0.8 W) and puts ≈ 2.8 A through J3. Wanting peripherals means a rev 2 power redesign, not a firmware change.
+
 **What this section is:** the single place for the Pi's 5 V supply, written up as a subsystem (like §1, §2 and §10) on 2026-11-29, from the netlist, the board file (KiCad Python API) and a full re-read of SLVSF14B (local copy `TPS61023Boost.pdf`). Part numbers and prices stay in BOM_DRAFT block 4; the UART link to the Pi is in PIN_PLAN. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
 
 ### Why this part ✅
