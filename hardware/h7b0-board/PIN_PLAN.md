@@ -28,7 +28,7 @@ Both H743 parts have the **identical LQFP100 pinout**, so this plan works for ei
 | D13–D15 | PD8, PD9, PD10 | 55, 56, 57 | 19, 18, 17 |
 | CSX ← FMC_NE1 | PD7 | 88 | 38 |
 | D/CX ← FMC_A16 | PD11 | 58 | 37 |
-| WRX ← FMC_NWE | PD5 | 86 | 36 |
+| WRX ← FMC_NWE (through R28 33 Ω, shorted by JP2 as built) | PD5 | 86 | 36 |
 | RDX ← FMC_NOE | PD4 | 85 | 35 |
 | RESX (GPIO) | PD13 | 60 | 10 |
 | TE (EXTI6) | PD6 | 87 | 39 |

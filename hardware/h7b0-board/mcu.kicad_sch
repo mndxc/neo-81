@@ -5237,6 +5237,197 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Jumper:SolderJumper_2_Bridged"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom no)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "JP"
+				(at 0 2.032 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SolderJumper_2_Bridged"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Solder Jumper, 2-pole, closed/bridged"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "solder jumper SPST"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SolderJumper*Bridged*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Bridged_0_1"
+				(rectangle
+					(start -0.508 0.508)
+					(end 0.508 -0.508)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.254 1.016)
+						(xy -0.254 -1.016)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(arc
+					(start -0.254 -1.016)
+					(mid -1.2656 0)
+					(end -0.254 1.016)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(arc
+					(start 0.254 1.016)
+					(mid 1.2656 0)
+					(end 0.254 -1.016)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type outline)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.254 1.016)
+						(xy 0.254 -1.016)
+					)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SolderJumper_2_Bridged_1_1"
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 3.81)
+					(name "B"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
 	(no_connect
 		(at 228.6 208.28)
@@ -7380,8 +7571,7 @@
 		)
 		(uuid "7d892a30-d2e6-50d7-9150-11d04a932b6b")
 	)
-	(global_label "WRX"
-		(shape passive)
+	(label "FMC_NWE"
 		(at 177.8 167.64 180)
 		(fields_autoplaced yes)
 		(effects
@@ -7391,16 +7581,6 @@
 			(justify right)
 		)
 		(uuid "cd2acbcb-fcd1-54c8-b741-28a1c38f5660")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 177.8 167.64 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify right)
-				(hide yes)
-			)
-		)
 	)
 	(wire
 		(pts
@@ -13892,7 +14072,7 @@
 			)
 		)
 	)
-	(text "STM32H743VGT6 (LQFP100). Pin map: PIN_PLAN.md. Parts: BOM_DRAFT.md block 1.\n\nSupplies (DS12110 Table 9, Fig 15):\n- VDD x5 (11, 27, 50, 75, 100) + VBAT: one 100 nF at each pin (C1-C5, C12; on the board\n  C1 sits at VBAT and C12 at VDD 27), + C6 4.7 uF bulk.\n- VCAP (48, 73): 2.2 uF each (C7, C8), ESR < 100 mOhm. LDO only, no SMPS on this package.\n- VDDA (21) + VREF+ (20) joined, fed through FB1; C9 1 uF + C10/C11 100 nF, one at each pin.\n- VBAT (6) tied to +3V3 with C12 (BOM correction 1: never from the LiPo; VBAT max 3.6 V).\n- VDD33USB is bonded to VDD on LQFP100: firmware sets PWR_CR3 USB33DEN.\n- NRST: C13 only (internal pull-up). BOOT0: R1 10k to GND; JP1 copper\n  solder jumper to +3V3 for ROM DFU.\n\nSpare pins: PA4-PA10, PA15, PB1, PB4, PB15, PC11, PC12, PD2, PD3 (on J7; PA9/PA10 on J6);\nPC2_C/PC3_C analog-only. PC13: no-connect, leave in analog mode (ES0392 2.2.30).\nPi Zero 2 W link: PA2/PA3 = USART2 TX/RX (AF7), PB0 = PI_EN (Pi 5V sheet).\nPA9/PA10 = USART1 debug UART, on the unfitted header J6.\nPC4/PC5 (CC sense) are TT_a: 3.6 V max. Series 10k + hold caps are on the USB-C sheet.\n\nDECISION 6 (HSE frequency, frozen 2026-11-27) = 8 MHz 5032, YXC X50328MSB2GI\n  (C115962, Basic) + 2 x 30 pF. Alternative: 12 MHz 3225 C9002 (Basic), same caps.\nDECISION 5 (LSE accuracy, decided 2026-11-27) = Seiko Q13FC13500004 (C32346,\n  CL 12.5 pF, Basic) + 2 x 10 pF: runs ~63 ppm fast, trim with RTC smooth\n  calibration; LSEDRV = Medium-high. Alternative: 7 pF SC-32S C97604 (Extended, +$3.07).\nOPEN DECISION 11 (assumption): C_stray = 5 pF (HSE) / 3 pF (LSE) in the load-cap\n  maths. Measure the frequency on the first board.\nDECISION 10 (confirmed 2026-11-27): ROM USB DFU on PA11/PA12 (AN2606 Table 145).\n\nJ1 Tag-Connect TC2030-NL: copper only (excluded from BOM and position files)."
+	(text "STM32H743VGT6 (LQFP100). Pin map: PIN_PLAN.md. Parts: BOM_DRAFT.md block 1.\n\nSupplies (DS12110 Table 9, Fig 15):\n- VDD x5 (11, 27, 50, 75, 100) + VBAT: one 100 nF at each pin (C1-C5, C12; on the board\n  C1 sits at VBAT and C12 at VDD 27), + C6 4.7 uF bulk.\n- VCAP (48, 73): 2.2 uF each (C7, C8), ESR < 100 mOhm. LDO only, no SMPS on this package.\n- VDDA (21) + VREF+ (20) joined, fed through FB1; C9 1 uF + C10/C11 100 nF, one at each pin.\n- VBAT (6) tied to +3V3 with C12 (BOM correction 1: never from the LiPo; VBAT max 3.6 V).\n- VDD33USB is bonded to VDD on LQFP100: firmware sets PWR_CR3 USB33DEN.\n- NRST: C13 only (internal pull-up). BOOT0: R1 10k to GND; JP1 copper\n  solder jumper to +3V3 for ROM DFU.\n- WRX (PD5, pin 86): R28 33R in series, shorted by JP2 (copper-bridged solder jumper).\n  As built = no resistor. Cut JP2 to damp WRX ringing (IC_GUIDE sec. 8).\n\nSpare pins: PA4-PA10, PA15, PB1, PB4, PB15, PC11, PC12, PD2, PD3 (on J7; PA9/PA10 on J6);\nPC2_C/PC3_C analog-only. PC13: no-connect, leave in analog mode (ES0392 2.2.30).\nPi Zero 2 W link: PA2/PA3 = USART2 TX/RX (AF7), PB0 = PI_EN (Pi 5V sheet).\nPA9/PA10 = USART1 debug UART, on the unfitted header J6.\nPC4/PC5 (CC sense) are TT_a: 3.6 V max. Series 10k + hold caps are on the USB-C sheet.\n\nDECISION 6 (HSE frequency, frozen 2026-11-27) = 8 MHz 5032, YXC X50328MSB2GI\n  (C115962, Basic) + 2 x 30 pF. Alternative: 12 MHz 3225 C9002 (Basic), same caps.\nDECISION 5 (LSE accuracy, decided 2026-11-27) = Seiko Q13FC13500004 (C32346,\n  CL 12.5 pF, Basic) + 2 x 10 pF: runs ~63 ppm fast, trim with RTC smooth\n  calibration; LSEDRV = Medium-high. Alternative: 7 pF SC-32S C97604 (Extended, +$3.07).\nOPEN DECISION 11 (assumption): C_stray = 5 pF (HSE) / 3 pF (LSE) in the load-cap\n  maths. Measure the frequency on the first board.\nDECISION 10 (confirmed 2026-11-27): ROM USB DFU on PA11/PA12 (AN2606 Table 145).\n\nJ1 Tag-Connect TC2030-NL: copper only (excluded from BOM and position files)."
 		(exclude_from_sim no)
 		(at 7.62 15.24 0)
 		(effects
@@ -16090,6 +16270,342 @@
 			(project "h7b0-board"
 				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f/8491a749-92ee-5439-adaa-1adf9c45ace5"
 					(reference "#PWR116")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 260.35 185.42)
+			(xy 257.81 185.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c7579cd3-89f9-505c-b601-0ff358eda063")
+	)
+	(label "FMC_NWE"
+		(at 257.81 185.42 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "d19d3558-c9f2-57bf-aa5f-7fecb52d6e79")
+	)
+	(wire
+		(pts
+			(xy 267.97 185.42)
+			(xy 270.51 185.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "98174829-ffb1-58f0-b8fa-6c99907f7a0b")
+	)
+	(global_label "WRX"
+		(shape passive)
+		(at 270.51 185.42 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "6c5b9a8a-ef90-5ef2-8e0c-7365c6d98e3c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 270.51 185.42 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 264.16 185.42 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cae93d61-b9b8-509c-8830-4d0027d28457")
+		(property "Reference" "R28"
+			(at 264.16 182.88 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "33R"
+			(at 264.16 187.96 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 264.16 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010116_UNI-ROYAL-Uniroyal-Elec-0603WAF330JT5E_C23140.pdf"
+			(at 264.16 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "WRX series damping, in circuit only when JP2 is cut (IC_GUIDE sec. 8)"
+			(at 264.16 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23140"
+			(at 264.16 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0603WAF330JT5E"
+			(at 264.16 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI-ROYAL"
+			(at 264.16 185.42 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "2edc9132-5a73-55fd-bb56-ae5292fdedc7")
+		)
+		(pin "2"
+			(uuid "849db8c5-cb92-504c-a072-e9238928d9c4")
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f/8491a749-92ee-5439-adaa-1adf9c45ace5"
+					(reference "R28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 259.08 198.12)
+			(xy 256.54 198.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7cab8505-d74c-5731-8355-2d5aa52323bb")
+	)
+	(label "FMC_NWE"
+		(at 256.54 198.12 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ab991bc7-22e3-54ae-aa2a-679713c3ced5")
+	)
+	(wire
+		(pts
+			(xy 269.24 198.12)
+			(xy 271.78 198.12)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "80d8e000-3997-5e12-893b-139bd9aa8a2e")
+	)
+	(global_label "WRX"
+		(shape passive)
+		(at 271.78 198.12 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "ead20cb6-3199-5cbe-97e2-196792338b8d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 271.78 198.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Jumper:SolderJumper_2_Bridged")
+		(at 264.16 198.12 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "66c3668f-1375-5c91-81a0-7de88c145348")
+		(property "Reference" "JP2"
+			(at 261.62 194.564 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "WRX damp (cut)"
+			(at 252.73 202.184 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+			(at 264.16 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 264.16 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Copper-bridged: shorts R28. Cut the link to put R28 in series with WRX (copper only)"
+			(at 264.16 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" ""
+			(at 264.16 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" ""
+			(at 264.16 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" ""
+			(at 264.16 198.12 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b54baccb-cbdd-55d8-afe0-660da4db0684")
+		)
+		(pin "2"
+			(uuid "1d1b615e-a02c-592a-9d32-9ef84efbe3e7")
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f/8491a749-92ee-5439-adaa-1adf9c45ace5"
+					(reference "JP2")
 					(unit 1)
 				)
 			)

@@ -31,7 +31,7 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 
 ## Main board (full component BOM; prices read live 2026-11-28)
 
-Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **82 fitted parts per board** (15 ICs, connectors, inductors and crystals + 67 Basic passives and an LED; Pi self-hold R27 added 2026-11-29, BOM_DRAFT correction 12; Pi boost added 2026-11-28, correction 11; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
+Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **83 fitted parts per board** (15 ICs, connectors, inductors and crystals + 68 Basic passives and an LED; WRX damping R28 added 2026-11-29, BOM_DRAFT correction 13; Pi self-hold R27 added 2026-11-29, correction 12; Pi boost added 2026-11-28, correction 11; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
 
 | Part | LCSC | Type | Stock (2026-11-28) | Unit price (1–9) |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_
 | TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 22,012 | $0.0844 |
 | 1 µH inductor, FNR4030S1R0MT (L1 charger and L3 Pi boost: 2 per board) | C167865 | Extended | 6,957 | $0.0571 each |
 | 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 116,878 | $0.0534 |
-| 64 passives, LED + 1N4148W (18 part numbers, all Basic; the lowest stock is 30 pF C1658 at 507 k) | various | **Basic** | ≥ 507 k each | $0.6774 total |
+| 65 passives, LED + 1N4148W (19 part numbers, all Basic; R28's 33 Ω C23140 added 2026-11-29, price not yet read live; the lowest stock is 30 pF C1658 at 507 k) | various | **Basic** | ≥ 507 k each | ≈ $0.6794 total |
 | **Per board** | | | | **≈ $18.33** |
 
 Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch; on 2026-11-28 the Pi switch (AO3401A, 2N7002) and C31 gave way to the TPS61023 boost with L3, C40–C43, R25, R26 (BOM_DRAFT correction 11; new parts read live that day). All three parts that couldn't be read on 2026-11-27 (AO3401A, 2N7002, 120 Ω) were read on 2026-11-28: all Basic, all in stock. The crystals are Basic parts.

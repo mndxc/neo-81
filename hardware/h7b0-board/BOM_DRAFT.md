@@ -10,12 +10,12 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 
 | | |
 |---|---|
-| Fitted parts per board | **82** (15 ICs/connectors/magnetics/crystals + 67 passives, LED and diode; correction 12) |
+| Fitted parts per board | **83** (15 ICs/connectors/magnetics/crystals + 68 passives, LED and diode; correction 13) |
 | DNP parts | 0 (the RT4812 boost was removed; correction 8) |
-| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads TP1–TP34, unfitted debug headers J6/J7 (block 11) |
+| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads TP1–TP34, unfitted debug headers J6/J7 (block 11), solder jumpers JP1 (BOOT0) and JP2 (WRX damping, bridged; block 9) |
 | Unique Extended parts (fitted) | **11** → $33.77 feeder fees per order |
 | Parts cost per board (qty-1 prices) | **≈ $18.33** (STM32 alone is $11.76), all prices read live 2026-11-28 |
-| SMT joints per board | ≈ 376 |
+| SMT joints per board | ≈ 378 |
 
 ## Corrections to earlier design notes
 
@@ -33,6 +33,7 @@ These came out of checking the old notes against the datasheets (per the "don't 
 10. **+3V3 re-set to 3.15 V: 510 k / 120 k** (2026-11-28, from a verification pass over the whole 3V3 system). Correction 9's 3.07–3.297 V counted only V_REF ±2 %. The RT8059's guaranteed **output accuracy is ±3 %** ("Adjustable Output Voltage Accuracy", VIN = VOUT + ΔV to 5.5 V, 0–1 A; DS8059-04 EC table), which adds load and line regulation. With 1 % resistors on top, 430 k / 100 k gives **3.035–3.329 V**: 29 mV over the panel's 3.3 V VCI/VDDI maximum (ILI9341 §18.2.1; absolute max 4.6 V, so not a damage risk). The loads allow **3.0 V (STM32 USB, VDD33USB = VDD on LQFP100, DS12110 Table 122) to 3.3 V (panel)**: a ×1.100 window, against the regulator's ×1.097 worst-case spread, so the nominal must sit at ≈ 3.15 V. Nothing else on the rail needs more than 2.7 V (W25Q128 at ≤ 104 MHz; the planned QSPI clock is 60–100 MHz). **Fix:** R10 = 510 k (C23192, Basic), **R24 = 0 Ω** (C21189, Basic; keeps the routed stage-2 copper, which runs R10 → R24 → FB; a later spin can drop it), R11 = 120 k (C25808, Basic): **3.15 V typ, 3.007–3.298 V worst case**, I_R2 = 5 µA, R1·C1 = 510 k × 10 pF = 5.1 µs (3–6 µs). 330 k and the extra 100 k leave the BOM; passive part numbers 15 → 17; cost −$0.001. Also corrected: L2's DCR is **40 mΩ ±30 %** (≤ 52 mΩ, SXN datasheet p. 4; re-read 2026-11-29, this note first said "40 mΩ max"), not 46 mΩ. **Bench:** measure TP5 on each board; scope a load step at TP5, since the rail carries ≈ 23 µF effective (C27, C28, C6, the carrier's C1, nine 100 nF) against the datasheet's 10 µF and Richtek gives no maximum.
 11. **The Pi's 5 V comes from its own boost, fed from SYS** (2026-11-28). With correction 8 the Pi took its 5 V from the BQ25895's PMID: VBUS through the RBFET with USB in, the charger's OTG boost on battery. That boost is built to power a USB peripheral through the port, and as an always-on internal rail it had two faults: **5 V dropped out for ~30–40 ms at every USB plug/unplug** while PMID switched between VBUS and the boost (TI E2E threads and a Hackaday build measured 30 and 38 ms; the 38 ms dip fell to ~3.6 V and shut the Pi down), and the boost may also drive the USB-C VBUS pin (IC_GUIDE §10 item 6). SYS has no such gap: the NVDC power path hands SYS from the buck to the BATFET without a break. **Fix:** U8 **TPS61023DRLR** (C919459, Extended, $0.23; TI SLVSF14B) boosts SYS to +5V, enabled by PI_EN (PB0); its shutdown is a true input/output disconnect (0.1 µA typ / 0.2 µA max), so it also replaces the Q1/Q2 high-side switch (Q1, Q2, R12, R13, C33 removed). L3 is the same FNR4030S 1 µH as L1 (no new feeder fee). The charger's OTG boost is no longer used (PB7 stays low), so PMID needs only ≥ 8.2 µF (SLUSC88 Table 6-1) and **C31 is removed**. Fitted parts 79 → 81, Extended 10 → 11, +$0.29 per board. Research and alternatives: PARTS_VERIFICATION.md "Pi 5 V: separate boost from SYS".
 12. **Pi power self-hold** (2026-11-29). With the Pi tested on rev 1, any MCU reset (watchdog, brown-out, SWD flash, DFU) let PB0 float and R14 turned U8, and the Pi, off with no shutdown: SD-card corruption. **Fix:** R27 10 k (C25804, Basic, R6's part) from a new copper-only pad J8 (the Pi's GPIO4, pin 7, `gpio-poweroff`) to PI_EN, so the Pi holds its own EN high once it runs and drops it at the end of its shutdown; PB0 low still forces it off (IC_GUIDE §4). Fitted parts 81 → 82, +$0.002 per board, no new part number.
+13. **WRX damping option** (2026-11-29). WRX (FMC_NWE, PD5) is the display's write strobe and runs ≈ 230 mm to the panel; ringing that makes a double edge writes an extra pixel (IC_GUIDE §8 Gotchas), and on an assembled board a damping resistor can't be added later. **Fix:** R28 33 Ω (C23140, Basic) in series beside U1, shorted by JP2, a solder jumper bridged in copper (copper only, no BOM line). As built WRX is a plain track, with the full data-hold margin; if the scope shows ringing, cutting JP2's link with a knife puts R28 in circuit (≈ 1 ns of the 3 ns hold margin at fmc_ker_ck 80 MHz). Fitted parts 82 → 83, one new Basic part number, ≈ +$0.002 per board (price not read live: the sandbox has no network; refresh with the next PRICING pass).
 
 ---
 
@@ -223,6 +224,7 @@ The supply problem: on battery, SYS ≈ VBAT = 3.5–4.2 V over the useful range
 | Ref | Value | Package | Rating | Why (source) | LCSC | Type | Stock | $ qty 1 |
 |---|---|---|---|---|---|---|---|---|
 | J4 | XUNPU FPC-05F-50PH20, 50-pin 0.5 mm, flip-top, **bottom contact** | SMD right angle, 2.0 mm high | 0.5 A/pin, 50 V | **Same part as carrier J1 and J2** (all three FFC connectors are one part since 2026-11-28). Footprint `../libs/EasyEDA.pretty/FPC-SMD_50P-P0.50_FPC-05F-50PH20`, which matches XUNPU's recommended land exactly | C2856813 | E | 9,655 | 0.2737 |
+| R28 | 33 Ω 1 % | 0603 | — | **WRX series damping** (correction 13): U1 pin 86 (FMC_NWE) → WRX, beside U1 at (133.5, 52.6). Shorted by **JP2** (`Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm`, copper only, at (133.5, 50.6)): R28 is in circuit only if JP2's link is cut (IC_GUIDE §8) | C23140 | B | 2,319,032 (library snapshot 2025-07) | ≈ 0.002 |
 | (cable) | **JS05A-50P-100-4-8**: 50-pin 0.5 mm, 0.3 mm thick, **same-side contacts** (type A), 100 mm | — | — | Bought from LCSC, not assembled. C2857545, 735 in stock, $0.1516 (min 5; 2026-11-28). ⚠️ Length not final, and the carrier README's estimate points to the **shortest stock lengths, 50 mm (C2857544, 290 in stock, $0.1117) or 60 mm (C18212931, 895 in stock, $0.1316)**: the same series comes in 50/60/80/120/150/200 mm (e.g. 80 mm C5371237, 120 mm C5371238, 150 mm C2857546), and in reverse-contact (type B) as JS05B-50P-… Vendors use "A"/"B" inconsistently (Kinghelm-style FC-0.5**B** is same-side), so pick by the "Same Side" description, not the letter | — | — | — | — |
 
 **Cable type and pin numbering.** Both connectors are bottom-contact and both sit on their board's back-facing side (carrier F.Cu faces the back shell; the main board's parts are on its back). So a cable that runs from one to the other **without flipping over** presents its contacts toward the board at both ends, and that needs a **type A** (same-side) cable.
@@ -287,10 +289,10 @@ Not broken out on purpose: crystal pins (a probe shifts the frequency; use MCO1)
 | Connectors (USB-C, JST PH, FFC) | 3 | 0.6650 |
 | RT8059, AW9364, TPD4E05U06 | 3 | 0.4468 |
 | Inductors (L1, L2, L3) | 3 | 0.1676 |
-| Passives, LED + D2 | 67 | 0.7767 |
-| **Total** | **82** | **≈ 18.33** |
+| Passives, LED + D2 | 68 | ≈ 0.7787 |
+| **Total** | **83** | **≈ 18.33** |
 
-JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $18.33. All 32 part numbers were read live on 2026-11-28; the STM32 went up $0.45 since 2026-11-27, everything else moved by under a cent.
+JLCPCB charges minimum quantities and attrition on cheap passives, so the real parts line for 2 boards will be a little over 2 × $18.33. All 32 part numbers then on the list were read live on 2026-11-28 (C23140, added 2026-11-29 for R28, wasn't); the STM32 went up $0.45 since 2026-11-27, everything else moved by under a cent.
 
 **Unique Extended parts (11):** STM32H743VGT6, BQ25895RTWR, RT8059GJ5, AW9364DNR, TPD4E05U06DQAR, TYPE-C-31-M-12, S2B-PH-SM4-TB, FPC-05F-50PH20, TPS61023DRLR (U8, correction 11), FNR4030S1R0MT (L1 and L3), SMNR4020-2.2UH (L2) → **$33.77** per order. Everything else is Basic. The only further savings would come from Basic power inductors, and I found none in stock.
 
