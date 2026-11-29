@@ -41,19 +41,47 @@ Three behaviours drive most of the design:
 
 **Role:** runs the calculator firmware from its own 1 MB flash. It drives the display through the FMC (8080 16-bit bus), stores user data in the W25Q128 over QUADSPI, controls the charger over I²C1, scans the keypad, reads the battery and CC voltages on the ADC, and talks USB device (OTG_FS, internal PHY).
 
-### Support parts
+**What this section is:** the single place for the MCU and its support circuit: why this part, the circuit, each part's value, the limits and errata, where it sits on the board, the firmware rules it creates, and what is still unverified. Written up as a subsystem (like §10) on 2026-11-28, from the netlist and the board file. Pin assignments stay in [`PIN_PLAN.md`](PIN_PLAN.md); part numbers and prices in BOM_DRAFT block 1. Status legend as in §10: ✅ checked against the source named · 🔶 reasoned, not measured · ⚠️ open.
 
-| Need | Parts (BOM refs) | Source |
-|---|---|---|
-| VDD decoupling | 100 nF on **each** of the 5 VDD pins (11, 27, 50, 75, 100) + one 4.7 µF bulk | [ST-DS Fig 15], pin count from [ST-DS Table 9 / Fig 5] |
-| Core regulator | **2 × 2.2 µF** on VCAP pins 48 and 73, ESR < 100 mΩ, ±20 % | [ST-DS T124] |
-| Analog supply | VDDA (21) and VREF+ (20) joined, fed from +3V3 through a ferrite; 1 µF + 100 nF per pin | [ST-DS Fig 43], [ST-AN4938] |
-| VBAT | Tied to +3V3 + 100 nF (**not** from the LiPo; see limits) | [ST-DS §3.5.1, T119] |
-| Reset | 100 nF NRST to GND; internal 30–50 kΩ pull-up only | [ST-DS T162, Fig 76] |
-| Boot | BOOT0 10 kΩ to GND | [ST-AN2606] |
-| HSE | 8 MHz crystal + 2 × 30 pF | [ST-DS T141], [ST-AN2867] |
-| LSE | 32.768 kHz crystal + 2 × 10 pF, Medium-high drive | [ST-DS T142], [ST-AN2867] |
-| Debug | Tag-Connect TC2030-NL: +3V3, SWDIO, NRST, SWCLK, GND, SWO | [TAG] |
+### Why this part ✅
+
+- **F429 → H7B0 → H743.** The F429 Discovery is being retired. The H7B0 (first choice) has 128 KB of flash, so the ~820 KB firmware would have needed XIP from external flash, a boot stub and an external-flash loader. The **H743VGT6** has **1 MB internal flash**, so the firmware runs from the chip and the W25Q128 holds user data only (~200 KB headroom, measured 2026-04-28). Its 1 MB of RAM holds the 150 KB framebuffer, which is what removed the SDRAM and, with it, the LTDC/RGB display path (now FMC 8080 16-bit).
+- **Upgrade path:** the **VIT6** (2 MB) has the identical LQFP100 pinout and drops in with no board change. The H750VBT6 shares the pinout but has 128 KB flash: not a fallback.
+- **Stock:** U1 is the thinnest part on the BOM (268 in stock, **65 orderable**, JLCPCB 2026-11-28). Re-check when ordering (REV1_SCOPE "What's left").
+
+### Circuit (from the netlist, 2026-11-28) ✅
+
+```
++3V3 ─┬─ VDD 11, 27, 50, 75, 100 ── 100 nF at each (C1–C5, C12) + C6 4.7 µF bulk
+      ├─ VBAT 6 ── 100 nF                       (VDD33USB, VDDLDO bonded to VDD inside the package)
+      └─ FB1 100 Ω@100 MHz ── VDDA 21 + VREF+ 20 (joined) ── C9 1 µF + C10, C11 100 nF ── TP32
+VCAP 48, 73 (joined) ── C7, C8 2.2 µF ── TP31 (≈ 1.2 V when the core LDO runs)
+NRST 14 ── C13 100 nF ─ GND;  also J1 pin 3, J6 pin 4      (internal 30–50 kΩ pull-up only)
+BOOT0 94 ── R1 10 k ─ GND;  JP1 (copper solder jumper) to +3V3 = ROM DFU at reset
+PH0/PH1 12/13 ── Y1 8 MHz ── C14, C15 30 pF ─ GND
+PC14/PC15 8/9 ── Y2 32.768 kHz ── C16, C17 10 pF ─ GND
+PA13/PA14/PB3 (SWDIO/SWCLK/SWO) ── J1 Tag-Connect + J6;  PA9/PA10 (USART1) ── J6
+PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 = MCO1)
+```
+
+**On the board, the 100 nF on +3V3 are not where the labels say:** C1 sits at VBAT pin 6 and C12 at VDD pin 27 (the schematic note has C1–C5 on the VDD pins and C12 on VBAT). Same net, same part, so it doesn't matter electrically: every +3V3 pin (6, 11, 27, 50, 75, 100) has a 100 nF within 3.4 mm.
+
+### Parts and why each value
+
+| Ref | Part | Why this value | Status |
+|---|---|---|---|
+| C1–C5, C12 | 100 nF X7R 0603 | One per VDD pin + VBAT: "N × 100 nF" | ✅ [ST-DS Fig 15] |
+| C6 | 4.7 µF X5R 0805 (same part as C18) | VDD bulk, "+ 1 × 4.7 µF"; also covers the internal VDDLDO | ✅ [ST-DS Fig 15] |
+| C7, C8 | 2.2 µF X5R 0603 | VCAP: C_EXT 2.2 µF ±20 %, ESR < 100 mΩ. LDO only: this package has no SMPS | ✅ [ST-DS T124] |
+| FB1 | 100 Ω @ 100 MHz, 800 mA | Keeps digital noise out of VDDA. Same rail as VDD, so VDDA can never come up first (the sequencing rule in Gotchas) | 🔶 common practice; ST doesn't require it |
+| C9, C10, C11 | 1 µF + 2 × 100 nF | VDDA/VREF+ joined: "1 µF // 100 nF" | ✅ [ST-DS Fig 43] |
+| VBAT → +3V3 | — | VBAT is 1.2–3.6 V; a 4.2 V cell would exceed it. +3V3 is up whenever a cell is fitted (RT8059 has no EN), so the RTC loses nothing | ✅ [ST-DS §3.5.1] |
+| C13 | 100 nF | NRST filter. The internal pull-up is weak (30–50 kΩ), so **the cap belongs at the pin**: moved 2026-11-28 from 14.3 mm away to 2.1 mm (pad at (136.1, 67.3), stub from pin 14, GND via at (137.7, 68.25)) | ✅ [ST-DS T162, Fig 76] |
+| R1, JP1 | 10 kΩ; copper jumper | Boot from flash; short JP1 at reset for ROM USB DFU | ✅ [ST-AN2606 T145] |
+| Y1, C14, C15 | 8 MHz 5032, CL 20 pF; 30 pF C0G | C = 2 × (20 − 5 pF stray). gm_crit ≈ 0.51 mA/V vs 1.5 mA/V max (≈ 3× margin). The only Basic in-stock 8 MHz SMD crystal; USB doesn't use the HSE | ✅ [ST-DS T141], [ST-AN2867]; 🔶 stray |
+| Y2, C16, C17 | 32.768 kHz, CL 12.5 pF; **10 pF** C0G | Deliberately light: correct 19 pF caps give gm_crit 2.16 µA/V (needs High drive, little margin). 10 pF → CL ≈ 8 pF, gm_crit ≈ 0.96 µA/V, Medium-high drive (1.7 µA/V). Cost: ≈ 63 ppm fast (≈ 4–6 s/day), trimmed by RTC smooth calibration | ✅ [ST-DS T142]; 🔶 stray |
+| J1 | Tag-Connect TC2030-NL (copper only) | SWD + SWO + NRST on a cable with no header | ✅ [TAG] |
+| J6, J7, TP31–TP34 | Unfitted pads | SWD on jumper wires + USART1 console; every spare pin; VCAP/VDDA/VBAT_SENSE/GND test points (BOM_DRAFT block 11) | ✅ |
 
 ### Limits
 
@@ -105,6 +133,38 @@ Three behaviours drive most of the design:
   - **2.2.21 no 480 MHz** on rev Y/W (VOS0 missing): 400 MHz max. Matches the 400 MHz rule above.
   - **2.2.25 spurious LSE CSS flag** after ESD in VBAT mode (P on all): VBAT is tied to +3V3 here, so the part never runs in VBAT mode. Don't enable LSE CSS (also avoids 2.2.11 and 2.2.20).
   - **2.9.8 ADC3 near the LSE**: only PF3–PF10, which LQFP100 doesn't have. Not applicable.
+
+### Placement and routing (board file, 2026-11-28)
+
+| Item | As placed | Status |
+|---|---|---|
+| U1 | Back, (126.5, 66.0), 180°: pins 1–25 face +x (crystals, NRST, VDDA), 51–75 face the board edge. Kept top-left; the way back to a top-middle U1 is in ROUTING_PLAN "Decision: U1 stays top-left". Sits ≈ 2.5 mm into the FFC corridor | ✅ decided; ⚠️ cable check (with U5) |
+| Decoupling | Every +3V3 pin has a 100 nF within 1.9–3.4 mm; VCAP caps 3.4/3.5 mm; VDDA caps 2.1–3.6 mm; C6 bulk 5.4 mm; FB1 8.3 mm (position uncritical) | ✅ |
+| NRST | C13 at 2.1 mm (moved 2026-11-28) | ✅ |
+| Crystals | Routed (`route/route_crystals.py`): both on B.Cu over solid In4 GND, ≈ 5–6 mm pin-to-pad, GND guard via between the LSE and HSE fans | ✅ |
+| Still unrouted | Everything else on U1 (88 nets: only +3V3/GND, the crystals, NRST's stub and BL_EN have copper) | stage 4 rest, then 5–8 |
+
+**Routing rules for the rest of stage 4** (ROUTING_PLAN): pin 10 (VSS) and pins 15–16 (VBAT_SENSE, KeyRow7) fan **inward** to vias under U1, and so does NRST's onward run to J1/J6; nothing else crosses the crystal area on B.Cu. No via at y > 68.76 in x 130.5–138.6 or 144.5–152.6 (SW22/SW23 keep-outs). **The real risk is fan-out, not position:** ≈ 20 signals leave pins 51–75 through a 4–6 mm strip that J1 also uses, and every through via must land in a gap between keypad pads. Mitigations, in order: count via sites in the gaps round U1; move KeyCol3–5 / KeyRow8–10 (plain GPIO) off pins 51–75; drop J1 (J6 carries SWD).
+
+### Firmware (all the rules this chip creates)
+
+1. **Read DBGMCU_IDC REV_ID at boot.** On rev Y (0x1003): ≤ 400 MHz (no VOS0), LSEDRV = **01** for Medium-high (10 on every other revision), CRS synced to the **LSE**, not USB SOF. Run at 400 MHz until rev V is confirmed.
+2. **Never enable LSE CSS.** Leave **PC13 in analog mode**; never toggle it.
+3. **USB:** set PWR_CR3 USB33DEN; clock from HSI48 + CRS; disable OTG_FS VBUS sensing (PA9 is the debug UART); "USB present" = BQ25895 VBUS_GD.
+4. **FMC region Device / non-cacheable in the MPU**, or the M7 merges or reorders display writes.
+5. **ADC:** CC and battery sources sit behind hold caps; sample slowly (CC no faster than every ~10 ms).
+6. **Stop draws ≈ 1.3 mA:** after a long time in Stop, drop to ship mode (timeout not decided; §9).
+7. **DFU traps:** never pull PB15 low; keep the Pi (PI_EN low) and any UART on J6 quiet; on a bootloader older than V9.1, PWR_CR3 stays locked until a power cycle.
+8. **Keypad:** drive all rows low before Stop so any key wakes it (EXTI10–14 on the columns); KeyRow7 is on PC1.
+
+### Still to verify ⚠️
+
+1. **Silicon revision** of the delivered parts (REV_ID on the first board): sets 400 vs 480 MHz and the rev Y workarounds.
+2. **Crystal strays** (5 pF HSE, 3 pF LSE assumed): measure both frequencies through MCO1 (J7 PA8); set the RTC calibration from the LSE reading.
+3. **ROM bootloader version** (`dfu-util -l` or STM32_Programmer_CLI): below V9.1 → the PWR_CR3 lock applies.
+4. **TP31 reads ≈ 1.2 V** at first power-up (core LDO and VCAP caps OK) before trying SWD.
+5. **FFC over U1:** the cable must clear the 1.6 mm LQFP in the corridor (same check as U5).
+6. **Stock** at order time (65 orderable on 2026-11-28).
 
 ---
 
