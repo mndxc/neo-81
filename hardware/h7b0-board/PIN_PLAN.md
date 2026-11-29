@@ -54,7 +54,7 @@ The other IO0/IO1/IO3 options (PD11–PD13) are taken by FMC. PC11 is QUADSPI **
 | Lines | Pins | LQFP100 | Notes |
 |---|---|---|---|
 | KeyRow1–6 | PE0, PE1, PE3, PE4, PE5, PE6 | 97, 98, 2–5 | Drive lines (PE2 went to QUADSPI) |
-| KeyRow7–10 | PC13, PC6, PC7, PC8 | 7, 63, 64, 65 | Drive lines. PC13 is a backup-domain pin (low drive, ≤ 2 MHz): fine for a keypad |
+| KeyRow7–10 | **PC1**, PC6, PC7, PC8 | **16**, 63, 64, 65 | Drive lines. **KeyRow7 moved PC13 → PC1 on 2026-11-28** (ES0392 erratum 2.2.30: PC13 toggling, in or out, disturbs the LSE on LQFP; no workaround). **Firmware change:** the H7 keypad driver drives KeyRow7 on PC1 |
 | KeyCol1–5 | PB10–PB14 | 46, 47, 51–53 | Sense lines, EXTI10–14 |
 | KEY_POWER | PA0 | 22 | Wake-up pin: wakes from Standby as well as Stop. The ON pad drives QON; PA0 sees it through D2 (~0.45 V low). Keep the internal pull-up on |
 
@@ -82,7 +82,7 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 **Since 2026-11-28 every spare pin is broken out:** PA9/PA10 (USART1 console) on the unfitted debug header J6, all the others on the unfitted 2×9 header J7, with PA8 labelled MCO1 (`BOM_DRAFT.md` block 11).
 
-PA4–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB1, PB4, PB15, PC1, PC11, PC12, PD2, PD3: 16 pins (PC4, PC5 and PB7 went to CC sensing and the charger on 2026-11-27; PA2, PA3 and PB0 to the Pi Zero 2 W link the same day). PA4–PA7 (SPI1) stay free if the Pi link later needs SPI. PC2_C/PC3_C are analog-only. **Never pull PB15 to GND:** the ROM bootloader then won't connect (AN2606 Table 146).
+**PC13 (pin 7) is deliberately unused** (no-connect, not on J7): firmware leaves it in analog mode and never toggles it, because of ES0392 2.2.30. PA4–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB1, PB4, PB15, PC11, PC12, PD2, PD3: 15 pins (PC1 became KeyRow7 on 2026-11-28) (PC4, PC5 and PB7 went to CC sensing and the charger on 2026-11-27; PA2, PA3 and PB0 to the Pi Zero 2 W link the same day). PA4–PA7 (SPI1) stay free if the Pi link later needs SPI. PC2_C/PC3_C are analog-only. **Never pull PB15 to GND:** the ROM bootloader then won't connect (AN2606 Table 146).
 
 ## Carrier ↔ main board FFC (50-pin 0.5 mm)
 

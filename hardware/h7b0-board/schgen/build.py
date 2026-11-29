@@ -45,9 +45,9 @@ def mcu():
         'PA15': 'NC',
         'PB0': 'NC', 'PB1': 'NC', 'PB2': 'QSPI_CLK', 'PB3': 'SWO', 'PB4': 'NC', 'PB5': 'CHG_INT', 'PB6': 'QSPI_NCS',
         'PB7': 'CHG_OTG', 'PB8': 'I2C1_SCL', 'PB9': 'I2C1_SDA', 'PB15': 'NC',
-        'PC0': 'VBAT_SENSE', 'PC1': 'NC', 'PC2_C': 'NC', 'PC3_C': 'NC', 'PC4': 'CC1_ADC', 'PC5': 'CC2_ADC',
+        'PC0': 'VBAT_SENSE', 'PC1': 'KeyRow7', 'PC2_C': 'NC', 'PC3_C': 'NC', 'PC4': 'CC1_ADC', 'PC5': 'CC2_ADC',
         'PC6': 'KeyRow8', 'PC7': 'KeyRow9', 'PC8': 'KeyRow10', 'PC9': 'QSPI_IO0', 'PC10': 'QSPI_IO1', 'PC11': 'NC',
-        'PC12': 'NC', 'PC13': 'KeyRow7', 'PC14': 'LSE_IN', 'PC15': 'LSE_OUT',
+        'PC12': 'NC', 'PC13': 'NC',  # ES0392 2.2.30: never toggle PC13 (LSE) 'PC14': 'LSE_IN', 'PC15': 'LSE_OUT',
     }
     for i in range(7, 16):
         nets['PE%d' % i] = 'DB%d' % (i - 3)          # PE7..PE15 = D4..D12
@@ -107,7 +107,7 @@ def mcu():
         '- NRST: C13 only (internal pull-up). BOOT0: R1 10k to GND; JP1 copper',
         '  solder jumper to +3V3 for ROM DFU.',
         '',
-        'Unused pins (no-connect): PA4-PA10, PA15, PB1, PB4, PB15, PC1, PC11,',
+        'Unused pins (no-connect): PA4-PA10, PA15, PB1, PB4, PB15, PC11, PC13,',
         'PC12, PD2, PD3 (spare); PC2_C/PC3_C analog-only.',
         'Pi Zero 2 W link: PA2/PA3 = USART2 TX/RX (AF7), PB0 = PI_EN (Pi 5V sheet).',
         'PA9/PA10 are reserved for the USART1 debug UART; rev 1 has no pads for them.',

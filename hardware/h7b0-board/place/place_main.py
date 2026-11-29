@@ -56,6 +56,7 @@ P = {
     # NRST14 131.5, VBAT_SENSE15 132.0, VSS19 134.0, VDDA20/21 134.5/135.0.
     'C1': (74.5, 127.3, 0),     # VDD6
     'C2': (74.5, 129.8, 0),     # VDD11
+    # Y1/Y2/C2/C14-C17: superseded 2026-11-28 by route/route_crystals.py (absolute coords there)
     'Y2': (78.6, 129.0, 90),    # 32.768 kHz, LSE pins 8/9
     'C16': (81.8, 127.9, 0),
     'C17': (81.8, 130.1, 0),

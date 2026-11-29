@@ -66,7 +66,7 @@ Three behaviours drive most of the design:
 | TT_xx pins (3.6 V only) | −0.3 V to VDD + 0.3 V. **PC4, PC5 (CC sense) and PA4–PA7 are TT** | [ST-DS T122, pin table "TT_a"] |
 | Injected current | −5 / +0 mA per pin (positive injection not allowed); **PA4, PA5: 0 mA either way**; ±25 mA total | [ST-DS T120] |
 | Output current | 20 mA per pin max; 140 mA total sourced, 140 mA sunk; V_OL ≤ 0.4 V at 8 mA | [ST-DS T120, T158] |
-| PC13, PC14, PC15 | Backup-domain pins: **3 mA** (V_OL ≤ 0.4 V at 3 mA), **≤ 2 MHz**. PC13 is KeyRow7 (fine for a keypad); PC14/PC15 are the LSE | [ST-DS T159; 2 MHz limit in the VBAT-mode GPIO note, rev Y §6] |
+| PC13, PC14, PC15 | Backup-domain pins: **3 mA** (V_OL ≤ 0.4 V at 3 mA), **≤ 2 MHz**. PC13 is **unused** (KeyRow7 moved to PC1 on 2026-11-28, ES0392 2.2.30); PC14/PC15 are the LSE | [ST-DS T159; 2 MHz limit in the VBAT-mode GPIO note, rev Y §6] |
 | Input thresholds | V_IL ≤ 0.3 × VDD, V_IH ≥ 0.7 × VDD (CMOS); hysteresis 250 mV | [ST-DS T157] |
 | Per-pin and total supply current | 100 mA per VDD/VSS pin, 620 mA total | [ST-DS T120] |
 | Supply current (sizing the buck) | Run at 480 MHz from ITCM, peripherals off: **148 mA typ**, 226 mA max at TJ 25 °C (peripherals add more) | [ST-DS T129, T137] |
@@ -80,7 +80,7 @@ Three behaviours drive most of the design:
 | NRST | Pulses < 50 ns filtered; ≥ 300 ns guaranteed to reset | [ST-DS T162] |
 | HSE start-up | 2 ms typ | [ST-DS T141] |
 | LSE start-up | 2 s typ: don't block boot on it | [ST-DS T142] |
-| HSE oscillation margin | Crystal g_m,crit must stay below **Gm_crit,max = 1.5 mA/V**. This design: ≈ 0.43 mA/V | [ST-DS T141], [ST-AN2867] |
+| HSE oscillation margin | Crystal g_m,crit must stay below **Gm_crit,max = 1.5 mA/V**. This design: ≈ 0.51 mA/V (C0 = 5 pF max) | [ST-DS T141], [ST-AN2867] |
 | LSE oscillation margin | Gm_crit,max 0.5 / 0.75 / 1.7 / 2.7 µA/V for drive Low / Medium-low / Medium-high / High. This design: ≈ 0.96 µA/V → Medium-high | [ST-DS T142], [ST-AN2867] |
 | ADC source impedance | **R_AIN ≤ 1150 Ω at 12 bits**; the minimum sampling time rises with R_AIN (T185). Higher-impedance sources (battery divider 50 kΩ, CC 10 kΩ) need a **hold capacitor** at the pin and a slow sample rate | [ST-DS T184, T185] |
 | FMC → ILI9341 | See section 8: the write cycle must be ≥ 66 ns, reads much slower | [ILI §18.3.1], [ST-RM0433 FMC] |
@@ -96,9 +96,9 @@ Three behaviours drive most of the design:
   - While it listens, the bootloader also probes USART1 (PA9/PA10 and PB14/PB15), USART2 (PA2/PA3), USART3 (PB10/PB11), I2C1 (PB6/PB9), I2C3 (PA8/PC9) and SPI1–4. **Keep the Pi off** in DFU (R14 already holds PI_EN low): a Pi sending 0x7F on PA3 would capture the bootloader on USART2. The same goes for a USB-UART adapter on the debug header J6 (USART1, PA9/PA10): leave it idle while entering DFU. On V9.1 PB14 (KeyCol5) is also driven as USART1 TX; harmless here because the keypad rows float while the bootloader runs.
   - Bootloaders older than V9.1 (0x91) lock PWR_CR3, which holds USB33DEN and the supply config, until a power-off/on. After a DFU session on such a part, cut power (ship mode) if the app can't set PWR_CR3. Read the version with `STM32_Programmer_CLI` or `dfu-util -l` on the first board.
 - **Analog pins:** PC2_C and PC3_C are analog-only switches. Keep digital signals off them **[ST-DS pin table]**.
-- **HSE load capacitors:** C = 2 × (CL − C_stray). With CL = 20 pF and C_stray ≈ 5 pF (assumed), that's 30 pF. Keep the crystal within ~5 mm of the pins, and put a ground guard under it with no other traces **[ST-AN2867 layout section]**.
+- **HSE load capacitors:** C = 2 × (CL − C_stray). With CL = 20 pF and C_stray ≈ 5 pF (assumed), that's 30 pF. Keep the crystal within ~5 mm of the pins, and put a ground guard under it with no other traces **[ST-AN2867 layout section]**. As built (2026-11-28, `route/route_crystals.py`): both crystals on B.Cu over solid In4 GND, pin-to-pad ≈ 5–6 mm, C2's GND pad + via between the LSE and HSE fans, no other B.Cu signal in the area (pins 10 and 14–16 fan inward under U1).
 - **Errata (ES0392 Rev 16, read 2026-11-28)** that touch this board. Status per revision is Y/W · X · V-and-later; A = workaround, N = none, − = fixed **[ST-ES0392 Table 3]**:
-  - **2.2.30 PC13 transitions disturb the LSE** (N · N · N, every revision, LQFP and VFQFPN only): "the LSE crystal oscillator clock frequency can be incorrect when PC13 is toggling in input or output … Avoid toggling PC13 when LSE is used." **PC13 is KeyRow7, a keypad drive line, so this applies to this board.** Open decision: move KeyRow7 to a spare pin before the keypad is routed (stage 7), or accept a disturbed RTC.
+  - **2.2.30 PC13 transitions disturb the LSE** (N · N · N, every revision, LQFP and VFQFPN only): "the LSE crystal oscillator clock frequency can be incorrect when PC13 is toggling in input or output … Avoid toggling PC13 when LSE is used." **Done 2026-11-28: KeyRow7 moved from PC13 to PC1 (pin 16)**; PC13 is a no-connect and firmware leaves it in analog mode.
   - **2.2.15 LSEDRV bits swapped** (A · − · −, rev Y only): on rev Y, LSEDRV = 01 gives Medium-high and 10 gives Medium-low. Firmware reads REV_ID (DBGMCU_IDC) and writes **01 on 0x1003, 10 on everything else** to get Medium-high. Writing 10 on a rev Y part gives Medium-low (0.75 µA/V), below this design's 0.96 µA/V: the LSE may not start.
   - **2.2.3 CRS can't sync to USB SOF** (A · − · −, rev Y only). Workaround: sync the CRS to the LSE. On rev Y, USB's HSI48 accuracy then depends on the LSE (≈ 100 ppm here, far inside USB FS's ±2500 ppm), and so on 2.2.30 as well.
   - **2.2.13 OTG_FS PHY drive limited** (N · − · −, rev Y only): keep the load on PA11/PA12 under 5 mA. True here (U6 ESD clamp and the cable only).

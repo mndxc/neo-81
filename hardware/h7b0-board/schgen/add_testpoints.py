@@ -51,6 +51,8 @@ PLAN = {
 }
 # +3V3 on the top pin and GND on the bottom one, so their power symbols can be drawn vertically
 J6_PINS = {'1': '+3V3', '2': 'SWDIO', '3': 'SWCLK', '4': 'NRST', '5': 'SWO', '6': 'U1_TX', '7': 'U1_RX', '8': 'GND'}
+# 2026-11-28: PC1 became KeyRow7 (PC13 freed, ES0392 2.2.30) and J7 pin 11 is NC; edited by hand in
+# mcu.kicad_sch. Historical record only: don't re-run.
 J7_PINS = {'1': '+3V3', '2': 'PA4', '3': 'PA5', '4': 'PA6', '5': 'PA7', '6': 'PA8_MCO1', '7': 'PA15', '8': 'PB1',
            '9': 'PB4', '10': 'PB15', '11': 'PC1', '12': 'PC2_C', '13': 'PC3_C', '14': 'PC11', '15': 'PC12',
            '16': 'PD2', '17': 'PD3', '18': 'GND'}
