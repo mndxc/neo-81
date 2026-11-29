@@ -2706,7 +2706,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "330k"
+		(property "Value" "510k"
 			(at 215.9 102.87 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2728,7 +2728,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010116_UNI-ROYAL-Uniroyal-Elec-0603WAF3303T5E_C23137.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C23192.pdf"
 			(at 213.36 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2750,7 +2750,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C23137"
+		(property "LCSC" "C23192"
 			(at 213.36 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2761,7 +2761,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF3303T5E"
+		(property "MPN" "0603WAF5103T5E"
 			(at 213.36 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2842,7 +2842,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "0R"
 			(at 243.84 102.87 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2864,7 +2864,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1003T5E_C25803.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C21189.pdf"
 			(at 241.3 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2886,7 +2886,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25803"
+		(property "LCSC" "C21189"
 			(at 241.3 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2897,7 +2897,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF1003T5E"
+		(property "MPN" "0603WAF0000T5E"
 			(at 241.3 101.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3312,7 +3312,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "120k"
 			(at 215.9 138.43 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3334,7 +3334,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1003T5E_C25803.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C25808.pdf"
 			(at 213.36 137.16 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3356,7 +3356,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25803"
+		(property "LCSC" "C25808"
 			(at 213.36 137.16 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3367,7 +3367,7 @@
 				)
 			)
 		)
-		(property "MPN" "0603WAF1003T5E"
+		(property "MPN" "0603WAF1203T5E"
 			(at 213.36 137.16 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -3768,7 +3768,7 @@
 			)
 		)
 	)
-	(text "RT8059GJ5 (symbol drawn from DS8059-04 pin table: hardware/libs/Neo81.kicad_sym).\n- EN tied to VIN (SYS): +3V3 is up whenever a cell is fitted. EN must not float.\n- VOUT = 0.6 V x (1 + R10/R11) = 0.6 x (1 + 330k/75k) = 3.24 V (BOM correction 2):\n  below the panel VCI/VDDI 3.3 V maximum. Do not restore the old 100k/22.1k divider.\n- R11 in the 60-300k range (8 uA); C29 feed-forward: R10 x C29 = 3.3 us (3-6 us).\n- C27 + C28: 2 x 10 uF (one 10 V 0603 part keeps ~60 % at 3.3 V).\n- On battery, SYS = VBAT: +3V3 starts to sag below VBAT ~ 3.35 V (100 % duty).\n- L2 footprint: KiCad L_Changjiang_FNR4020S (4 x 4 x 2 NR type) for the SXN\n  SMNR4020; pads not checked against the SXN drawing.\n- PWR_FLAG on +3V3: the rail is driven through L2 (passive)."
+	(text "RT8059GJ5 (symbol drawn from DS8059-04 pin table: hardware/libs/Neo81.kicad_sym).\n- EN tied to VIN (SYS): +3V3 is up whenever a cell is fitted. EN must not float.\n- VOUT = 0.6 V x (1 + (R10 + R24)/R11) = 0.6 x (1 + 510k/120k) = 3.15 V (BOM correction 10):\n  worst case 3.007-3.298 V (+-3 % output accuracy, 1 % resistors), inside USB 3.0 V and\n  panel VCI/VDDI 3.3 V. R24 = 0R keeps the routed copper. Do not restore 100k/22.1k.\n- R11 in the 60-300k range (5 uA); C29 feed-forward: 510k x 10 pF = 5.1 us (3-6 us).\n- C27 + C28: 2 x 10 uF (one 10 V 0603 part keeps ~60 % at 3.3 V).\n- On battery, SYS = VBAT: +3V3 starts to sag below VBAT ~ 3.3 V (100 % duty).\n- L2 footprint: KiCad L_Changjiang_FNR4020S (4 x 4 x 2 NR type) for the SXN\n  SMNR4020; pads not checked against the SXN drawing.\n- PWR_FLAG on +3V3: the rail is driven through L2 (passive)."
 		(exclude_from_sim no)
 		(at 12.7 147.32 0)
 		(effects

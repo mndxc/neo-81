@@ -25071,7 +25071,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "0R"
 			(at 0 -1.43 180)
 			(layer "B.Fab")
 			(uuid "36113df2-ff33-44a3-a9e6-8709be0fc05a")
@@ -25083,7 +25083,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1003T5E_C25803.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C21189.pdf"
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
@@ -25120,7 +25120,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C25803"
+		(property "LCSC" "C21189"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)
@@ -25133,7 +25133,7 @@
 				(justify mirror)
 			)
 		)
-		(property "MPN" "0603WAF1003T5E"
+		(property "MPN" "0603WAF0000T5E"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)
@@ -30998,7 +30998,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "100k"
+		(property "Value" "120k"
 			(at 0 -1.43 0)
 			(layer "B.Fab")
 			(uuid "1cbf21c2-d927-442d-9f8a-c434472d2607")
@@ -31010,7 +31010,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1003T5E_C25803.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C25808.pdf"
 			(at 0 0 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -31047,7 +31047,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C25803"
+		(property "LCSC" "C25808"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
@@ -31060,7 +31060,7 @@
 				(justify mirror)
 			)
 		)
-		(property "MPN" "0603WAF1003T5E"
+		(property "MPN" "0603WAF1203T5E"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
@@ -34515,7 +34515,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "330k"
+		(property "Value" "510k"
 			(at 0 -1.43 180)
 			(layer "B.Fab")
 			(uuid "5f8dd446-bcaf-478d-857a-685be8bcf2d3")
@@ -34527,7 +34527,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010116_UNI-ROYAL-Uniroyal-Elec-0603WAF3303T5E_C23137.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C23192.pdf"
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
@@ -34564,7 +34564,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C23137"
+		(property "LCSC" "C23192"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)
@@ -34577,7 +34577,7 @@
 				(justify mirror)
 			)
 		)
-		(property "MPN" "0603WAF3303T5E"
+		(property "MPN" "0603WAF5103T5E"
 			(at 0 0 180)
 			(layer "B.SilkS")
 			(hide yes)

@@ -28,7 +28,7 @@ Three behaviours drive most of the design:
 | VBAT | What happens | Source |
 |---|---|---|
 | ~3.6 V | Firmware low-battery warning, then shutdown (planned) | `docs/PCB_DESIGN.md` |
-| ~3.3 V | RT8059 runs out of headroom: +3V3 starts to sag below 3.18 V (≈ 0.1 V drop at 300 mA) | [RT-8059 EC table], BOM block 3 |
+| ~3.3 V | RT8059 runs out of headroom: +3V3 starts to sag below 3.15 V (≈ 0.1 V drop at 300 mA, so from VBAT ≈ 3.25 V) | [RT-8059 EC table], BOM block 3 |
 | 3.25–3.45 V | AW9364 loses regulation and the backlight dims (Vf + 50 mV) | [AW T-EC], [ER §4.4] |
 | < 3.0 V on +3V3 | W25Q128 limited to 104 MHz (needs ≥ 3.0 V for 133 MHz) | [WB §9.2] |
 | 2.62 V on +3V3 | STM32 BOR3 trips, if enabled | [ST-DS T126] |
@@ -177,7 +177,7 @@ Three behaviours drive most of the design:
 | CIN | 4.7 µF | [RT-8059 Typical Application] |
 | L | 2.2 µH. Ripple ΔI_L = (V_OUT / (f·L)) × (1 − V_OUT/V_IN); aim for ≈ 0.4 × I_MAX. Ferrite, shielded, I_SAT above the peak current | [RT-8059 Inductor Selection] |
 | COUT | 10 µF (fitted as 2 × 10 µF for DC-bias derating) | [RT-8059 Typical Application] |
-| Feedback | V_OUT = 0.6 V × (1 + R1/R2); **R2 = 60–300 kΩ**, I_R2 = 2–10 µA; feed-forward C1 across R1 with **R1 × C1 = 3–6 µs**. Here: R1 = R10 330 k + R24 100 k in series, R2 = R11 100 k, C1 = 10 pF (4.3 µs) → **3.18 V typ, 3.07–3.297 V worst case** | [RT-8059 Typical Application] |
+| Feedback | V_OUT = 0.6 V × (1 + R1/R2); **R2 = 60–300 kΩ**, I_R2 = 2–10 µA; feed-forward C1 across R1 with **R1 × C1 = 3–6 µs**. Here: R1 = R10 510 k + R24 0 Ω (a link, kept for the routed copper), R2 = R11 120 k, C1 = 10 pF (5.1 µs) → **3.15 V typ, 3.007–3.298 V worst case** (±3 % output accuracy and 1 % resistors; BOM correction 10) | [RT-8059 Typical Application] |
 | EN | To VIN; **must not float** | [RT-8059 pin table] |
 
 ### Limits and timing
@@ -198,9 +198,10 @@ Three behaviours drive most of the design:
 ### Gotchas
 
 - **The old 100 k / 22.1 k divider was out of spec** (R2 below 60 kΩ) and gave 3.315 V, **above the panel's 3.3 V VCI/VDDI maximum** **[ILI §18.2.1]**. Don't "restore" it.
-- **Worst case, +3V3 stays (just) under the panel's 3.3 V maximum** (fixed 2026-11-27, BOM correction 9). With V_REF 0.588–0.612 V **[RT-8059 EC]** and 1 % resistors, the old 330 k / 75 k gave 3.12–**3.36 V**, above the ILI9341's VCI/VDDI operating range (2.5–3.3 V / 1.65–3.3 V) **[ILI §18.2.1]** though far below its 4.6 V absolute max. 430 k (330 k + 100 k) / 100 k gives **3.07–3.297 V**: inside 3.3 V with only 3 mV to spare, and above the 3.0 V the W25Q128 needs for 133 MHz **[WB §9.2]** and the USB supply needs **[ST-DS T122]**. If a board measures above 3.3 V, 510 k / 120 k (both Basic, 3.04–3.27 V) is the fallback. A lower output also keeps the buck regulating to a slightly lower battery voltage.
-- **Dropout on a low battery:** at 100 % duty, V_OUT ≈ SYS − I × (0.28 Ω + DCR). This is why the inductor chosen has low DCR (46 mΩ).
-- **Thermal headroom is small** (255 °C/W): at 0.3 A out and ~90 % efficiency the loss is ~0.1 W → ~25 °C rise. Fine, but give the GND pin copper.
+- **+3V3 has to sit at ≈ 3.15 V; there's almost no room either side** (BOM correction 10, 2026-11-28). The loads allow **3.0 V** (STM32 USB: VDD33USB = VDD on LQFP100, 3.0–3.6 V with USB in use **[ST-DS T122]**) to **3.3 V** (panel VCI/VDDI operating max **[ILI §18.2.1]**; absolute max 4.6 V). Nothing else needs more than 2.7 V (W25Q128 at ≤ 104 MHz **[WB §9.2]**; the QSPI clock is planned at 60–100 MHz). The RT8059 guarantees its output only to **±3 %** (Adjustable Output Voltage Accuracy, 0–1 A **[RT-8059 EC]**), which includes V_REF ±2 % plus load/line regulation; with 1 % resistors the worst-case spread is ×1.097 against the window's ×1.100. Results: 330 k / 75 k → 3.09–3.39 V; 430 k / 100 k (correction 9) → 3.035–**3.329 V**; **510 k / 120 k → 3.007–3.298 V** (fitted). Correction 9's "3.07–3.297 V, 3 mV margin" counted only V_REF ±2 %. Don't move the setpoint without redoing this (3.10 V nominal → 2.96 V worst case, under the USB floor). Wider margin needs 0.1 % resistors. Measure TP5 on each board at bring-up.
+- **Dropout on a low battery:** at 100 % duty, V_OUT ≈ SYS − I × (0.28 Ω + DCR). This is why the inductor chosen has low DCR (40 mΩ max, SXN datasheet).
+- **The buck runs cool; the MCU it feeds doesn't.** RT8059 loss ≈ 20 mW at 0.2 A to ≈ 75 mW at 0.45 A (estimate; allow up to 2×): +5 to +20 °C at the datasheet's 255 °C/W (JEDEC single-layer board), less on this 6-layer board. Give the GND pin copper. The MCU draws 0.5–1.1 W from this rail at 480 MHz (+25 to +50 °C at 45 °C/W, LQFP100 **[ST-DS T228]**), and VOS0 allows only TJ ≤ 105 °C (VOS1 / 400 MHz: 125 °C) **[ST-DS T123]**: about 15 °C of margin in the worst case with a 40 °C case interior. Firmware option: run at 400 MHz VOS1.
+- **Output capacitance is ≈ 4× the datasheet's.** C27 + C28 + C6 + the carrier's C1 + nine 100 nF ≈ 23 µF after DC-bias derating, against the 10 µF typical application; Richtek gives no maximum for its internal compensation. Scope a load step at TP5 at bring-up.
 
 ---
 
@@ -302,7 +303,7 @@ Three behaviours drive most of the design:
 
 | Item | Value | Source |
 |---|---|---|
-| VCI (analog), VDDI (logic) | Operating **2.5–3.3 V** (VCI) and **1.65–3.3 V** (VDDI); absolute max 4.6 V. **The 3.3 V maximum is why +3V3 is set to 3.18 V** (worst case 3.297 V) | [ILI §18.2.1, §18.1] |
+| VCI (analog), VDDI (logic) | Operating **2.5–3.3 V** (VCI) and **1.65–3.3 V** (VDDI); absolute max 4.6 V. **The 3.3 V maximum is why +3V3 is set to 3.15 V** (worst case 3.298 V; §3) | [ILI §18.2.1, §18.1] |
 | Logic inputs | −0.3 to VDDI + 0.3 V; thresholds at 30 % / 70 % of VDDI | [ILI §18.1, §18.3.1 note] |
 | Write cycle t_WC | **≥ 66 ns**; WRX low ≥ 15 ns, high ≥ 15 ns; data setup 10 ns / hold 10 ns; CSX setup 15 ns | [ILI §18.3.1] |
 | Read cycle | **ID read ≥ 160 ns** (RDX low ≥ 45 ns); **frame-memory read ≥ 450 ns** (RDX low ≥ 355 ns); access time up to 340 ns | [ILI §18.3.1] |
@@ -340,7 +341,7 @@ Three behaviours drive most of the design:
             PA0 (KEY_POWER, WKUP0) ── internal pull-up ── +3V3
 ```
 
-- **Released:** QON sits at BAT (~3.0–4.2 V) and PA0 at +3V3 (3.18 V). D2 is reverse-biased or nearly so (a few hundred mV at most), so it carries no current, and PA0 reads high.
+- **Released:** QON sits at BAT (~3.0–4.2 V) and PA0 at +3V3 (3.15 V). D2 is reverse-biased or nearly so (a few hundred mV at most), so it carries no current, and PA0 reads high.
 - **Pressed:** the pad shorts QON to GND (0 V, below its 0.4 V VIL **[TI-BQ5 §7.5]**). PA0's pull-up current flows through D2 into the pad, so PA0 sits one diode drop up, **~0.45 V**, well below the STM32's VIL (≈ 1 V) **[ST-DS T157]**. PA0 reads low.
 - **In ship mode** (+3V3 off): QON is still pulled up to BAT, and D2 stops that pull-up from back-feeding the unpowered PA0 pin. That's why D2 is there; a direct wire would put ~4 V on an unpowered MCU pin. D2 is silicon, not Schottky, for its nA-level leakage at 4 V.
 - **No debounce parts.** Carbon pill on ENIG copper; debounce in firmware.
@@ -517,7 +518,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 | Check | Why | Source |
 |---|---|---|
-| +3V3 ≤ 3.3 V (set to 3.18 V; 3.297 V worst case) | Panel VCI/VDDI max 3.3 V | [ILI §18.2.1] |
+| +3V3 inside 3.0–3.3 V (set to 3.15 V; 3.007–3.298 V worst case) | Panel VCI/VDDI max 3.3 V; STM32 USB min 3.0 V | [ILI §18.2.1], [ST-DS T122], [RT-8059 EC] |
 | VBAT ≤ 3.6 V (from +3V3) | STM32 VBAT operating range | [ST-DS §3.5.1] |
 | ILIM resistor fitted (120 Ω) | Open ILIM = zero input current | [TI-BQ5 §8.2.12] |
 | OTG pin pulled down; SYS ≥ 20 µF; PMID ≥ 40 µF | Boost off in reset; charger loop; boost output | [TI-BQ5 T6-1, §9.2.2.3] |
