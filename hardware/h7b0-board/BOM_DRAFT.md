@@ -87,8 +87,8 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 | — | — | — | — | **D+ / D− (pins 2, 3) and DSEL (pin 24) unconnected.** The USB data lines belong to the STM32 (block 6), so the charger doesn't run BC1.2 detection on them. With D+/D− open, the automatic detection ends as SDP or "unknown adapter", both **500 mA** (Table 8-3). ⚠️ Confirm on the first board by reading VBUS_STAT after plug-in | — | — | — | — |
 
 **Settings for the firmware charger driver** (no driver exists yet):
-- At start-up: clear **AUTO_DPDM_EN** (REG02[0]) so D+/D− detection never runs, and clear HVDCP_EN / MAXC_EN (no 9 V / 12 V requests).
-- ICHG: set to ≤ 0.5 C of the cell **before** raising IINLIM (default 2.048 A; correction 4). For a 1000 mAh cell: 500 mA.
+- At start-up: clear **AUTO_DPDM_EN** (REG02[0]) so D+/D− detection never runs, and clear HVDCP_EN / MAXC_EN (no 9 V / 12 V requests) and ICO_EN. Run I²C1 at 100 kHz. The full ordered list is IC_GUIDE §2 "Firmware".
+- ICHG: set to ≤ 0.5 C of the cell **before** raising IINLIM (default 2.048 A; correction 4). For the frozen ~2000–2500 mAh cell that allows 1.0–1.25 A; start at 500 mA until U2's heat is measured (IC_GUIDE §2).
 - IINLIM: read CC1/CC2 (block 6), then Default USB → leave 500 mA; 1.5 A advertisement → 1.5 A; 3 A advertisement → up to 3.0 A (R4 caps it at 2.67 A worst case). The Pi, SYS and charging all share this limit when USB is in.
 - Watchdog: disable (REG07 WATCHDOG = 00) or kick it. On expiry the registers marked "by Watchdog" return to default, including **ICHG and OTG_CONFIG**.
 - Boost: clear OTG_CONFIG, set **BOOST_FREQ = 0 (1.5 MHz)**, then set OTG_CONFIG. BOOST_FREQ defaults to 500 kHz, and writes to it are ignored while OTG_CONFIG is set. BOOSTV defaults to 5.126 V. Then drive PB7 high to allow the boost.
@@ -293,7 +293,7 @@ Physical choices are yours; nothing below has been picked silently.
 |---|---|---|
 | 1 | **LiPo cell size**: ~48 × 50 × 8 mm usable (photo estimate, 2026-11-27); ~70 × 48 × 8–9 mm once the old battery structure is Dremeled out | 804040-class, or 805060-class after the Dremel work, 2-wire with PCM, no NTC; ICHG 500 mA. Confirm the depth with a ruler before buying |
 | 2 | **Thermistor** | **Decided 2026-11-27: no NTC**, 2-wire cell with PCM, ICHG ≤ 0.5 C. TS fixed by 10 k / 10 k, so no temperature cut-off |
-| 3 | **QON / true power-off** | **Decided 2026-11-27: ON key → QON** through D2 (block 2). Firmware can enter ship mode for "storage off"; hold ON ~1.5 s to wake |
+| 3 | **QON / true power-off** | **Decided 2026-11-27: ON key → QON** through D2 (block 2). Firmware can enter ship mode for "storage off"; hold ON ~3 s to wake (t_SHIPMODE 1.25–2.25 s) |
 | 4 | **FFC cable type and J4 pin mapping** (block 9) | **Frozen at the default 2026-11-27:** Type A cable, J4 wired mirrored (pin n = carrier pin 51 − n since the 50-pin change, 2026-11-28) |
 | 5 | **LSE accuracy** | **Decided 2026-11-27:** Basic C32346 with 10 pF caps, trimmed with RTC smooth calibration |
 | 6 | **HSE frequency**: 8 MHz 5032 (C115962) or 12 MHz 3225 (C9002), both Basic | **Frozen at the default 2026-11-27:** 8 MHz |

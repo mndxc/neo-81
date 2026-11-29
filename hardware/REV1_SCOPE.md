@@ -16,7 +16,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **Keypad** | 50 pads (49 matrix + ON) under the reused original TI-81 rubber mat; positions traced from the original board (neo81-v1); ENIG finish | BOM_DRAFT block 10 |
 | **Battery** | 1-cell LiPo in the Dremeled-out AAA compartment, ~805060 class (~2000–2500 mAh), 2-wire with protection board, **no NTC**; JST PH connector | BOM_DRAFT block 7, `enclosure/CASE_MEASUREMENTS.md` |
 | **Charging and power path** | BQ25895: USB-C charging, runs from USB while charging, input current set from the USB-C CC reading, hardware input ceiling ~2.7–3.2 A (ILIM 120 Ω); charge current ≤ 0.5 C | BOM_DRAFT block 2 |
-| **On / off** | ON key wakes the MCU (PA0) **and** drives the charger's QON (D2): true off (ship mode, ~12 µA) for storage, hold ON ~1.5 s to wake; hold ON 12–18 s on battery = hardware hard reset | BOM_DRAFT block 2, decision 3 |
+| **On / off** | ON key wakes the MCU (PA0) **and** drives the charger's QON (D2): true off (ship mode, ~12 µA) for storage, hold ON ~3 s to wake (exit needs 1.25–2.25 s); hold ON 12–18 s on battery = hardware hard reset | BOM_DRAFT block 2, decision 3 |
 | **3.3 V rail** | RT8059 buck from SYS | BOM_DRAFT block 3 |
 | **Battery monitoring** | VBAT_SENSE divider to an ADC pin, plus the charger's own ADC over I²C | BOM_DRAFT block 7 |
 | **Charge LED** | STAT LED, placed near the USB port | BOM_DRAFT decision 7 |
