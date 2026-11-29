@@ -19,7 +19,7 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 
 | Item | Detail | Cost for 4 assembled |
 |---|---|---|
-| PCB | 2-layer, 70.47 × 52.70 mm, 1.0 mm, qty 5, 2-day build | $4.00 |
+| PCB | 2-layer, 70.47 × 55.72 mm, 1.0 mm, qty 5, 2-day build | $4.00 |
 | J1 | XUNPU FPC-05F-50PH20, C2856813, Extended. 9,655 in stock, $0.2737 (2026-11-28) | $1.09 |
 | J2 | XUNPU FPC-05F-50PH20, C2856813: **same part as J1** since 2026-11-28, $0.2737 | $1.09 |
 | C1–C3, R1 | Basic 0603 parts (C19702, C14663, C25804). Not priced individually: a few cents, plus JLCPCB's minimum part quantities | ≈ $0.20 |
