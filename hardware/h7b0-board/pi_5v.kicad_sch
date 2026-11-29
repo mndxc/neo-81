@@ -2051,6 +2051,135 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Connector_Generic:Conn_01x01"
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "J"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "Conn_01x01"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Generic connector, single row, 01x01, script generated (kicad-library-utils/schlib/autogen/connector/)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "connector"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "Connector*:*_1x??_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Conn_01x01_1_1"
+				(rectangle
+					(start -1.27 1.27)
+					(end 1.27 -1.27)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(rectangle
+					(start -1.27 0.127)
+					(end 0 -0.127)
+					(stroke
+						(width 0.1524)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 3.81)
+					(name "Pin_1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 	)
 	(wire
 		(pts
@@ -5207,7 +5336,7 @@
 			)
 		)
 	)
-	(text "Pi 5 V: U8 TPS61023 boost from SYS (BOM_DRAFT block 4; changed 2026-11-28).\n- SYS has no gap on USB plug/unplug (NVDC power path: the BATFET carries SYS when VBUS\n  goes), so +5V rides through. The old PMID switch dropped out ~30-40 ms each time.\n- EN = PI_EN (PB0); R14 keeps the Pi OFF while the MCU is in reset. Shutdown = true\n  disconnect (0.1 uA typ / 0.2 uA max, SLVSF14B 6.5): no back-feed, no standby drain.\n- VOUT = 0.595 V x (1 + R25/R26) = 0.595 x (1 + 510k/68k) = 5.06 V typ;\n  4.84-5.28 V worst case (VREF 580-610 mV PWM, 1 % resistors).\n- L3 1 uH (same part as L1, Isat 5.7 A): peak ~3.6 A at 1.5 A out from 3.0 V (L -30 %).\n- C40 10 uF at VIN; C41 + C42 2 x 22 uF 25 V at VOUT (effective 4-1000 uF);\n  C43 220 pF feed-forward across R25 (fz ~1.4 kHz, TI 8.2.2.4: for > 40 uF incl. the Pi).\n- TI typical application 8.2: Li-ion -> 5 V 1.5 A, 1 uH, 10 uF in, 2 x 22 uF out.\n- J5 (copper only): 1-2 +5V -> Pi header pins 2/4; 3-4 GND -> pins 6/9;\n  5 PI_RXD_J -> Pi pin 10 (GPIO15 RXD), from PA2 USART2_TX;\n  6 PI_TXD_J -> Pi pin 8 (GPIO14 TXD), into PA3 USART2_RX. 3.3 V logic both sides.\nOPEN DECISION 12 (Pi link): wired default = UART only on a 1 x 6 pad row."
+	(text "Pi 5 V: U8 TPS61023 boost from SYS (BOM_DRAFT block 4; changed 2026-11-28).\n- SYS has no gap on USB plug/unplug (NVDC power path: the BATFET carries SYS when VBUS\n  goes), so +5V rides through. The old PMID switch dropped out ~30-40 ms each time.\n- EN = PI_EN (PB0) OR PI_HOLD (Pi GPIO4 via R27 10k); R14 100k pulls it low. Cold start\n  and reset: off until PB0 goes high. Once booted the Pi holds EN itself (gpio-poweroff,\n  active low), so an MCU reset no longer cuts it; it drops PI_HOLD at the end of its\n  shutdown. PB0 low = force-off. Shutdown = true disconnect (0.1 uA typ, SLVSF14B 6.5).\n- VOUT = 0.595 V x (1 + R25/R26) = 0.595 x (1 + 510k/68k) = 5.06 V typ;\n  4.84-5.28 V worst case (VREF 580-610 mV PWM, 1 % resistors).\n- L3 1 uH (same part as L1, Isat 5.7 A): peak ~4.0 A at 1.5 A out from 3.0 V (L -30 %).\n- C40 10 uF at VIN; C41 + C42 2 x 22 uF 25 V at VOUT (effective 4-1000 uF);\n  C43 220 pF feed-forward across R25 (fz ~1.4 kHz, TI 8.2.2.4: for > 40 uF incl. the Pi).\n- TI typical application 8.2: Li-ion -> 5 V 1.5 A, 1 uH, 10 uF in, 2 x 22 uF out.\n- J5 (copper only): 1-2 +5V -> Pi header pins 2/4; 3-4 GND -> pins 6/9;\n  5 PI_RXD_J -> Pi pin 10 (GPIO15 RXD), from PA2 USART2_TX;\n  6 PI_TXD_J -> Pi pin 8 (GPIO14 TXD), into PA3 USART2_RX. 3.3 V logic both sides.\n- J8 (copper only, in line with J5 as its pad 7): PI_HOLD -> Pi pin 7 (GPIO4).\n- BARE PI ONLY: the Pi must never power USB peripherals (IC_GUIDE sec. 4).\nOPEN DECISION 12 (Pi link): wired default = UART only on a 1 x 6 pad row."
 		(exclude_from_sim no)
 		(at 12.7 177.8 0)
 		(effects
@@ -5217,6 +5346,304 @@
 			(justify left top)
 		)
 		(uuid "2b3c04b0-4bfd-5030-92d8-28cd0b6e138d")
+	)
+	(wire
+		(pts
+			(xy 240.03 152.4)
+			(xy 237.49 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c773779b-7406-5e39-ab01-4076aa3be1a1")
+	)
+	(label "PI_HOLD"
+		(at 237.49 152.4 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "08f91a4d-faeb-5d28-84d8-40db1ede0498")
+	)
+	(wire
+		(pts
+			(xy 247.65 152.4)
+			(xy 250.19 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "67e1b761-a9bb-5e74-9d68-1df70c8172c9")
+	)
+	(global_label "PI_EN"
+		(shape passive)
+		(at 250.19 152.4 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "600e9e4b-99e8-53ff-8a27-62eeb7c199b6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 250.19 152.4 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 243.84 152.4 90)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7a1d0ef0-d0e7-5fe7-a4aa-d878cc7b9a09")
+		(property "Reference" "R27"
+			(at 243.84 149.86 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "10k"
+			(at 243.84 154.94 90)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 243.84 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2206010045_UNI-ROYAL-Uniroyal-Elec-0603WAF1002T5E_C25804.pdf"
+			(at 243.84 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor"
+			(at 243.84 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25804"
+			(at 243.84 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" "0603WAF1002T5E"
+			(at 243.84 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "UNI-ROYAL"
+			(at 243.84 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "017e49c3-fd56-54d0-a4d9-71dc79a6bb69")
+		)
+		(pin "2"
+			(uuid "036298e5-64c3-5243-8bda-16d7b5d55ddd")
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f/6220c3a5-6b74-5b14-b32c-e3c164e80dad"
+					(reference "R27")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 274.32 152.4)
+			(xy 271.78 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "83092b8c-2237-55f4-9e6d-4b06312d5bb4")
+	)
+	(label "PI_HOLD"
+		(at 271.78 152.4 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b793eb56-1bef-595d-a0aa-f6870739e1bb")
+	)
+	(symbol
+		(lib_id "Connector_Generic:Conn_01x01")
+		(at 279.4 152.4 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom no)
+		(on_board yes)
+		(in_pos_files no)
+		(dnp no)
+		(uuid "955de71e-55d6-5b35-bd29-bdb86aba22fa")
+		(property "Reference" "J8"
+			(at 279.4 149.86 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "Pi hold"
+			(at 279.4 154.94 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Connector_PinHeader_2.54mm:PinHeader_1x01_P2.54mm_Vertical"
+			(at 279.4 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" "~"
+			(at 279.4 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Pi GPIO4 (pin 7) power-hold pad, in line with J5 (copper only, hand-wired)"
+			(at 279.4 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" ""
+			(at 279.4 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "MPN" ""
+			(at 279.4 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" ""
+			(at 279.4 152.4 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "60fee2c5-fce5-5bae-bb2c-57eb79a70426")
+		)
+		(instances
+			(project "h7b0-board"
+				(path "/31e04ea0-be40-5bd2-accc-4f584207ca3f/6220c3a5-6b74-5b14-b32c-e3c164e80dad"
+					(reference "J8")
+					(unit 1)
+				)
+			)
+		)
 	)
 	(embedded_fonts no)
 )

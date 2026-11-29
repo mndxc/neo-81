@@ -13,7 +13,7 @@ Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-s
 ```
 USB-C VBUS ─► BQ25895 ─┬─ SYS ─┬─► RT8059 ─► +3V3 ─► STM32 (VDD, VDDA via ferrite, VBAT), W25Q128, panel VCI/VDDI
    (CC1/CC2 → ADC)     │       ├─► panel LEDA ─ backlight ─ LEDK ─► AW9364 sinks ─► GND
-                       │       └─► U8 TPS61023 boost (EN = PB0) ─► +5V ─► Pi Zero 2 W
+                       │       └─► U8 TPS61023 boost (EN = PB0 OR Pi hold) ─► +5V ─► Pi Zero 2 W
                        ├─ PMID (VBUS via the RBFET; C19, C30; the charger's own OTG boost is not used)
                        └─ BAT ◄─► LiPo (JST PH)
 ```
@@ -356,7 +356,7 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ## 4. TPS61023: Pi Zero 2 W 5 V boost
 
-**Role:** boosts SYS (2.15–4.4 V) to +5V for the Pi header J5, switched by firmware (PB0, PI_EN). Its shutdown is a true input/output disconnect, so U8 is both the Pi's supply and its on/off switch.
+**Role:** boosts SYS (2.15–4.4 V) to +5V for the Pi header J5, switched by firmware (PB0, PI_EN). Its shutdown is a true input/output disconnect, so U8 is both the Pi's supply and its on/off switch. **Since 2026-11-29 the Pi also holds its own EN high** (R27 + J8, the "power self-hold"), so an MCU reset no longer cuts it: the MCU turns the Pi on, the Pi decides when it is safe to turn off.
 
 > ⚠️ **DESIGN RULE (decided 2026-11-29): the Pi never powers USB peripherals.** Nothing is ever plugged into the Pi Zero 2 W's USB port, and nothing else draws from the Pi's 5 V. U8, L3, J3 (2 A), the SYS trunk and the thermal budget are sized for a **bare Pi only** (≈ 0.1–0.6 A, design ceiling 1 A out). A Pi with USB devices could pull 1.5 A+ from U8, which overheats it from a low cell (≈ 0.8 W) and puts ≈ 2.8 A through J3. Wanting peripherals means a rev 2 power redesign, not a firmware change.
 
@@ -378,9 +378,22 @@ SYS (In3 trunk) ── 2 vias ── 1.2 mm B.Cu feed ─┬─ L3 1 µH ── 
 PI_EN: PB0 ── R14 100 k to GND ── TP17 ── EN 2                              FB 1 ── R25 510 k to +5V (C43 220 pF across it); R26 68 k to GND
                                                                             GND 4 ── GND planes (In1/In4) ── J5 3/4 (Pi pins 6/9)
 UART:  PA2 ── R22 1 k ── J5 5 (Pi RXD, pin 10);  PA3 ── R23 1 k ── J5 6 (Pi TXD, pin 8)
+HOLD:  Pi GPIO4 (pin 7) ── J8 ── PI_HOLD ── R27 10 k ── PI_EN      (EN = PB0 OR Pi GPIO4; added 2026-11-29)
 ```
 
-The board matches the netlist pad for pad (U8 1 FB_5V, 2 PI_EN, 3 SYS, 4 GND, 5 SW_5V, 6 +5V).
+The board matches the netlist pad for pad (U8 1 FB_5V, 2 PI_EN, 3 SYS, 4 GND, 5 SW_5V, 6 +5V; R27 1 PI_HOLD, 2 PI_EN; J8 1 PI_HOLD).
+
+**How the self-hold works** (a resistor OR on EN; EN thresholds 1.2 V high, 0.35 V low):
+
+| PB0 | Pi GPIO4 | EN | Pi |
+|---|---|---|---|
+| high-Z (cold start, reset, DFU from cold, no firmware) | off (Pi unpowered) | 0 V (R14) | **off** |
+| driven high (MCU turns the Pi on) | any | 3.15 V | **on** |
+| high-Z (MCU reset while the Pi runs) | high (Pi running) | 3.3 × 100 / 110 ≈ **3.0 V** | **stays on** |
+| high-Z (released after boot) | drops low at the end of the Pi's shutdown | 0 V | **off, by the Pi, once it's safe** |
+| driven low (force-off: the Pi is hung) | high | 0 V (PB0 sinks 0.33 mA through R27) | **off** |
+
+Read as an input, PB0 shows EN: high means the Pi is holding its own power. On the Pi, `dtoverlay=gpio-poweroff,gpiopin=4,active_low=1` in `config.txt` drives GPIO4 high from early boot and low at the very end of shutdown (Raspberry Pi overlay README 🔶: re-check the parameter names on the OS version used). Before the kernel takes the pin, GPIO4's default pull-up (BCM283x: GPIO0–8 pull high at reset, ≈ 50–65 kΩ 🔶) already holds EN at ≈ 2 V, above the 1.2 V threshold, so the hold starts as soon as the Pi has 3.3 V.
 
 ### Parts and why each value
 
@@ -393,6 +406,8 @@ The board matches the netlist pad for pad (U8 1 FB_5V, 2 PI_EN, 3 SYS, 4 GND, 5 
 | R25, R26 | 510 k / 68 k 1 % | V_OUT = V_REF (1 + R25/R26) = 8.5 × V_REF. PWM V_REF 580/595/610 mV → **5.06 V typ, 4.84–5.28 V worst case** with 1 % parts; light load (PFM, V_REF 601 mV typ, +1 %) ≈ 5.11–5.16 V. R26 < 300 k keeps the divider current (8.8 µA) ≥ 100 × FB leakage (20 nA max). The divider only draws while U8 runs (VOUT is disconnected in shutdown) | ✅ [TI-61023 §6.5, §7.4.2, §8.2.2.1] |
 | C43 | 220 pF | Feed-forward across R25: f_FFZ = 1 / (2π × 510 k × 220 pF) ≈ **1.4 kHz**. TI asks for 1 kHz once output capacitance passes 40 µF, which the Pi's own input caps will bring | ✅ [TI-61023 §8.2.2.4]; 🔶 stability with the Pi attached |
 | R14 | 100 kΩ | PI_EN pull-down: U8 and the Pi are off whenever PB0 isn't driven (reset, DFU, unprogrammed MCU). EN high ≥ 1.2 V, low ≤ 0.35 V min | ✅ [TI-61023 §6.5] |
+| R27 | 10 kΩ 1 % (R6's part, Basic) | Pi self-hold: Pi GPIO4 → EN. 10 k against R14's 100 k gives EN ≈ 3.0 V from a 3.3 V GPIO; low enough that PB0 overrides it (0.33 mA) and that a Pi GPIO drives it easily; high enough to limit back-feed into an unpowered Pi's GPIO4 (≈ 0.25 mA while PB0 is high and the Pi's 3.3 V isn't up yet, for a few ms at turn-on) | ✅ [TI-61023 §6.5]; added 2026-11-29 |
+| J8 | 1 THT pad, 2.54 mm (copper only) | PI_HOLD to the Pi's pin 7 (GPIO4), in line with J5 as its "pad 7"; next to J5's pins 6/8/10 on the Pi header | added 2026-11-29 |
 | R22, R23 | 1 kΩ | UART series resistors: limit the current when one side drives a line into the other side unpowered (see Gotchas) | ✅ BOM block 4 |
 
 ### Limits
@@ -420,7 +435,9 @@ The board matches the netlist pad for pad (U8 1 FB_5V, 2 PI_EN, 3 SYS, 4 GND, 5 
 
 ### Gotchas
 
-- **Any MCU reset cuts the Pi's power uncleanly.** PB0 goes high-Z in reset and R14 pulls EN low, so a watchdog reset, a brown-out, an SWD flash or a DFU entry powers the Pi off with no shutdown, which can corrupt its SD card. Same for **ship mode** and the BQ25895's **12–18 s QON hard reset** (§2, §9): both remove SYS. Accepted for rev 1 (rare once the firmware is stable, and no damage, only SD-card risk: keep a backup image of the Pi's card while testing); the firmware rule is to shut the Pi down over the UART before any planned reset, ship mode or Stop mode. A rev 2 fix would be a latch or a Pi "power-off request" line (REV1_SCOPE parking lot). 🔶
+- **Unclean power cuts: what's left after the self-hold.** An MCU reset (watchdog, brown-out, SWD flash, DFU) **no longer cuts the Pi** (fixed 2026-11-29 with R27/J8; before that PB0 went high-Z and R14 turned U8 off). Still able to cut it: **ship mode** (firmware-planned, so shut the Pi down first), the BQ25895's **12–18 s QON hard reset** (§2, §9: removes SYS; only used when things are already hung), and the cell running flat while the MCU firmware is dead. For those, run the Pi with a **read-only root filesystem** (Raspberry Pi OS overlay file system, `raspi-config`), so a cut can't corrupt the card. 🔶
+- **The Pi can now outlive the MCU.** After a reset the MCU comes back to a Pi that may already be running: read PB0 as an input before driving it (Firmware 1). A Pi that hangs keeps itself powered until the MCU forces it off (PB0 low).
+- **DFU with the Pi running:** a BOOT0 + reset entry leaves the Pi on (it holds itself), and a Pi transmitting on USART2 can capture the ROM bootloader (§1). Keep the Pi's UART quiet unless the MCU speaks first (no Linux serial console or login on it), or shut the Pi down before entering DFU.
 - **No cell fitted + Pi on can brown out the MCU.** With USB only, everything on SYS shares IINLIM (500 mA default, 100 mA before enumeration on a Default port). The Pi alone can need more than that at boot, and with no cell nothing supplements SYS, so SYS and then +3V3 sag. Firmware: enable PI_EN only with a cell present (VBAT from the charger ADC) or with IINLIM ≥ 1.5 A from a CC advertisement (§10). With a cell, the BATFET covers the shortfall. 🔶
 - **Turn-on pulls current from SYS.** The pre-charge phase draws up to ≈ 1.2 A for a fraction of a millisecond. On a healthy cell that's a few tens of mV at U8 (≈ 18 mΩ of trunk + the cell's resistance); on a nearly flat cell it could dip +3V3. Enable the Pi only above the low-battery warning (~3.6 V).
 - **Heat at high load.** At 1 A out from 3.6 V, U8 loses ≈ 0.3 W (≈ 0.38 W total with L3) → ≈ +43 °C on a JEDEC board, ≈ +27 °C on TI's EVM. At 1.5 A from 3.0 V the loss is ≈ 0.8 W → **+73 to +115 °C**, so it can reach thermal shutdown in a closed case. This board has only 0.5 oz inner copper and small B.Cu pours. Fine for a Pi Zero 2 W's normal draw; a sustained 1.5 A from a low cell is not a supported load. 🔶
@@ -445,23 +462,30 @@ All on B.Cu, in the empty right-edge strip north of J5 (KiCad x 179.5–184.4, y
 | SYS feed | the trunk's via at (166.0, 98.3) + one at (166.9, 98.3), then 1.2 mm along y 98.3 (the key-row gap) to L3; 0.5 mm branch down x 179.6 to C40. Trunk resistance charger → U8 ≈ 18 mΩ | ✅ ROUTING_PLAN "Measured" |
 | +5V | VOUT → C41, C42 → 0.8 mm lane down x 183.55, round the edge slot at y 116–118.5, into J5 pad 1 (25.5 mm of B.Cu in all, 0.35–1.0 mm); TP16 at (180.4, 116.4) | ✅ |
 | EN / PI_EN | boxed in by VIN and FB, so a via under the package, then In2 to R14 (177.6, 107.25) and TP17; PI_EN → PB0 is routed in stage 8 | stage 8 |
+| Self-hold | J8 at (182.1, 135.74), J5's row continued; R27 at (182.4, 138.4), clear of J8's courtyard; PI_EN from R27 → via (180.2, 137.6) in the key-row gap → 0.2 mm In2 up x 180.2 → the PI_EN via beside R14. Placed and routed by `route/pi_hold.py`; DRC 0 errors, parity 0 (the J8/J5 courtyard overlap is expected: one continued pad row) | ✅ 2026-11-29 |
 | Ground | In1 / In4 solid GND under the block | ✅ "ground plane under the regulator" |
 
 ### Firmware (all the rules this block creates)
 
-1. **PB0 = PI_EN**: high = Pi on, low = off (0.2 µA max). Default low; R14 holds it low through reset.
-2. **Before setting PI_EN:** a cell is present and VBAT ≥ the low-battery warning (~3.6 V), or IINLIM ≥ 1.5 A from a CC advertisement. Then configure USART2 (PA2/PA3) and raise PB0.
-3. **Before clearing PI_EN:** ask the Pi to shut down over the UART and wait for it (or a timeout), then lower PB0 and set PA2/PA3 to analog.
-4. **Before any planned reset, Stop mode, ship mode or DFU entry:** shut the Pi down first (point 3). In DFU R14 keeps the Pi off, which also keeps it from capturing the ROM bootloader on USART2 (§1).
-5. **Low battery:** at the warning (~3.6 V) shut the Pi down; U8 itself would run on until the BATFET opens at 2.15–2.5 V.
-6. **Never drive PB7 (the charger's OTG) high**: the charger's boost is not part of this design (§2).
-7. **Rev 1 bring-up order:** PI_EN stays low until the J5 load-resistor checks ("Still to verify" 1–3) pass; then a bare Pi (tested on rev 1 since 2026-11-29).
+PB0 has three states: **driven high** = turn the Pi on; **input** (high-Z, no pull) = "the Pi decides", and reading it shows EN; **driven low** = force-off. R14 holds EN low through a cold start.
+
+1. **At boot, read PB0 as an input before driving it.** High = the Pi survived an MCU reset and is holding its own power: leave PB0 an input, re-open USART2 and resync with the Pi. Low = the Pi is off.
+2. **Turning the Pi on:** only with a cell present and VBAT ≥ the low-battery warning (~3.6 V), or with IINLIM ≥ 1.5 A from a CC advertisement. Configure USART2 (PA2/PA3), then drive PB0 high.
+3. **After the Pi has booted** (it answers on the UART, or ≈ 1 s after power-on, once GPIO4's pull-up holds EN): set PB0 back to input. From then on the Pi holds itself.
+4. **Turning the Pi off:** with PB0 an input, ask the Pi to shut down over the UART. When it halts it drops GPIO4, U8 turns off and PB0 reads low; then set PA2/PA3 to analog. If PB0 is still high after a timeout (≈ 30 s), the Pi is hung: drive PB0 low.
+5. **Hung Pi while running:** a UART heartbeat; on a timeout, drive PB0 low (force-off).
+6. **Before ship mode or a DFU jump:** turn the Pi off first (point 4). A planned MCU reset or Stop mode no longer needs that (the Pi holds itself), but tell the Pi over the UART so it doesn't treat a silent MCU as a fault.
+7. **Low battery:** at the warning (~3.6 V) turn the Pi off; U8 itself would run on until the BATFET opens at 2.15–2.5 V.
+8. **Never drive PB7 (the charger's OTG) high**: the charger's boost is not part of this design (§2).
+9. **Rev 1 bring-up order:** PB0 stays low (or an input) until the J5 load-resistor checks ("Still to verify" 1–3) pass; then a bare Pi (tested on rev 1 since 2026-11-29).
+10. **Pi side:** `dtoverlay=gpio-poweroff,gpiopin=4,active_low=1`; read-only root filesystem; no serial console or login on the UART.
 
 ### Still to verify ⚠️
 
 1. **Bench, before any Pi:** load resistor on J5 (5 Ω ≈ 1 A, then 3.3 Ω ≈ 1.5 A): +5V at TP16 (expect 4.84–5.28 V), ripple (expect ≲ 40 mV p-p), a load step, and U8 / L3 temperature in the closed case. Measure SYS at C40 against SYS at C22 / C23 under load (≈ 30 mV expected at 1 A out).
 2. **Plug/unplug:** with the load on, plug and unplug USB and scope TP16: no dip (the point of the change).
 3. **Turn-on:** scope SYS and +3V3 (TP5) as PI_EN rises with the load on, on a cell near 3.6 V.
+3a. **Self-hold:** with the Pi running, reset the MCU (NRST) and confirm +5V stays up; `sudo poweroff` on the Pi with PB0 an input and confirm U8 turns off at the end; force-off with PB0 low. Measure EN at TP17 in each state (expect ≈ 3.0 V held, 0 V off). Check GPIO4's state during the Pi's boot (pull-up before the overlay takes over).
 4. **With the Pi:** stability with its input caps (C43, look for ringing after a load step); its real current, boot peak included, against J3's 2 A and U8's heat.
 5. **Pi supply tolerance:** check the Pi Zero 2 W's 5 V range in Raspberry Pi's documents against U8's 4.84–5.28 V worst case. If its maximum is 5.25 V, R26 = 69.8 k (if a Basic part exists) or a 0.1 % R26 would close the gap; the typical 5.06 V is fine either way.
 6. **UART phantom power:** with the Pi off and PA2 left as a UART output, measure the current into J5 pin 5 to confirm the firmware rule is needed.
@@ -765,7 +789,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 | OTG pin pulled down; SYS ≥ 20 µF; PMID ≥ 8.2 µF | Boost off (never used); charger loop; PMID without OTG | [TI-BQ5 T6-1, §9.2.2.3] |
 | No TT pin sees > VDD + 0.3 V | PC4/PC5 (CC sense) are TT | [ST-DS T122, pin table] |
 | ADC sources > 1.15 kΩ have a hold cap | R_AIN limit | [ST-DS T184] |
-| Every EN pin tied or pulled | RT8059, AW9364 EN must not float; BQ25895 CE tied, OTG pulled down; U8 EN (PI_EN) pulled down by R14 | [RT-8059], [AW], [TI-BQ5] pin tables |
+| Every EN pin tied or pulled | RT8059, AW9364 EN must not float; BQ25895 CE tied, OTG pulled down; U8 EN (PI_EN) pulled down by R14 (and held up by the Pi through R27 once it runs) | [RT-8059], [AW], [TI-BQ5] pin tables |
 | Firmware: I_CHG and watchdog before IINLIM | Default 2.048 A charge | [TI-BQ5 REG04, REG07] |
 | Firmware: no flash erase below the battery warning | 400 ms sector erase | [WB §9.6 AC Electrical Characteristics] |
 | USB-C: 5.1 kΩ Rd on both CC pins | Without Rd a USB-C source never turns VBUS on | [USB-C §4.8.5, T4-28] |

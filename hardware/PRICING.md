@@ -31,7 +31,7 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 
 ## Main board (full component BOM; prices read live 2026-11-28)
 
-Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **81 fitted parts per board** (15 ICs, connectors, inductors and crystals + 66 Basic passives and an LED; Pi boost added 2026-11-28, BOM_DRAFT correction 11; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
+Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **82 fitted parts per board** (15 ICs, connectors, inductors and crystals + 67 Basic passives and an LED; Pi self-hold R27 added 2026-11-29, BOM_DRAFT correction 12; Pi boost added 2026-11-28, correction 11; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
 
 | Part | LCSC | Type | Stock (2026-11-28) | Unit price (1–9) |
 |---|---|---|---|---|
