@@ -110,3 +110,32 @@ The RT9471GQW (C2983592) had **0 stock** at JLCPCB: pre-order only, minimum 16. 
 **Why the TPS61023** (SLVSF14B, downloaded 2026-11-28, `_reference/datasheets/TPS61023Boost.pdf`): its §8.2 typical application is "Li-ion battery to 5 V, 1.5 A" (1 µH, 10 µF in, 2 × 22 µF out), which is this job; its shutdown is a **true input/output disconnect** (0.1 µA typ / 0.2 µA max), so it also replaces the Q1/Q2 switch; it reuses L1's inductor and the 22 µF / 10 µF caps already on the BOM; SOT-563, 0.6 mm tall. Standby cost: none worth counting (0.1 µA against ≈ 130 µA for the charger, buck and battery divider). Cost: +$0.29 per board, one more Extended part (+$3.07 per order).
 
 Sources: TI E2E "bq25895 PMID problems" (893733), "PMID drop off on unplugging causes CM5 to shutdown" (1553134), "can this IC work as UPS" (1017182); hackaday.io project 177256 log 195091; TI SLUSC86D (BQ25890/BQ25892 pin functions); MPS MP2722 datasheet; TI SLUSEG2D (BQ25620/22); TI SLUSFN0A (BQ25630); TI SLVSF14B (TPS61023).
+
+## Re-check against the datasheets (2026-11-30)
+
+**Why:** before routing and ordering, every claim marked verified was re-checked against the source documents (not earlier notes): the netlist (`kicad-cli`), the board file (KiCad Python API), and each datasheet's own text or drawing. Missing documents were downloaded to `_reference/datasheets/`: BQ25895 SLUSC88C (was only in the datasheets.md library), BQ25895 EVM SLUUBA2B, ST AN2867 and AN4938, the Pi Zero 2 W product brief, and from LCSC the HRO TYPE-C-31-M-12 drawing, JST PH SM4, Semtech 1N4148W (D2's real part), Epson Q13FC135 (Y2), the red STAT LED, XUNPU FPC-05F-50PH20 and the JS05A FFC cable.
+
+**Confirmed:**
+
+| Area | What was checked | Result |
+|---|---|---|
+| U1 STM32H743 | All 100 LQFP100 pins against DS12110 Table 9; every assigned AF against Tables 10–14 (FMC on PD/PE, QUADSPI on PA1/PB2/PB6/PC9/PC10/PE2, I2C1 PB8/PB9, USART2 PA2/PA3); PC4/PC5 TT_a (4.0 V abs max, no positive injection, Tables 119/120); Stop 1.27 / 6.3 mA (25 °C); FMC th(Data_NWE) = T + 0.5 ns; errata 2.2.15/2.2.25/2.2.30 | ✅ |
+| U2 BQ25895 | Pin table vs netlist (25/25); ILIM K 320/355/390; TS thresholds; QON 200 kΩ / 4.3 V, t_SHIPMODE, t_QON_RST, t_BATFET_RST, t_SM_DLY; VSYS_MIN; VBAT_DPL; I²C 0x6A; caps; abs max; IINLIM 100 mA–3.25 A | ✅, but see the watchdog item below |
+| U3, U7, U8, U6, U5 | RT8059, AW9364, TPS61023, TPD4E05U06, W25Q128JV: pinouts vs netlist and their EC/timing tables | ✅ |
+| Footprints | J2 vs the HRO drawing pad for pad; U7 vs Awinic land (EP 0.6 × 1.2); U6 vs TI DQA land; Y1 vs YXC land; J4 vs XUNPU land | ✅ (KiCad pads equal or slightly larger) |
+| Display | Panel limits (ER §4.3–4.4); ILI9341 write timing; J4 vs carrier J2 (all 50 pins, mirrored); carrier J1 vs the panel pin table (DB17…DB0 on 15–32, IM = 0001) | ✅ |
+| FFC cable | JS05A type A, 0.3 mm, 4 mm contacts ≥ 3.00 mm, 8 mm stiffener (6 mm recommended) | ✅ (BOM block 9) |
+| D2 | Semtech 1N4148W: 0.715 V at 1 mA, 25 nA at 20 V | ✅ (same as the stand-in) |
+| USB-C CC | 0.66 / 1.23 V thresholds inside the 2025 ECN's decision bands | ✅ |
+| Status | ERC 0, schematic parity 0, DRC only the known J8/J5 courtyard overlap | ✅ |
+
+**Found and fixed the same day:**
+
+1. **Display control lines floated** whenever the MCU wasn't driving them; in ROM DFU the bootloader's SPI4 slave on PE11–PE14 (= DB8–DB11) could fight the panel. **R29 10 k CSX pull-up added** (BOM correction 14, REV1_SCOPE change row, IC_GUIDE §8).
+2. **BQ25895 watchdog reset scope:** the datasheet contradicts itself (register tables vs §8.3.1). IC_GUIDE §2 now says so, and firmware re-runs its whole init after any WATCHDOG_FAULT.
+3. **Ship-mode drain is ≈ 33 µA, not 12 µA:** the VBAT_SENSE divider is on the cell side. IC_GUIDE §2/§9 and REV1_SCOPE corrected.
+4. **ILI9341 t_RCSFM (355 ns)** was missing from IC_GUIDE §8's read timing; added, with what to do if GRAM read-back fails at bring-up.
+5. **TPS61023 on-time at 4.4 V** is ≈ 130 ns (ideal), not 220 ns; harmless (IC_GUIDE §4).
+
+**Still open (cannot be closed from documents):** the Pi Zero 2 W's 5 V tolerance (Raspberry Pi states only "5V DC 2.5A"; bench, IC_GUIDE §4).
+
