@@ -52,6 +52,7 @@ Ordered so prerequisites come first; within a tier, easiest first.
 
 - **[hardware] Display carrier rev A: ordered 2026-11-30, FROZEN.** Don't edit `hardware/display-carrier/` design files or re-run its scripts; any change is a rev B (new order), parked in its README. Main board J4 must match the carrier's fixed FFC pinout. On arrival: fit check in the case. → BACKLOG "Display carrier"
 - **[hardware] Main board routing: next is stage 3 ★ (USB-C).** Stages 0–2 done; read `ROUTING_PLAN.md` Progress log and continue. **Don't re-run `schgen/mkpcb.py` or `route/route_power.py`.** → BACKLOG "Main board"
+- **[hardware] Decide: drop J1 (Tag-Connect)?** U1 fan-out check (2026-11-30): as placed, one pin in the SW21 corner (pins 52–62) can't escape at 1.1 mm via pitch; without J1 all 90 do. J6 keeps SWD. → ROUTING_PLAN "U1 fan-out check"
 - **[hardware] Main board layout prep, open checks:** U5 (SOIC-8) under the FFC corridor; measure where the cell recess starts relative to J4 before buying the cell; JST pin 1 = cell + before routing. → BACKLOG "Main board"
 - **[hardware] Deferred: USB-C J2 case-opening check** (do before ordering). → BACKLOG "USB-C J2"
 - **[hardware] Pi Zero 2 W bench checks on rev 1.** → BACKLOG "Pi Zero 2 W"

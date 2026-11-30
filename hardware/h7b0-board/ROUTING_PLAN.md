@@ -59,7 +59,33 @@ Reviewed because the MCU's fan-out looked hard. **Kept at its current position a
 - **Other pocket:** mirroring U1 into the top-right pocket shortens the FMC runs by only ~7 % (Manhattan estimate 1181 → 1102 mm) while doubling the crystal/J1/J6/J7 runs, and needs the buck moved and the frozen SYS trunk redone. Not worth it.
 - **Rotation:** the current one is the only one of the four that keeps the crystal side off the carrier strip and points DB4–DB12 at J4.
 - **What makes routing hard is not the position:** (1) ~20 signals leave the edge-facing side (pins 51–75) through a 4–6 mm strip that J1 also uses; (2) the FMC bus comes out of three sides (fixed by the STM32's AF map); (3) through vias must stay in the keypad gaps everywhere on the board.
-- **Mitigations to try first (stage 4/5):** count the via sites in the keypad gaps round U1 against the ~60 signals that need one; move KeyCol3–5 / KeyRow8–10 (plain GPIO) off pins 51–75 in PIN_PLAN; consider dropping J1 (J6 already carries SWD).
+- **Mitigations to try first (stage 4/5):** count the via sites in the keypad gaps round U1 against the ~60 signals that need one; move KeyCol3–5 / KeyRow8–10 (plain GPIO) off pins 51–75 in PIN_PLAN; consider dropping J1 (J6 already carries SWD). **Checked 2026-11-30, see "U1 fan-out check" below: capacity is ample; the tight spot is the SW21 corner, and dropping J1 clears it.**
+
+### U1 fan-out check (2026-11-30)
+
+Two read-only scripts (they load the board and never save it; run with KiCad's Python from `h7b0-board/`):
+
+- `route/check_fanout.py`: **capacity.** Classes every U1 pin from the netlist, then marks where a default via (0.6/0.3) may legally go round U1: inside the edge clearance, outside the `KP_NOVIA_*` areas and key mask openings (+0.25 mm), clear of all pads, tracks, vias and NPTH holes, outside other parts' courtyards (U1's own body allowed), outside the crystal box. Packs sites at 0.75 mm (via-to-via minimum) and 1.1 mm (one 0.2 mm track between vias) and matches pins to sites within 6 mm.
+- `route/check_fanout_route.py`: **escape routing.** A grid router (0.05 mm, 8 directions) draws a 0.2 mm B.Cu track from each pin to a via of its own, with 0.15 mm clearance to the board's copper and to everything it drew before; via-to-via pitch 1.1 mm by default (`--pitch=`); nothing crosses the crystal box. Hardest pins first; failed pins go to the front and the set is re-routed, 12 rounds. `--svg out.svg` draws the result. Both scripts take what-ifs: `--drop-pins=54`, `--drop-fp=J1`, `--real-keys` (ignore the KP_NOVIA hulls and keep only the DRC limits they stand in for).
+
+**Demand: 90 vias** (78 signal + 12 power pins). No via: VDDA (20/21) and CC1/CC2_ADC (32/33) are local B.Cu stubs; the four crystal pins are routed; PC13 is NC. VCAP 48/73 count once. Per side: pins 1–25: 18, 26–50: 23, 51–75: 24, 76–100: 25.
+
+**Capacity is not the problem:** 537 legal sites at 1.1 mm pitch in the area round U1 (x 112–146.5, y 47.5–86), 156 of them under U1's body. The pins 51–75 side has the fewest (84) and still matches all its pins.
+
+**Escape routing (the real test):**
+
+| Scenario | Result |
+|---|---|
+| Board as is, 1.1 mm via pitch | **89/90** (best of 12 rounds). The failing pin is always one of 52–62 (KeyCol4/5, PB15, DB13–15, DCX, BL_EN, RESX, DB0/1); 257 spare sites remain, 31 under U1 |
+| Board as is, 0.75 mm via pitch | 90/90 |
+| `--real-keys` (KP_NOVIA reshaped to the true limits) | 89/90: the freed key corners mostly overlap U1's pads and caps. Not worth reshaping |
+| PB15 (pin 54, a J7-only spare) left unconnected | 89/89 |
+| **J1 (Tag-Connect) removed** | **90/90 at 1.1 mm**; pins 52–62 never fail, even in the first round |
+| Both | 89/89 |
+
+**Why that corner:** SW21's no-via box (x 116.5–124.6, y 68.8–75.7) covers U1's lower-left corner on **both** sides of the pads, so about 17 pins (51–58 on the left, 37–47 along the bottom) can't put a via next to themselves and all squeeze past the box's edges. J1's courtyard (x 113.6–117.6, y 66–73) closes the way out along the left edge. SW22 does the same at the lower right (pins 18–34), but there the router always found room.
+
+**Reading it:** a greedy router failing one pin doesn't prove the corner is impossible (it closes at 0.75 mm pitch, and a hand route might do better), but closing it needs vias packed shoulder to shoulder, and the In2/In3 tracks leaving those vias need channels too. **Recommendation: drop J1** (the plan's third mitigation; J6 already carries SWD, SWO, NRST and USART1). Moving KeyCol3–5 / KeyRow8–10 off pins 51–75 wasn't modelled as a pin swap: whatever pin takes their place still needs a via, unless it's a J7 spare that becomes NC (the PB15 row shows that helps less than dropping J1). **Waiting for the user's decision.**
 
 **Way back (if routing stalls):** move U1 to the **top middle**, just above J4, in the FFC corridor. The 10.5 mm depth means the FFC can arch over a 1.6 mm LQFP if the cable has the slack (the same open check as U5). That makes the FMC runs ~10 mm and roughly halves the USB/charger runs. Cost: re-place U1's support parts, U5 and the crystals, check the cable path, and redo any routing done after this point. Undo to the commit that records this decision and start from `place/place_main.py`.
 
@@ -175,3 +201,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-11-29: **USB pair checked before stage 3** (no board changes). Field solver `route/usb_impedance.py`: 0.15/0.16 on B.Cu = 96.5 Ω bare, 91–94 Ω with mask (the IPC-2141 figure above was ≈ 7 Ω low); In2 needs 0.12/0.20 (≈ 95 Ω). In4 is one solid fill, no gaps. Length limit ≤ 1 ns connector → MCU [USB2 §7.1.16] ≈ 175 mm vs 100–120 mm expected. Found: C8 (VCAP) blocks the D± escape at U1 pins 70/71 (stage 3 row). IC_GUIDE §10's USB row corrected (it said 0.2 mm and ≤ 50 mm, from before the stackup and placement). Next: stage 3 ★.
 - 2026-11-29: **WRX damping option added** (user decision; REV1_SCOPE "Changes after the freeze"). Schematic `mcu.kicad_sch` edited in place by `schgen/wrx_damp.py` (U1 pin 86's label becomes the local net FMC_NWE; R28 33 Ω and copper-bridged solder jumper JP2 in parallel from FMC_NWE to WRX); board synced by `schgen/addpcb.py` (+2 footprints, U1.86 re-netted) and placed by `place/place_wrx.py`. First spot (126, 54.2) was under the top-left screw head (hole at 127.5, 52.1), so both moved right of it. ERC unchanged (1 excluded VCAP warning); DRC: same violation count as before, +3 unconnected (the new, unrouted links), parity 0.
 - 2026-11-30: **CSX pull-up R29 added** (user decision after the datasheet re-check; REV1_SCOPE "Changes after the freeze", BOM correction 14). Schematic `mcu.kicad_sch` edited in place by `schgen/csx_pullup.py` (R29 10 k, +3V3 → CSX global label); board synced by `schgen/addpcb.py`; placed by `place/place_csx.py` at (137.0, 52.6) on B.Cu, right of R28, +3V3 pad 3.8 mm above R8's +3V3 pad; R28's reference moved to (133.5, 54.15) to clear it. ERC 0; DRC identical to before apart from R29's 2 unrouted links (the only courtyard error is still J8/J5), parity 0. Stage 5: route R29 pad 1 to R8 pad 1 on B.Cu and pick up pad 2 from the CSX run.
+- 2026-11-30: **U1 fan-out check** (no board changes; `route/check_fanout.py`, `route/check_fanout_route.py`; see Stage 0 "U1 fan-out check"). 90 pins need a via; 537 legal sites at 1.1 mm pitch round U1. B.Cu escape: 89/90 as is (failures always in pins 52–62, the SW21 corner), 90/90 with J1 removed, 90/90 as is at 0.75 mm pitch. Recommendation: drop J1; waiting for the user's decision. Next: stage 3 ★ (USB-C).
