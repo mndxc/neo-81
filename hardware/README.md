@@ -5,7 +5,7 @@ Everything for the physical calculator: boards, libraries and enclosure. The fir
 | Folder | What it is | Status |
 |---|---|---|
 | [`h7b0-board/`](h7b0-board/) | **Next board**: STM32H743V (was H7B0), BQ25895 charger, TPS61023 5 V boost for a Pi Zero 2 W, RT8059 buck, W25Q128 flash, own 50-key keypad | Schematic drawn (10 sheets, ERC 0, BOM 78 fitted / 10 Extended; rev 1 scope frozen, see [REV1_SCOPE.md](REV1_SCOPE.md)); PCB has the outline and keypad pads placed, nothing else placed or routed |
-| [`display-carrier/`](display-carrier/README.md) | Panel carrier on the case's display posts: 50-pin panel ZIF, 50-pin FFC to the main board (same part), straps and decoupling | Rev A: schematic and placement done, **not routed**; open items in its README |
+| [`display-carrier/`](display-carrier/README.md) | Panel carrier on the case's display posts: 50-pin panel ZIF, 50-pin FFC to the main board (same part), straps and decoupling | **Rev A ordered 2026-11-30 and frozen** (tag `display-carrier-rev-A`); changes go to rev B (parking lot in its README) |
 | [`neo81-v1/`](neo81-v1/) | First board: keypad + power (IP5310 power bank SoC, 50 touch keys), 6-layer; connects to the STM32F429 Discovery via the J4 header. Its schematic also held an MCU draft, now in `unused-sheets/` | KiCad project plus prepared gerber/BOM/CPL exports; **never ordered** |
 | [`libs/`](libs/) | Project KiCad libraries: EasyEDA/LCSC parts, IP5310, JP-USB-C, softKey key footprints | Both boards use them through `${KIPRJMOD}/../libs` |
 | [`enclosure/`](enclosure/) | FreeCAD: front shell, keypad PCB outline, key footprint model; `PCBPlan.pages` | Early (Oct–Nov 2025) |

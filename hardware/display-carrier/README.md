@@ -2,6 +2,8 @@
 
 A small board that holds the ER-TFT028A2-4 panel (ILI9341, 240 × 320) on the TI-81 case's two display posts, and carries its signals to the STM32H743 main board over a 50-pin FFC (the same connector part as the panel's J1). It has no active parts: two connectors, the interface-mode straps, decoupling and a reset pull-up. Case dimensions are in [`../enclosure/CASE_MEASUREMENTS.md`](../enclosure/CASE_MEASUREMENTS.md). MCU pins are in [`../h7b0-board/PIN_PLAN.md`](../h7b0-board/PIN_PLAN.md).
 
+**FROZEN (2026-11-30): rev A has been sent to JLCPCB for manufacture.** Don't change anything in this folder's design files (`.kicad_sch`, `.kicad_pcb`, `route/*.py`, `fab-outputs/rev-A/`) and don't re-run `route/outline_carrier.py`, `route/route_carrier.py` or `route/make_fab.sh`: they would make the files disagree with the boards being built. Any change goes into a **new revision (rev B)**, which means a new order. Collect candidate changes in [Rev B parking lot](#rev-b-parking-lot). The FFC pinout (J2) is now fixed in copper: the main board's J4 must match it (J4 pin n = carrier pin 51 − n), or be fixed through the cut links JP1–JP22. The rev A design is git tag `display-carrier-rev-A`.
+
 **Status (2026-11-27):** schematic done (ERC 0); outline, slot, holes and placement done; **routed** ([Routing](#routing)): DRC at every severity gives 0 violations, 0 unconnected and 0 parity issues. Both connectors checked against the XUNPU drawing and JLCPCB on 2026-11-27. **2026-11-28:** J2 changed to the 50-pin FPC-05F-50PH20 (same part as J1, one BOM line, one Extended feeder fee); pins 1–40 unchanged, 41–50 GND; re-routed, DRC still 0 at every severity. Next: the 1:1 paper test fit (open item 4). **2026-11-28 (later):** keypad end re-drawn from the original TIETL board ([Outline from the TIETL](#outline-from-the-tietl-2026-11-28)): horns around the holes, two notches for the main board's top screws, corner cuts; DB10–DB15 re-routed round the left notch; DRC 0 at every severity, parity 0. **2026-11-28 (slot):** the tail slot was lengthened to 28.5 mm with square ends ([Slot clearance](#slot-clearance-2026-11-28)); DB15–DB7 now hop round the notch; DRC 0 at every severity, parity 0. **2026-11-29 (cut links):** every bus line and RESX now passes a copper-bridged solder jumper (JP1–JP22), so the FFC pinout can be re-wired by hand if the main board's J4 order changes ([Cut links](#cut-links-2026-11-29)); they replace probe pads TP1–TP22. DRC 0 at every severity, parity 0.
 
 ## Board
@@ -96,6 +98,9 @@ WRX, the fastest strobe, has GND on both sides. Each group of four data lines is
 
 ## Open items before ordering
 
+Rev A was ordered on 2026-11-30, so this list is closed. Item 4 (paper test) now becomes the fit check on the delivered boards; item 5 (FFC length) is settled on the main-board side by placing J4 to fit the stock cable.
+
+
 1. ~~Check J1's cable-entry side and contact type~~. Done 2026-11-27: the drawing shows the FPC enters opposite the pads, and JLCPCB lists bottom contact. J1 and J2 were rotated 180° to match, and J1's mapping reversed.
 2. ~~Check JLCPCB stock~~. Done 2026-11-27: both are in stock (see Parts).
 3. ~~**Route the board.**~~ Done 2026-11-27 ([Routing](#routing)).
@@ -173,3 +178,11 @@ DRC after the change: 0 at every severity, 0 unconnected, parity 0; ERC 0.
 - **Fix:** thin the back shell's flat floor over J2 (a ~26 × 7 mm patch) with the Dremel. CASE_MEASUREMENTS allows case modifications, and the floor there is plain plastic.
 
 J2's flip lid opens upward, so latch the FFC with the back shell off (normal assembly order).
+
+## Rev B parking lot
+
+Rev A is frozen (ordered 2026-11-30). Anything found at fit check or bring-up that needs a board change goes here, with the reason; none of it is applied to the rev A files.
+
+| Date | Change | Reason |
+|---|---|---|
+| | *(none yet)* | |
