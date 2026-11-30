@@ -82,7 +82,7 @@ P = {
     # SWDIO72 126.5, VCAP73 126.0, VDD75 125.0. 4 mm to the board edge.
     'C4': (53.9, 124.6, 90),    # VDD75
     'C8': (53.9, 127.7, 90),    # VCAP73
-    'J1': (53.1, 134.5, 90),    # Tag-Connect SWD, left edge strip
+    # J1 (Tag-Connect) removed 2026-11-30 (schgen/drop_j1.py): its spot is fan-out room.
     # +y side, pins 26-50 run x 70.0 -> 58.0: VDD27 69.5, CC1/CC2 67.0/66.5,
     # VCAP48 59.0, VSS49/VDD50 58.5/58.0.
     'C12': (69.7, 141.3, 90),   # VDD27
@@ -183,7 +183,7 @@ P = {
     # the part its net already touches, so the stubs stay short. Pads in the
     # battery recess are fine (0 mm tall); a header soldered to J6/J7 is for
     # bench use with the board out of the case.
-    'J6': (54.6, 155.0, 0),     # SWD + USART1 debug, left edge strip below J1
+    'J6': (54.6, 155.0, 0),     # SWD + USART1 debug, left edge strip
     'J7': (57.8, 181.0, 0),     # spare GPIO 2x9, left edge strip (clear of the y 182 notch)
     'TP31': (61.5, 144.6, 0),   # VCAP, near C7
     'TP32': (82.6, 139.6, 0),   # VDDA, at FB1

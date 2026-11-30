@@ -12,7 +12,7 @@ Reference designators are provisional: KiCad annotation will renumber them. Lege
 |---|---|
 | Fitted parts per board | **84** (15 ICs/connectors/magnetics/crystals + 69 passives, LED and diode; correction 14) |
 | DNP parts | 0 (the RT4812 boost was removed; correction 8) |
-| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Tag-Connect TC2030-NL, Pi pads J5, mounting holes, test pads TP1–TP34, unfitted debug headers J6/J7 (block 11), solder jumpers JP1 (BOOT0) and JP2 (WRX damping, bridged; block 9) |
+| Copper-only footprints (no BOM) | 50 key pads (49 matrix + ON), Pi pads J5 (Tag-Connect J1 removed 2026-11-30), mounting holes, test pads TP1–TP34, unfitted debug headers J6/J7 (block 11), solder jumpers JP1 (BOOT0) and JP2 (WRX damping, bridged; block 9) |
 | Unique Extended parts (fitted) | **11** → $33.77 feeder fees per order |
 | Parts cost per board (qty-1 prices) | **≈ $18.33** (STM32 alone is $11.76), all prices read live 2026-11-28 |
 | SMT joints per board | ≈ 378 |
@@ -58,7 +58,7 @@ LQFP100 supply pins (DS12110 Table 9, LQFP100 column; checked against Figure 5):
 | C14, C15 | 30 pF C0G | 0603 | 50 V | Y1 load caps (calculation below) | C1658 | B | 510 k | 0.0049 |
 | Y2 | 32.768 kHz, CL 12.5 pF, ESR 70 kΩ | SMD3215-2P | −40…85 °C | LSE (RTC). Seiko Epson Q13FC13500004 | C32346 | B | 217 k | 0.1495 |
 | C16, C17 | 10 pF C0G | 0603 | 50 V | Y2 load caps (calculation below) ⚠️ | C1634 | B | 1.60 M | 0.0099 |
-| J1 | Tag-Connect TC2030-NL | footprint only | — | SWD + SWO (your choice, 2026-11-27). KiCad `Connector:Tag-Connect_TC2030-IDC-NL_2x03_P1.27mm_Vertical`. Pin 1 +3V3, 2 SWDIO (PA13), 3 NRST, 4 SWCLK (PA14), 5 GND, 6 SWO (PB3). Exclude from BOM | — | — | — | — |
+| ~~J1~~ | ~~Tag-Connect TC2030-NL~~ | **removed 2026-11-30** | — | Freed its left-edge strip for U1's fan-out (ROUTING_PLAN "U1 fan-out check"); SWD, SWO and NRST stay on J6 | — | — | — | — |
 
 **HSE (Y1) load caps.** C1 = C2 = 2 × (CL − C_stray) = 2 × (20 − 5) = **30 pF**, with C_stray ≈ 5 pF (pins plus traces, ⚠️ assumed). Oscillator margin (ST AN2867 method): gm_crit = 4 × ESR × (2πf)² × (C0 + CL)² = 4 × 80 × (2π × 8 MHz)² × (5 pF + 20 pF)² ≈ **0.51 mA/V** (C0 = 5 pF max, YXC sheet; 0.43 was computed with 3 pF; 0.73 mA/V if the strays are DS12110's 10 pF estimate), below the H7's Gmcritmax of **1.5 mA/V** (DS12110 HSE table). ✅
 *Why 8 MHz in a 5032 package:* it's the only in-stock **Basic** 8 MHz SMD crystal I found (the 3225 8 MHz parts are Extended or thin on stock; HC-49S-SMD C12674 is Basic but ~4 mm tall). If board space is tight, the Basic **12 MHz** 3225 crystal **C9002** (CL 20 pF, $0.09, 495 k in stock) works just as well with the same 30 pF caps: H7 HSE accepts 4–48 MHz, and USB uses HSI48 + CRS, not the HSE. Either way, the firmware clock tree is new for the H7.

@@ -57,11 +57,11 @@ Three behaviours drive most of the design:
       ├─ VBAT 6 ── 100 nF                       (VDD33USB, VDDLDO bonded to VDD inside the package)
       └─ FB1 100 Ω@100 MHz ── VDDA 21 + VREF+ 20 (joined) ── C9 1 µF + C10, C11 100 nF ── TP32
 VCAP 48, 73 (joined) ── C7, C8 2.2 µF ── TP31 (≈ 1.2 V when the core LDO runs)
-NRST 14 ── C13 100 nF ─ GND;  also J1 pin 3, J6 pin 4      (internal 30–50 kΩ pull-up only)
+NRST 14 ── C13 100 nF ─ GND;  also J6 pin 4      (internal 30–50 kΩ pull-up only)
 BOOT0 94 ── R1 10 k ─ GND;  JP1 (copper solder jumper) to +3V3 = ROM DFU at reset
 PH0/PH1 12/13 ── Y1 8 MHz ── C14, C15 30 pF ─ GND
 PC14/PC15 8/9 ── Y2 32.768 kHz ── C16, C17 10 pF ─ GND
-PA13/PA14/PB3 (SWDIO/SWCLK/SWO) ── J1 Tag-Connect + J6;  PA9/PA10 (USART1) ── J6
+PA13/PA14/PB3 (SWDIO/SWCLK/SWO) ── J6;  PA9/PA10 (USART1) ── J6
 PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 = MCO1)
 ```
 
@@ -81,7 +81,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 | R1, JP1 | 10 kΩ; copper jumper | Boot from flash; short JP1 at reset for ROM USB DFU | ✅ [ST-AN2606 T145] |
 | Y1, C14, C15 | 8 MHz 5032, CL 20 pF; 30 pF C0G | C = 2 × (20 − 5 pF stray). gm_crit ≈ 0.51 mA/V vs 1.5 mA/V max (≈ 3× margin). The only Basic in-stock 8 MHz SMD crystal; USB doesn't use the HSE | ✅ [ST-DS T141], [ST-AN2867]; 🔶 stray |
 | Y2, C16, C17 | 32.768 kHz, CL 12.5 pF; **10 pF** C0G | Deliberately light: correct 19 pF caps give gm_crit 2.16 µA/V (needs High drive, little margin). 10 pF → CL ≈ 8 pF, gm_crit ≈ 0.96 µA/V, Medium-high drive (1.7 µA/V). Cost: ≈ 63 ppm fast (≈ 4–6 s/day), trimmed by RTC smooth calibration | ✅ [ST-DS T142]; 🔶 stray |
-| J1 | Tag-Connect TC2030-NL (copper only) | SWD + SWO + NRST on a cable with no header | ✅ [TAG] |
+| ~~J1~~ | ~~Tag-Connect TC2030-NL~~ | **Removed 2026-11-30** to free U1's fan-out (ROUTING_PLAN "U1 fan-out check"); J6 carries SWD + SWO + NRST | — |
 | J6, J7, TP31–TP34 | Unfitted pads | SWD on jumper wires + USART1 console; every spare pin; VCAP/VDDA/VBAT_SENSE/GND test points (BOM_DRAFT block 11) | ✅ |
 
 ### Limits
@@ -145,7 +145,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 | Crystals | Routed (`route/route_crystals.py`): both on B.Cu over solid In4 GND, ≈ 5–6 mm pin-to-pad, GND guard via between the LSE and HSE fans | ✅ |
 | Still unrouted | Everything else on U1 (88 nets: only +3V3/GND, the crystals, NRST's stub and BL_EN have copper) | stage 4 rest, then 5–8 |
 
-**Routing rules for the rest of stage 4** (ROUTING_PLAN): pin 10 (VSS) and pins 15–16 (VBAT_SENSE, KeyRow7) fan **inward** to vias under U1, and so does NRST's onward run to J1/J6; nothing else crosses the crystal area on B.Cu. No via at y > 68.76 in x 130.5–138.6 or 144.5–152.6 (SW22/SW23 keep-outs). **The real risk is fan-out, not position:** ≈ 20 signals leave pins 51–75 through a 4–6 mm strip that J1 also uses, and every through via must land in a gap between keypad pads. Mitigations, in order: count via sites in the gaps round U1; move KeyCol3–5 / KeyRow8–10 (plain GPIO) off pins 51–75; drop J1 (J6 carries SWD). **Checked 2026-11-30** (ROUTING_PLAN "U1 fan-out check"): 537 legal via sites at 1.1 mm pitch for 90 pins, so capacity is fine; the B.Cu escape fails one pin in the SW21 corner (pins 52–62) as the board stands and succeeds 90/90 with J1 removed. Recommendation: drop J1 (waiting for the user).
+**Routing rules for the rest of stage 4** (ROUTING_PLAN): pin 10 (VSS) and pins 15–16 (VBAT_SENSE, KeyRow7) fan **inward** to vias under U1, and so does NRST's onward run to J6; nothing else crosses the crystal area on B.Cu. No via at y > 68.76 in x 130.5–138.6 or 144.5–152.6 (SW22/SW23 keep-outs). **The real risk is fan-out, not position:** ≈ 20 signals leave pins 51–75 through a 4–6 mm strip that J1 also uses, and every through via must land in a gap between keypad pads. Mitigations, in order: count via sites in the gaps round U1; move KeyCol3–5 / KeyRow8–10 (plain GPIO) off pins 51–75; drop J1 (J6 carries SWD). **Checked 2026-11-30** (ROUTING_PLAN "U1 fan-out check"): 537 legal via sites at 1.1 mm pitch for 90 pins, so capacity is fine; the B.Cu escape fails one pin in the SW21 corner (pins 52–62) as the board stands and succeeds 90/90 with J1 removed. **J1 removed 2026-11-30** (user decision).
 
 ### Firmware (all the rules this chip creates)
 
@@ -1065,7 +1065,7 @@ Checked pin by pin on 2026-11-29: every main-board net lands on **J4 pin 51 − 
 | J4 | (146.19, 96.20), 0°, **B.Cu**; body x 131.3–161.1, y 91.8–98.1; signal pads at y 97.49 | placed for the 50 mm cable (carrier README item 5); 2.0 mm tall |
 | U1 | (126.5, 66.0), 180°, B.Cu | §1; FMC pins come out of three sides |
 | DB4–DB12 | U1 pins 37–45 (y 73.7, the side facing J4) → J4 27–17 | shortest: ≈ 43–44 mm Manhattan |
-| DB13–DB15, DB0–1, DCX, RESX | U1 pins 55–62 (x 118.8, the edge-facing side) → J4 | ≈ 50–65 mm; these share the crowded pin 51–75 strip with J1 (§1 "fan-out") |
+| DB13–DB15, DB0–1, DCX, RESX | U1 pins 55–62 (x 118.8, the edge-facing side) → J4 | ≈ 50–65 mm; they leave from the crowded pin 51–75 strip (§1 "fan-out"; J1 removed 2026-11-30 to make room) |
 | DB2–3, CSX, WRX, RDX, TE | U1 pins 81–88 (y 58.3, the far side) → J4 29–40 | ≈ 64–67 mm; must come round U1 |
 | Status | **None of the 22 nets has copper yet** (stage 5). Manhattan total 1,181 mm (ROUTING_PLAN) | ⚠️ |
 
