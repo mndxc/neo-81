@@ -139,3 +139,17 @@ Sources: TI E2E "bq25895 PMID problems" (893733), "PMID drop off on unplugging c
 
 **Still open (cannot be closed from documents):** the Pi Zero 2 W's 5 V tolerance (Raspberry Pi states only "5V DC 2.5A"; bench, IC_GUIDE §4).
 
+
+## Pin plan vs ST's CubeMX database (2026-11-30)
+
+**Why:** every earlier pin check read DS12110's tables. This one uses a different source: ST's own CubeMX pin data (github.com/STMicroelectronics/STM32_open_pin_data, commit 45c0459 of 2026-11-16, files `STM32H743VGTx.xml` / `STM32H743VITx.xml` and `GPIO-STM32H747_gpio_v1_0_Modes.xml`). It was compared with the **schematic netlist** (`kicad-cli`), not with PIN_PLAN. CubeMX itself isn't installed; the script `schgen/check_pins_st.py` re-runs the check (usage in its header).
+
+| Check | Result |
+|---|---|
+| Pin numbers and names: all 100 KiCad pins vs ST's LQFP100 positions (power, VCAP, VREF+, BOOT0, NRST included) | ✅ 100/100 |
+| Each net's required signal exists on its pin: FMC D0–D15, NE1, A16, NWE, NOE; QUADSPI bank 1; I2C1; USART1/2; OTG_FS DM/DP; SWD + SWO; HSE/LSE; ADC (PC0 INP10, PC4 INP4, PC5 INP8); MCO1; PA0 WKUP1 | ✅ 0 problems, VGT6 and VIT6 |
+| AF numbers in the docs | ✅ FMC AF12, USART2 AF7 (IC_GUIDE §8, PIN_PLAN). Also: QUADSPI AF9 **except PB6 NCS = AF10** (added to IC_GUIDE §5), I2C1 AF4, USART1 AF7, OTG_FS AF10 (HAL name `GPIO_AF10_OTG2_FS`), MCO1 AF0 |
+| UART direction | ✅ PA2 USART2_TX → R22 → J5 5 → Pi pin 10 (RXD); PA3 RX ← R23 ← J5 6 ← Pi pin 8 (TXD) |
+| EXTI lines | ✅ no two wake/interrupt inputs share a line: PA0 → 0, PB5 → 5, PD6 → 6, PB10–14 → 10–14 |
+
+**Not covered (needs the CubeMX GUI or the firmware port):** the clock tree. The plan is plain arithmetic: 8 MHz HSE → PLL1 400 MHz; PLL2 with 8 MHz in × 40 = 320 MHz VCO, R = 4 → 80 MHz FMC kernel; QUADSPI kernel from HCLK3 200 MHz ÷ 4 = 50 MHz; USB 48 MHz from HSI48 + CRS. None of it changes copper.

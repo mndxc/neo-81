@@ -677,7 +677,7 @@ All on B.Cu, east of the MCU (U1 at (126.5, 66), 180°), placed by hand on 2026-
 
 ### Firmware (all the rules this block creates)
 
-QUADSPI bank 1, indirect mode, SDR, 24-bit addresses (3-byte addressing covers all 16 MB). Pins at GPIO speed medium (decided 2026-11-28).
+QUADSPI bank 1, indirect mode, SDR, 24-bit addresses (3-byte addressing covers all 16 MB). Pins at GPIO speed medium (decided 2026-11-28). **AFs are mixed:** PB2 CLK, PC9 IO0, PC10 IO1, PE2 IO2 and PA1 IO3 are **AF9**, but PB6 NCS is **AF10** (ST CubeMX database, checked 2026-11-30).
 
 1. **After every MCU reset, run the ES0392 2.7.4 sequence** before configuring QUADSPI (it must finish within 127 kernel clocks of the first CCR write: run it with interrupts masked). Then set the clock: **≈ 50 MHz, SSHIFT off** (Gotchas; decided 2026-11-29, replaces "60–100 MHz"; revisit for memory-mapped assets), FSIZE = 23 (16 MB), CSHT ≥ 50 ns of /CS high (5 cycles at 50 MHz covers the post-erase t_SHSL2).
 2. **Boot sequence (the flash may be in any state, Gotchas):** send **ABh** (release power-down) and wait ≥ 3 µs → read Status-1 until **BUSY = 0** (allow up to 2 s for a 64 KB erase someone started) → if **SUS = 1**, send Resume (7Ah) and wait for BUSY = 0 again → **66h + 99h**, wait ≥ 30 µs → read the JEDEC ID (9Fh: EFh 40h 18h for -IQ; 70h 18h would be an -IM part **[WB §8.1 ID table]**) and Status-2 (QE = 1). Any mismatch: report a storage fault and run without saving, never erase on a bad ID.
