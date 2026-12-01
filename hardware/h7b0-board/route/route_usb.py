@@ -71,7 +71,8 @@ OWN_BOXES = {   # net -> boxes (x0, y0, x1, y1); a track/via is ours if it lies 
             (143.3, 152.0, 145.4, 152.9),     # R17 GND via
             (152.3, 152.0, 154.4, 152.9),     # R16 GND via
             (144.4, 156.2, 153.3, 157.0),     # J2 SMD GND pads -> shell tabs
-            (116.0, 63.2, 117.8, 63.95)],     # C8 GND via
+            (116.0, 63.2, 117.8, 63.95),      # C8 GND via
+            (115.7, 75.8, 116.5, 76.6)],      # stitching via at the B.Cu <-> In2 change
     '/MCU/VCAP': [(116.0, 60.8, 119.0, 62.0)],  # pin 73 -> C8
 }
 
@@ -220,6 +221,11 @@ via(DP, *VU_P); via(DM, *VU_M)
 path(DP, [VU_P] + ip + [VL_P], W_I, IN2)
 path(DM, [VU_M] + im + [VL_M], W_I, IN2)
 via(DP, *VL_P); via(DM, *VL_M)
+# GND stitching via beside the lower via pair: the return current changes from
+# In4 (under B.Cu) to In1/In3 (round In2) here; the nearest GND via was 11 mm away.
+# South-west of the 45 deg leg, in the gap between SW21's and SW31's no-via areas.
+VS = (116.1, 76.2)
+via('GND', *VS)
 path(DP, [VL_P] + bp + dp_u6[::-1], W_B)
 path(DM, [VL_M] + bm + dm_u6[::-1], W_B)
 
