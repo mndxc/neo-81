@@ -24,3 +24,10 @@
 (rule "Power via to key contact area 0.5 mm"
 	(condition "A.Type == 'Via' && (A.NetName == 'VBUS' || A.NetName == 'VBAT' || A.NetName == 'SYS' || A.NetName == 'PMID' || A.NetName == '+5V') && B.memberOfFootprint('SW*') && (B.Type == 'Pad' || B.Layer == 'F.Mask')")
 	(constraint physical_clearance (min 0.5mm)))
+
+# J8 (Pi hold pad) continues J5's 2.54 mm header row as its 7th position (route/pi_hold.py,
+# 2026-11-29), so the two courtyards overlap by ~1.1 mm by design. Stage 9, 2026-12-01.
+(rule "J8 continues J5 header row"
+	(constraint courtyard_clearance)
+	(severity ignore)
+	(condition "(A.Reference == 'J8' && B.Reference == 'J5') || (A.Reference == 'J5' && B.Reference == 'J8')"))

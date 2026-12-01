@@ -353,12 +353,13 @@ CLK can't get much under 35 mm: the crystal box (no inner/back tracks or vias) l
 
 Copper fixes by `route/route_stage9.py` (re-runnable; ownership in `route/route_stage9.own.json`):
 
-- **J4 right mounting pad → GND:** a 0.2 mm B.Cu stub (two segments) to a new GND plane via at (157.0, 91.9).
+- **Mounting pads → GND plane vias** (0.2 mm B.Cu stubs): J4's right pad → new via at (157.0, 91.9); J3's two pads → new via at (154.2, 155.8) and stage 2's existing GND via at (163.0, 156.2). **J3's mounting pads are on GND since 2026-12-01** (user decision; before, their net was `unconnected-(J3-MountPin-PadMP)`, which DRC reports as an unconnected pair): `schgen/j3_mp_gnd.py` swapped the no-connect on J3's MP pin for a GND symbol (#PWR128) in `battery.kicad_sch` (ERC unchanged), board synced with `schgen/addpcb.py` (2 pads re-netted).
+- **J8/J5 courtyard overlap allowed** by a rule scoped to that pair in `h7b0-board.kicad_dru` (user decision): J8 continues J5's 2.54 mm row, so the overlap is by design.
 - **VBAT → R20 sense feed narrowed** from 1.0 mm to 0.25 mm: the 16 VBAT tracks drawn by Freerouting (`route_rest_fr.rest.own.json`), from the stage 2 via at (167.3, 156.6) to R20. Stage 2's VBAT pours and tracks are unchanged.
 
-Result: DRC 0 errors apart from the J8/J5 courtyard overlap, parity 0, unconnected 0 apart from J3's mounting pads; WRX ≥ 0.402 mm and QSPI lengths unchanged.
+Result: **DRC 0 errors, unconnected 0, parity 0**; WRX ≥ 0.402 mm and QSPI lengths unchanged. Left: 160 silkscreen warnings.
 
-Still open: J3's mounting pads (their net is `unconnected-(J3-MountPin-PadMP)`), the J8/J5 courtyard overlap, a look at the charger control lines in KiCad, silkscreen (160 warnings), board name/revision on silk, JLCPCB DFM.
+Still open: silkscreen (user decision: hide the reference labels where they collide, since every part is assembled; keep them for test pads, connectors and ICs where they fit), board name/revision on silk, JLCPCB DFM, a look at the charger control lines in KiCad.
 
 ## Risks
 
@@ -411,3 +412,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-12-01: **escalation 3 applied** (8 J7 spares disconnected in the schematic, board synced, parity 0) and `route_qspi.py` gives the U5 block's power pads plane vias first. **Escalation 5 works:** FMC + stage 8 re-routed together (y3) leaves nothing but the J7 spares; the J7-only pass (j2) fits 7 of them. Next: import y3 + j2 on the board (stage 8 commit).
 - 2026-12-01: **stage 8 routed; every net connected** apart from stage 9 items. FMC U1 side re-routed with stage 8 (escalation 5, run y3), 7 J7 spares by run j2, leftovers and dangling trims by `route_rest_grid.py`. DRC 0 errors apart from J8/J5, parity 0, unconnected 0 (+ stage 9), no islands, no dangling vias, WRX ≥ 0.402 mm, QSPI_CLK 37.7 mm. Next: stage 9 (clean-up, silkscreen; narrow the VBAT sense feed).
 - 2026-12-01: **stage 9 started** (`route/route_stage9.py`): J4's right mounting pad tied to GND through a plane via; VBAT → R20 sense feed narrowed to 0.25 mm. DRC 0 errors apart from J8/J5, parity 0, unconnected 0 apart from J3's mounting pads.
+- 2026-12-01: stage 9: J3's mounting pads moved to GND (schematic `schgen/j3_mp_gnd.py`) with plane-via stubs; J8/J5 courtyard overlap allowed by a `.kicad_dru` rule. **DRC 0 errors, unconnected 0, parity 0**; 160 silkscreen warnings left.

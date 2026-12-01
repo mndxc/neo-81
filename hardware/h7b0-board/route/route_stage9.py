@@ -4,8 +4,9 @@
 Run from hardware/h7b0-board with KiCad's Python, the board closed in KiCad:
   $KPY route/route_stage9.py [--board=PCB]
 
-  1. J4's right mounting pad (GND, boxed in by the LEDK track since stage 5) gets a
-     stub to a GND plane via (gridroute.plane_stub). Its copper is listed in
+  1. GND mounting pads get a stub to a GND plane via (gridroute.plane_stub): J4's right
+     one (boxed in by the LEDK track since stage 5) and J3's two (on GND since
+     schgen/j3_mp_gnd.py). Its copper is listed in
      route/route_stage9.own.json (BOARD.stage9.own.json for a scratch board) and
      deleted first on a re-run.
   2. The VBAT feed to R20 (the VBAT_SENSE divider; it carries uA) was drawn by
@@ -42,36 +43,42 @@ def main():
     nets = B.GetNetsByName()
     own = []
 
-    # 1. J4 right mounting pad -> GND plane via
-    j4 = B.FindFootprintByReference('J4')
-    mp = max((p for p in j4.Pads() if p.GetNumber() == 'MP'), key=lambda p: p.GetPosition().x)
-    xy = (round(mm(mp.GetPosition().x), 1), round(mm(mp.GetPosition().y), 1))
-    g = gr.build(B)
+    # 1. mounting pads -> GND plane vias
     code = nets['GND'].GetNetCode()
-    res = gr.plane_stub(B, g, 'GND', code, xy, (gr.LAYERS.index('B.Cu'),))
-    if not res:
-        sys.exit('J4 right MP: no route to a GND via')
-    tracks, vias = res
-    for layer, p, q in tracks:
-        if p == q:
-            continue
-        t = pcbnew.PCB_TRACK(B)
-        t.SetStart(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
-        t.SetEnd(pcbnew.VECTOR2I(MM(q[0]), MM(q[1])))
-        t.SetWidth(MM(gr.W))
-        t.SetLayer(B.GetLayerID(layer))
-        t.SetNet(nets['GND'])
-        B.Add(t)
-        own.append(gr.key('GND', layer, p, q))
-    for p in vias:
-        v = pcbnew.PCB_VIA(B)
-        v.SetPosition(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
-        v.SetWidth(MM(0.6))
-        v.SetDrill(MM(0.3))
-        v.SetNet(nets['GND'])
-        B.Add(v)
-        own.append(gr.vkey('GND', p))
-    print('J4 right MP %s -> %d tracks, vias %s' % (xy, len(tracks), vias))
+    j4 = B.FindFootprintByReference('J4')
+    pads = [max((p for p in j4.Pads() if p.GetNumber() == 'MP'), key=lambda p: p.GetPosition().x)]
+    pads += [p for p in B.FindFootprintByReference('J3').Pads() if p.GetNumber() == 'MP']
+    for mp in pads:
+        xy = (round(mm(mp.GetPosition().x), 1), round(mm(mp.GetPosition().y), 1))
+        g = gr.build(B)
+        res = gr.plane_stub(B, g, 'GND', code, xy, (gr.LAYERS.index('B.Cu'),))
+        if not res:
+            sys.exit('%s MP %s: no route to a GND via' % (mp.GetParentFootprint().GetReference(), xy))
+        tracks, vias = res
+        for layer, p, q in tracks:
+            if p == q:
+                continue
+            t = pcbnew.PCB_TRACK(B)
+            t.SetStart(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
+            t.SetEnd(pcbnew.VECTOR2I(MM(q[0]), MM(q[1])))
+            t.SetWidth(MM(gr.W))
+            t.SetLayer(B.GetLayerID(layer))
+            t.SetNet(nets['GND'])
+            B.Add(t)
+            own.append(gr.key('GND', layer, p, q))
+        gvias = [(mm(t.GetPosition().x), mm(t.GetPosition().y)) for t in B.GetTracks()
+                 if t.GetClass() == 'PCB_VIA' and t.GetNetname() == 'GND']
+        for p in vias:
+            if any((p[0] - x) ** 2 + (p[1] - y) ** 2 < 0.3 ** 2 for x, y in gvias):
+                continue                  # an existing GND via is under the track end: join it
+            v = pcbnew.PCB_VIA(B)
+            v.SetPosition(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
+            v.SetWidth(MM(0.6))
+            v.SetDrill(MM(0.3))
+            v.SetNet(nets['GND'])
+            B.Add(v)
+            own.append(gr.vkey('GND', p))
+        print('%s MP %s -> %d tracks, vias %s' % (mp.GetParentFootprint().GetReference(), xy, len(tracks), vias))
 
     # 2. VBAT sense feed width
     fr = {tuple(k) for k in json.load(open(os.path.join(HERE, 'route_rest_fr.rest.own.json')))}
