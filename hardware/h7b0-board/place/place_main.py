@@ -189,12 +189,12 @@ P = {
     'TP32': (82.6, 139.6, 0),   # VDDA, at FB1
     'TP33': (88.0, 138.0, 0),   # VBAT_SENSE, under R20
     'TP34': (91.0, 138.0, 0),   # GND, MCU block
-    'TP23': (110.2, 122.5, 0),  # QSPI CLK / NCS / IO0, right of U5
-    'TP24': (112.7, 122.5, 0),
-    'TP25': (115.2, 122.5, 0),
-    'TP26': (110.2, 125.0, 0),  # QSPI IO1 / IO2 / IO3
-    'TP27': (112.7, 125.0, 0),
-    'TP28': (115.2, 125.0, 0),
+    'TP23': (95.5, 128.4, 0),  # QSPI test pads right of U5 (place/place_stage8.py, 2026-12-01)
+    'TP24': (98.0, 128.4, 0),
+    'TP25': (100.5, 128.4, 0),
+    'TP26': (95.5, 130.9, 0),
+    'TP27': (98.0, 130.9, 0),
+    'TP28': (100.5, 130.9, 0),
     'TP19': (111.9, 139.2, 0),  # SW_3V3, under L2 pad 1 (scope only; stage 2)
     'TP20': (112.1, 141.6, 0),  # GND, buck (stage 2: on the buck's GND pour)
     'TP29': (102.3, 157.3, 0),  # LEDK, above U7 (stage 2)
