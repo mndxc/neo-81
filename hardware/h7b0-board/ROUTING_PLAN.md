@@ -1,6 +1,6 @@
 # Main board routing plan
 
-**Status: stages 0–8 routed; every net on the board is connected except the stage 9 items (J4's right mounting pad, J3's mounting pads). Stage 2 ★ reviewed by the user 2026-11-28; stage 3 ★ (USB-C) reviewed 2026-11-30; stage 4 (MCU core) 2026-11-30; stage 5 (FMC) 2026-11-30, its U1 side **re-routed together with stage 8 on 2026-12-01** (escalation 5); stage 6 (QUADSPI, `route/route_qspi.py`), stage 7 (keypad matrix, `route/route_keypad.py`) and stage 8 (Freerouting via `route/route_rest_fr.py`, then `route/route_rest_grid.py`) 2026-12-01; 8 J7 spare GPIOs left unconnected (escalation 3). Next: stage 9.** Placement in `place/place_main.py` (moves since stage 5 in `place/place_stage8.py`); layer plan in `route/layer_plan.py`; power stage in `route/route_power.py`; USB in `route/route_usb.py`; crystals in `route/route_crystals.py`; MCU core in `route/route_mcu_core.py`; FMC J4 end in `route/route_fmc.py`; keypad and QSPI by the grid router `route/gridroute.py`; FMC U1 side + stage 8 in `route/route_rest_fr.py` (SES files `route/rest_*.ses`) and `route/route_rest_grid.py`; post-import checks in `route/check_routed.py`. (`route/route_fmc_fr.py` is superseded: its ownership file is empty since the FMC re-route.)
+**Status: stages 0–9 done 2026-12-01: DRC 0 at every severity, unconnected 0, parity 0; silkscreen tidied, board name on B.Silkscreen. Left before ordering: the user's look at the charger control lines in KiCad, then REV1_SCOPE "What's left before ordering" (Gerbers, JLCPCB online DFM, BOM/placement). Stage 2 ★ reviewed by the user 2026-11-28; stage 3 ★ (USB-C) reviewed 2026-11-30; stage 4 (MCU core) 2026-11-30; stage 5 (FMC) 2026-11-30, its U1 side **re-routed together with stage 8 on 2026-12-01** (escalation 5); stage 6 (QUADSPI, `route/route_qspi.py`), stage 7 (keypad matrix, `route/route_keypad.py`) and stage 8 (Freerouting via `route/route_rest_fr.py`, then `route/route_rest_grid.py`) 2026-12-01; 8 J7 spare GPIOs left unconnected (escalation 3).** Placement in `place/place_main.py` (moves since stage 5 in `place/place_stage8.py`); layer plan in `route/layer_plan.py`; power stage in `route/route_power.py`; USB in `route/route_usb.py`; crystals in `route/route_crystals.py`; MCU core in `route/route_mcu_core.py`; FMC J4 end in `route/route_fmc.py`; keypad and QSPI by the grid router `route/gridroute.py`; FMC U1 side + stage 8 in `route/route_rest_fr.py` (SES files `route/rest_*.ses`) and `route/route_rest_grid.py`; post-import checks in `route/check_routed.py`. (`route/route_fmc_fr.py` is superseded: its ownership file is empty since the FMC re-route.)
 
 This plan can be paused and resumed. Work goes stage by stage; each stage ends with a commit, a DRC run and a status line in the [Progress log](#progress-log). To resume: read this file, the last log entry, and the open items it names, then start the next unchecked stage.
 
@@ -349,7 +349,7 @@ CLK can't get much under 35 mm: the crystal box (no inner/back tracks or vias) l
 
 **Rules for stage 8 (from stage 7):** F.Cu is now mostly the matrix; other nets may use what's left. The matrix vias near U1 (row 2/3 hops at columns 1/2) are fixed: if the U1 fan-out jams there, re-run `route_keypad.py` with those rows steered (it is re-runnable) rather than editing by hand.
 
-## Stage 9: clean-up (in progress, 2026-12-01)
+## Stage 9: clean-up (2026-12-01)
 
 Copper fixes by `route/route_stage9.py` (re-runnable; ownership in `route/route_stage9.own.json`):
 
@@ -359,7 +359,13 @@ Copper fixes by `route/route_stage9.py` (re-runnable; ownership in `route/route_
 
 Result: **DRC 0 errors, unconnected 0, parity 0**; WRX ≥ 0.402 mm and QSPI lengths unchanged. Left: 160 silkscreen warnings.
 
-Still open: silkscreen (user decision: hide the reference labels where they collide, since every part is assembled; keep them for test pads, connectors and ICs where they fit), board name/revision on silk, JLCPCB DFM, a look at the charger control lines in KiCad.
+**Silkscreen** (`place/silk.py`, re-runnable: it restores the reference positions saved in `place/silk.json` first). User decision: every part is assembled, so a reference label that collides is hidden rather than squeezed in (the Fab layers keep them all). Each reference, ICs/connectors/test pads first, is tried at its old spot, then above, below, left and right of its courtyard (also turned 90°); the first spot clear of pads (+0.15 mm), all silk graphics, the board edge and holes (+0.3 mm) and the labels already kept wins. **141 shown (136 moved beside their part), 33 hidden** (among them U2, U8 and J5, which have no clear spot nearby). The J5/J8 outlines touch (J8 continues J5's row): a second pair-scoped `.kicad_dru` rule. Board name `NEO-81 MAIN BOARD rev ${REVISION} ${ISSUE_DATE}` (1.0 mm, mirrored) on B.Silkscreen at (147.0, 112.0), the open area below J4; title block set to rev 1, 2026-12-01 (update the date at order time).
+
+**Result:** **DRC 0 violations at every severity** (silkscreen included), **unconnected 0, parity 0**; re-runs of both scripts give identical copper and silk.
+
+**Local DFM check** against JLCPCB's 6-layer limits: tracks ≥ 0.127 mm, vias 0.6/0.3 (363), 0.8/0.4 (39), 0.5/0.2 (3), annular ring ≥ 0.15 mm, smallest plated hole 0.2 mm (U2 thermal vias); the board's design-rule minima are JLCPCB's (clearance 0.1, track 0.127, via 0.45/0.2, hole-to-hole 0.25, copper-to-edge 0.5) and DRC passes them. JLCPCB's online DFM needs the Gerbers: part of order prep (REV1_SCOPE "What's left before ordering" 5).
+
+**Still open:** the user's look in KiCad at the charger control lines (STAT, TS, REGN, CHG_OTG, I²C at U2: Freerouting copper in a tight area).
 
 ## Risks
 
@@ -413,3 +419,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-12-01: **stage 8 routed; every net connected** apart from stage 9 items. FMC U1 side re-routed with stage 8 (escalation 5, run y3), 7 J7 spares by run j2, leftovers and dangling trims by `route_rest_grid.py`. DRC 0 errors apart from J8/J5, parity 0, unconnected 0 (+ stage 9), no islands, no dangling vias, WRX ≥ 0.402 mm, QSPI_CLK 37.7 mm. Next: stage 9 (clean-up, silkscreen; narrow the VBAT sense feed).
 - 2026-12-01: **stage 9 started** (`route/route_stage9.py`): J4's right mounting pad tied to GND through a plane via; VBAT → R20 sense feed narrowed to 0.25 mm. DRC 0 errors apart from J8/J5, parity 0, unconnected 0 apart from J3's mounting pads.
 - 2026-12-01: stage 9: J3's mounting pads moved to GND (schematic `schgen/j3_mp_gnd.py`) with plane-via stubs; J8/J5 courtyard overlap allowed by a `.kicad_dru` rule. **DRC 0 errors, unconnected 0, parity 0**; 160 silkscreen warnings left.
+- 2026-12-01: **stage 9 done.** Silkscreen by `place/silk.py` (141 labels shown, 33 hidden; board name and title block rev 1); J5/J8 outline overlap allowed by a pair rule. **DRC 0 at every severity, unconnected 0, parity 0**; local DFM check within JLCPCB 6-layer limits. Left: the user's look at the charger control lines, then order prep (REV1_SCOPE).

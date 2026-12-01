@@ -31,3 +31,7 @@
 	(constraint courtyard_clearance)
 	(severity ignore)
 	(condition "(A.Reference == 'J8' && B.Reference == 'J5') || (A.Reference == 'J5' && B.Reference == 'J8')"))
+(rule "J8 and J5 header outlines touch"
+	(constraint silk_clearance)
+	(severity ignore)
+	(condition "(A.memberOfFootprint('J8') && B.memberOfFootprint('J5')) || (A.memberOfFootprint('J5') && B.memberOfFootprint('J8'))"))
