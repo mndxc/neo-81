@@ -52955,6 +52955,14 @@
 		(uuid "64c9b372-2f65-4ad3-a312-c90e972e92c0")
 	)
 	(via
+		(at 157 91.9)
+		(size 0.6)
+		(drill 0.3)
+		(layers "F.Cu" "B.Cu")
+		(net "GND")
+		(uuid "6c394db0-34ca-45ae-9e71-bf50549a549d")
+	)
+	(via
 		(at 175.1 148)
 		(size 0.8)
 		(drill 0.4)
@@ -53528,6 +53536,14 @@
 		(uuid "2bac42af-ea5d-4c44-b4f3-e29504ce187a")
 	)
 	(segment
+		(start 160.1 94.9)
+		(end 157.1 91.9)
+		(width 0.2)
+		(layer "B.Cu")
+		(net "GND")
+		(uuid "2d8fc01a-bb5e-4e5f-abd2-dde1601587a1")
+	)
+	(segment
 		(start 159.65 157.4)
 		(end 160.25 158.5)
 		(width 0.5)
@@ -54078,6 +54094,14 @@
 		(layer "B.Cu")
 		(net "GND")
 		(uuid "b7b61d35-a655-46f5-a815-e3752b1f217d")
+	)
+	(segment
+		(start 157.1 91.9)
+		(end 157 91.9)
+		(width 0.2)
+		(layer "B.Cu")
+		(net "GND")
+		(uuid "ba2ac55b-d30d-40ed-be25-45a00686db24")
 	)
 	(segment
 		(start 159.65 157.4)
@@ -66299,7 +66323,7 @@
 	(segment
 		(start 159.6198 146.6854)
 		(end 159.6198 152.1108)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "01f7cf4c-34cd-4722-8d6e-e05edf1ec025")
@@ -66307,7 +66331,7 @@
 	(segment
 		(start 159.6198 152.1108)
 		(end 160.8848 153.3758)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "08f6de2b-d68e-4d29-81e2-ab2220fe9e96")
@@ -66323,7 +66347,7 @@
 	(segment
 		(start 162.9066 157.6)
 		(end 164.8 157.6)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "3948a0d2-1fed-45b4-92ff-7c0629e323c2")
@@ -66331,7 +66355,7 @@
 	(segment
 		(start 160.8848 153.3758)
 		(end 160.8848 155.5782)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "39a2a525-aa7d-44eb-868b-9fd91df6a6b7")
@@ -66339,7 +66363,7 @@
 	(segment
 		(start 160.3163 105.6621)
 		(end 160.3163 114.6185)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "3e525ac4-4767-4829-8182-ede385f15a81")
@@ -66347,7 +66371,7 @@
 	(segment
 		(start 160.8848 155.5782)
 		(end 162.9066 157.6)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "585619ef-40fa-4763-a387-22a953c6520c")
@@ -66363,7 +66387,7 @@
 	(segment
 		(start 160.3163 114.6185)
 		(end 157.2238 117.711)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "81b75872-3f80-450c-93b6-b3a957fd74ca")
@@ -66371,7 +66395,7 @@
 	(segment
 		(start 153.6163 70.825)
 		(end 153.7027 70.9114)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "81f10468-8e99-4659-9d62-192414e2a60a")
@@ -66379,7 +66403,7 @@
 	(segment
 		(start 157.2238 117.711)
 		(end 157.2238 144.2894)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "9d4562c2-40e4-4275-89a5-bf5b41fa212e")
@@ -66387,7 +66411,7 @@
 	(segment
 		(start 157.2238 144.2894)
 		(end 159.6198 146.6854)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "a86437fd-3050-49df-8753-caf2d6e8c650")
@@ -66395,7 +66419,7 @@
 	(segment
 		(start 150.5 70.825)
 		(end 153.6163 70.825)
-		(width 1)
+		(width 0.25)
 		(layer "B.Cu")
 		(net "VBAT")
 		(uuid "c96c7d52-ae79-4063-88c7-242afae5bf0e")
@@ -66403,7 +66427,7 @@
 	(segment
 		(start 160.3163 105.6621)
 		(end 160.3163 83.3702)
-		(width 1)
+		(width 0.25)
 		(layer "In2.Cu")
 		(net "VBAT")
 		(uuid "05644b0d-2963-42e0-865d-a49520849e38")
@@ -66411,7 +66435,7 @@
 	(segment
 		(start 160.3163 83.3702)
 		(end 160.6385 83.048)
-		(width 1)
+		(width 0.25)
 		(layer "In2.Cu")
 		(net "VBAT")
 		(uuid "825ee71d-db1d-415a-abd1-50c8d82179b9")
@@ -66419,7 +66443,7 @@
 	(segment
 		(start 160.6385 83.048)
 		(end 160.6385 79.4959)
-		(width 1)
+		(width 0.25)
 		(layer "In2.Cu")
 		(net "VBAT")
 		(uuid "af616b4e-4cc3-424b-b656-f97075175c54")
@@ -66427,7 +66451,7 @@
 	(segment
 		(start 160.6385 79.4959)
 		(end 153.7027 72.5601)
-		(width 1)
+		(width 0.25)
 		(layer "In2.Cu")
 		(net "VBAT")
 		(uuid "f24496a7-8dff-421b-ad21-28be7d1f6e65")
@@ -66435,7 +66459,7 @@
 	(segment
 		(start 153.7027 72.5601)
 		(end 153.7027 70.9114)
-		(width 1)
+		(width 0.25)
 		(layer "In2.Cu")
 		(net "VBAT")
 		(uuid "fad20d92-60e8-4f8e-9546-e84437746617")

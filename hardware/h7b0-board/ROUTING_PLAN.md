@@ -349,6 +349,17 @@ CLK can't get much under 35 mm: the crystal box (no inner/back tracks or vias) l
 
 **Rules for stage 8 (from stage 7):** F.Cu is now mostly the matrix; other nets may use what's left. The matrix vias near U1 (row 2/3 hops at columns 1/2) are fixed: if the U1 fan-out jams there, re-run `route_keypad.py` with those rows steered (it is re-runnable) rather than editing by hand.
 
+## Stage 9: clean-up (in progress, 2026-12-01)
+
+Copper fixes by `route/route_stage9.py` (re-runnable; ownership in `route/route_stage9.own.json`):
+
+- **J4 right mounting pad → GND:** a 0.2 mm B.Cu stub (two segments) to a new GND plane via at (157.0, 91.9).
+- **VBAT → R20 sense feed narrowed** from 1.0 mm to 0.25 mm: the 16 VBAT tracks drawn by Freerouting (`route_rest_fr.rest.own.json`), from the stage 2 via at (167.3, 156.6) to R20. Stage 2's VBAT pours and tracks are unchanged.
+
+Result: DRC 0 errors apart from the J8/J5 courtyard overlap, parity 0, unconnected 0 apart from J3's mounting pads; WRX ≥ 0.402 mm and QSPI lengths unchanged.
+
+Still open: J3's mounting pads (their net is `unconnected-(J3-MountPin-PadMP)`), the J8/J5 courtyard overlap, a look at the charger control lines in KiCad, silkscreen (160 warnings), board name/revision on silk, JLCPCB DFM.
+
 ## Risks
 
 - **Placement may need changes.** Routing often shows that the first-pass placement needs reworking.
@@ -399,3 +410,4 @@ Add one line per session: date, stages done, DRC result, open questions, and whe
 - 2026-12-01: **stage 8 in progress** (see "Stage 8 (in progress)"). Freerouting alone stalls at ≈ 26–30 unrouted (U1 south and lower-left pins, J7 spares). Fixed: DSN power-pour keepouts. Tried: escalation 2 (CC-sense parts moved: worse, rejected); escalation 3 preview (no J7 spares: 6 left after the new grid finisher `route/route_rest_grid.py`); escalation 4 preview (key rows onto south-side spare pins, w1–w3) running. Nothing imported on the real board yet.
 - 2026-12-01: **escalation 3 applied** (8 J7 spares disconnected in the schematic, board synced, parity 0) and `route_qspi.py` gives the U5 block's power pads plane vias first. **Escalation 5 works:** FMC + stage 8 re-routed together (y3) leaves nothing but the J7 spares; the J7-only pass (j2) fits 7 of them. Next: import y3 + j2 on the board (stage 8 commit).
 - 2026-12-01: **stage 8 routed; every net connected** apart from stage 9 items. FMC U1 side re-routed with stage 8 (escalation 5, run y3), 7 J7 spares by run j2, leftovers and dangling trims by `route_rest_grid.py`. DRC 0 errors apart from J8/J5, parity 0, unconnected 0 (+ stage 9), no islands, no dangling vias, WRX ≥ 0.402 mm, QSPI_CLK 37.7 mm. Next: stage 9 (clean-up, silkscreen; narrow the VBAT sense feed).
+- 2026-12-01: **stage 9 started** (`route/route_stage9.py`): J4's right mounting pad tied to GND through a plane via; VBAT → R20 sense feed narrowed to 0.25 mm. DRC 0 errors apart from J8/J5, parity 0, unconnected 0 apart from J3's mounting pads.
