@@ -38,7 +38,8 @@ PLANE_NETS = ('GND', '+3V3')
 
 
 def unconnected(board):
-    out = os.path.join(os.path.dirname(os.path.abspath(board)), 'grid_drc.json')
+    out = os.path.join(HERE, 'fr', 'grid_drc.json') if os.path.abspath(board) == os.path.abspath('h7b0-board.kicad_pcb') \
+        else os.path.join(os.path.dirname(os.path.abspath(board)), 'grid_drc.json')   # route/fr is git-ignored
     subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--save-board', '--format', 'json',
                     '-o', out, board], check=True, capture_output=True)
     pairs = []
@@ -64,7 +65,8 @@ def trim(board, rounds=3):
         its net (a track end, a via, a pad) touches it; delete it only if nothing does
         (port stubs Freerouting joined part-way, SW101 QON).
     Returns a list of what changed."""
-    out = os.path.join(os.path.dirname(os.path.abspath(board)), 'grid_drc.json')
+    out = os.path.join(HERE, 'fr', 'grid_drc.json') if os.path.abspath(board) == os.path.abspath('h7b0-board.kicad_pcb') \
+        else os.path.join(os.path.dirname(os.path.abspath(board)), 'grid_drc.json')   # route/fr is git-ignored
     log = []
     for _ in range(rounds):
         subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--save-board', '--severity-all',

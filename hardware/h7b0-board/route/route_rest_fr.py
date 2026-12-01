@@ -69,7 +69,9 @@ STAGE8 = ['/Charger/REGN', '/Charger/STAT', '/Charger/STAT_LED', '/Charger/TS',
           'VBAT', 'VBAT_SENSE', 'GND', '+3V3']
 FMC = ['DB%d' % i for i in range(16)] + ['RDX', 'TE', 'DCX', 'RESX', 'CSX', 'WRX']
 # 'fmc' (escalation 5): the stage 5 U1-side FMC copper, re-routed together with stage 8
-SETS = {'qspi': QSPI, 'rest': KEYPAD + STAGE8, 'fmc': FMC}
+# 'j7': the J7 spares that still fit (escalation 3, 2026-12-01: the other 8 are no-connects)
+J7 = ['/MCU/PA7', '/MCU/PA15', '/MCU/PB1', '/MCU/PB4', '/MCU/PC11', '/MCU/PC12', '/MCU/PD2']
+SETS = {'qspi': QSPI, 'rest': KEYPAD + STAGE8, 'fmc': FMC, 'j7': J7}
 # pins left out of the routing: stage 9 items
 SKIP_PINS = {'J4-MP@1', 'J4-MP'}   # J4's mounting pads (GND): the right one is stage 9; the left is done
 STRIP_BAND = (140.0, 105.8, 159.6, 108.1)
@@ -373,6 +375,13 @@ def do_import():
     B = pcbnew.LoadBoard(board)
     nets = B.GetNetsByName()
     gone = delete_own(B, name, own_file)
+    if name == 'fmc':
+        # escalation 5: this set replaces stage 5's Freerouting copper (route_fmc_fr.py);
+        # on the real board that script's ownership file is emptied, so it owns nothing now
+        old5 = os.path.join(HERE, 'route_fmc_fr.own.json')
+        gone += delete_own(B, 'fmc', old5)
+        if real and os.path.exists(old5):
+            json.dump([], open(old5, 'w'))
     have = {tuple(item_key(it)) for it in B.GetTracks()}
     wires, vias = ses_items(ses, set(SETS[name]))
     own = []
