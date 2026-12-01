@@ -206,10 +206,13 @@ def build(B):
                 g.poly(g.via, cy, 0, HARD)                # via centre outside other parts' courtyards
     # crystals: no vias and no In2/B.Cu tracks in the box; F.Cu may cross it
     # (two solid GND planes, In1 and In4, lie between F.Cu and the crystals)
-    g.rect(g.via, *CRYSTAL_BOX)
+    # ... except GND: the box's guard vias and load-cap returns are GND (C35's GND pad sits
+    # just inside it), so the box is GND-only rather than closed
+    gnd = B.GetNetsByName()['GND'].GetNetCode()
+    g.rect(g.via, *CRYSTAL_BOX, owner=gnd)
     for k, a in enumerate(g.trk):
         if LAYERS[k] != 'F.Cu':
-            g.rect(a, *CRYSTAL_BOX)
+            g.rect(a, *CRYSTAL_BOX, owner=gnd)
     g.rect(g.via, *STRIP_BAND)
     g.circle(g.via, *SCREW)
     if 'B.Cu' in LAYERS:
@@ -244,20 +247,20 @@ STEPS8 = [(1, 0, 10), (1, 1, 14), (0, 1, 10), (-1, 1, 14), (-1, 0, 10), (-1, -1,
 TURN = {0: 0, 1: 6, 2: 20, 3: 60, 4: 200}   # cost of a turn by 45 deg steps (straight runs, few bends)
 
 
-def astar(g, code, src, dst, src_layers=(0,), dst_layers=(0,), limit=None):
-    """dst may also be a list of (x, y) points: the path ends at whichever is cheapest."""
-    """src/dst: (x, y); the path starts on one of src_layers and ends on one
+def astar(g, code, src, dst, src_layers=(0,), dst_layers=(0,), limit=None, goal_fn=None):
+    """dst may also be a list of (x, y) points: the path ends at whichever is
+    cheapest; or None with goal_fn(layer, i, j) -> bool (plain Dijkstra).
+    src/dst: (x, y); the path starts on one of src_layers and ends on one
     of dst_layers (indexes into LAYERS). Returns [(layer, i, j), ...] or None.
     limit: give up after this many expanded states.
     The state carries the last step's direction, so turns cost extra and the
     paths come out as long straight runs with 45 deg bends."""
     si, sj = cell(*src)
-    goals = [cell(*p) for p in (dst if isinstance(dst[0], (tuple, list)) else [dst])]
+    goals = [] if dst is None else [cell(*p) for p in (dst if isinstance(dst[0], (tuple, list)) else [dst])]
     gset = set(goals)
-    di, dj = goals[0]
     best = {}
     prev = {}
-    h = lambda i, j: int(min(math.hypot(i - a, j - b) for a, b in goals) * min(LCOST))
+    h = (lambda i, j: int(min(math.hypot(i - a, j - b) for a, b in goals) * min(LCOST))) if goals else (lambda i, j: 0)
     heap = []
     for L in src_layers:
         start = (L, si, sj, -1)
@@ -273,7 +276,7 @@ def astar(g, code, src, dst, src_layers=(0,), dst_layers=(0,), limit=None):
         n += 1
         if limit and n > limit:
             return None
-        if L in dst_layers and (i, j) in gset:
+        if (goal_fn(L, i, j) if goal_fn else (L in dst_layers and (i, j) in gset)):
             path = [s]
             while s in prev:
                 s = prev[s]
@@ -315,7 +318,10 @@ def astar(g, code, src, dst, src_layers=(0,), dst_layers=(0,), limit=None):
 
 
 def to_items(path, src, dst):
-    if isinstance(dst[0], (tuple, list)):          # several goals: the one the path reached
+    if dst is None:                                # goal_fn search: the path ends where it ends
+        i, j = path[-1][1], path[-1][2]
+        dst = (round(X0 + i * G, 3), round(Y0 + j * G, 3))
+    elif isinstance(dst[0], (tuple, list)):          # several goals: the one the path reached
         i, j = path[-1][1], path[-1][2]
         dst = min(dst, key=lambda p: (p[0] - (X0 + i * G)) ** 2 + (p[1] - (Y0 + j * G)) ** 2)
     """Grid path -> tracks [(layer, a, b)] and vias [p]; exact port ends at both ends."""
@@ -352,3 +358,54 @@ def to_items(path, src, dst):
     return tracks, vias
 
 
+
+
+def plane_stub(B, g, net, code, xy, layers, limit=400000):
+    """Route a GND/+3V3 pad at xy (on one of `layers`) to a new via on the nearest legal
+    site that reaches its plane (GND: In1/In4 everywhere; +3V3: inside the In3 fill), or
+    to the net's existing copper if that is nearer. Returns (tracks, vias) or None."""
+    In3 = B.GetLayerID('In3.Cu')
+    fill3 = [z.GetFilledPolysList(In3) for z in B.Zones()
+             if z.GetNetname() == '+3V3' and z.IsOnLayer(In3) and not z.GetIsRuleArea()]
+    cache = {}
+
+    def in_3v3(i, j):
+        if (i, j) not in cache:
+            p = pcbnew.VECTOR2I(MM(X0 + i * G), MM(Y0 + j * G))
+            cache[i, j] = any(f.Contains(p) for f in fill3)
+        return cache[i, j]
+
+    netcells = set()
+    for t in B.GetTracks():
+        if t.GetNetname() != net or t.GetClass() == 'PCB_VIA' or t.GetLayerName() not in LAYERS:
+            continue
+        s, e = t.GetStart(), t.GetEnd()
+        p0, p1 = (mm(s.x), mm(s.y)), (mm(e.x), mm(e.y))
+        if min((p0[0] - xy[0]) ** 2 + (p0[1] - xy[1]) ** 2, (p1[0] - xy[0]) ** 2 + (p1[1] - xy[1]) ** 2) < 0.25:
+            continue
+        n = int(round(max(abs(p1[0] - p0[0]), abs(p1[1] - p0[1])) / G))
+        for k in range(n + 1):
+            x = p0[0] + (p1[0] - p0[0]) * k / max(n, 1)
+            y = p0[1] + (p1[1] - p0[1]) * k / max(n, 1)
+            if abs(x - round(x, 1)) < 1e-6 and abs(y - round(y, 1)) < 1e-6:
+                netcells.add((LAYERS.index(t.GetLayerName()),) + cell(x, y))
+    hit = {}
+
+    def goal(L, i, j):
+        if (L, i, j) in netcells:
+            hit['copper'] = True
+            return True
+        hit['copper'] = False
+        k = j * NX + i
+        if g.via[k] not in (0, code):
+            return False
+        if any(g.trk[m][k] not in (0, code) for m in range(len(LAYERS))):
+            return False
+        return net == 'GND' or in_3v3(i, j)
+    path = astar(g, code, xy, None, src_layers=layers, goal_fn=goal, limit=limit)
+    if not path:
+        return None
+    tracks, vias = to_items(path, xy, None)
+    if not hit.get('copper'):
+        vias = vias + [(round(X0 + path[-1][1] * G, 3), round(Y0 + path[-1][2] * G, 3))]
+    return tracks, vias

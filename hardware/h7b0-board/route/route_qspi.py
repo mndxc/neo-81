@@ -35,6 +35,8 @@ W = gr.W
 gr.setup(['F.Cu', 'In2.Cu', 'B.Cu'], [30, 14, 10], via_cost=300)
 B_ = gr.LAYERS.index('B.Cu')
 
+# U5 block power pads, routed first to their planes (GND In1/In4, +3V3 In3)
+POWER_PADS = ['R15.1', 'U5.8', 'C35.1', 'C35.2', 'U5.4']
 # (net, from pad, to pad), in routing order: CLK first
 LINKS = [
     ('QSPI_CLK', 'U1.36', 'U5.6'),
@@ -71,6 +73,17 @@ def main():
     own = []
     total = {}
     drawn = {}
+    # first the U5 block's power pads, each to its plane through a via of its own, so the
+    # signal runs leave them an exit (R15's +3V3 pad was boxed in by IO0/IO1 otherwise)
+    for ref in POWER_PADS:
+        x, y, net = pad_xy(B, ref)
+        code = nets[net].GetNetCode()
+        res = gr.plane_stub(B, g, net, code, (x, y), (B_,))
+        if not res:
+            sys.exit('FAILED plane stub %s' % ref)
+        tracks, vias = res
+        draw(B, g, nets, own, net, code, tracks, vias)
+        print('%-9s %-6s -> plane via %s' % (net, ref, vias[-1] if vias else 'own copper'))
     for net, a, b in LINKS:
         ax, ay, na = pad_xy(B, a)
         bx, by, nb = pad_xy(B, b)
@@ -92,38 +105,40 @@ def main():
             sys.exit('FAILED %s %s -> %s' % (net, a, b))
         tracks, vias = gr.to_items(path, (ax, ay), goals)
         drawn.setdefault(net, []).extend(tracks)
-        length = 0.0
-        for layer, p, q in tracks:
-            t = pcbnew.PCB_TRACK(B)
-            t.SetStart(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
-            t.SetEnd(pcbnew.VECTOR2I(MM(q[0]), MM(q[1])))
-            t.SetWidth(MM(W))
-            t.SetLayer(B.GetLayerID(layer))
-            t.SetNet(nets[net])
-            B.Add(t)
-            own.append(gr.key(net, layer, p, q))
-            k = gr.LAYERS.index(layer)
-            g.seg(g.trk[k], p[0], p[1], q[0], q[1], W + gr.CLR, code)
-            g.seg(g.via, p[0], p[1], q[0], q[1], gr.TW2 + gr.CLR + gr.VIA_R, code)
-            length += ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2) ** 0.5
-        for p in vias:
-            if tuple(gr.vkey(net, p)) in {tuple(k) for k in own}:
-                continue                    # an earlier link of this net already has a via here
-            v = pcbnew.PCB_VIA(B)
-            v.SetPosition(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
-            v.SetWidth(MM(0.6))
-            v.SetDrill(MM(0.3))
-            v.SetNet(nets[net])
-            B.Add(v)
-            own.append(gr.vkey(net, p))
-            for k in range(len(gr.LAYERS)):
-                g.circle(g.trk[k], p[0], p[1], gr.VIA_R + gr.CLR + gr.TW2, code)
-            g.circle(g.via, p[0], p[1], 2 * gr.VIA_R + gr.CLR, code)
+        draw(B, g, nets, own, net, code, tracks, vias)
+        length = sum(((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2) ** 0.5 for _, p, q in tracks)
         total[net] = total.get(net, 0) + length
         print('%-9s %-6s -> %-5s %5.1f mm  %d tracks %d vias' % (net, a, b, length, len(tracks), len(vias)))
     json.dump(sorted(own), open(OWN, 'w'), indent=0)
     pcbnew.SaveBoard(PCB, B)
     print('total per net (mm):', {k: round(v, 1) for k, v in total.items()})
 
+
+def draw(B, g, nets, own, net, code, tracks, vias):
+    for layer, p, q in tracks:
+        t = pcbnew.PCB_TRACK(B)
+        t.SetStart(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
+        t.SetEnd(pcbnew.VECTOR2I(MM(q[0]), MM(q[1])))
+        t.SetWidth(MM(W))
+        t.SetLayer(B.GetLayerID(layer))
+        t.SetNet(nets[net])
+        B.Add(t)
+        own.append(gr.key(net, layer, p, q))
+        k = gr.LAYERS.index(layer)
+        g.seg(g.trk[k], p[0], p[1], q[0], q[1], W + gr.CLR, code)
+        g.seg(g.via, p[0], p[1], q[0], q[1], gr.TW2 + gr.CLR + gr.VIA_R, code)
+    for p in vias:
+        if tuple(gr.vkey(net, p)) in {tuple(k) for k in own}:
+            continue                    # an earlier link of this net already has a via here
+        v = pcbnew.PCB_VIA(B)
+        v.SetPosition(pcbnew.VECTOR2I(MM(p[0]), MM(p[1])))
+        v.SetWidth(MM(0.6))
+        v.SetDrill(MM(0.3))
+        v.SetNet(nets[net])
+        B.Add(v)
+        own.append(gr.vkey(net, p))
+        for k in range(len(gr.LAYERS)):
+            g.circle(g.trk[k], p[0], p[1], gr.VIA_R + gr.CLR + gr.TW2, code)
+        g.circle(g.via, p[0], p[1], 2 * gr.VIA_R + gr.CLR, code)
 
 main()

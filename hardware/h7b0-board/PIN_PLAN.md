@@ -82,6 +82,8 @@ Each sense line has its own EXTI line, so any key wakes the MCU from Stop: drive
 
 **Since 2026-11-28 every spare pin is broken out:** PA9/PA10 (USART1 console) on the unfitted debug header J6, all the others on the unfitted 2×9 header J7, with PA8 labelled MCO1 (`BOM_DRAFT.md` block 11).
 
+**Since 2026-12-01 J7 carries only 7 of the spares: PA7, PA15, PB1, PB4, PC11, PC12, PD2** (plus +3V3 and GND). The other 8, PA4, PA5, PA6, PA8 (MCO1), PB15, PC2_C, PC3_C and PD3, are no-connects on U1 and J7 (`schgen/drop_j7_spares.py`): the board's routing couldn't fit their runs to J7 through the crowded corner round U1 (`ROUTING_PLAN.md` stage 8, escalation 3). They stay unused GPIOs; firmware leaves them in analog mode. PA4–PA6 (SPI1 SCK/MISO pins among them) are no longer reachable for a later Pi SPI link without a board change; PA7 still is.
+
 **PC13 (pin 7) is deliberately unused** (no-connect, not on J7): firmware leaves it in analog mode and never toggles it, because of ES0392 2.2.30. PA4–PA10 (PA9/PA10 = USART1 debug UART), PA15, PB1, PB4, PB15, PC11, PC12, PD2, PD3: 15 pins (PC1 became KeyRow7 on 2026-11-28) (PC4, PC5 and PB7 went to CC sensing and the charger on 2026-11-27; PA2, PA3 and PB0 to the Pi Zero 2 W link the same day). PA4–PA7 (SPI1) stay free if the Pi link later needs SPI. PC2_C/PC3_C are analog-only. **Never pull PB15 to GND:** the ROM bootloader then won't connect (AN2606 Table 146).
 
 ## Carrier ↔ main board FFC (50-pin 0.5 mm)

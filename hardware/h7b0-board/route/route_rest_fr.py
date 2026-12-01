@@ -67,7 +67,9 @@ STAGE8 = ['/Charger/REGN', '/Charger/STAT', '/Charger/STAT_LED', '/Charger/TS',
           '/USB-C/CC1', '/USB-C/CC2', 'BL_EN', 'CC1_ADC', 'CC2_ADC', 'CHG_INT', 'CHG_OTG',
           'I2C1_SCL', 'I2C1_SDA', 'KEY_POWER', 'PI_EN', 'PI_RXD', 'PI_TXD', 'QON',
           'VBAT', 'VBAT_SENSE', 'GND', '+3V3']
-SETS = {'qspi': QSPI, 'rest': KEYPAD + STAGE8}
+FMC = ['DB%d' % i for i in range(16)] + ['RDX', 'TE', 'DCX', 'RESX', 'CSX', 'WRX']
+# 'fmc' (escalation 5): the stage 5 U1-side FMC copper, re-routed together with stage 8
+SETS = {'qspi': QSPI, 'rest': KEYPAD + STAGE8, 'fmc': FMC}
 # pins left out of the routing: stage 9 items
 SKIP_PINS = {'J4-MP@1', 'J4-MP'}   # J4's mounting pads (GND): the right one is stage 9; the left is done
 STRIP_BAND = (140.0, 105.8, 159.6, 108.1)
@@ -177,6 +179,10 @@ def keepouts(cf, B, in3):
             fill.Inflate(MM(0.2), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, cf.ERR)
             for pts in outline_pts(fill):
                 s += poly('keepout', B.GetLayerName(L), pts)
+    if 'fmc' in set_names(OPT.get('sets', '')):
+        # stage 5's rule: the FMC reaches J4 only through the strip vias; without this
+        # Freerouting wires straight into J4's pads from the north on B.Cu
+        s += poly('wire_keepout', 'B.Cu', rect_pts(132.0, 92.0, 161.0, 98.2))
     for name in set_names(OPT.get('reserve', '')):
         for kind, layer, pts in EXTRA[name]:
             s += poly(kind, layer, pts)
@@ -221,6 +227,11 @@ def export():
         route = {n for n in route if re.match(OPT['only'], n)}
     for s in sets:
         delete_own(B, s)
+    if 'fmc' in sets:
+        # escalation 5: drop stage 5's Freerouting copper (route_fmc_fr.own.json) in memory;
+        # the J4 end (route_fmc.py: stubs, strip vias, NWE) stays
+        n = delete_own(B, 'fmc', os.path.join(HERE, 'route_fmc_fr.own.json'))
+        print('unlocked %d stage 5 FMC items' % n)
     raw = os.path.join(out, 'full.dsn')
     if not pcbnew.ExportSpecctraDSN(B, raw):
         sys.exit('Specctra export failed')
@@ -375,7 +386,7 @@ def do_import():
             tr = pcbnew.PCB_TRACK(B)
             tr.SetStart(V(*a))
             tr.SetEnd(V(*b))
-            tr.SetWidth(MM(w))
+            tr.SetWidth(MM(max(w, 0.127)))     # Freerouting necks down to 0.12; board minimum 0.127
             tr.SetLayer(B.GetLayerID(layer))
             tr.SetNet(nets[net])
             B.Add(tr)
