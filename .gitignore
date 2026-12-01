@@ -69,3 +69,6 @@ hardware/**/jlcpcb/project.db
 
 # macOS metadata (appears in every directory)
 .DS_Store
+
+# Freerouting work files (route/route_fmc_fr.py export/run): DSN, logs, saved runs
+/hardware/h7b0-board/route/fr/

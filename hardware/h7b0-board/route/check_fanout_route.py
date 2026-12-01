@@ -4,6 +4,8 @@
 Run with KiCad's Python (the board is loaded, never saved):
   /Applications/KiCad/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3 route/check_fanout_route.py [--svg out.svg] [--pitch=1.1]
 Takes check_fanout.py's what-if options too (--drop-pins=, --drop-fp=, --real-keys).
+--dump=out.json writes the best round's fan-out: {pin: {net, pts, via}}
+(route_fmc_fr.py uses it to reserve the other pins' escapes).
 
 check_fanout.py only counts via sites. This goes one step further: a small
 sequential grid router (0.05 mm grid, 8 directions) draws a 0.2 mm B.Cu track
@@ -25,6 +27,7 @@ local B.Cu hookups (decoupling caps to their pins, VDDA, CC sense), which
 already have their parts in place. The router's copper is never saved.
 """
 import heapq
+import json
 import math
 import random
 import sys
@@ -305,6 +308,23 @@ def main():
         print(f'FAILED pin {p.GetNumber()} {p.GetNetname()}')
     if '--svg' in sys.argv:
         write_svg(sys.argv[sys.argv.index('--svg') + 1], routed, failed)
+    dump = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--dump=')), '')
+    if dump:
+        json.dump({n: {'net': v[0].GetNetname(), 'pts': simplify(v[1]), 'via': v[2]}
+                   for n, v in routed.items()}, open(dump, 'w'), indent=0)
+    return routed, failed
+
+
+def simplify(pts):
+    """Drop the collinear grid points of a path."""
+    out = [pts[0]]
+    for a, b in zip(pts[1:], pts[2:]):
+        o = out[-1]
+        if abs((a[0] - o[0]) * (b[1] - a[1]) - (a[1] - o[1]) * (b[0] - a[0])) > 1e-9:
+            out.append(a)
+    if len(pts) > 1:
+        out.append(pts[-1])
+    return [(round(x, 3), round(y, 3)) for x, y in out]
 
 
 def write_svg(path, routed, failed):

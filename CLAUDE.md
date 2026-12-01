@@ -46,13 +46,13 @@ Ordered so prerequisites come first; within a tier, easiest first.
 
 #### Complexity debt
 
-- **[complexity] `hardware/h7b0-board/route/route_fmc.py` carries an experimental `--route-u1` path** (joint fan-out + 3-layer router, ~350 lines) that doesn't produce a usable route yet. Once stage 5's U1 side is routed, keep what's used and delete the rest.
+- **[complexity] `hardware/h7b0-board/route/route_fmc.py` carries an experimental `--route-u1` path** (joint fan-out + 3-layer router, ~350 lines) that never produced a usable route. Stage 5's U1 side is now routed by `route/route_fmc_fr.py` (Freerouting, +~330 lines), so delete `--route-u1` and the code only it uses; check that a re-run of `route_fmc.py` still gives identical copper.
 - **[complexity] calc_engine.c is 1988 lines.** Split the matrix-operator eval helpers (`mat_invert`, `mat_negate`, `eval_mat_pow`, `eval_mat_negate`) into `calc_engine_matrix.c`.
 
 #### STM32H743 main board + display carrier (MCU STM32H743VGT6, firmware in internal flash, keep it under ~1 MB; display on 8080 16-bit FMC)
 
 - **[hardware] Display carrier rev A: ordered 2026-11-30, FROZEN.** Don't edit `hardware/display-carrier/` design files or re-run its scripts; any change is a rev B (new order), parked in its README. Main board J4 must match the carrier's fixed FFC pinout. On arrival: fit check in the case. → BACKLOG "Display carrier"
-- **[hardware] Main board routing: stage 5 (FMC display bus), U1 side: needs a user decision.** J4 end done 2026-11-30 by `route/route_fmc.py` (strip of 32 vias below J4, NWE, R28/R29 links); the 22 runs from U1 to the strip are not drawn, because the experimental `--route-u1` router jams at U1's bottom-left corner. Pick one of the three options in `ROUTING_PLAN.md` Stage 5 "Open" (hand-route in KiCad / Freerouting / keep developing, possibly moving KeyCol1/2 off pins 46/47). Also read the "Rules for later stages" under Stages 3–5. **Don't re-run `schgen/mkpcb.py` or `route/route_power.py`** (`route_usb.py`, `route_mcu_core.py`, `route_fmc.py` are re-runnable). → BACKLOG "Main board"
+- **[hardware] Main board routing: stage 6 (QUADSPI) next.** Stages 0–5 done (stage 5 2026-11-30: U1 side by Freerouting, `route/route_fmc_fr.py`, the template for stage 8). Read the "Rules for later stages" under Stages 3–5 first. **Stage 8 risk:** 9 U1 pins fail the fan-out check after stage 5 (list in `ROUTING_PLAN.md` Stage 5); route them with Freerouting, and if it jams re-route FMC and stage 8 nets together. **Don't re-run `schgen/mkpcb.py` or `route/route_power.py`**, nor `route_fmc_fr.py run` unless re-routing (Freerouting isn't repeatable; `import` is). → BACKLOG "Main board"
 - **[hardware] Main board layout prep, open checks:** U5 (SOIC-8) under the FFC corridor; measure where the cell recess starts relative to J4 before buying the cell; JST pin 1 = cell + before routing. → BACKLOG "Main board"
 - **[hardware] Deferred: USB-C J2 case-opening check** (do before ordering). → BACKLOG "USB-C J2"
 - **[hardware] Pi Zero 2 W bench checks on rev 1.** → BACKLOG "Pi Zero 2 W"
