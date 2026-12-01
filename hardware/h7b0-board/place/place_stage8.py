@@ -16,7 +16,7 @@ import pcbnew
 
 PCB = 'h7b0-board.kicad_pcb'
 MOVES = {
-    'TP23': (158.0, 63.4, 0),   # QSPI_CLK
+    'TP23': (141.7, 81.3, 0),   # QSPI_CLK: beside the CLK route's bend (stub ~1.5 mm, not ~20)
     'TP24': (160.5, 63.4, 0),   # QSPI_NCS
     'TP25': (163.0, 63.4, 0),   # QSPI_IO0
     'TP26': (158.0, 65.9, 0),   # QSPI_IO1

@@ -189,7 +189,8 @@ P = {
     'TP32': (82.6, 139.6, 0),   # VDDA, at FB1
     'TP33': (88.0, 138.0, 0),   # VBAT_SENSE, under R20
     'TP34': (91.0, 138.0, 0),   # GND, MCU block
-    'TP23': (95.5, 128.4, 0),  # QSPI test pads right of U5 (place/place_stage8.py, 2026-12-01)
+    'TP23': (79.2, 146.3, 0),  # QSPI CLK test pad beside the CLK route (place/place_stage8.py, 2026-12-01)
+    # TP24-TP28: QSPI test pads right of U5 (place/place_stage8.py, 2026-12-01)
     'TP24': (98.0, 128.4, 0),
     'TP25': (100.5, 128.4, 0),
     'TP26': (95.5, 130.9, 0),

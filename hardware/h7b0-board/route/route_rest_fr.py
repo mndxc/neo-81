@@ -162,6 +162,21 @@ def keepouts(cf, B, in3):
     if in3 == 'signal':
         for box in (IN3_KEEP, IN3_CORRIDOR, IN3_EAST):
             s += poly('wire_keepout', 'In3.Cu', rect_pts(*box))
+    # Power pours on B.Cu/In2/In3 (PWR_*): KiCad exports them as planes, which
+    # Freerouting routes straight through (it expects planes to be refilled),
+    # so foreign tracks cut VBUS/PMID apart on the first runs (s1p5). Each
+    # pour's fill, 0.2 mm larger, becomes a keepout. The big PLANE_* fills
+    # (In1/In4 GND, In3 +3V3) stay planes.
+    for z in B.Zones():
+        if z.GetIsRuleArea() or z.GetZoneName().startswith('PLANE_'):
+            continue
+        for L in z.GetLayerSet().CuStack():
+            fill = pcbnew.SHAPE_POLY_SET(z.GetFilledPolysList(L))
+            if not fill.OutlineCount():
+                continue
+            fill.Inflate(MM(0.2), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, cf.ERR)
+            for pts in outline_pts(fill):
+                s += poly('keepout', B.GetLayerName(L), pts)
     for name in set_names(OPT.get('reserve', '')):
         for kind, layer, pts in EXTRA[name]:
             s += poly(kind, layer, pts)
