@@ -862,7 +862,7 @@ J2 VBUS ── VBUS pour (In2) ── C18 4.7 µF at U2 pin 1      (no TVS on VB
 J2 shell tabs 1–4, GND pins ── GND
 ```
 
-**Pin assignment changed 2026-11-29** to follow J2's pin order (it was D+ 1, D− 2, CC1 4, CC2 5, NC pins unconnected; Gotchas). The board matches the netlist pad for pad. **Nothing is routed yet** except J2's VBUS pads (stage 2); D± and CC are stage 3, the CC runs to the MCU stage 8.
+**Pin assignment changed 2026-11-29** to follow J2's pin order (it was D+ 1, D− 2, CC1 4, CC2 5, NC pins unconnected; Gotchas). The board matches the netlist pad for pad. **Routed 2026-11-30 (stage 3, `route/route_usb.py`):** J2 → U6 → Rd → TP21/TP22 and the D± pair to U1; J2's VBUS pads were stage 2. The CC runs from TP21/TP22 to R18/R19 are stage 8.
 
 ### Parts and why each value
 
@@ -908,20 +908,20 @@ J2 shell tabs 1–4, GND pins ── GND
 - **Never move a channel to VBUS** (5.5 V stand-off, VBUS rings to ≈ 11 V at plug-in, §10). A VBUS TVS isn't needed: C18 absorbs the ESD charge (Parts) and the charger is rated 22 V.
 - **SBU1/SBU2 stay unconnected.** A strike there can only arc to a neighbouring pad, and those (CC1, D±) are clamped. Nothing to do.
 
-### Placement and routing (board file, 2026-11-29)
+### Placement and routing (board file, 2026-11-30)
 
-All on B.Cu. Placed in `place/place_main.py`; not routed (stage 3: J2 ↔ U6 ↔ Rd and the D± pair; stage 8: the CC runs to R18/R19).
+All on B.Cu. Placed in `place/place_main.py`; routed by `route/route_usb.py` (stage 3, details and review points in ROUTING_PLAN "Stage 3"); the CC runs to R18/R19 are stage 8.
 
 | Item | As placed | Note |
 |---|---|---|
 | J2 | (148.83, 158.78), 180° | Signal pads at y 156.5; §10 Placement |
 | U6 | (148.83, 151.60), 90°; pins 1–5 at y 151.99 (facing J2), NC row at y 151.22 | **4.5 mm** from J2's pads (pad centre to pad centre): close, as TI asks ✅. Flow-through direction is right: signals enter on the 1–5 row and leave across the NC row toward the MCU |
-| R16, TP21 (CC1) | (152.8, 151.6), (152.8, 148.0) | right, beside U6 pin 1 / J2 CC1 (swapped 2026-11-29) |
-| R17, TP22 (CC2) | (144.9, 151.6), (144.9, 148.0) | left, beside U6 pin 5 / J2 CC2 |
+| R16, TP21 (CC1) | (152.8, 151.6) 270°, (152.8, 148.0) | right, beside U6 pin 1 / J2 CC1 (swapped 2026-11-29); turned 270° in stage 3 so the CC pad faces the NC row; GND via (153.95, 152.43) |
+| R17, TP22 (CC2) | (144.9, 151.6) 270°, (144.9, 148.0) | left, beside U6 pin 5 / J2 CC2; same turn; GND via (143.75, 152.43) |
 | R18/C38, R19/C39 | (129.1, 79.4)/(129.1, 82.7), (130.8, 79.4)/(130.8, 82.7) | Next to PC4/PC5 (U1 pins 32/33), so the filter is at the pin end of the 75 mm run ✅ |
 | Keypad | U6 and the J2–U6 segment sit under SW103 (F.Cu, centre 148.5, 152.25) | no vias in x 145.6–151.53, y 149.0–155.49 (`KP_NOVIA_SW103` + 0.25 mm DRC rule) |
 
-**Stage 3 rules from this section:** (1) ~~the U6 re-assignment and NC-pin nets~~ done 2026-11-29; (2) J2 → U6 straight, no vias, rounded corners, ≈ 0.15–0.2 mm; (3) U6 GND: pads 3 + 8 joined, 0.3–0.4 mm north to two vias at y ≤ 148.45; (4) the D± pair re-forms after the NC row and runs as the 90 Ω `USB` pair; (5) the J2 A6/B6 and A7/B7 joins stay short stubs (§10); (6) leave room for J2 to move back ≈ 1 mm (ROUTING_PLAN stage 3).
+**Stage 3 rules from this section, all applied 2026-11-30:** (1) ~~the U6 re-assignment and NC-pin nets~~ done 2026-11-29; (2) J2 → U6 straight, no vias, 45° corners, 0.15 mm (D±) / 0.2 mm (CC); (3) U6 GND: pads 3 + 8 joined, 0.3 mm north to two vias at y 148.3 and 147.5; (4) the D± pair runs 1.1 mm apart past those vias, then re-forms as the 90 Ω `USB` pair; (5) the A6/B6 and A7/B7 joins are short stubs: D+ joins above the pad row, **D− joins round the far end of the pads, under J2's body** (the pads interleave, and no vias are allowed there); (6) the J2 → U6 shapes are drawn relative to J2's pads, so a ≈ 1 mm move of J2 is a re-run of `route/route_usb.py`.
 
 ### Firmware (all the rules this block creates)
 
@@ -1349,7 +1349,7 @@ Inner layers carry about half as much at the same width: keep high-current runs 
 | SYS → U8 (L3) | ≈ 2.8 A at 1.5 A out from 3.0 V | 1.2 mm B.Cu feed (routed 2026-11-28) |
 | SW_CHG, SYS (L1 ↔ U2), VBAT (J3 ↔ U2) | ≈ 3.25 A charging + SYS | ≥ 1.5 mm or pour; SW_CHG as short and small as possible (switch node) |
 | CC1/CC2, CC_ADC | µA | 0.2 mm (Default class) |
-| USB_D+ / USB_D− | signal | Route as a pair, **0.15 mm wide, 0.16 mm gap** (the `USB` net class) on B.Cu over In4: **≈ 91–94 Ω** with solder mask (96.5 Ω bare), inside 90 Ω ± 15 % (field solver `route/usb_impedance.py`, 2026-11-29). Where the pair has to run on **In2**, use **0.12 mm / 0.20 mm gap (≈ 95 Ω)**: 0.15/0.16 there is only 83 Ω. Same length within ~1 mm. **Length limit: ≤ 1 ns from the connector to the MCU** [USB2 §7.1.16] ≈ 175 mm on B.Cu (≈ 145 mm on In2); U6 → U1 pins 70/71 is 94 mm in a straight line, expect 100–120 mm routed. **No impedance control needed at full speed (12 Mb/s)**: an edge is ≥ 4 ns [USB2 T7-9], the line ≈ 0.7 ns. Keep the A6/B6 and A7/B7 joins under J2 as short stubs; keep the pair away from SW_CHG and L1. *Corrected 2026-11-29: this row said 0.2 mm and ≤ ~50 mm, written before the stackup and placement; at 0.2/0.2 the pair is 84 Ω, still in tolerance but off-centre* |
+| USB_D+ / USB_D− | signal | Route as a pair, **0.15 mm wide, 0.16 mm gap** (the `USB` net class) on B.Cu over In4: **≈ 91–94 Ω** with solder mask (96.5 Ω bare), inside 90 Ω ± 15 % (field solver `route/usb_impedance.py`, 2026-11-29). Where the pair has to run on **In2**, use **0.12 mm / 0.20 mm gap (≈ 95 Ω)**: 0.15/0.16 there is only 83 Ω. Stage 3 used **0.127 / 0.193 mm (93.4 Ω)** on its ≈ 16 mm In2 stretch, because 0.127 mm is the board's minimum track width. **As routed (2026-11-30): ≈ 117 mm J2 → U1, skew 1.0 mm, two vias per line.** Same length within ~1 mm. **Length limit: ≤ 1 ns from the connector to the MCU** [USB2 §7.1.16] ≈ 175 mm on B.Cu (≈ 145 mm on In2); U6 → U1 pins 70/71 is 94 mm in a straight line, expect 100–120 mm routed. **No impedance control needed at full speed (12 Mb/s)**: an edge is ≥ 4 ns [USB2 T7-9], the line ≈ 0.7 ns. Keep the A6/B6 and A7/B7 joins under J2 as short stubs; keep the pair away from SW_CHG and L1. *Corrected 2026-11-29: this row said 0.2 mm and ≤ ~50 mm, written before the stackup and placement; at 0.2/0.2 the pair is 84 Ω, still in tolerance but off-centre* |
 
 A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 pin. **The KiCad netclasses carry these widths** (`HighCurrent`, 1.0 mm, for VBUS, PMID, +5V, SW_CHG and VBAT; `USB` pair class for D±), so the router defaults to them. SYS stays in `Power` (0.5 mm) because it also runs to the display FFC: widen its L1 ↔ U2 segment by hand.
 
@@ -1371,7 +1371,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 5. Confirm the copper weight with the JLCPCB stackup when ordering.
 6. ~~**Is VBUS live while the boost runs?**~~ **Moot since 2026-11-28: the BQ25895's OTG boost is never used** (the Pi has U8, §4; PB7 stays low), so nothing drives VBUS. Kept for the record: TI's application figure puts the boost load on PMID, but the boost section says "the VBUS output is 5 V" and specifies boost current at "I(VBUS) = 0 A", which suggests the RBFET conducts in boost mode. If it does, the USB-C VBUS pins carry 5 V whenever the Pi is powered from the battery. A sink must never drive VBUS [USB2 §7.2.1], and a host plugged in then would see our 5 V. Check on the bench (measure J2 VBUS with OTG on and no cable) or with TI; if it's live, firmware must turn the boost off before a cable is plugged, which it can't predict, so rev 2 would need a switch. ⚠️
    **Datasheet re-read 2026-11-27: almost certainly live** 🔶. The functional block diagram (§8.1) compares **VBUS**, not PMID, against V_OTG_OVP (comparator `VBUS_OVP_BOOST`), and §8.2.14.2 says that in boost mode the device "monitors the VBUS voltage". It is an OTG part: the boost is meant to feed the USB port. TI never says in words that Q1 is on in boost, so the bench check still stands. (Re-read 2026-11-28, SLUSC88C: §8.2.14.2.1 says the boost OVP trips when **PMID** exceeds V_OTG_OVP, so the text itself is mixed; see §2 "Still to verify" 4.) **What this means:** (a) **No effect on rev 1**, which never uses the OTG boost (the Pi has U8) and keeps OTG low. (b) No rev 1 hardware change: the scope is frozen, and firmware can catch most cases. A source's Rp pulls CC up **before** it applies VBUS, and a Type-C source applies VBUS only once VBUS is at vSafe0V, after a tCCDebounce of 100–200 ms [USB-C §4.5.2.2.8.2, T4-34]. So **while the boost is on, firmware polls CC1/CC2 (≤ 10 ms) and drives OTG low as soon as either rises above 0.2 V.** On the bench, check that VBUS then falls below vSafe0V (0.8 V per USB PD, not in our local specs ⚠️) well inside 100 ms. (c) A legacy USB-A-to-C cable always carries host VBUS, so for the few ms before firmware reacts, two 5 V supplies meet: accepted for rev 1. Rev 2 parking lot: a VBUS load switch.
-7. **⚠️ Stage 3: the D± pins can't escape on B.Cu (found 2026-11-29).** U1 pins 70 (D−, y 62.5) and 71 (D+, y 62.0) face the board's left edge, and C8 (VCAP, 2.2 µF) sits right in front of them at x 116.4 with its GND pad (y 61.92) level with D+; the VCAP track from pin 73 to C8 pad 1 (y 63.48) also has to cross their exit. Either put a via pair at the pin tips (legal: between SW11's and SW21's no-via areas, y 60.2–68.5), run ≈ 15 mm on In2 at 0.12/0.20 mm and return to B.Cu clear of the parts round U1 (recommended), or move/turn C8. Decide at the start of stage 3 (ROUTING_PLAN stage 3 row).
+7. ~~**⚠️ Stage 3: the D± pins can't escape on B.Cu (found 2026-11-29).**~~ **Done 2026-11-30:** C8 turned 180° in place (VCAP pad to pin 73), via pair at the pin tips, ≈ 16 mm on In2 at 0.127/0.193 mm down the left-edge strip, then B.Cu (ROUTING_PLAN "Stage 3"). The original note: U1 pins 70 (D−, y 62.5) and 71 (D+, y 62.0) face the board's left edge, and C8 (VCAP, 2.2 µF) sits right in front of them at x 116.4 with its GND pad (y 61.92) level with D+; the VCAP track from pin 73 to C8 pad 1 (y 63.48) also has to cross their exit. Either put a via pair at the pin tips (legal: between SW11's and SW21's no-via areas, y 60.2–68.5), run ≈ 15 mm on In2 at 0.12/0.20 mm and return to B.Cu clear of the parts round U1 (recommended), or move/turn C8. Decide at the start of stage 3 (ROUTING_PLAN stage 3 row).
 
 ---
 

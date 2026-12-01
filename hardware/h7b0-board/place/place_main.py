@@ -81,7 +81,7 @@ P = {
     # -x side, pins 51-75 run y 137.0 -> 125.0: USB 70/71 127.5/127.0,
     # SWDIO72 126.5, VCAP73 126.0, VDD75 125.0. 4 mm to the board edge.
     'C4': (53.9, 124.6, 90),    # VDD75
-    'C8': (53.9, 127.7, 90),    # VCAP73
+    'C8': (53.9, 127.7, 270),   # VCAP73; turned 2026-11-30 (stage 3): VCAP pad faces pin 73, clear of the D+/D- via pair
     # J1 (Tag-Connect) removed 2026-11-30 (schgen/drop_j1.py): its spot is fan-out room.
     # +y side, pins 26-50 run x 70.0 -> 58.0: VDD27 69.5, CC1/CC2 67.0/66.5,
     # VCAP48 59.0, VSS49/VDD50 58.5/58.0.
@@ -124,8 +124,8 @@ P = {
 
     # ---- USB-C path, bottom band
     'U6': (86.33, 216.6, 90),   # ESD right behind J2
-    'R16': (90.3, 216.6, 90),   # CC1 Rd (right: J2's CC1 and U6 pin 1 are on the right; swapped 2026-11-29)
-    'R17': (82.4, 216.6, 90),   # CC2 Rd (left)
+    'R16': (90.3, 216.6, 270),  # CC1 Rd (right: J2's CC1 and U6 pin 1 are on the right; swapped 2026-11-29); 270 since stage 3: CC pad north
+    'R17': (82.4, 216.6, 270),  # CC2 Rd (left); 270 since stage 3: CC pad north
 
     # ---- Charger, bottom-right band (stage 0 review, 2026-11-28; BQ25895
     # SLUSC88C §11.1 priority list). U2 at 180 deg: SW/BTST/REGN/PMID face
