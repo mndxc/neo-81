@@ -45148,7 +45148,7 @@
 		)
 		(path "/6220c3a5-6b74-5b14-b32c-e3c164e80dad/4c628291-3dad-5c27-9d29-0c6e87a19ad2")
 		(sheetname "Pi 5V")
-		(attr through_hole exclude_from_bom)
+		(attr through_hole exclude_from_pos_files exclude_from_bom)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start 1.38 -1.27)

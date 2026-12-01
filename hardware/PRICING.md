@@ -30,15 +30,15 @@ Not included: shipping (JLCPCB and LCSC are separate orders unless combined), th
 | Cut links JP1–JP22, probe pad TP1 | Copper only (2026-11-29) | $0 |
 | **Total** | | **≈ $19.94** (2 assembled: ≈ $18.47; 5 assembled: ≈ $20.70) |
 
-## Main board (full component BOM; prices read live 2026-11-28)
+## Main board (full component BOM; prices read live 2026-11-28, ICs and connectors re-read 2026-12-01)
 
 Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **84 fitted parts per board** (15 ICs, connectors, inductors and crystals + 69 Basic passives and an LED; CSX pull-up R29 added 2026-11-30, BOM_DRAFT correction 14; WRX damping R28 added 2026-11-29, correction 13; Pi self-hold R27 added 2026-11-29, correction 12; Pi boost added 2026-11-28, correction 11; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
 
 | Part | LCSC | Type | Stock (2026-11-28) | Unit price (1–9) |
 |---|---|---|---|---|
-| STM32H743VGT6 | C730183 | Extended | 268, **only 65 orderable** | $11.7598 (was $11.3145) |
+| STM32H743VGT6 | C730183 | Extended | **874** (2026-12-01; was 268, only 65 orderable, on 11-28) | $11.6619 (2026-12-01) |
 | W25Q128JVSIQ | C97521 | **Basic** | 61,498 | $2.1604 |
-| BQ25895RTWR (charger; its OTG boost is unused) | C80200 | Extended | 5,909 | $1.7257 |
+| BQ25895RTWR (charger; its OTG boost is unused) | C80200 | Extended | **2,622** (2026-12-01; was 5,909) | $1.7331 |
 | TPS61023DRLR (Pi 5 V boost from SYS) | C919459 | Extended | 10,405 | $0.2336 |
 | FPC-05F-50PH20 (FFC connector, same part as the carrier's J1 and J2) | C2856813 | Extended | 9,655 | $0.2737 |
 | 8 MHz crystal, YXC X50328MSB2GI (5032) | C115962 | **Basic** | 501,547 | $0.2428 |
@@ -51,7 +51,7 @@ Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_
 | 1 µH inductor, FNR4030S1R0MT (L1 charger and L3 Pi boost: 2 per board) | C167865 | Extended | 6,957 | $0.0571 each |
 | 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 116,878 | $0.0534 |
 | 65 passives, LED + 1N4148W (19 part numbers, all Basic; R28's 33 Ω C23140 added 2026-11-29, price not yet read live; the lowest stock is 30 pF C1658 at 507 k) | various | **Basic** | ≥ 507 k each | ≈ $0.6794 total |
-| **Per board** | | | | **≈ $18.33** |
+| **Per board** | | | | **≈ $18.33** (2026-12-01 re-read of all 37 lines: **$18.22**) |
 
 Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch; on 2026-11-28 the Pi switch (AO3401A, 2N7002) and C31 gave way to the TPS61023 boost with L3, C40–C43, R25, R26 (BOM_DRAFT correction 11; new parts read live that day). All three parts that couldn't be read on 2026-11-27 (AO3401A, 2N7002, 120 Ω) were read on 2026-11-28: all Basic, all in stock. The crystals are Basic parts.
 
@@ -86,6 +86,7 @@ Re-check before every order, and after any BOM change.
 - **Boards:** use `cart.jlcpcb.com/quote` with the layer count, size, thickness and qty 5. The build-time option changes the price a lot, especially for 6 layers.
 - **Assembly fees:** see `jlcpcb.com/help/article/pcb-assembly-price`. An exact assembly quote needs gerbers uploaded, so do that only when you're actually ordering.
 - **Cables and other loose parts:** see lcsc.com.
+- **Scripted (2026-12-01):** JLCPCB's parts search answers a plain POST to `https://jlcpcb.com/api/overseas-pcb-order/v1/shoppingCart/smtGood/selectSmtComponentList` with `{"keyword": "<C-number>", "currentPage": 1, "pageSize": 5}`; each hit has `componentLibraryType` (`base` = Basic, `expand` = Extended), `stockCount` and `componentPrices`. Unofficial, so it may change.
 
 Update the date at the top and the totals in the summary.
 
