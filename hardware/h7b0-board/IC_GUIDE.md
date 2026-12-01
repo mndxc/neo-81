@@ -187,7 +187,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 
 ```
 J2 VBUS ── C18 4.7 µF ── VBUS 1 ══RBFET══ PMID 23 ── C19, C30 2 × 22 µF ── TP7   (C31 and the Pi switch removed 2026-11-28)
-                                  SW 19/20 ── L1 1 µH ── SYS 15/16 ── C22, C23 10 µF (at U2) ── TP1
+                                  SW 19/20 ── L1 1 µH ── SYS 15/16 ── C22 22 µF (at U2), C23 22 µF (on the In3 trunk, ≈ 6 mm) ── TP1
                                      │                     └── In3 trunk (3.4 mm to U8's tap, 2.0 mm on to the buck) ── U3 buck (C26, C32), U7/C37 backlight, J4 46/47, U8 Pi boost (§4)
 BTST 21 ── C21 47 nF ── SW;  TP10 on SW
 BAT 13/14 ── C24 10 µF ── J3 pin 1 (cell +), R20 (VBAT_SENSE divider, block 7), TP2
@@ -212,7 +212,7 @@ The netlist matches BOM_DRAFT block 2 part for part (values, footprints, pin end
 | C20 | 4.7 µF X5R 25 V 0805 | REGN: 4.7 µF, ≥ 10 V rating | ✅ [TI-BQ5 T6-1] |
 | C21 | 47 nF X7R 0603 | BTST bootstrap | ✅ [TI-BQ5 T6-1] |
 | L1 | FNR4030S 1 µH, Isat 5.7 A, 18 mΩ | TI recommends 1 µH. Peak 2.37 A charging at the 2.048 A default. (Boosting, which needed 1.5 MHz to keep the peak off saturation, no longer happens.) Same part as L3 (§4) | ✅ [TI-BQ5 §9.2.2.1, §9.2.2.3]; footprint ✅ PARTS_VERIFICATION |
-| C22, C23 | 2 × 10 µF X5R 10 V 0603 | SYS: "Connect a 20 µF closely to the SYS pin", "**minimum** of 20 µF". 20 µF nominal at U2, but a 10 V 0603 keeps only ≈ 40–50 % at 4 V 🔶, so **≈ 8–10 µF effective locally**. C32/C26 (at the buck) and C37 (at the backlight) add capacitance on SYS but sit ≈ 80 mm away on the trunk | ✅ [TI-BQ5 T6-1, §9.2.2.3]; ⚠️ effective value below 20 µF (see Still to verify) |
+| C22, C23 | 2 × 22 µF X5R 25 V 0805 (C45783) | SYS: "Connect a 20 µF closely to the SYS pin", "**minimum** of 20 µF". ≈ 25–28 µF effective at 4 V 🔶. C22 sits at pins 15/16; C23 is on the In3 SYS trunk above L1 (≈ 6 mm, one via). Were 10 µF 10 V 0603 (≈ 8–10 µF effective); changed 2026-12-01 (BOM correction 16). C32/C26 (at the buck) and C37 (at the backlight) add more on the trunk ≈ 80 mm away | ✅ [TI-BQ5 T6-1, §9.2.2.3] |
 | C24 | 10 µF X5R 10 V 0603 | BAT: "Connect a 10 µF closely to the BAT pin". ≈ 5 µF effective; less critical, the cell itself is low impedance | ✅ [TI-BQ5 T6-1]; 🔶 |
 | R2, R3 | 68 k / 100 k 1 % | **No NTC** (frozen decision 2): TS held at **59.5 % of REGN** (59.0–60.0 % worst case). Charge window V_HTF 47.75–48.75 % to V_LTF 72.75–73.75 %; during a charge V_TCO 44.25–45.25 % applies; boost window BHOT1 34.75 % to BCOLD0 77 %. ≥ 10 points of margin each side. Was 10 k / 10 k (TI Fig 9-14), only 0.75 points above V_HTF max; re-centred 2026-12-01 (BOM correction 15) | ✅ [TI-BQ5 §7.5 thresholds, re-read 2026-12-01] |
 | R4 | 120 Ω 1 % | ILIM ceiling I = K_ILIM / R = **2.67 / 2.96 / 3.25 A**. The real limit is the lower of this and IINLIM. **Open ILIM = zero input current** | ✅ [TI-BQ5 §8.2.12, §7.5] |
@@ -279,7 +279,7 @@ All on B.Cu, in the bottom-right corner between J2 (USB-C) and J3 (cell). Distan
 | U2 | (170.7, 151.6), 180°; EP with nine 0.2 mm thermal vias into In1/In4 | ✅ routed (stage 2) |
 | PMID caps | C19 1.9 mm, C30 3.9 mm from pin 23, in a column on a B.Cu pour; returns through 3 vias to In4 directly under the pour (1.05 mΩ). C31 (6.0 mm) and the pour's arm to Q1 removed 2026-11-28 | ✅ TI rule 1 |
 | SW node | B.Cu pour over pins 19/20, C21 and L1 pad 1 only (≈ 6 × 1.5 mm); L1 3.1 mm from pin 16 on its SYS side | ✅ TI rule 2 |
-| SYS / BAT caps | C22 2.0 mm, C24 2.4 mm, C23 4.8 mm from their pins | ✅ TI rule 3 |
+| SYS / BAT caps | C22 ≈ 2.1 mm, C24 ≈ 2.7 mm from their pins; C23 ≈ 6 mm via the In3 trunk (2026-12-01, BOM correction 16) | ✅ TI rule 3 (C22) |
 | REGN, BTST, ILIM | C21 1.5 mm, R4 1.4 mm, **C20 4.8 mm** (pin 22 runs up past C21) | ✅; C20 is the furthest decoupling cap, accepted in the stage 2 review |
 | TS divider | R2/R3 at (177.7–181.3, 157.8), 9.6–11.3 mm from pin 11, turned so the TS pads sit together; **not routed yet** (stage 8) | ⚠️ route TS short, away from SW |
 | Control lines | SCL, SDA, INT, OTG, STAT, QON: **not routed** (stage 8). They can't go north on In2 (VBUS strip, VBAT block): escape on B.Cu to vias east or south of U2 (x 173–184, y 150.5–156) | stage 8 |
@@ -306,7 +306,7 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 ### Still to verify ⚠️
 
 1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. Also on a 1.5 A and a 3 A USB-C charger.
-2. **Effective SYS capacitance at U2** (C22, C23: ≈ 8–10 µF effective against TI's "minimum of 20 µF", §9.2.2.3, which gives no maximum). **Re-assessed 2026-12-01, kept as is for rev 1.** More SYS capacitance harms nothing electrically (no upper limit; RT8059, TPS61023 and AW9364 inputs all benefit; battery hot-plug inrush rises slightly). But the two options both fall short: **22 µF 0805 25 V** (C45783) doesn't fit, since C22 sits 1.6 mm from C24 with C23 beside it, so it would mean moving parts and hand-rerouting the charger's power copper (the most layout-critical block, DRC-clean and reviewed); **22 µF 0603** in the same pads is Basic only as C59461, rated **6.3 V** (SYS reaches ≈ 4.75 V), and its DC-bias loss at 4 V leaves an estimated ≈ 13 µF for the pair against ≈ 10 µF now 🔶 (no curve read): a small gain for less voltage margin. TI's EVM uses 10 µF 10 V X7R 0805 parts (SLUUBA2B BOM). **Bench:** scope SYS ripple and a load step at C22; if the loop rings, a rev 2 moves to 0805s.
+2. **SYS capacitance:** fixed 2026-12-01 (C22, C23 → 22 µF 0805, BOM correction 16). **Bench:** scope SYS ripple at C22 and a load step (e.g. backlight on, Pi boost on) for ringing.
 3. ~~Boost on PMID under load~~: moot, the OTG boost is not used (2026-11-28). The Pi rail's bench check is in §4.
 4. ~~Is VBUS live while the boost runs?~~ Moot for the same reason (§10 item 6).
 5. **TS:** TP9 should read ≈ 59.5 % of TP8 (REGN) with VBUS present; no NTC faults (REG0C NTC_FAULT) at charge start.

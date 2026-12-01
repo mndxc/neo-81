@@ -4375,7 +4375,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF 10V"
+		(property "Value" "22uF 25V"
 			(at 241.3 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4386,7 +4386,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 238.76 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4397,7 +4397,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A106KP8NNNC_C19702.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21A226MAQNNNE_C45783.pdf"
 			(at 238.76 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4419,7 +4419,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19702"
+		(property "LCSC" "C45783"
 			(at 238.76 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4430,7 +4430,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A106KP8NNNC"
+		(property "MPN" "CL21A226MAQNNNE"
 			(at 238.76 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4610,7 +4610,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uF 10V"
+		(property "Value" "22uF 25V"
 			(at 259.08 158.75 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4621,7 +4621,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+		(property "Footprint" "Capacitor_SMD:C_0805_2012Metric"
 			(at 256.54 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4632,7 +4632,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL10A106KP8NNNC_C19702.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2304140030_Samsung-Electro-Mechanics-CL21A226MAQNNNE_C45783.pdf"
 			(at 256.54 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4654,7 +4654,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C19702"
+		(property "LCSC" "C45783"
 			(at 256.54 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4665,7 +4665,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL10A106KP8NNNC"
+		(property "MPN" "CL21A226MAQNNNE"
 			(at 256.54 157.48 0)
 			(show_name no)
 			(do_not_autoplace no)
