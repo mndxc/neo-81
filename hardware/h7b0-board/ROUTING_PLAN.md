@@ -235,7 +235,7 @@ Drawn by `route/route_mcu_core.py` (re-runnable: it lists every track and via it
 
 ## Stage 5: FMC display bus (2026-11-30)
 
-Drawn by `route/route_fmc.py` (re-runnable, same ownership scheme as `route_mcu_core.py`: `route/route_fmc.own.json`; a re-run gives identical copper, checked). By default it draws the parts below; its `--route-u1` mode is an experimental router for the U1 side that never worked (see "U1 side" for what it found) and is to be deleted (CLAUDE.md complexity item).
+Drawn by `route/route_fmc.py` (re-runnable, same ownership scheme as `route_mcu_core.py`: `route/route_fmc.own.json`; a re-run gives identical copper, checked). It draws the parts below. An experimental `--route-u1` mode for the U1 side never worked (see "U1 side" for why) and was deleted 2026-12-01 (in git history before that date).
 
 **J4 end (done).** J4's pads face south into the SW-row keys, where no via may go, so the bus can't reach them from U1's side on B.Cu. Every pad from 14 (DB15) to 45 (GND) runs a 0.2 mm B.Cu stub straight down to y 99.6 (below the SYS track at y 98.95), spreads 0.1 mm per pad on a 30° slant (gap ≥ 0.23 mm between slants), and ends on its own via in the key-row gap: **pad 14 + k → via at x = 140.5 + 0.6·k, y 106.5 (k even) or 107.4 (k odd)**, k = 0…31. The odd-row stubs pass between the even-row vias (0.2 mm clearance). The 8 interleaved GND pads (18, 23, 28, 33, 35, 37, 42, 45) and the two +3V3 pads (43, 44) get strip vias too, so each signal has a ground pin and a ground via beside it; **WRX (pad 36) has GND pads and vias on both sides.**
 

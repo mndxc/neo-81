@@ -46,7 +46,6 @@ Ordered so prerequisites come first; within a tier, easiest first.
 
 #### Complexity debt
 
-- **[complexity] `hardware/h7b0-board/route/route_fmc.py` carries an experimental `--route-u1` path** (joint fan-out + 3-layer router, ~350 lines) that never produced a usable route. Stage 5's U1 side is now routed by `route/route_fmc_fr.py` (Freerouting, +~330 lines), so delete `--route-u1` and the code only it uses; check that a re-run of `route_fmc.py` still gives identical copper.
 - **[complexity] calc_engine.c is 1988 lines.** Split the matrix-operator eval helpers (`mat_invert`, `mat_negate`, `eval_mat_pow`, `eval_mat_negate`) into `calc_engine_matrix.c`.
 
 #### STM32H743 main board + display carrier (MCU STM32H743VGT6, firmware in internal flash, keep it under ~1 MB; display on 8080 16-bit FMC)
