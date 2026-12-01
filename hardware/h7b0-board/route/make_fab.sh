@@ -21,10 +21,15 @@ trap 'rm -rf "$TMP"' EXIT
 # output, joined on purpose per DS12110 Fig 15) carries its reason in the schematic.
 $K sch erc --severity-error --severity-warning -o "$TMP/erc.rpt" $NAME.kicad_sch > "$TMP/erc.out"
 grep -q 'Found 0 violations' "$TMP/erc.out" || { cat "$TMP/erc.out"; echo 'ERC not clean'; exit 1; }
-$K pcb drc --severity-all --schematic-parity --refill-zones -o "$TMP/drc.rpt" $NAME.kicad_pcb > "$TMP/drc.out"
-[ "$(grep -c 'Found 0 ' "$TMP/drc.out")" = 3 ] || { cat "$TMP/drc.out"; echo 'DRC not clean'; exit 1; }
+# DRC runs on the zone fill STORED in the file, because that's what the gerbers plot (no
+# --refill-zones): found 2026-12-01, two GND vias added after the last fill sat inside the In3 +3V3
+# fill (a GND/+3V3 short in the plotted copper) while an in-memory refill reported DRC 0. If this
+# fails with zone clearances, refill in KiCad (B) and save, then re-run.
+$K pcb drc --severity-all --schematic-parity -o "$TMP/drc.rpt" $NAME.kicad_pcb > "$TMP/drc.out"
+[ "$(grep -c 'Found 0 ' "$TMP/drc.out")" = 3 ] || { cat "$TMP/drc.out"; echo 'DRC not clean (stale zone fill? press B in KiCad and save)'; exit 1; }
 
-rm -rf "$OUT"; mkdir -p "$OUT/gerber"
+# Keep the hand-written ORDER.md; replace everything generated.
+rm -rf "$OUT/gerber" "$OUT"/*.zip "$OUT"/*.csv; mkdir -p "$OUT/gerber"
 $K pcb export gerbers -o "$OUT/gerber/" --subtract-soldermask \
   -l F.Cu,In1.Cu,In2.Cu,In3.Cu,In4.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts \
   $NAME.kicad_pcb > /dev/null

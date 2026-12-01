@@ -191,7 +191,7 @@ J2 VBUS ── C18 4.7 µF ── VBUS 1 ══RBFET══ PMID 23 ── C19, C
                                      │                     └── In3 trunk (3.4 mm to U8's tap, 2.0 mm on to the buck) ── U3 buck (C26, C32), U7/C37 backlight, J4 46/47, U8 Pi boost (§4)
 BTST 21 ── C21 47 nF ── SW;  TP10 on SW
 BAT 13/14 ── C24 10 µF ── J3 pin 1 (cell +), R20 (VBAT_SENSE divider, block 7), TP2
-REGN 22 ── C20 4.7 µF;  REGN ── R2 10 k ── TS 11 ── R3 10 k ── GND;  TP8 (REGN), TP9 (TS)
+REGN 22 ── C20 4.7 µF;  REGN ── R2 68 k ── TS 11 ── R3 100 k ── GND;  TP8 (REGN), TP9 (TS)
 ILIM 10 ── R4 120 Ω ── GND
 QON 12 ── SW101 (ON key) ── GND;  D2 1N4148W, anode PA0 (KEY_POWER, U1 22), cathode QON;  TP3
 SCL 5 / SDA 6 ── R8 / R9 10 k to +3V3 ── PB8 / PB9 (U1 95 / 96);  TP12 / TP13
@@ -214,7 +214,7 @@ The netlist matches BOM_DRAFT block 2 part for part (values, footprints, pin end
 | L1 | FNR4030S 1 µH, Isat 5.7 A, 18 mΩ | TI recommends 1 µH. Peak 2.37 A charging at the 2.048 A default. (Boosting, which needed 1.5 MHz to keep the peak off saturation, no longer happens.) Same part as L3 (§4) | ✅ [TI-BQ5 §9.2.2.1, §9.2.2.3]; footprint ✅ PARTS_VERIFICATION |
 | C22, C23 | 2 × 10 µF X5R 10 V 0603 | SYS: "Connect a 20 µF closely to the SYS pin", "**minimum** of 20 µF". 20 µF nominal at U2, but a 10 V 0603 keeps only ≈ 40–50 % at 4 V 🔶, so **≈ 8–10 µF effective locally**. C32/C26 (at the buck) and C37 (at the backlight) add capacitance on SYS but sit ≈ 80 mm away on the trunk | ✅ [TI-BQ5 T6-1, §9.2.2.3]; ⚠️ effective value below 20 µF (see Still to verify) |
 | C24 | 10 µF X5R 10 V 0603 | BAT: "Connect a 10 µF closely to the BAT pin". ≈ 5 µF effective; less critical, the cell itself is low impedance | ✅ [TI-BQ5 T6-1]; 🔶 |
-| R2, R3 | 10 k / 10 k 1 % | **No NTC** (frozen decision 2): TS held at 50 % of REGN, TI's own no-thermistor circuit (Fig 9-14). Charge window V_HTF 47.75–48.75 % to V_LTF 72.75–73.75 %; during a charge V_TCO 44.25–45.25 % applies; boost window BHOT1 34.75 % to BCOLD0 77 %. Worst case 49.5 % is **0.75 % of REGN above V_HTF max** (checked only when a charge starts). Fallback R2 = 6.8 k (59.5 %) | ✅ [TI-BQ5 §7.5 thresholds, re-read 2026-11-28]; decided 2026-11-28 |
+| R2, R3 | 68 k / 100 k 1 % | **No NTC** (frozen decision 2): TS held at **59.5 % of REGN** (59.0–60.0 % worst case). Charge window V_HTF 47.75–48.75 % to V_LTF 72.75–73.75 %; during a charge V_TCO 44.25–45.25 % applies; boost window BHOT1 34.75 % to BCOLD0 77 %. ≥ 10 points of margin each side. Was 10 k / 10 k (TI Fig 9-14), only 0.75 points above V_HTF max; re-centred 2026-12-01 (BOM correction 15) | ✅ [TI-BQ5 §7.5 thresholds, re-read 2026-12-01] |
 | R4 | 120 Ω 1 % | ILIM ceiling I = K_ILIM / R = **2.67 / 2.96 / 3.25 A**. The real limit is the lower of this and IINLIM. **Open ILIM = zero input current** | ✅ [TI-BQ5 §8.2.12, §7.5] |
 | R5, D1 | 1 kΩ, red 0603 | STAT LED from +3V3: ≈ 1.3 mA while charging; blinks 1 Hz on a fault; off in ship mode (+3V3 is down) | ✅ [TI-BQ5 T6-1] |
 | R6 | 10 kΩ | INT open-drain pull-up to +3V3 (256 µs pulses) | ✅ [TI-BQ5 T6-1] |
@@ -306,10 +306,10 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 ### Still to verify ⚠️
 
 1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. Also on a 1.5 A and a 3 A USB-C charger.
-2. **Effective SYS capacitance at U2** (C22, C23: ≈ 8–10 µF effective against TI's "minimum of 20 µF"). Cheapest fix if wanted before ordering: the same footprint with **22 µF 0603 10 V** parts (doubles it, no layout change; check that a Basic part is in stock). Otherwise, scope SYS ripple and load-step response on the bench.
+2. **Effective SYS capacitance at U2** (C22, C23: ≈ 8–10 µF effective against TI's "minimum of 20 µF", §9.2.2.3, which gives no maximum). **Re-assessed 2026-12-01, kept as is for rev 1.** More SYS capacitance harms nothing electrically (no upper limit; RT8059, TPS61023 and AW9364 inputs all benefit; battery hot-plug inrush rises slightly). But the two options both fall short: **22 µF 0805 25 V** (C45783) doesn't fit, since C22 sits 1.6 mm from C24 with C23 beside it, so it would mean moving parts and hand-rerouting the charger's power copper (the most layout-critical block, DRC-clean and reviewed); **22 µF 0603** in the same pads is Basic only as C59461, rated **6.3 V** (SYS reaches ≈ 4.75 V), and its DC-bias loss at 4 V leaves an estimated ≈ 13 µF for the pair against ≈ 10 µF now 🔶 (no curve read): a small gain for less voltage margin. TI's EVM uses 10 µF 10 V X7R 0805 parts (SLUUBA2B BOM). **Bench:** scope SYS ripple and a load step at C22; if the loop rings, a rev 2 moves to 0805s.
 3. ~~Boost on PMID under load~~: moot, the OTG boost is not used (2026-11-28). The Pi rail's bench check is in §4.
 4. ~~Is VBUS live while the boost runs?~~ Moot for the same reason (§10 item 6).
-5. **TS margin:** no NTC faults (REG0C NTC_FAULT) at charge start; if there are, R2 = 6.8 k.
+5. **TS:** TP9 should read ≈ 59.5 % of TP8 (REGN) with VBUS present; no NTC faults (REG0C NTC_FAULT) at charge start.
 6. **Heat:** U2 case temperature charging at 1 A; set ICHG from it.
 7. **Ship mode:** current draw (12 µA typ) and the exit hold time on the real ON key.
 8. **Thermal vias:** confirm JLCPCB fills and caps U2's in-pad vias on the order.
