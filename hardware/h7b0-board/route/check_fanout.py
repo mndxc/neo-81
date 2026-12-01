@@ -15,7 +15,8 @@ count the via sites round U1 against the pins that need one.
      local  - every other pad of the net is on B.Cu within LOCAL mm (VDDA,
               CC sense ...): a B.Cu stub, no via. Test pads (TP*) are
               ignored here: they go wherever there is room
-     done   - already routed (the crystals)
+     done   - already routed: a B.Cu track starts or ends on the pad (crystals,
+              USB, the stage 4 power/debug hookups; added 2026-11-30)
      nc     - no connection
 2. Supply. A 0.1 mm grid over the U1 area marks where the centre of a
    default via (0.6/0.3 mm) may go: inside the board outline (edge clearance),
@@ -84,6 +85,12 @@ def classify():
         px, py = pos(pad)
         if not n or n.startswith('unconnected-') or pad.GetNumber() in DROP_PINS:
             out.append((pad, 'nc', ''))
+            continue
+        # A pin whose pad already has a track (routed by a stage script:
+        # crystals, USB, stage 4 power/debug) needs no new via.
+        if any(t.GetClass() != 'PCB_VIA' and t.GetNetname() == n and t.GetLayerName() == 'B.Cu'
+               and (pad.HitTest(t.GetStart()) or pad.HitTest(t.GetEnd())) for t in B.GetTracks()):
+            out.append((pad, 'done', 'routed'))
             continue
         if n in ('GND', '+3V3'):
             out.append((pad, 'power', ''))

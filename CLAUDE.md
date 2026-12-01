@@ -51,7 +51,7 @@ Ordered so prerequisites come first; within a tier, easiest first.
 #### STM32H743 main board + display carrier (MCU STM32H743VGT6, firmware in internal flash, keep it under ~1 MB; display on 8080 16-bit FMC)
 
 - **[hardware] Display carrier rev A: ordered 2026-11-30, FROZEN.** Don't edit `hardware/display-carrier/` design files or re-run its scripts; any change is a rev B (new order), parked in its README. Main board J4 must match the carrier's fixed FFC pinout. On arrival: fit check in the case. → BACKLOG "Display carrier"
-- **[hardware] Main board routing: stage 4 (MCU core) next.** Stages 0–3 done and reviewed (stage 3 ★ accepted 2026-11-30); read `ROUTING_PLAN.md` stage 4 row, Stage 3 "Rules for later stages" and the Progress log. **Don't re-run `schgen/mkpcb.py` or `route/route_power.py`** (`route/route_usb.py` is re-runnable). → BACKLOG "Main board"
+- **[hardware] Main board routing: stage 5 (FMC display bus → J4) next.** Stages 0–4 done (stage 4, MCU core, routed 2026-11-30 by `route/route_mcu_core.py`); read `ROUTING_PLAN.md` stage 5 row, the "Rules for later stages" under Stages 3 and 4, and the Progress log. **Don't re-run `schgen/mkpcb.py` or `route/route_power.py`** (`route/route_usb.py` is re-runnable). → BACKLOG "Main board"
 - **[hardware] Main board layout prep, open checks:** U5 (SOIC-8) under the FFC corridor; measure where the cell recess starts relative to J4 before buying the cell; JST pin 1 = cell + before routing. → BACKLOG "Main board"
 - **[hardware] Deferred: USB-C J2 case-opening check** (do before ordering). → BACKLOG "USB-C J2"
 - **[hardware] Pi Zero 2 W bench checks on rev 1.** → BACKLOG "Pi Zero 2 W"

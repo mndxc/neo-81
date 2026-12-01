@@ -73,22 +73,22 @@ P = {
     'C36': (89.7, 131.5, 90),
     # -y side, pins 76-100 run x 58.0 -> 70.0: BOOT0 94 67.0, I2C 95/96
     # 67.5/68.0, VSS99/VDD100 69.5/70.0. Only 1.65 mm to the carrier strip.
-    'C3': (71.0, 121.4, 0),     # VDD100
+    'C3': (71.0, 121.4, 180),   # VDD100 (180: GND pad by pin 99; stage 4)
     'R1': (67.6, 121.4, 0),     # BOOT0 pull-down
     'R8': (74.4, 121.4, 0),     # I2C1 SCL pull-up
     'R9': (77.8, 121.4, 0),     # I2C1 SDA pull-up
     'JP1': (89.5, 122.0, 0),    # BOOT0 DFU jumper
     # -x side, pins 51-75 run y 137.0 -> 125.0: USB 70/71 127.5/127.0,
     # SWDIO72 126.5, VCAP73 126.0, VDD75 125.0. 4 mm to the board edge.
-    'C4': (53.9, 124.6, 90),    # VDD75
+    'C4': (53.9, 124.6, 270),   # VDD75 (270: stage 4)
     'C8': (53.9, 127.7, 270),   # VCAP73; turned 2026-11-30 (stage 3): VCAP pad faces pin 73, clear of the D+/D- via pair
     # J1 (Tag-Connect) removed 2026-11-30 (schgen/drop_j1.py): its spot is fan-out room.
     # +y side, pins 26-50 run x 70.0 -> 58.0: VDD27 69.5, CC1/CC2 67.0/66.5,
     # VCAP48 59.0, VSS49/VDD50 58.5/58.0.
-    'C12': (69.7, 141.3, 90),   # VDD27
+    'C12': (69.7, 141.3, 270),  # VDD27 (270: +3V3 pad under pin 27; stage 4)
     'C6': (63.5, 141.5, 0),     # 4.7 uF bulk
-    'C7': (59.4, 141.3, 90),    # VCAP48
-    'C5': (57.7, 141.3, 90),    # VDD50
+    'C7': (59.4, 141.3, 270),   # VCAP48 (270: VCAP pad under pin 48; stage 4)
+    'C5': (57.7, 141.3, 270),   # VDD50 (270: +3V3 pad under pin 50; stage 4)
     'R18': (66.6, 144.4, 90),   # CC1 10k
     'R19': (68.3, 144.4, 90),   # CC2 10k
     'C38': (66.6, 147.7, 90),
