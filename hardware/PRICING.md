@@ -6,7 +6,7 @@ The order assumed is the prototype minimum, **5 bare boards, 2 assembled**, Econ
 
 ## Summary: actual spend
 
-What has been paid so far, from the invoices (kept beside the main board's order files in `h7b0-board/fab-outputs/rev-1/`, which are git-ignored because they carry a home address).
+What has been paid so far, from the invoices (kept beside each board's order files: the carrier's in `display-carrier/fab-outputs/rev-A/`, the main board's and the panels' in `h7b0-board/fab-outputs/rev-1/`; git-ignored because they carry a home address).
 
 | Date | Purchase | Detail | Paid |
 |---|---|---|---|
