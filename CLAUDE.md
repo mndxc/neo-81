@@ -46,7 +46,7 @@ Ordered so prerequisites come first; within a tier, easiest first.
 
 #### Publish cleanup (agreed 2026-12-01; do before any push)
 
-- **[docs] Make the repo a clean public showcase:** 6 phases (process files → firmware docs → hardware → README → final pass → history rewrite + rename to `neo-81`), paused for review after each. Plan and every decision: `~/.claude/plans/neo81-publish-cleanup.md`.
+- **[docs] Make the repo a clean public showcase:** 6 phases (process files → firmware docs → hardware → README → final pass → history rewrite + rename to `neo-81`), paused for review after each. Not started. Phases 1, 2, 4 any time; **phase 3 (hardware) only after the main board is ordered**; 5–6 last. Plan, decisions and status: `~/.claude/plans/neo81-publish-cleanup.md`.
 
 #### Complexity debt
 
