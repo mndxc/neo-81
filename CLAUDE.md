@@ -44,6 +44,10 @@ All actionable items go in "Next session priorities" below, one short entry each
 
 Ordered so prerequisites come first; within a tier, easiest first.
 
+#### Publish cleanup (agreed 2026-12-01; do before any push)
+
+- **[docs] Make the repo a clean public showcase:** 6 phases (process files → firmware docs → hardware → README → final pass → history rewrite + rename to `neo-81`), paused for review after each. Plan and every decision: `~/.claude/plans/neo81-publish-cleanup.md`.
+
 #### Complexity debt
 
 - **[complexity] calc_engine.c is 1988 lines.** Split the matrix-operator eval helpers (`mat_invert`, `mat_negate`, `eval_mat_pow`, `eval_mat_negate`) into `calc_engine_matrix.c`.
