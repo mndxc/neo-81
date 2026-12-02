@@ -1,99 +1,106 @@
 # Contributing to Neo-81
 
-Thank you for your interest in contributing to the Neo-81 project! This guide will help you get started with reporting issues, suggesting features, and submitting code.
+Thanks for your interest. Bug reports, features, tests and documentation fixes are all welcome. By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Code of Conduct
+## Quick start
 
-By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
+1. **No hardware needed to start.** Build and run the host tests on any machine: [docs/TESTING.md](docs/TESTING.md).
+2. **Building for the board:** [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
+3. **Find something to do:** [ROADMAP.md](ROADMAP.md), or the open issues.
+4. **Open a pull request** from a branch off `main`, using the PR template. CI builds the firmware with `-Werror` and runs the host tests.
 
-## How Can I Contribute?
-
-### Reporting Bugs
-
-If you find a bug, please search existing issues to see if it has already been reported. If not, open a new issue using the **Bug Report** template. Please include:
-- Hardware version (e.g., STM32F429I-DISC1).
-- Wiring setup (if relevant).
-- Steps to reproduce the issue.
-- Expected vs. actual behavior.
-
-### Suggesting Enhancements
-
-We welcome ideas for new features! Please use the **Feature Request** template when opening a new issue.
-
-### Pull Requests
-
-1. **Fork the repository** and create your branch from `main`.
-2. **Setup your environment:** Follow the instructions in [GETTING_STARTED.md](docs/GETTING_STARTED.md).
-3. **Write code:** Ensure your code follows our style guidelines (see below).
-4. **Test your changes:** Verify your changes on hardware or the simulator if applicable.
-5. **Submit a Pull Request:** Use the PR template and provide a clear description of your changes.
-
-## Development Guidelines
-
-### Build System
-
-We use CMake and the GCC ARM toolchain. See [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) for detailed setup instructions.
-
-### Local-only files
-
-Datasheets, the TI-81 Guidebook, teardown photos and downloaded KiCad libraries are never committed. Keep them in the single git-ignored folder `_reference/`; don't add new ignored folders elsewhere. See [What's not in this repo](README.md#whats-not-in-this-repo).
-
-### Code Style
-
-To keep the codebase consistent, please follow these conventions:
-
-- **Naming Conventions:**
-    - **Modules:** Use consistent prefixes (e.g., `Calc_*`, `Graph_*`, `Persist_*`, `Keypad_*`).
-    - **Public Functions:** `Prefix_FunctionName` (CamelCase).
-    - **Internal/Static Functions:** `snake_case` or `PascalCase`.
-    - **Variables:** `snake_case` for local and static variables.
-    - **Constants & Macros:** `SCREAMING_SNAKE_CASE`.
-    - **Types:** `PascalCase_t` (e.g., `CalcResult_t`).
-- **Formatting:**
-    - Use 4 spaces for indentation.
-    - Keep functions small and focused (ideally under 100 lines).
-    - Use `const` for immutable data to save RAM and improve safety.
-- **Documentation:**
-    - Use Doxygen-style comments for public header functions.
-    - Keep `CLAUDE.md`, `TECHNICAL.md`, and `docs/ARCHITECTURE.md` updated with any architectural changes.
-    - **Sync Procedure:** after any significant session or feature completion, follow the update rules in [docs/MAINTENANCE_STANDARDS.md](docs/MAINTENANCE_STANDARDS.md) to ensure all tracking files and public numbers are in sync.
-
-## Complexity Management
-
-**The codebase must not grow in complexity faster than it is simplified.** After every commit, rate the complexity delta:
-
-- `neutral` — no net change (e.g. pure refactor, test addition, config change)
-- `increase` — new logic, new state, new abstractions, or a file grew significantly
-- `decrease` — logic removed, files split, dead code deleted, abstractions simplified
-
-If a commit is rated `increase`, add a follow-up item to the `Next session priorities` list in `CLAUDE.md` describing exactly how to pay down the debt introduced. Name the file, the function, and the technique. Do not leave an `increase` commit without a follow-up plan.
-
-**What counts as a complexity increase:**
-- A file grows by more than ~100 lines without a corresponding extraction or removal elsewhere
-- A new module is added without a clear, bounded responsibility
-- New global or shared state is introduced
-- A function exceeds ~80–100 lines
-- A workaround or special-case is added rather than fixing the underlying model
+**Reporting a bug:** use the Bug Report template, with the hardware (e.g. STM32F429I-DISC1), the keys pressed, and what you expected against what happened. **Suggesting a feature:** use the Feature Request template.
 
 ---
 
-## Where to File Work Items
+## The rules that matter most
 
-When adding a to-do item, place it in the correct location — never duplicate it in both files.
+**1. The TI-81 Guidebook is the spec.** Anything the user can see must behave like the original calculator, as its guidebook describes. Read the guidebook's chapter before changing a feature and cite the page in the commit or PR. A deliberate difference is fine, but only once it's recorded in [docs/DEVIATIONS.md](docs/DEVIATIONS.md); an unrecorded one is a bug. (The guidebook is TI's copyright, so it isn't in the repo; any TI-81 guidebook scan works.)
 
-| Item type | Where it goes |
+**2. Tests pass and the build stays warning-free.** `ctest --test-dir build-tests` passes, and the firmware builds with `-Werror`. New logic in the math engine, persistence or program executor gets a host test.
+
+**3. Don't break saved data** (see [Breaking changes](#breaking-changes)).
+
+**4. Complexity is paid down as fast as it is added** (see [Complexity](#complexity)).
+
+---
+
+## Code conventions
+
+| Thing | Convention |
 |---|---|
-| **Feature work** — new calculator behaviour, UI improvements | `Next session priorities` in `CLAUDE.md` |
-| **Bug fix** — incorrect behaviour, crashes, display glitches | `Next session priorities` in `CLAUDE.md` |
-| **Complexity debt** — introduced by a commit that needs paying down | `Next session priorities` in `CLAUDE.md` (tag `[complexity]`) |
-| **Code quality** — compiler warnings, CI gates, refactoring, static analysis | `Next session priorities` in `CLAUDE.md` (tag `[refactor]`) |
-| **Testing** — new test coverage, test infrastructure, coverage targets | `Next session priorities` in `CLAUDE.md` (tag `[testing]`) |
-| **Contributor/open-source docs** — architecture diagrams, guides, onboarding | `Next session priorities` in `CLAUDE.md` (tag `[docs]`) |
+| Public functions | `Prefix_FunctionName`, prefix by module (`Calc_`, `Graph_`, `Persist_`, `Keypad_`…) |
+| Static functions, variables | `snake_case` |
+| Constants and macros | `SCREAMING_SNAKE_CASE` |
+| Types | `PascalCase_t`, e.g. `CalcResult_t` |
+| Indentation | 4 spaces |
+| Public headers | Doxygen comments; no implementation details |
 
-**Rule of thumb:** all work items go in `CLAUDE.md` "Next session priorities". `docs/MAINTENANCE_STANDARDS.md` defines process standards — read it before starting significant work.
+<details>
+<summary><b>Embedded and RTOS rules</b> (each one prevents a real failure)</summary>
+
+- **LVGL only under the mutex.** Every LVGL call sits between `lvgl_lock()` and `lvgl_unlock()`. Two tasks draw: without the lock the display corrupts.
+- **ISRs use the ISR APIs**, e.g. `xQueueSendFromISR`.
+- **Flash erase code runs from RAM** (`.RamFunc`): the CPU can't fetch from flash while erasing it.
+- **Every persist block has a magic number, version and checksum**, with a `_Static_assert` on `PersistBlock_t`'s size and alignment.
+- **Persist data lives in its own sector, never in the firmware's.** Erasing a firmware sector bricks the board until it's re-flashed.
+- **Errors are values.** Evaluation returns `CalcResult_t` with a `CalcError_t`; new error paths return a `CalcError_t`, never crash. Bounds are checked on token count, stack depth and matrix size.
+- **No module reaches into another's state.** Shared state sits behind accessor functions. Don't add new `extern` globals or circular includes.
+- **A seam needs two adapters.** A callback interface counts as a seam only when the firmware and the host tests both go through it, with no `#ifdef` shortcut around it.
+
+Traps that have bitten this project before: [docs/GOTCHAS.md](docs/GOTCHAS.md).
+
+</details>
 
 ---
 
-## Feedback
+## Breaking changes
 
-If you have questions or need help, feel free to open a "Question" issue or reach out to the maintainers.
+A breaking change is one that could make **saved state or stored programs** misbehave after a firmware update, with no visible error.
+
+| You change | You also |
+|---|---|
+| `PersistBlock_t` layout | Bump `PERSIST_VERSION` in `persist.h`; add a migration case in `Persist_Load()`; update the size assertion in `test_persist_roundtrip.c`; add a row to the persist versions table in [docs/TECHNICAL.md](docs/TECHNICAL.md) |
+| A `CalcMode_t` value | Don't remove a value that can be stored in `PersistBlock_t`; first add a migration in `Persist_Load()` that remaps it |
+| A PRGM command or token | Keep handling the old token for at least one version (show `Disp "REMOVED"` or do nothing, never crash); mark it "Removed in vN" in [docs/PRGM_COMMANDS.md](docs/PRGM_COMMANDS.md) instead of deleting the row |
+| A public function | Update its test stubs in `App/Tests/` in the same commit; check every call site in `App/Src/`, `App/Tests/` and `Core/` |
+
+---
+
+## Complexity
+
+The codebase must not grow more complex faster than it is simplified. Every commit rates its effect in a footer:
+
+```
+feat: add LinReg to STAT CALC menu
+
+Complexity: increase
+```
+
+- `decrease`: logic removed, a file split by responsibility, dead code deleted.
+- `neutral`: no net change (a pure refactor, a test, a config change).
+- `increase`: new state, a new abstraction, or a file took on a second job.
+
+An `increase` comes with a follow-up in [ROADMAP.md](ROADMAP.md) "Code health" that names the file, the function and the fix. Aim to keep no more than **three** such items open; past that, consider paying one down before new feature work.
+
+**Counts as an increase:** a file gaining a second, unrelated responsibility; a dependency that points the wrong way between layers, or a circular include; new shared mutable state; nesting deeper than three levels where a dispatch table would do; a special case instead of a fix to the underlying model. Line count is a signal, not the measure: a flat 1500-line dispatch table can be fine, a 300-line function with deep nesting and shared state is not.
+
+---
+
+## Commits
+
+[Conventional Commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `perf:`, and `hardware:` for board work. Always add the `Complexity:` footer. Commit when something works end to end; don't commit code that doesn't build.
+
+---
+
+## Local-only files
+
+Datasheets, the TI-81 Guidebook, teardown photos and downloaded KiCad libraries are never committed. Keep them in the single git-ignored folder `_reference/` (see [What's not in this repo](README.md#whats-not-in-this-repo)).
+
+## Hardware
+
+The rev 1 boards are frozen while they're being built: a change to them is a rev 2 suggestion, so open an issue rather than a PR against the design files. See [hardware/README.md](hardware/README.md).
+
+## Questions
+
+Open an issue.

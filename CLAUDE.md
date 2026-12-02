@@ -1,72 +1,31 @@
 # CLAUDE.md
 
-**Purpose:** AI session continuity: the rules every session needs, where everything else lives, and the open-work list (`Next session priorities`). Read in full at the start of every session; open the linked files when a task touches their area.
+Guidance for AI coding sessions in this repo. Humans: start at [README.md](README.md); the same rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Repository Layout (firmware + hardware)
+## Layout
 
-This one repo holds the whole Neo-81 project. The firmware sits at the root (`App/`, `Core/`, `Drivers/`…), because CubeMX and CMake expect it there; don't move it. All custom code lives under `App/`; `Core/` holds only CubeMX-generated files (the `main.c` touch points are `#include "app_init.h"` and `App_RTOS_Init()`). The hardware lives in **[hardware/](hardware/README.md)**: `h7b0-board/` (the STM32H743 main board, rev 1 ordered and frozen), `display-carrier/`, `neo81-v1/` (first KiCad board, never ordered), `libs/` (project KiCad libraries, loaded through `${KIPRJMOD}/../libs`), and `enclosure/` (FreeCAD). **All local-only material lives in `_reference/`** (one line in `.gitignore`): `guidebook/`, `datasheets/`, `kicad-libs/`, `TI-81 Stuff/`, `manual-extraction/`. Never commit anything from it.
+The firmware sits at the repo root (`App/`, `Core/`, `Drivers/`…) because CubeMX and CMake expect it there; don't move it. All custom code lives in `App/`; `Core/` holds only CubeMX output (the `main.c` touch points are `#include "app_init.h"` and `App_RTOS_Init()`). Hardware is in [hardware/](hardware/README.md). Everything local-only (TI-81 Guidebook, datasheets, KiCad libraries, teardown photos, archived process files) lives in `_reference/`, which is git-ignored as a whole: never commit from it.
 
 ## Where to look
 
 | Task touches | Read first |
 |---|---|
-| Any significant work | [docs/MAINTENANCE_STANDARDS.md](docs/MAINTENANCE_STANDARDS.md): grading criteria, standing rules, numbers to keep in sync |
-| Calculator behaviour | `_reference/guidebook/TI81Guidebook.md` (the spec) and [docs/DEVIATIONS.md](docs/DEVIATIONS.md) |
-| Firmware code | [docs/GOTCHAS.md](docs/GOTCHAS.md) (numbered traps), [docs/TECHNICAL.md](docs/TECHNICAL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| Open work, what to do next | [ROADMAP.md](ROADMAP.md) |
+| Calculator behaviour | `_reference/guidebook/TI81Guidebook.md` (the spec), [docs/DEVIATIONS.md](docs/DEVIATIONS.md) |
+| Firmware code | [docs/GOTCHAS.md](docs/GOTCHAS.md) (numbered traps), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TECHNICAL.md](docs/TECHNICAL.md) |
 | Menus | [docs/MENU_SPECS.md](docs/MENU_SPECS.md) |
-| Main board bring-up / first flash | `hardware/h7b0-board/FIRST_FLASH.md` (USB DFU steps, symptoms → fixes, SWD fallback) |
-| Hardware | `hardware/h7b0-board/PARTS_VERIFICATION.md` (open design items), `IC_GUIDE.md` (per-IC limits and firmware rules), `ROUTING_PLAN.md`, [hardware/REV1_SCOPE.md](hardware/REV1_SCOPE.md), [hardware/BACKLOG.md](hardware/BACKLOG.md) (details behind the hardware items below) |
-| Status, ratings, known issues | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (quality scorecard, feature completion, known issues) |
-| Past work | [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md) |
+| Rules for changes | [CONTRIBUTING.md](CONTRIBUTING.md): guidebook, tests, breaking changes, complexity, commits |
+| Hardware | [hardware/README.md](hardware/README.md); main board: `hardware/h7b0-board/IC_GUIDE.md` (per-IC limits and firmware rules), `PIN_PLAN.md`, `FIRST_FLASH.md` |
+| Past work | [docs/DEVLOG.md](docs/DEVLOG.md) (milestones), `git log`; the full old session log is `_reference/process-archive/PROJECT_HISTORY-full.md` |
 
 ## Standing rules
 
-- **The guidebook is the behavioural spec.** Before planning or implementing a feature, read its chapter; when behaviour is ambiguous, the guidebook wins. Any deviation must be recorded in [docs/DEVIATIONS.md](docs/DEVIATIONS.md): an undocumented deviation is a defect, not a design choice.
-- **Complexity delta:** rate neutral / increase / decrease before every commit; if `increase`, add a `[complexity]` item to "Next session priorities".
-- **Removing a priority item:** first add a session log bullet and a Resolved Items row to `docs/PROJECT_HISTORY.md`. This applies to small items too; if the decision is to skip an item, say so explicitly.
-- **Scorecard changes:** update the table in `docs/PROJECT_STATUS.md`, then add a Milestone Reviews entry to `docs/PROJECT_HISTORY.md`.
-- `/update-project` runs a full sync.
+- **The guidebook is the behavioural spec.** Read its chapter before planning or implementing a feature. Any deviation goes in [docs/DEVIATIONS.md](docs/DEVIATIONS.md): an unrecorded deviation is a defect.
+- **Both rev 1 boards are FROZEN** (in manufacture): don't edit `hardware/h7b0-board/` or `hardware/display-carrier/` design files (`.kicad_*`, `place/`, `route/`, `schgen/`, `fab-outputs/`) or re-run their scripts. Board changes go to each README's rev 2 / rev B parking lot. Docs can still be corrected.
+- **Every commit ends with a `Complexity:` footer** (neutral / increase / decrease). An `increase` adds an item to ROADMAP "Code health" naming the file, the function and the fix; three open items is a signal to pay one down first (a guideline: the user makes the call).
+- **Open work lives in [ROADMAP.md](ROADMAP.md)**, one short entry in the right section, details below it or in the area's own doc. Remove an entry when it's done; if it was a milestone, add a line to [docs/DEVLOG.md](docs/DEVLOG.md).
+- Run `scripts/check_sync.sh` before committing doc or module changes: it catches drift between the code and TECHNICAL / ARCHITECTURE.
 
-## To-Do Routing
+## Current work (AI sessions)
 
-All actionable items go in "Next session priorities" below, one short entry each; long background goes in the area's own doc (hardware: [hardware/BACKLOG.md](hardware/BACKLOG.md)) with a link.
-
-| Item type | Tag |
-|---|---|
-| **Feature work**: new calculator behaviour, TI-81 accuracy, UI improvements | (none) |
-| **Bug fix**: incorrect behaviour, crashes, display glitches | `[bug]` |
-| **Complexity debt**: complexity introduced by a commit | `[complexity]` |
-| **Refactoring**: function extraction, dispatch tables, code organisation | `[refactor]` |
-| **Testing**: new test coverage, property tests, test infrastructure | `[testing]` |
-| **Contributor/open-source docs**: architecture diagrams, guides, onboarding | `[docs]` |
-| **Hardware**: physical wiring, validation requiring a board | `[hardware]` |
-
-## Next session priorities
-
-Ordered so prerequisites come first; within a tier, easiest first.
-
-#### Publish cleanup (agreed 2026-12-01; do before any push)
-
-- **[docs] Make the repo a clean public showcase:** 6 phases (process files → firmware docs → hardware → README → final pass → history rewrite + rename to `neo-81`), paused for review after each. Not started. Phases 1, 2, 4 any time; phase 3 (hardware) unblocked: the main board was ordered 2026-12-01; 5–6 last. Plan, decisions and status: `~/.claude/plans/neo81-publish-cleanup.md`.
-
-#### Complexity debt
-
-- **[complexity] calc_engine.c is 1988 lines.** Split the matrix-operator eval helpers (`mat_invert`, `mat_negate`, `eval_mat_pow`, `eval_mat_negate`) into `calc_engine_matrix.c`.
-
-#### STM32H743 main board + display carrier (MCU STM32H743VGT6, firmware in internal flash, keep it under ~1 MB; display on 8080 16-bit FMC)
-
-- **[hardware] Display carrier rev A: ordered 2026-11-30, FROZEN.** Don't edit `hardware/display-carrier/` design files or re-run its scripts; any change is a rev B (new order), parked in its README. Main board J4 must match the carrier's fixed FFC pinout. On arrival: fit check in the case. → BACKLOG "Display carrier"
-- **[hardware] Main board rev 1: ordered 2026-12-01, FROZEN** (git tag `main-board-rev-1`). Don't edit `hardware/h7b0-board/` design files or re-run its scripts (`place/`, `route/`, `schgen/`, `make_fab.sh`); any change is a rev 2 (new order), parked in its README. Docs can still be corrected. On arrival: bring-up per `FIRST_FLASH.md`; the open checks in the ROUTING_PLAN log (FFC continuity on the real carrier, J3 polarity, recess, R28/R29 under the carrier, J5/J8/J2 front-side solder vs the mat); fit check in the case. → BACKLOG "Main board"
-- **[hardware] Before buying / plugging in the cell:** measure where the cell recess starts relative to J4; check JST pin 1 = cell + against the cell. → BACKLOG "Main board"
-- **[hardware] Pi Zero 2 W bench checks on rev 1.** → BACKLOG "Pi Zero 2 W"
-- **Firmware: STM32H743 port**, including the keypad driver for the new 10 × 5 matrix and backlight brightness on `[2nd][UP/DOWN]`. Many hardware-imposed rules (errata, charger, backlight, Pi power, USB current); read them all in BACKLOG "Firmware port" before starting.
-
-#### neo81-v1 board (follow-ups from the 2026-11-27 KiCad review)
-
-- **[hardware] KiCad 10.0.8 setup:** install the JLCPCB library (PCM → Install from File → `_reference/kicad-libs/third-party/…zip`), open `neo81-v1`, save once, commit.
-- **[hardware] IP5310 pin 31 (LIGHT, output) is tied to GND**, the only ERC error left; check the datasheet.
-- **[hardware] Copper fixes for the next spin.** → BACKLOG "neo81-v1"
-
-#### Hardware validation on the Discovery prototype (no new code)
-
-- P28, P10, P7, P29h–P40h and four untagged features need testing on the device: table in [docs/hardware_checklist.md](docs/hardware_checklist.md) "Open items".
+- **Publish cleanup**, 6 phases, pausing for the user's review after each; nothing is pushed until phase 6. Plan and status: `~/.claude/plans/neo81-publish-cleanup.md`. Branch `publish-cleanup`; pre-cleanup state is tag `archive/pre-cleanup`.

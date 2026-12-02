@@ -51,4 +51,4 @@ How to get the first firmware onto a freshly assembled main board, and what to d
 
 ## For the real firmware (H743 port)
 
-The ≈ 820 KB image doesn't fit bank 1 (512 KB). Two flash regions in the linker script, persist and PRGM storage in whole 128 KB sectors of their own (BACKLOG "Firmware port"). The 2 MB VIT6 removes the hole with no board change, but was 0 in stock on 2026-12-01 (PIN_PLAN).
+The ≈ 820 KB image doesn't fit bank 1 (512 KB). Two flash regions in the linker script, persist and PRGM storage in whole 128 KB sectors of their own ([ROADMAP](../../ROADMAP.md) "Firmware port"). The 2 MB VIT6 removes the hole with no board change, but was 0 in stock on 2026-12-01 (PIN_PLAN).

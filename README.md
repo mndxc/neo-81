@@ -19,7 +19,9 @@ The end goal is a calculator you can actually use — not a shelf piece. That me
 
 ## Hardware
 
-STM32F429I-DISC1 (Cortex-M4, 180 MHz, 2.4" ILI9341 display, 8 MB SDRAM) with a salvaged TI-81 key matrix wired to the GPIO header.
+**The product:** two custom boards inside the original TI-81 case: an STM32H743 main board whose front is the keypad, and a display carrier for a new 2.8" panel ([hardware/](hardware/README.md)). Rev 1 of both is being manufactured.
+
+**Today's firmware target:** the STM32F429I-DISC1 development board (2.4" ILI9341 display, 8 MB SDRAM) with a salvaged TI-81 keypad wired to its GPIO header. The firmware moves to the STM32H743 when the boards arrive ([ROADMAP.md](ROADMAP.md)).
 
 **Software:** LVGL v9 · FreeRTOS · GCC ARM · CMake
 
@@ -55,7 +57,8 @@ All host tests pass on plain x86/ARM Linux and macOS with any standard C compile
 | Read the full technical reference | [docs/TECHNICAL.md](docs/TECHNICAL.md) |
 | Run the host tests | [docs/TESTING.md](docs/TESTING.md) |
 | Troubleshoot common issues | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
-| See development process standards | [docs/MAINTENANCE_STANDARDS.md](docs/MAINTENANCE_STANDARDS.md) |
+| See what's next | [ROADMAP.md](ROADMAP.md) |
+| See how it got here | [docs/DEVLOG.md](docs/DEVLOG.md) |
 | Understand display stability and power-off behaviour | [docs/DISPLAY_STABILITY.md](docs/DISPLAY_STABILITY.md) |
 | Understand power management and Stop mode | [docs/POWER_MANAGEMENT.md](docs/POWER_MANAGEMENT.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |

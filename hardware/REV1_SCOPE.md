@@ -28,7 +28,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **Mechanics** | Main board on the original TI-81 outline (72.3 × 115.05 mm, original holes and notches) in the original case; Dremel modifications allowed | `h7b0-board.kicad_pcb`, CASE_MEASUREMENTS |
 | **Manufacturing** | JLCPCB, 6-layer ENIG main board, single-sided assembly, 2 assembled of 5; carrier 4 assembled of 5 (2026-11-29; **everything assembled by JLCPCB, nothing hand-soldered**, 2026-11-28); 84 fitted parts, 11 Extended | `PRICING.md` |
 
-**Firmware for rev 1** is a port of what already runs on the Discovery prototype, not new calculator features: H743 bring-up, FMC display driver, new keypad matrix, BQ25895 driver (rules in BOM_DRAFT block 2), QSPI user data, USB DFU entry, Pi power sequencing and UART link (IC_GUIDE §4). New calculator features keep going through CLAUDE.md "Next session priorities" as before.
+**Firmware for rev 1** is a port of what already runs on the Discovery prototype, not new calculator features: H743 bring-up, FMC display driver, new keypad matrix, BQ25895 driver (rules in BOM_DRAFT block 2), QSPI user data, USB DFU entry, Pi power sequencing and UART link (IC_GUIDE §4). New calculator features go through [ROADMAP.md](../ROADMAP.md) as before.
 
 ## Frozen decisions
 

@@ -6,7 +6,7 @@
 2. **nano.specs drops float printf** — always include `-u _printf_float`
 3. **LVGL calls outside mutex** — hard faults or display corruption
 4. **Never call lvgl_lock() inside cursor_timer_cb** — deadlock (already holds mutex)
-5. **CCMRAM is partially used** — `graph_buf` was moved to SDRAM. Some statics now occupy CCMRAM; the full breakdown requires a build map inspection (see item 12 in Next session priorities). Do not assume CCMRAM is fully free.
+5. **CCMRAM is partially used** — `graph_buf` was moved to SDRAM. Some statics now occupy CCMRAM; the full breakdown requires a build map inspection. Do not assume CCMRAM is fully free.
 6. **SDRAM must be initialised before use** — happens in `main.c` before tasks start
 7. **White screen after flash** — usually stale binary; power cycle the board
 8. **`%.6g` unreliable on ARM newlib-nano** — use `%.6f` with manual trimming

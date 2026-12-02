@@ -13,7 +13,7 @@
  *
  * Rule: every new App/Src/ui_*.c module whose symbols appear in
  * calculator_core.c needs a stub section here + definitions in
- * test_normal_mode.c. See MAINTENANCE_STANDARDS.md Artifact-Based Triggers.
+ * test_normal_mode.c (the build fails at link time otherwise).
  *   - calc_internal.h replacement: HistoryEntry_t, display constants, and
  *     extern declarations for all shared state (defined in calculator_core.c)
  *   - ui_matrix.h replacement: MatrixMenuState_t and inline no-op stubs
