@@ -95,6 +95,8 @@ Also check:
 - **Part count:** 84 placed parts, all on the bottom. J6, J7, JP1/JP2, the test points and the keypad pads are copper only and should not appear.
 - **Nothing on the front:** the keypad side stays bare.
 
+**First preview (2026-12-01) had 9 parts wrong:** U1, U5, U7 a quarter turn off; U2, U8, D1, D2, J3, J4 half a turn off (JLCPCB's models have their own zero orientation). `make_fab.sh` now adds per-part offsets (`JLC_ROT`) and the CPL was regenerated; in the next preview every pink pin-1 dot / pink "−" should sit on our silkscreen ▼ or the closed end of the diode outline. U6's dot sits at the other end of its pad row: harmless (flow-through).
+
 If the whole board is mirrored or every part is a fixed angle off, that's a coordinate convention, not 84 errors: tell Claude, and fix it in the script, not by hand. If one part is off, rotate it in the preview, and tell Claude so the footprint or the CPL can be fixed and the files regenerated.
 
 ## Buy separately

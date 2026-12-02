@@ -66,17 +66,29 @@ EOF
 
 # CPL (JLCPCB columns). Every assembled part is on the back, so this exports the back side and
 # refuses anything on the front. KiCad's back-side X is not negated (JLCPCB reads the board as
-# seen from the top). Back-side rotations are KiCad's: check them in JLCPCB's preview (ORDER.md).
+# seen from the top). Back-side rotations are KiCad's plus the per-part JLC_ROT offsets below:
+# check them in JLCPCB's preview (ORDER.md).
 $K pcb export pos -o "$TMP/pos.csv" --format csv --units mm --side both --exclude-dnp $NAME.kicad_pcb > /dev/null
 python3 -I - "$TMP/pos.csv" "$OUT/CPL-$NAME.csv" "$OUT/BOM-$NAME.csv" <<'EOF'
 import csv, sys
 rows = list(csv.DictReader(open(sys.argv[1])))
 front = [r['Ref'] for r in rows if r['Side'] != 'bottom']
 assert not front, ('assembled parts on the front', front)
+# JLCPCB's part models don't all share KiCad's zero orientation. These offsets were read from
+# JLCPCB's placement preview on 2026-12-01 (pin-1 dot vs our silkscreen pin-1 mark), with the
+# preview's sign: a positive angle turns a back-side part counter-clockwise as seen from the back
+# (labels of Y2 at +90 and Y1/L3 at -90 showed it). U3, U6 (flow-through, either way works), J2
+# and every 2-pin passive were already right. Re-check the preview after any part swap.
+JLC_ROT = {'U1': 90, 'U5': 90, 'U7': 90,
+           'U2': 180, 'U8': 180, 'D1': 180, 'D2': 180, 'J3': 180, 'J4': 180}
+def rot(ref, a):
+    a = (float(a) + JLC_ROT.get(ref, 0)) % 360
+    return a - 360 if a > 180 else a
 w = csv.writer(open(sys.argv[2], 'w', newline=''))
 w.writerow(['Designator', 'Mid X', 'Mid Y', 'Rotation', 'Layer'])
 for r in rows:
-    w.writerow([r['Ref'], r['PosX'] + 'mm', r['PosY'] + 'mm', '%g' % float(r['Rot']), 'Bottom'])
+    w.writerow([r['Ref'], r['PosX'] + 'mm', r['PosY'] + 'mm', '%g' % rot(r['Ref'], r['Rot']), 'Bottom'])
+assert set(JLC_ROT) <= {r['Ref'] for r in rows}, 'JLC_ROT names a part not in the CPL'
 bom = {d for r in csv.DictReader(open(sys.argv[3])) for d in r['Designator'].split(',')}
 cpl = {r['Ref'] for r in rows}
 assert bom == cpl, ('BOM and CPL disagree', sorted(bom ^ cpl))
