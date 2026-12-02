@@ -1,41 +1,64 @@
-# Neo-81: bringing new life to the classic.
+# Neo-81
+
+**A TI-81 graphing calculator rebuilt from the inside:** a new colour display and a modern microcontroller, in the original case, under the original keypad.
 
 [![Build](https://github.com/mndxc/STM32F429-TI81-Calculator/actions/workflows/build.yml/badge.svg)](https://github.com/mndxc/STM32F429-TI81-Calculator/actions)
-[![License](https://img.shields.io/github/license/mndxc/STM32F429-TI81-Calculator)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
+![The working prototype: a TI-81 keypad wired to an STM32F429 Discovery board, graphing two functions](docs/images/prototype.jpg)
 
-![Calculator running on STM32F429I-DISC1](docs/images/Image_2.jpg)
+*The working prototype: a TI-81's own keypad, wired to a development board that runs the Neo-81 firmware.*
 
 ## Why
 
-The TI-81 was the first graphing calculator that was genuinely accessible for learning — affordable, approachable, and in the hands of a generation of students. It also has a look that hasn't aged: boxy, purposeful, built to last.
+The TI-81 was the first graphing calculator that was genuinely accessible for learning: affordable, approachable, and in the hands of a generation of students. It also has a look that hasn't aged: boxy, purposeful, built to last.
 
-The problem is that the originals are now 30+ years old and the displays are failing. Rather than let them become landfill, this project replaces the internals while keeping everything that made the hardware iconic. A fresh screen, a modern MCU, and the same keypad you already know.
+The originals are now over 30 years old and their displays are failing. Rather than let them become landfill, Neo-81 replaces the insides and keeps everything that made the hardware iconic: a fresh screen, a modern processor, and the same keypad you already know. The goal is a calculator you actually use, not a shelf piece: same form, same feel, a working display, and no artificial limits.
 
-The end goal is a calculator you can actually use — not a shelf piece. That means completing the feature set, finishing the custom PCB, and ending up with something better than the original: same form factor, same feel, working display, and no artificial limits on what it can do.
+## Where it stands
 
----
+| | |
+|---|---|
+| **Firmware** | About 95% of the TI-81 Guidebook works today on the prototype: the calculator, graphing, matrices, statistics and programs. Every feature is checked against the original manual; the few deliberate differences are [listed](docs/DEVIATIONS.md) |
+| **Hardware** | Two custom boards that fit inside the original case. Rev 1 of both was ordered in December 2026 and is being made |
+| **Next** | Bring up the boards, then move the firmware from the prototype to them ([roadmap](ROADMAP.md)) |
 
-## Hardware
+## What it does
 
-**The product:** two custom boards inside the original TI-81 case: an STM32H743 main board whose front is the keypad, and a display carrier for a new 2.8" panel ([hardware/](hardware/README.md)). Rev 1 of both is being manufactured.
+- **Calculator:** the TI-81's full expression syntax, including implied multiplication, trig and hyperbolic functions, `nDeriv(`, `Ans` and entry recall
+- **Graphing:** function, parametric and polar readout; TRACE, a free cursor, ZOOM (box, in/out, square, standard, trig, integer), DRAW and `Shade(`
+- **Matrices** up to 6 × 6: determinant, inverse, transpose, row operations
+- **Statistics:** one- and two-variable, four regressions, list editing
+- **Programs:** the TI-81 language with its editor (`If`, `Goto`/`Lbl`, `Disp`, `Input`, subroutines)
+- **Memory:** settings, matrices, equations and programs survive power-off
 
-**Today's firmware target:** the STM32F429I-DISC1 development board (2.4" ILI9341 display, 8 MB SDRAM) with a salvaged TI-81 keypad wired to its GPIO header. The firmware moves to the STM32H743 when the boards arrive ([ROADMAP.md](ROADMAP.md)).
+## The hardware
 
-**Software:** LVGL v9 · FreeRTOS · GCC ARM · CMake
+![Main board rev 1 rendered in KiCad: the keypad side (left) and the parts side (right)](docs/images/main-board-rev1.jpg)
 
----
+*Main board rev 1. Left: the front, where the original rubber keypad presses on 50 gold contacts. Right: the back, with every part.*
 
-## Status
+| Board | What it is |
+|---|---|
+| [**Main board**](hardware/h7b0-board/README.md) | Cut to the TI-81's own outline. STM32H743 (Cortex-M7, 400 MHz), USB-C charging for a LiPo cell, 16 MB flash for user data, power for an optional Raspberry Pi Zero 2 W. 6 layers, 84 parts, all assembled by JLCPCB |
+| [**Display carrier**](hardware/display-carrier/README.md) | Holds a 2.8" 240 × 320 panel on the case's original screen posts and links it to the main board by a flat cable |
 
-~95% of the original TI-81 guidebook is implemented and daily-usable on the STM32F429I-DISC1 development board. Hardware validation is ongoing — see [docs/hardware_checklist.md](docs/hardware_checklist.md). A custom PCB to replace the original TI-81 internals while keeping the original shell is in design: an STM32H743 main board carrying its own 50-key keypad, plus a small display carrier board that mounts the new 2.8" panel on the original screw posts. See [hardware/](hardware/README.md).
+Until the boards arrive, the firmware runs on an **STM32F429I-DISC1** development board with a TI-81 keypad wired to it, as in the photo above. Everything about the hardware: [hardware/](hardware/README.md).
 
----
+## How the firmware is built
 
-## No hardware? No problem.
+C on FreeRTOS, with LVGL for the display and CMake with GCC for the build. About 26,000 lines of application code in `App/`.
 
-You can build and run the full test suite on any machine — no STM32 board required.
+- **Three tasks:** one scans the keypad, one runs the calculator, one draws the screen. Key presses reach the calculator as tokens over a queue, and every drawing call goes through one lock.
+- **A math engine with no hardware in it.** Expressions are tokenised, converted to postfix and evaluated. Errors come back as values, never crashes.
+- **Tested on a PC.** 16 host test suites (1,112 assertions) cover the math engine, persistence, the program executor and the menus, including property checks such as sin² + cos² = 1 over a thousand random angles. CI runs them, and builds the firmware with `-Werror`, on every push.
+
+The five-minute tour is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
+## Try it without hardware
+
+Any computer with CMake and a C compiler can build and run the tests:
 
 ```bash
 git clone https://github.com/mndxc/STM32F429-TI81-Calculator.git
@@ -44,43 +67,38 @@ cmake -S App/Tests -B build-tests && cmake --build build-tests
 ctest --test-dir build-tests
 ```
 
-All host tests pass on plain x86/ARM Linux and macOS with any standard C compiler — see [docs/TESTING.md](docs/TESTING.md) for the current suite breakdown (16 suites, 1112 assertions). No toolchain, no board, no USB cable needed.
-
----
+To build the firmware and run it on a development board: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
 
 ## Documentation
 
-| I want to… | Go here |
+| I want to… | Start here |
 |---|---|
-| Build and flash the firmware | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) |
-| Understand the architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
-| Read the full technical reference | [docs/TECHNICAL.md](docs/TECHNICAL.md) |
-| Run the host tests | [docs/TESTING.md](docs/TESTING.md) |
-| Troubleshoot common issues | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md#5-troubleshooting) |
+| Build it and run it on a board | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) |
+| Understand how the firmware works | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then [all firmware docs](docs/README.md) |
+| Understand the boards | [hardware/README.md](hardware/README.md) |
 | See what's next | [ROADMAP.md](ROADMAP.md) |
 | See how it got here | [docs/DEVLOG.md](docs/DEVLOG.md) |
-| Understand the display and power-off | [docs/POWER_AND_DISPLAY.md](docs/POWER_AND_DISPLAY.md) |
-| Browse all firmware docs | [docs/](docs/README.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Design the hardware (boards, enclosure) | [hardware/README.md](hardware/README.md) |
 
----
+Each page starts simple and links down to the detail.
 
 ## What's not in this repo
 
-Some reference material can't be published (it's copyrighted by TI or by part vendors) or is too large to be useful in git. It all lives in **one** local folder, `_reference/`, which `.gitignore` excludes as a whole. Nothing else in the tree is hand-placed and ignored; the other `.gitignore` entries are tool output (builds, caches, backups).
+Some reference material can't be published (TI's or the part vendors' copyright) or is too big to be useful in git. It all lives in one local folder, `_reference/`, which `.gitignore` excludes as a whole.
 
 | `_reference/…` | What it holds | Where to get it |
 |---|---|---|
-| `guidebook/` | The TI-81 Guidebook (PDF and a Markdown transcription). It is the behavioural spec for every calculator feature | TI's original manual: any TI-81 guidebook scan or the printed booklet |
-| `datasheets/` | Vendor datasheets for the parts in `hardware/` | Each manufacturer's product page (part numbers are in the docs) |
+| `guidebook/` | The TI-81 Guidebook, the behavioural spec for every calculator feature | Any TI-81 guidebook scan, or the printed booklet |
+| `datasheets/` | Datasheets for the parts in `hardware/` | Each manufacturer's product page (part numbers are in the docs) |
 | `kicad-libs/` | Downloaded KiCad libraries, e.g. the CDFER JLCPCB library | KiCad's Plugin and Content Manager |
 | `TI-81 Stuff/` | Teardown photos and measurements of original TI-81s | Your own calculator |
 
-You don't need any of it to build the firmware or run the tests.
-
----
+You don't need any of it to build the firmware or run the tests. The boards' fabrication files (Gerbers, BOM, placement) are attached to the GitHub releases.
 
 ## Contributing
 
-Contributions are welcome — bug fixes, feature work, or documentation improvements. See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines. All contributors are expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
+Bug reports, features, tests and documentation fixes are all welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](LICENSE). The TI-81 name refers to Texas Instruments' original calculator; this project isn't affiliated with or endorsed by TI.
