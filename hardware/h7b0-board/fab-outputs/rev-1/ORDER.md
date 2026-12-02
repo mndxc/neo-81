@@ -54,10 +54,32 @@ Generated 2026-12-01 by `route/make_fab.sh` (run from `hardware/h7b0-board/`). T
 - No silkscreen on any key pad.
 
 **Placement preview (PCBA step).** Back-side rotations are where KiCad and JLCPCB most often disagree, and these files have never been through JLCPCB's preview. Check every polarised part's pin 1 against KiCad's 3D view (View → Flip Board):
-- **U1** STM32 (LQFP-100), **U2** BQ25895 (WQFN-24), **U5** W25Q128 (SOIC-8), **U6** TPD4E05 (USON-10), **U7** AW9364 (DFN-8), **U8** TPS61023 (SOT-563), **U3** RT8059 (TSOT-23-5).
-- **D1** LED and **D2** 1N4148W: cathode side.
-- **J2** USB-C: mouth faces the bottom-edge tab. **J3** JST: opening faces where the cell lead comes in. **J4** FFC: lid and cable entry face the display carrier (top of the board).
+- U1 STM32 (LQFP-100), U2 BQ25895 (WQFN-24), U5 W25Q128 (SOIC-8), U6 TPD4E05 (USON-10), U7 AW9364 (DFN-8), U8 TPS61023 (SOT-563), U3 RT8059 (TSOT-23-5).
+- D1 LED and D2 1N4148W: cathode side.
+- J2 USB-C: mouth faces the bottom-edge tab. J3 JST: opening faces where the cell lead comes in. J4 FFC: lid and cable entry face the display carrier (top of the board).
 - Passives, crystals and inductors are non-polarised: their rotation only needs to look sensible.
+
+**Where each pin 1 should be** (from the board file, 2026-12-01). "Bottom view" means looking at the assembled side from below, with the USB-C tab at the bottom: the same view as `kicad-cli pcb render --side bottom` and KiCad's 3D viewer with the board flipped. U1 is then at the top right. If JLCPCB shows the board from the top, left and right swap, but the landmarks in the last column hold in either view.
+
+| Part | Pin 1 / polarity in the bottom view | Landmark (works in either view) | If wrong |
+|---|---|---|---|
+| **U1** STM32, LQFP-100 | Top-left corner of the chip | The corner nearest the two crystals Y1/Y2 and R1 | Dead board: reject |
+| **U2** BQ25895, WQFN-24 | Top-left corner | The corner facing C18 / C19 / C30 | No power from USB: reject |
+| **U3** RT8059, TSOT-23-5 | Top of the 3-pin side | The 3-pin side faces L2; pin 1 is the end nearer R11 | No +3V3: reject |
+| **U5** W25Q128, SOIC-8 | Top-left corner | The corner nearest R15 | No user storage |
+| **U6** TPD4E05, USON-10 | Bottom-left corner | Pin 1 is on the row facing J2, at the R16 end | **180° off is harmless**: every pad pair is on the same net (flow-through), so each line still gets a clamp. 90° can't fit |
+| **U7** AW9364, DFN-8 | Top-left corner | The corner nearest TP29 | No backlight |
+| **U8** TPS61023, SOT-563 | Bottom-left corner | Toward the board's side edge, away from L3 | No Pi 5 V |
+| **D1** red LED | Cathode on the right | Cathode toward the board's middle (R7), not the edge | LED stays dark; nothing else |
+| **D2** 1N4148W | Cathode (band) on the right | Band toward the nearer side edge (TP3 side) | ON key won't wake the MCU |
+| **J2** USB-C | Mouth over the bottom-edge tab, shell legs in the 4 slots | Body centred between R16 and R17 | Reject |
+| **J3** JST PH | Opening faces up, toward the cell area; the two big tabs are at the top, the two signal pads at the bottom | Pin 1 (VBAT, cell +) is the signal pad nearer J2. Check it against the cell's lead before plugging in | Reversed cell: check the lead, not the board |
+| **J4** FFC (50-pin) | Flip-lock bar at the top (toward U5 / U1); contact row at the bottom; pin 1 at the right end | Cable enters from the top, toward the display carrier | Display wiring mirrored |
+
+Also check:
+- **Body over its pads.** Connector centroids are the usual JLCPCB offset problem: J2's shell, J3's tabs and J4's contact row must sit on their pads, not shifted by a millimetre or two. On U1, the leads should overlap the pads evenly on all four sides.
+- **Part count:** 84 placed parts, all on the bottom. J6, J7, JP1/JP2, the test points and the keypad pads are copper only and should not appear.
+- **Nothing on the front:** the keypad side stays bare.
 
 If the whole board is mirrored or every part is a fixed angle off, that's a coordinate convention, not 84 errors: tell Claude, and fix it in the script, not by hand. If one part is off, rotate it in the preview, and tell Claude so the footprint or the CPL can be fixed and the files regenerated.
 
