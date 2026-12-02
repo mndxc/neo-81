@@ -47,7 +47,7 @@ How to get the first firmware onto a freshly assembled main board, and what to d
 
 ## SWD fallback (J6)
 
-J6 is unfitted 1 × 8 2.54 mm SMD pads: 1 +3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 SWO, 6 PA9 TX, 7 PA10 RX, 8 GND. Solder a header, or press a straight header onto the pads by hand for a one-off flash. The ST-LINK on the F429 Discovery can likely act as an external probe (remove its two ST-LINK/Discovery jumpers; check its user manual for its SWD header). OpenOCD (installed): `openocd -f interface/stlink.cfg -f target/stm32h7x.cfg -c "reset_config srst_only srst_nogate connect_assert_srst"` (connect under reset, since NRST is wired), then `program fw.elf verify reset exit`. The board is powered from USB (or the cell) during SWD; don't feed J6 pin 1 from the probe.
+**Decided 2026-12-01 (user): J6 stays unfitted on the rev 1 order; the user solders a header when it's needed.** Expect to need it for debugging the H743 port (SWD + the USART1 console), not for programming: USB DFU covers that. J6 is unfitted 1 × 8 2.54 mm SMD pads: 1 +3V3, 2 SWDIO, 3 SWCLK, 4 NRST, 5 SWO, 6 PA9 TX, 7 PA10 RX, 8 GND. Solder a header, or press a straight header onto the pads by hand for a one-off flash. The ST-LINK on the F429 Discovery can likely act as an external probe (remove its two ST-LINK/Discovery jumpers; check its user manual for its SWD header). OpenOCD (installed): `openocd -f interface/stlink.cfg -f target/stm32h7x.cfg -c "reset_config srst_only srst_nogate connect_assert_srst"` (connect under reset, since NRST is wired), then `program fw.elf verify reset exit`. The board is powered from USB (or the cell) during SWD; don't feed J6 pin 1 from the probe.
 
 ## For the real firmware (H743 port)
 
