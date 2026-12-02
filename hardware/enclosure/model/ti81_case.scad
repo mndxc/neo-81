@@ -1,0 +1,275 @@
+// Neo-81: TI-81 case model with the rev 1 boards in place (fit check).
+//
+// Open in OpenSCAD and press F5 (preview keeps the colours). Run ./export_boards.sh first:
+// it puts the KiCad board meshes in ./boards/.
+//
+// Case frame (all mm):
+//   X across the case, + to the right seen from the FRONT, 0 on the centreline.
+//   Y along the case, 0 at the outside of the bottom (keypad) end, CASE_L at the top (display) end.
+//   Z through the case, 0 at the seam between the shells, + toward the front (keys).
+//
+// Every number is tagged with its source:
+//   [cal]   caliper reading (CASE_MEASUREMENTS.md or the 2025 CalcFrontShell.FCStd sketch)
+//   [kicad] taken from the board files
+//   [photo] scaled from a photo: expect +-1 mm or so
+//   [guess] estimate that hangs together with the rest, but nobody has measured it. CHECK THESE.
+
+/* [Show] */
+show_front_shell = true;
+show_back_shell  = true;
+show_boards      = true;
+show_panel       = true;
+show_cell        = true;
+show_ffc         = true;
+show_keys        = true;
+// Pull the shells apart along Z to see inside (0 = closed).
+explode = 0;     // [0:1:40]
+// Cut the whole model in half along this X plane (false = no section).
+section = false;
+section_x = -2.5;
+
+/* [Outline: CalcFrontShell.FCStd sketch, caliper] */
+CASE_W   = 80.8;    // [cal]
+CASE_L   = 173.8;   // [cal]
+R_BOTTOM = 8.305;   // [cal] corner radius, keypad end
+R_TOP    = 3.65;    // [cal] corner radius, display end
+
+/* [Thickness] */
+BACK_DEPTH   = 8.5;   // [photo] seam to the outside of the back (IMG_5014)
+BACK_WALL    = 1.5;   // [guess] back shell floor thickness
+DEPTH_UNDER  = 10.5;  // [cal] back shell floor (inside) to the main board's back (IMG_4993/4994)
+FRONT_AT_BOT = 8.6;   // [guess] seam to the front face at the keypad end
+FRONT_AT_TOP = 11.0;  // [guess] seam to the front face at the display end (the case is a wedge)
+SIDE_WALL    = 2.0;   // [guess] side wall around the keypad area
+FRONT_SKIN   = 1.5;   // [guess] front face thickness over the keypad
+
+/* [Display bay: CASE_MEASUREMENTS.md] */
+BAY_W        = 74.47;  // [cal] interior width
+BAY_TOP_Y    = 166.0;  // [photo] Y of the bay's top inner wall (= bay y 0). IMG_5015: 7.7 mm wall
+LIP_W        = 64.93;  // [cal] lip opening
+LIP_H        = 41.96;  // [cal]
+LIP_Z_POSTS  = 3.3;    // [photo] seam to the lip at the post end (IMG_4984)
+TILT         = 6;      // [photo] lip incline, degrees, deeper toward the top end
+LIP_T        = 1.0;    // [guess] lip thickness
+POST_PITCH   = 63.02;  // [cal] display posts, centre to centre
+POST_BAY_Y   = 51.72;  // [cal] posts, from the top inner wall (CASE_MEASUREMENTS + carrier README)
+POST_OD      = 4.0;    // [photo]
+
+/* [Panel ER-TFT028A2-4, datasheet] */
+PANEL = [69.30, 50.20, 2.80];
+
+/* [Cell] */
+CELL      = [48, 68, 8];   // [guess] largest pouch cell the Dremelled recess takes (CASE_MEASUREMENTS: ~70 x 48 x 8); rev 1 cell not bought yet
+// Battery recess as drawn on h7b0-board Dwgs.User ("battery recess, estimated (low parts only)"), main-board coords
+RECESS    = [121.5, 76, 176, 147];   // [kicad]
+
+$fn = 32;
+
+// ---------------------------------------------------------------- derived
+BOARD_BACK_Z = -BACK_DEPTH + BACK_WALL + DEPTH_UNDER;   // main board's back (parts side)
+BOARD_T      = 1.6;                                     // [kicad]
+POST_Y       = BAY_TOP_Y - POST_BAY_Y;                  // case Y of the post line
+CARRIER_T    = 1.0;                                     // [kicad]
+
+// KiCad main-board coordinates -> case. Main board x = 185.92 - bay x, y = bay y - 2.0
+// (display-carrier/README.md, open item 5), bay y 0 = BAY_TOP_Y.
+MAIN_CX = 148.678;                       // [kicad] board centre x (= bay centre)
+MAIN_Y0 = BAY_TOP_Y - 2.0;               // case Y of main-board y = 0
+function main2case(p) = [p[0] - MAIN_CX, MAIN_Y0 - p[1]];
+function bay2case(p)  = [BAY_W/2 - p[0], BAY_TOP_Y - p[1]];
+
+function front_z(y) = FRONT_AT_BOT + (FRONT_AT_TOP - FRONT_AT_BOT) * y / CASE_L;
+
+// ---------------------------------------------------------------- outline
+module outline2d(inset = 0) {
+    w = CASE_W/2 - inset;
+    rb = max(R_BOTTOM - inset, 0.5);
+    rt = max(R_TOP - inset, 0.5);
+    hull() {
+        translate([-w + rb, inset + rb]) circle(rb);
+        translate([ w - rb, inset + rb]) circle(rb);
+        translate([-w + rt, CASE_L - inset - rt]) circle(rt);
+        translate([ w - rt, CASE_L - inset - rt]) circle(rt);
+    }
+}
+
+// Solid between Z=z0 and the (wedge) front face.
+module wedge_solid(z0, inset = 0, extra = 0) {
+    hull() {
+        translate([0, 0, z0]) linear_extrude(height = 0.01) outline2d(inset);
+        // front face: a plane at front_z(y) + extra
+        multmatrix([[1,0,0,0],[0,1,0,0],[0,(FRONT_AT_TOP-FRONT_AT_BOT)/CASE_L,1,0],[0,0,0,1]])
+            translate([0, 0, FRONT_AT_BOT + extra - 0.01]) linear_extrude(height = 0.01) outline2d(inset);
+    }
+}
+
+// Tilted bay frame: rotate about the post line so the lip gets deeper toward the top end.
+module bay_tilt() {
+    translate([0, POST_Y, LIP_Z_POSTS]) rotate([TILT, 0, 0]) translate([0, -POST_Y, -LIP_Z_POSTS]) children();
+}
+
+// ---------------------------------------------------------------- key data [kicad]
+// SW positions from h7b0-board.kicad_pcb (main-board coordinates).
+KEYS = [
+ [120.5,56.45],[134.5,56.45],[148.5,56.45],[162.5,56.45],[176.5,56.45],
+ [120.5,72.25],[134.5,72.25],[148.5,72.25],
+ [120.5,82.25],[134.5,82.25],[148.5,82.25],
+ [120.5,92.25],[134.5,92.25],[148.5,92.25],[162.5,92.25],[176.5,92.25],
+ [120.5,102.25],[134.5,102.25],[148.5,102.25],[162.5,102.25],[176.5,102.25],
+ [120.5,112.25],[134.5,112.25],[148.5,112.25],[162.5,112.25],[176.5,112.25],
+ [120.5,122.25],[134.5,122.25],[148.5,122.25],[162.5,122.25],[176.5,122.25],
+ [120.5,132.25],[134.5,132.25],[148.5,132.25],[162.5,132.25],[176.5,132.25],
+ [120.5,142.25],[134.5,142.25],[148.5,142.25],[162.5,142.25],[176.5,142.25],
+ [120.5,152.25],[134.5,152.25],[148.5,152.25],[162.5,152.25],[176.5,153.2],
+];
+// Cursor pad (diamond): up, left, right, down.
+CURSOR = [[170.25,66.5],[159.825,74.3],[180.825,74.3],[170.25,82.25]];
+KEY_CAP    = [10.0, 5.6];   // [photo] ordinary keycap
+TOPROW_CAP = [10.0, 4.4];   // [photo] the GRAPH/TRACE/ZOOM/RANGE/Y= row
+CURSOR_CAP = [5.6, 5.6];    // [photo]
+KEY_PROUD  = 2.0;           // [photo] keycap height above the front face
+KEY_GAP    = 0.4;           // hole clearance around each cap
+
+// Board fixings [kicad]: holes and edge notches in h7b0-board's outline.
+BOARD_HOLES = [[127.503,52.1,1.125],[169.853,52.1,1.125],[141.5,87.25,2.25],
+               [180.228,87.4,0.875],[141.328,157.1,0.875]];
+BOARD_NOTCHES = [[113.68,77.2],[113.68,117.4],[113.68,147.3],
+                 [183.63,84.9],[183.63,117.4],[183.63,147.3],
+                 [129.63,158.55],[167.73,158.55]];
+USB_C = [148.83, 158.78];   // [kicad] J2 on the main board's back, mouth to the bottom edge
+
+module key_shapes(grow = 0) {
+    for (k = KEYS) {
+        c = main2case(k);
+        sz = (k[1] < 60) ? TOPROW_CAP : KEY_CAP;
+        translate([c[0], c[1]]) offset(r = 0.8 + grow) square([sz[0]-1.6, sz[1]-1.6], center = true);
+    }
+    for (k = CURSOR) {
+        c = main2case(k);
+        translate([c[0], c[1]]) offset(r = 0.8 + grow) square([CURSOR_CAP[0]-1.6, CURSOR_CAP[1]-1.6], center = true);
+    }
+}
+
+// ---------------------------------------------------------------- front shell
+module front_shell() {
+    difference() {
+        wedge_solid(0);
+        // keypad cavity: inside the walls, up to the skin
+        intersection() {
+            translate([0,0,-1]) wedge_solid(-1, inset = SIDE_WALL, extra = -FRONT_SKIN);
+            translate([-50, -1, -1]) cube([100, POST_Y - 3 + 1, 40]);
+        }
+        // display bay: between the bay walls, up to the (tilted) underside of the lip
+        bay_tilt() translate([-BAY_W/2, POST_Y - 6, -20]) cube([BAY_W, BAY_TOP_Y - POST_Y + 6, 20 + LIP_Z_POSTS]);
+        // window: the lip opening, straight out through the front
+        bay_tilt() translate([-LIP_W/2, BAY_TOP_Y - 4.12 - LIP_H, LIP_Z_POSTS - 1]) cube([LIP_W, LIP_H, 20]);
+        // key holes
+        translate([0,0,-1]) linear_extrude(height = 40) key_shapes(KEY_GAP);
+        // USB-C opening in the bottom wall [guess: no cut-out exists yet]
+        uc = main2case(USB_C);
+        translate([uc[0] - 5, -1, BOARD_BACK_Z - 3.4]) cube([10, SIDE_WALL + 6, 3.8]);
+    }
+    // display posts, from the front skin down to the carrier
+    for (s = [-1, 1]) translate([s * POST_PITCH/2, POST_Y, LIP_Z_POSTS - PANEL[2]])
+        difference() {
+            cylinder(d = POST_OD, h = front_z(POST_Y) - (LIP_Z_POSTS - PANEL[2]) - 0.5);
+            translate([0,0,-0.1]) cylinder(d = 2, h = 6);
+        }
+    // main-board bosses, skin down to the board's front
+    for (h = concat(BOARD_HOLES, [for (n = BOARD_NOTCHES) [n[0], n[1], 1.05]])) {
+        c = main2case(h);
+        translate([c[0], c[1], BOARD_BACK_Z + BOARD_T])
+            cylinder(d = 2 * h[2] + 2.0, h = front_z(c[1]) - BOARD_BACK_Z - BOARD_T - 0.5);
+    }
+}
+
+// ---------------------------------------------------------------- back shell
+module back_shell() {
+    difference() {
+        translate([0,0,-BACK_DEPTH]) linear_extrude(height = BACK_DEPTH) outline2d();
+        translate([0,0,-BACK_DEPTH + BACK_WALL]) linear_extrude(height = BACK_DEPTH) outline2d(SIDE_WALL);
+        uc = main2case(USB_C);
+        translate([uc[0] - 5, -1, BOARD_BACK_Z - 3.4]) cube([10, SIDE_WALL + 6, 3.8]);
+    }
+}
+
+// ---------------------------------------------------------------- boards [kicad]
+module main_board() {
+    translate([-MAIN_CX, MAIN_Y0, BOARD_BACK_Z]) {
+        color([0.10, 0.35, 0.15]) import("boards/h7b0-board-pcb.stl");
+        color([0.55, 0.55, 0.58]) import("boards/h7b0-board-parts.stl");
+    }
+}
+
+// The carrier is drawn seen from the back: bay x = kicad x - 50, bay y = kicad y - 50.
+// Its B side faces the panel, its parts face the back shell.
+module carrier() {
+    bay_tilt() translate([BAY_W/2 + 50, BAY_TOP_Y + 50, LIP_Z_POSTS - PANEL[2]]) rotate([0, 180, 0]) {
+        color([0.12, 0.30, 0.55]) import("boards/display-carrier-pcb.stl");
+        color([0.60, 0.60, 0.62]) import("boards/display-carrier-parts.stl");
+    }
+}
+
+module panel() {
+    // Panel butts the top wall (bay y 0), centred across the bay; front face on the lip.
+    bay_tilt() translate([-PANEL[0]/2, BAY_TOP_Y - PANEL[1], LIP_Z_POSTS - PANEL[2]]) {
+        color([0.85, 0.85, 0.85]) cube(PANEL);
+        // active area (243 x 320), shown on the front face; AA is 8.5 from the FPC end, 3.2 from the other
+        color([0.15, 0.20, 0.25]) translate([3.2, (PANEL[1]-43.2)/2, PANEL[2]]) cube([57.6, 43.2, 0.05]);
+    }
+}
+
+module cell() {
+    a = main2case([RECESS[0], RECESS[3]]);
+    b = main2case([RECESS[2], RECESS[1]]);
+    c = (a + b) / 2;
+    color([0.75, 0.55, 0.20, 0.85])
+        translate([c[0] - CELL[0]/2, c[1] - CELL[1]/2, -BACK_DEPTH + BACK_WALL]) cube(CELL);
+    // the recess outline from the board drawing, as a thin frame on the floor
+    color([0.9, 0.3, 0.2]) translate([0, 0, -BACK_DEPTH + BACK_WALL])
+        linear_extrude(height = 0.3) difference() {
+            translate(a) square(b - a);
+            translate(a + [0.4, 0.4]) square(b - a - [0.8, 0.8]);
+        }
+}
+
+// FFC from carrier J2 (main ~146.1, 51.5) to main-board J4 (146.19, 96.2), 50-pin, 0.3 mm.
+module ffc() {
+    a = main2case([146.1, 51.5]);
+    b = main2case([146.19, 94.3]);
+    color([0.85, 0.65, 0.15]) hull() {
+        translate([a[0] - 13, a[1] - 0.5, LIP_Z_POSTS - PANEL[2] - CARRIER_T - 1.0]) cube([26, 1, 0.3]);
+        translate([b[0] - 13, b[1] - 0.5, BOARD_BACK_Z - 1.0]) cube([26, 1, 0.3]);
+    }
+}
+
+module keycaps() {
+    for (k = KEYS) {
+        c = main2case(k);
+        sz = (k[1] < 60) ? TOPROW_CAP : KEY_CAP;
+        col = (k[1] < 60) ? [0.15,0.15,0.17] : [0.20,0.20,0.22];
+        color(col) translate([c[0], c[1], BOARD_BACK_Z + BOARD_T + 1.0])
+            linear_extrude(height = front_z(c[1]) + KEY_PROUD - BOARD_BACK_Z - BOARD_T - 1.0)
+                offset(r = 0.8) square([sz[0]-1.6, sz[1]-1.6], center = true);
+    }
+    for (k = CURSOR) {
+        c = main2case(k);
+        color([0.15,0.35,0.75]) translate([c[0], c[1], BOARD_BACK_Z + BOARD_T + 1.0])
+            linear_extrude(height = front_z(c[1]) + KEY_PROUD - BOARD_BACK_Z - BOARD_T - 1.0)
+                offset(r = 0.8) square([CURSOR_CAP[0]-1.6, CURSOR_CAP[1]-1.6], center = true);
+    }
+}
+
+// ---------------------------------------------------------------- assembly
+module assembly() {
+    if (show_front_shell) translate([0,0, explode]) color([0.10, 0.18, 0.45, 0.55]) front_shell();
+    if (show_back_shell)  translate([0,0,-explode]) color([0.10, 0.18, 0.45, 0.55]) back_shell();
+    if (show_boards) { main_board(); carrier(); }
+    if (show_panel) panel();
+    if (show_cell)  translate([0,0,-explode/2]) cell();
+    if (show_ffc)   ffc();
+    if (show_keys)  translate([0,0, explode]) keycaps();
+}
+
+if (section) intersection() { assembly(); translate([section_x, -10, -40]) cube([100, 200, 80]); }
+else assembly();

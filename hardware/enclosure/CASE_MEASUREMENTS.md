@@ -1,6 +1,6 @@
 # TI-81 case measurements
 
-Caliper readings from the front shell (blue case, version B). Photos are in `_reference/TI-81 Stuff/disassembly/`.
+Caliper readings from the front shell (blue case, version B). Photos are in `_reference/TI-81 Stuff/disassembly/`. The 3D fit-check model built from these numbers is in [`model/`](model/README.md).
 
 ## Display bay
 
