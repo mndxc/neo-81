@@ -2,7 +2,7 @@
 
 **A TI-81 graphing calculator rebuilt from the inside:** a new colour display and a modern microcontroller, in the original case, under the original keypad.
 
-[![Build](https://github.com/mndxc/STM32F429-TI81-Calculator/actions/workflows/build.yml/badge.svg)](https://github.com/mndxc/STM32F429-TI81-Calculator/actions)
+[![Build](https://github.com/mndxc/neo-81/actions/workflows/build.yml/badge.svg)](https://github.com/mndxc/neo-81/actions)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
@@ -61,8 +61,8 @@ The five-minute tour is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 Any computer with CMake and a C compiler can build and run the tests:
 
 ```bash
-git clone https://github.com/mndxc/STM32F429-TI81-Calculator.git
-cd STM32F429-TI81-Calculator
+git clone https://github.com/mndxc/neo-81.git
+cd neo-81
 cmake -S App/Tests -B build-tests && cmake --build build-tests
 ctest --test-dir build-tests
 ```

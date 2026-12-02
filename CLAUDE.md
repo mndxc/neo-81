@@ -25,7 +25,3 @@ The firmware sits at the repo root (`App/`, `Core/`, `Drivers/`…) because Cube
 - **Every commit ends with a `Complexity:` footer** (neutral / increase / decrease). An `increase` adds an item to ROADMAP "Code health" naming the file, the function and the fix; three open items is a signal to pay one down first (a guideline: the user makes the call).
 - **Open work lives in [ROADMAP.md](ROADMAP.md)**, one short entry in the right section, details below it or in the area's own doc. Remove an entry when it's done; if it was a milestone, add a line to [docs/DEVLOG.md](docs/DEVLOG.md).
 - Run `scripts/check_sync.sh` before committing doc or module changes: it catches drift between the code and TECHNICAL / ARCHITECTURE.
-
-## Current work (AI sessions)
-
-- **Publish cleanup**, 6 phases, pausing for the user's review after each; nothing is pushed until phase 6. Plan and status: `~/.claude/plans/neo81-publish-cleanup.md`. Branch `publish-cleanup`; pre-cleanup state is tag `archive/pre-cleanup`.

@@ -2,7 +2,7 @@
 
 > **Canonical source for test counts.** This file is the single source of truth for suite names, per-suite assertion counts, and totals. All other docs link here rather than repeating numbers.
 
-The STM32F429-TI81-Calculator uses a dual-track testing strategy: host-compiled unit tests for core logic and manual hardware validation for the UI and PRGM backend.
+Neo-81 uses a dual-track testing strategy: host-compiled unit tests for core logic and manual hardware validation for the UI and PRGM backend.
 
 ## Host-Compiled Unit Tests
 

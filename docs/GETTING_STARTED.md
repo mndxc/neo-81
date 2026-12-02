@@ -64,8 +64,8 @@ The firmware's copy of this table is in `App/HW/Keypad/keypad.h`.
 ## 3. Build and flash
 
 ```bash
-git clone https://github.com/mndxc/STM32F429-TI81-Calculator.git
-cd STM32F429-TI81-Calculator
+git clone https://github.com/mndxc/neo-81.git
+cd neo-81
 cmake --preset Debug
 cmake --build build/Debug
 ```
