@@ -53,7 +53,7 @@ done
 # ── Check 3: README.md linked files exist ────────────────────────────────────
 head "README.md linked files exist"
 while IFS= read -r link; do
-    path="$REPO_ROOT/$link"
+    path="$REPO_ROOT/${link%%#*}"
     if [ -f "$path" ]; then
         ok "$link"
     else

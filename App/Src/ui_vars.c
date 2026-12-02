@@ -12,7 +12,7 @@
  * ENTER inserts the current numeric value of the selected variable into the
  * active expression buffer (main expression or Y= editor).
  *
- * Font notes (see CLAUDE.md gotcha #14 and MENU_SPECS.md):
+ * Font notes (see docs/GOTCHAS.md #14 and MENU_SPECS.md):
  *   x̄ = U+E000 PUA  → \xEE\x80\x80
  *   ȳ = U+0233       → \xC8\xB3
  *   Σ = U+03A3       → \xCE\xA3

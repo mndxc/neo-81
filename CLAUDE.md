@@ -12,7 +12,7 @@ The firmware sits at the repo root (`App/`, `Core/`, `Drivers/`…) because Cube
 |---|---|
 | Open work, what to do next | [ROADMAP.md](ROADMAP.md) |
 | Calculator behaviour | `_reference/guidebook/TI81Guidebook.md` (the spec), [docs/DEVIATIONS.md](docs/DEVIATIONS.md) |
-| Firmware code | [docs/GOTCHAS.md](docs/GOTCHAS.md) (numbered traps), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TECHNICAL.md](docs/TECHNICAL.md) |
+| Firmware code | [docs/GOTCHAS.md](docs/GOTCHAS.md) (numbered traps, cited in code as "GOTCHAS #N"), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TECHNICAL.md](docs/TECHNICAL.md) |
 | Menus | [docs/MENU_SPECS.md](docs/MENU_SPECS.md) |
 | Rules for changes | [CONTRIBUTING.md](CONTRIBUTING.md): guidebook, tests, breaking changes, complexity, commits |
 | Hardware | [hardware/README.md](hardware/README.md); main board: `hardware/h7b0-board/IC_GUIDE.md` (per-IC limits and firmware rules), `PIN_PLAN.md`, `FIRST_FLASH.md` |

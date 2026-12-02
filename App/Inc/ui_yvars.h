@@ -9,7 +9,7 @@
  *   ON  — enables Y₁–Y₄ equations and/or parametric pairs X₁t–X₃t
  *   OFF — disables Y₁–Y₄ equations and/or parametric pairs X₁t–X₃t
  *
- * Font notes (see CLAUDE.md gotcha #14):
+ * Font notes (see docs/GOTCHAS.md #14):
  *   ₁₂₃₄ = U+2081–2084 → \xE2\x82\x81 … \xE2\x82\x84
  */
 

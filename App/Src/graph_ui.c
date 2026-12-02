@@ -36,7 +36,7 @@
  *           range/zoom parameter storage (GraphState_t in graph.c).
  * Locks:    All LVGL-calling helpers require lvgl_lock() from the caller.
  *           cursor_timer_cb must NOT acquire lvgl_lock() — called from LVGL
- *           timer; mutex is already held (Gotcha #4 in CLAUDE.md).
+ *           timer; mutex is already held (docs/GOTCHAS.md #4).
  */
 
 /*---------------------------------------------------------------------------

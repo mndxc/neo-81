@@ -1,4 +1,4 @@
-# Technical Reference — STM32F429 TI-81 Calculator
+# Firmware technical reference
 
 Full architecture, build configuration, and implementation details.
 

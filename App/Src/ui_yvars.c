@@ -11,7 +11,7 @@
  *   ON  —  8 items: All-On, Y₁-On … Y₄-On, X₁t-On … X₃t-On; sets enabled
  *          flags on function equations and/or parametric pairs.
  *
- * Font notes (see CLAUDE.md gotcha #14 and MENU_SPECS.md):
+ * Font notes (see docs/GOTCHAS.md #14 and MENU_SPECS.md):
  *   ₁₂₃₄ = U+2081–2084 → \xE2\x82\x81 … \xE2\x82\x84
  */
 

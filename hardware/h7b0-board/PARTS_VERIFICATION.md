@@ -43,7 +43,7 @@ Nothing is marked "reviewed" in datasheets.md yet.
 
 ## Charger USB detection: RT9471 vs RT9471D (evaluated 2026-11-27)
 
-**Where the question came from.** `docs/PCB_DESIGN.md` lists the **RT9471** in the BOM. It also says the ESD part goes "before the RT9471 D+/D− pins". The plain RT9471 has no D+/D− pins: its pins 2 and 3 are PSEL and PG. Only the **RT9471D** has D+/D−, which it uses for BC1.2 charger-type detection. It drops PSEL and PG, and swaps VBUS and VAC between pins 1 and 24. The two lines contradict each other, and no other doc records a requirement for BC1.2 detection. So the D+/D− line looks like a doc mistake, not a design decision.
+**Where the question came from.** The first power plan (old `docs/PCB_DESIGN.md`) lists the **RT9471** in the BOM. It also says the ESD part goes "before the RT9471 D+/D− pins". The plain RT9471 has no D+/D− pins: its pins 2 and 3 are PSEL and PG. Only the **RT9471D** has D+/D−, which it uses for BC1.2 charger-type detection. It drops PSEL and PG, and swaps VBUS and VAC between pins 1 and 24. The two lines contradict each other, and no other doc records a requirement for BC1.2 detection. So the D+/D− line looks like a doc mistake, not a design decision.
 
 **What each variant gets you:**
 
@@ -59,12 +59,12 @@ The STM32H7B0's own OTG_HS supports **BC1.2** (datasheet §3.47), so the MCU can
 **Recommendation: keep the plain RT9471** and correct the doc:
 1. Route USB D+/D− to the **STM32 (PA11/PA12)**, not the charger. That keeps USB data available: the ROM bootloader's USB DFU gives firmware updates without an ST-Link (confirmed for the H743 in ST AN2606 Rev 71, Table 145, on 2026-11-27), and it leaves room for program or variable transfer later.
 2. **Add 5.1 kΩ pull-downs (Rd) on CC1 and CC2. They're missing from the design today.** Without them, USB-C to USB-C chargers won't turn on VBUS at all.
-3. Tie **PSEL high** for a safe 0.5 A default. At boot, firmware reads the CC voltage with the ADC (Default, 1.5 A or 3 A advertisement) and only then raises AICR to 1.5 A. Setting 1.5 A unconditionally, as `PCB_DESIGN.md` says now, overdraws a 500 mA computer port. The RT9471's VBUS voltage regulation (VINDPM) would limit the damage, but it's still out of spec.
+3. Tie **PSEL high** for a safe 0.5 A default. At boot, firmware reads the CC voltage with the ADC (Default, 1.5 A or 3 A advertisement) and only then raises AICR to 1.5 A. Setting 1.5 A unconditionally, as the first power plan (old `docs/PCB_DESIGN.md`) said, overdraws a 500 mA computer port. The RT9471's VBUS voltage regulation (VINDPM) would limit the damage, but it's still out of spec.
 4. The 4-channel TPD4E05U06 can cover D+, D−, CC1 and CC2.
 
 The RT9471D would only make sense if the calculator never used USB data and you wanted fast charging from old USB-A bricks with no firmware involved. Neither seems to be a goal.
 
-**Still to confirm before layout:** JLCPCB/LCSC stock for **RT9471GQW** specifically (`PCB_DESIGN.md` says "all verified on JLCPCB" but doesn't name the variant); the CC-sensing ADC pins and divider. (AN2606 USB DFU on PA11/PA12: confirmed for the H743 on 2026-11-27.)
+**Still to confirm before layout:** JLCPCB/LCSC stock for **RT9471GQW** specifically (the first power plan, old `docs/PCB_DESIGN.md`, says "all verified on JLCPCB" but doesn't name the variant); the CC-sensing ADC pins and divider. (AN2606 USB DFU on PA11/PA12: confirmed for the H743 on 2026-11-27.)
 
 ## Charger alternatives: RT9471GQW out of stock (checked 2026-11-27)
 

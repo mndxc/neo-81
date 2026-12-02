@@ -51,7 +51,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 | Backlight | AW9364 pulse-count dimming on PD12, plus a new user control: `[2nd][UP]` / `[2nd][DOWN]`, level 0–9, saved across power-off |
 | Pi Zero 2 W | Power switch (PI_EN on PB0) and USART2 on PA2/PA3 |
 | Project files | A new CubeMX project for the H743; the F429 names (`STM32F429-TI81-Calculator.ioc`, the CMake project, the F429 linker and startup files) retire with the Discovery |
-| Power off | Real low-power off instead of the prototype's stand-in: in `Execute_Token()` (`calculator_core.c`), the `TOKEN_ON` power-down branch calls `Power_EnterStop()` instead of `Power_DisplayBlankAndMessage()` ([POWER_MANAGEMENT.md](docs/POWER_MANAGEMENT.md)) |
+| Power off | Real low-power off instead of the prototype's stand-in: `route_token_on()` (`mode_dispatcher.c`) calls a new low-power off instead of `Power_DisplayBlankAndMessage()`; the prototype's `Power_EnterStop()` is the model ([POWER_AND_DISPLAY.md](docs/POWER_AND_DISPLAY.md)) |
 
 <details>
 <summary><b>Hardware rules the port must follow</b> (from IC_GUIDE; each one prevents a real failure)</summary>

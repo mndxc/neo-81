@@ -1,202 +1,112 @@
-# 🚀 Getting Started with Neo-81
+# Getting started
 
-Welcome! This guide is designed to take you from "zero knowledge" to a working build. The **Neo-81** project brings new life to vintage TI-81 hardware by integrating a modern STM32-based brain and a high-resolution display using the LVGL library.
+From a fresh clone to Neo-81 running on a development board. This is the **prototype** setup: an STM32F429I-DISC1 wired to a TI-81's keypad. The custom boards that will replace it are in [hardware/](../hardware/README.md).
 
----
-
-## 1. Prerequisites (The "Zero Knowledge" Phase)
-Before we start, it helps to understand the components we are using. If any of these terms are new to you, check out the provided resources:
-
-* **The Microcontroller (STM32F4-Discovery):** This is the "brain" of the project. It handles all the logic and calculations.
-    * [Learn: What is a Microcontroller?](https://www.youtube.com/watch?v=7uVadQd5XHo)
-* **The Graphics Library (LVGL):** This is the software engine used to draw the buttons, menus, and graphs on the new screen.
-    * [Learn: Introduction to LVGL](https://docs.lvgl.io/master/intro/index.html)
-* **The Language (C):** The firmware is written in C to ensure it runs fast and efficiently on the hardware.
-    * [Learn: C Programming in 100 Seconds](https://www.youtube.com/watch?v=U3aXWizVCQ4)
+**No hardware?** You can build and run the full test suite on any computer: skip to [step 4](#4-run-the-host-tests-no-board-needed).
 
 ---
 
-## 2. Hardware Setup
-The core of the Neo-81 is the interface between the original keypad and your new processor.
+## 1. What you need
 
-### Keypad Matrix Wiring
-The TI-81 keypad works on a **Matrix**—a grid of rows and columns. Instead of one wire per button, we use a grid to scan for keypresses. 
-* [Deep Dive: How Keypad Matrices Work](https://pcbiot.com/how-keypad-matrix-works/)
+| Item | Notes |
+|---|---|
+| [STM32F429I-DISC1](https://www.st.com/en/evaluation-tools/32f429idiscovery.html) | The development board: STM32F429 MCU, 2.4" display, 8 MB SDRAM, built-in ST-Link programmer |
+| A TI-81 | For its keypad. PCB revision b is the one mapped below |
+| Thin hookup wire, Dupont jumpers | 28–30 AWG, from the keypad board to the Discovery's headers |
+| Mini-USB cable | Power, flashing and debugging |
 
-**Wiring Table (TI-81 → STM32):**
+**Software** (macOS shown; Linux uses `apt` with the same package names):
 
-> **PCB revision note:** The TI-81 was produced in multiple PCB revisions with different internal trace layouts. The wiring documented below applies to **PCB Revision b** (believed to be the most common revision). If your donor board has a different layout, use a multimeter in continuity mode to trace each keypad pad and match it to the firmware names in the table. If you complete a mapping for another revision, please open an issue or PR — it is one of the most valuable contributions you can make.
+```bash
+brew install --cask gcc-arm-embedded   # ARM GCC toolchain, 14.x or later
+brew install cmake ninja open-ocd      # build system and flasher
+```
 
-**Method (Rev b):** The original keypad controller IC is removed from the TI-81 PCB. Individual wires are soldered to the IC pad footprint and run to a Dupont connector harness that plugs into the STM32F429I-DISC1 GPIO headers.
+Optional: VS Code with the **stm32-cube-clangd** extension, for code navigation and a build button.
 
----
-
-**Step 1 — Identify your keypad traces**
-
-The image below shows the back of the Rev b PCB with each keypad switch colour-coded to its column and row line.
-
-![TI-81 Rev b PCB matrix trace map](TI-81bPCB_Mapped2.jpg)
-
----
-
-**Step 2 — Locate the IC pad footprint**
-
-After removing the controller IC, the pad footprint becomes the solder points for your wire harness. The diagram below shows which pad numbers carry each matrix signal. Columns land on pins 59–65; rows on pins 70–77; ON button on pin 5.
-
-![IC pad footprint pin assignments](IC_Matrix_pins.jpg)
+Everything else (ST's HAL drivers, CMSIS, FreeRTOS and LVGL) is already in the repo. You don't need STM32CubeMX to build.
 
 ---
 
-**Step 3 — Wire IC pads to STM32 GPIO**
+## 2. Wire the keypad
 
-> *(Photo of completed Rev b wiring harness — pending. Will be added once wiring is complete.)*
+The TI-81 keypad is a **matrix**: 7 columns × 8 rows of contacts, plus a separate ON key. The firmware drives the columns and reads the rows ([how matrices work](https://pcbiot.com/how-keypad-matrix-works/)).
 
-Use the table below to connect each IC pad to the correct STM32 GPIO pin:
+On a **rev b** board, remove the original keypad controller chip and solder wires to its empty pads, then run them to the Discovery's GPIO headers.
 
-| Firmware Name | STM32 Pin | Function | Rev b IC Pad |
-| :--- | :--- | :--- | :--- |
-| **A1** | PE5 | Column 1 | IC pin 60 |
-| **A2** | PE4 | Column 2 | IC pin 61 |
-| **A3** | PE3 | Column 3 | IC pin 62 |
-| **A4** | PE2 | Column 4 | IC pin 63 |
-| **A5** | PB7 | Column 5 | IC pin 64 |
-| **A6** | PB4 | Column 6 | IC pin 65 |
-| **A7** | PB3 | Column 7 | IC pin 59 |
-| **B1** | PG9 | Row 1 | IC pin 77 |
-| **B2** | PD7 | Row 2 | IC pin 76 |
-| **B3** | PC11 | Row 3 | IC pin 75 |
-| **B4** | PC8 | Row 4 | IC pin 74 |
-| **B5** | PC3 | Row 5 | IC pin 73 |
-| **B6** | PA5 | Row 6 | IC pin 72 |
-| **B7** | PG2 | Row 7 | IC pin 71 |
-| **B8** | PG3 | Row 8 | IC pin 70 |
-| **ON** | PE6 | ON/Interrupt | IC pin 5 |
+**Which pad is which.** The keypad traces on the back of the board, colour-coded by row and column:
 
----
+![TI-81 rev b PCB: keypad trace map](images/TI-81bPCB_Mapped2.jpg)
 
-## 3. Bill of Materials (BOM)
+The controller chip's pads after removal. Columns land on pins 59–65, rows on 70–77, ON on pin 5:
 
-To build a Neo-81, you will need the following components:
+![Keypad controller pad assignments](images/IC_Matrix_pins.jpg)
 
-| Component | Description | Source |
-| :--- | :--- | :--- |
-| **STM32F429I-DISC1** | Discovery kit with STM32F429ZI MCU and 2.4" LCD. | [ST Store](https://www.st.com/en/evaluation-tools/32f429idiscovery.html) |
-| **TI-81 Calculator** | Donor for shell, keypad, and ribbon connector. | Second-hand (eBay/etc) |
-| **Ribbon Connector** | 15-pin 1.25mm or 1.0mm pitch FFC/FPC connector (salvaged or new). | Salvage or Mouser/DigiKey |
-| **Hookup Wire** | 28-30 AWG solid or stranded wire for matrix connections. | Any electronics supplier |
-| **Power Source** | Micro-USB cable (for development) or 4xAAA batteries (original footprint). | Original shell |
+**Where each wire goes:**
+
+| Signal | Discovery pin | Chip pad (rev b) | | Signal | Discovery pin | Chip pad (rev b) |
+|---|---|---|---|---|---|---|
+| Column A1 | PE5 | 60 | | Row B1 | PG9 | 77 |
+| Column A2 | PE4 | 61 | | Row B2 | PD7 | 76 |
+| Column A3 | PE3 | 62 | | Row B3 | PC11 | 75 |
+| Column A4 | PE2 | 63 | | Row B4 | PC8 | 74 |
+| Column A5 | PB7 | 64 | | Row B5 | PC3 | 73 |
+| Column A6 | PB4 | 65 | | Row B6 | PA5 | 72 |
+| Column A7 | PB3 | 59 | | Row B7 | PG2 | 71 |
+| ON key | PE6 | 5 | | Row B8 | PG3 | 70 |
+
+The firmware's copy of this table is in `App/HW/Keypad/keypad.h`.
+
+> **Other board revisions.** TI made the TI-81 with several PCB layouts. On a different revision, trace each keypad contact to the chip with a multimeter and match it to the signal names above. A mapping for another revision is one of the most useful contributions you can make: please open an issue or PR.
 
 ---
 
-## 4. Software Toolchain Setup
-To compile the code and "flash" it onto the STM32, you need the right tools on your computer.
+## 3. Build and flash
 
-1.  **Install the ARM GCC toolchain:** `gcc-arm-none-eabi` 14.x or later.
-    * macOS: `brew install --cask gcc-arm-embedded`
-    * Linux: `sudo apt install gcc-arm-none-eabi`
-2.  **Install CMake** (3.22 or later) and **Ninja** (optional but faster):
-    * macOS: `brew install cmake ninja`
-    * Linux: `sudo apt install cmake ninja-build`
-3.  **Install OpenOCD** to flash the board:
-    * macOS: `brew install open-ocd`
-    * Linux: `sudo apt install openocd`
-4.  **Install VSCode** and the **stm32-cube-clangd** extension for IntelliSense.
+```bash
+git clone https://github.com/mndxc/STM32F429-TI81-Calculator.git
+cd STM32F429-TI81-Calculator
+cmake --preset Debug
+cmake --build build/Debug
+```
 
----
+The `Debug` preset selects the ARM toolchain. If `arm-none-eabi-gcc` isn't found, put the toolchain on your `PATH` first (for ST's bundled copy, `~/Library/Application Support/stm32cube/bundles/gnu-tools-for-stm32/<version>/bin`). In VS Code, the build button in the status bar does the same.
 
-## 5. CubeMX Setup (First Time Only)
+Plug in the Discovery and flash with OpenOCD:
 
-The STM32 HAL, CMSIS, and FreeRTOS vendor sources are not stored in the repository. You must generate them once with STM32CubeMX before your first build. If you cloned the repo and already have these directories populated, skip this section.
+```bash
+openocd -f board/stm32f429disc1.cfg \
+  -c "program build/Debug/STM32F429-TI81-Calculator.elf verify reset exit"
+```
 
-### Steps in CubeMX
-
-1. **New Project → Board Selector → `STM32F429I-DISC1`** → click "Initialize All Peripherals with Default Mode"
-2. **Middleware → FreeRTOS → CMSIS V1** — enable it. This is the only non-default peripheral to add.
-   - In FreeRTOS settings also enable: `USE_IDLE_HOOK`, `USE_MALLOC_FAILED_HOOK` (these control generated stubs in `freertos.c` and must be set in the `.ioc` — they cannot be overridden from user code safely)
-3. **Project Manager** → set Toolchain to **CMake**, set project name
-4. **Generate Code** — this populates `Drivers/STM32F4xx_HAL_Driver/`, `Drivers/CMSIS/`, and `Middlewares/Third_Party/FreeRTOS/`
-
-### Steps after generating
-
-1. Copy the `App/` folder from the repo into the generated project root
-2. In `CMakeLists.txt`, add the App sources (copy the `target_sources` and `target_include_directories` blocks from the repo's `CMakeLists.txt`)
-3. Add `-u _printf_float` to `CMAKE_EXE_LINKER_FLAGS` in `CMakeLists.txt` (required for `%f`/`%g` in `snprintf` with `--specs=nano.specs`)
-4. Paste the FreeRTOS USER CODE overrides into `Core/Inc/FreeRTOSConfig.h` — already present if you copied from the repo; see `/* USER CODE BEGIN Defines */`
-
-> **After any future CubeMX regeneration**, re-apply the manual changes documented in `docs/TECHNICAL.md` "Build Configuration" — CubeMX resets several critical settings.
+The calculator starts on the home screen. To debug, use VS Code's Run and Debug panel with the *STM32Cube: STM32 Launch ST-Link GDB Server* configuration.
 
 ---
 
-## 6. Building the Project
-Once your software is ready, follow these steps to get the Neo-81 firmware running:
-
-1.  **Clone the Repository:**
-    ```bash
-    git clone https://github.com/mndxc/STM32F429-TI81-Calculator.git
-    ```
-    * [New to Git? Start here.](https://docs.github.com/en/get-started/quickstart/hello-world)
-
-2.  **Open in VSCode:**
-    * Open the cloned folder in VSCode.
-    * Install the **stm32-cube-clangd** extension for IntelliSense (disable the Microsoft C/C++ extension for this workspace if prompted).
-
-3.  **Build:**
-
-    The project includes a `CMakePresets.json` that configures the ARM toolchain automatically.
-
-    **VSCode (recommended):** Use the CMake build button in the status bar — the stm32-cube-clangd extension sets up the toolchain automatically.
-
-    **Command line** (ARM toolchain must be on PATH):
-    ```bash
-    export PATH="$HOME/Library/Application Support/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin:$PATH"
-    cmake --preset Debug
-    cmake --build build/Debug
-    ```
-
-4.  **Flash:**
-    * Connect your STM32F4-Discovery board via USB.
-    * Use the **Run and Debug** panel in VSCode, or flash manually with OpenOCD:
-
-    **macOS:**
-    ```bash
-    openocd \
-      -f $(brew --prefix open-ocd)/share/openocd/scripts/board/stm32f429disc1.cfg \
-      -c "program build/Debug/STM32F429-TI81-Calculator.elf verify reset exit"
-    ```
-
-    **Linux:**
-    ```bash
-    openocd \
-      -f /usr/share/openocd/scripts/board/stm32f429disc1.cfg \
-      -c "program build/Debug/STM32F429-TI81-Calculator.elf verify reset exit"
-    ```
-
----
-
-## 7. Host Tests
-
-The project includes a host test suite that runs on your development machine (no hardware required). See [docs/TESTING.md](TESTING.md) for the full suite list and current assertion counts.
-
-Run these commands from the **repo root** (the directory containing `CMakeLists.txt`):
+## 4. Run the host tests (no board needed)
 
 ```bash
 cmake -S App/Tests -B build-tests && cmake --build build-tests
 ctest --test-dir build-tests
 ```
 
-All suites must exit `0`. These tests run automatically on every push via CI — running them locally before opening a PR is strongly recommended.
+Every suite must pass; CI runs the same on every push. What each suite covers, and how to add one: [TESTING.md](TESTING.md).
 
 ---
 
-## 8. Troubleshooting
+## 5. Troubleshooting
 
-* **Screen is white after flashing?** Do a full USB power cycle (unplug and replug). The ILI9341 in RGB interface mode does not always recover cleanly from an SWD reset alone.
-* **Float values show as empty strings?** The linker flag `-u _printf_float` is required when using `--specs=nano.specs`. Check that `CMakeLists.txt` still contains it — it can be silently lost during a CMake refactor.
-* **Keys not responding?** Verify that the ribbon cable is seated firmly. Use a multimeter in continuity mode to trace each ribbon wire to its key matrix row/column, then match it to the GPIO table in section 2 above.
-* **GDB can't connect after using 2nd+ON (power-off screen)?** The firmware blocks on the keypad queue rather than entering true Stop mode on the discovery board prototype. Press ON to wake it, then reconnect GDB.
-* **Build fails with "arm-none-eabi-gcc not found"?** The ARM toolchain must be on your PATH. If using the command-line build, run the `export PATH=...` step shown in section 5 first. If using VSCode, ensure the stm32-cube-clangd extension is installed — it manages the toolchain automatically.
-* **CMake configure fails with `cube-cmake: not found`?** Check `.vscode/settings.json` — it overrides your system PATH via `cmake.environment.PATH`. This entry must include three directories: the ARM toolchain (`gnu-tools-for-stm32/14.3.1+st.2/bin`), the stm32cube-ide-core extension binaries, and the stm32cube-ide-build-cmake extension's `cube-cmake` binary (`resources/cube-cmake/darwin/aarch64`). If the build-cmake extension was updated, find the new version directory and update `.vscode/settings.json` to match.
+| Symptom | Cause and fix |
+|---|---|
+| **White screen after flashing** | The display doesn't always reset with the MCU over SWD. Unplug and replug the USB cable |
+| **Numbers show as blank** | Float `printf` support is missing. The linker needs `-u _printf_float` (it's in `cmake/gcc-arm-none-eabi.cmake`); without it, the firmware blinks its LED at 10 Hz at startup |
+| **No keys work, or the wrong ones** | Check the wiring against the table in step 2, with a multimeter in continuity mode |
+| **`arm-none-eabi-gcc` not found** | Put the ARM toolchain on your `PATH` (step 3) |
+| **`cube-cmake: not found` in VS Code** | Your local `.vscode/settings.json` overrides `PATH`; it must include the ARM toolchain and the STM32Cube extensions' binaries. After an extension update, fix the version folder in that path |
+| **Red squiggles on every `#include` in VS Code** | Disable the Microsoft C/C++ extension for this workspace, build once to create `compile_commands.json`, and restart clangd |
+| **GDB can't connect after `2nd` + `ON`** | The prototype is sitting on its "Powered off" screen. Press `ON`, then reconnect ([why](POWER_AND_DISPLAY.md)) |
+| **Display noise or flicker on your own wiring** | The pixel clock is tuned for the prototype's wiring ([POWER_AND_DISPLAY.md](POWER_AND_DISPLAY.md#display-clock)) |
 
----
+**Changing the CubeMX project** (`.ioc`): regenerating resets several settings the firmware depends on. Read [TECHNICAL.md, "Build Configuration"](TECHNICAL.md#build-configuration--read-before-building) and gotcha #1 in [GOTCHAS.md](GOTCHAS.md) first.
 
-[⬅ Back to Main README](../README.md)
+Still stuck? Open an issue with your board, the exact error or a photo of the screen, and your OS and toolchain version.

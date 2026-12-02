@@ -5,7 +5,7 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
 
-![Calculator running on STM32F429I-DISC1](docs/Image_2.jpg)
+![Calculator running on STM32F429I-DISC1](docs/images/Image_2.jpg)
 
 ## Why
 
@@ -56,11 +56,11 @@ All host tests pass on plain x86/ARM Linux and macOS with any standard C compile
 | Understand the architecture | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Read the full technical reference | [docs/TECHNICAL.md](docs/TECHNICAL.md) |
 | Run the host tests | [docs/TESTING.md](docs/TESTING.md) |
-| Troubleshoot common issues | [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
+| Troubleshoot common issues | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md#5-troubleshooting) |
 | See what's next | [ROADMAP.md](ROADMAP.md) |
 | See how it got here | [docs/DEVLOG.md](docs/DEVLOG.md) |
-| Understand display stability and power-off behaviour | [docs/DISPLAY_STABILITY.md](docs/DISPLAY_STABILITY.md) |
-| Understand power management and Stop mode | [docs/POWER_MANAGEMENT.md](docs/POWER_MANAGEMENT.md) |
+| Understand the display and power-off | [docs/POWER_AND_DISPLAY.md](docs/POWER_AND_DISPLAY.md) |
+| Browse all firmware docs | [docs/](docs/README.md) |
 | Contribute | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Design the hardware (boards, enclosure) | [hardware/README.md](hardware/README.md) |
 
@@ -73,7 +73,7 @@ Some reference material can't be published (it's copyrighted by TI or by part ve
 | `_reference/…` | What it holds | Where to get it |
 |---|---|---|
 | `guidebook/` | The TI-81 Guidebook (PDF and a Markdown transcription). It is the behavioural spec for every calculator feature | TI's original manual: any TI-81 guidebook scan or the printed booklet |
-| `datasheets/` | Vendor datasheets for the parts in [docs/PCB_DESIGN.md](docs/PCB_DESIGN.md) and `hardware/` | Each manufacturer's product page (part numbers are in the docs) |
+| `datasheets/` | Vendor datasheets for the parts in `hardware/` | Each manufacturer's product page (part numbers are in the docs) |
 | `kicad-libs/` | Downloaded KiCad libraries, e.g. the CDFER JLCPCB library | KiCad's Plugin and Content Manager |
 | `TI-81 Stuff/` | Teardown photos and measurements of original TI-81s | Your own calculator |
 

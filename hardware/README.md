@@ -1,6 +1,6 @@
 # Neo-81 hardware
 
-Everything for the physical calculator: boards, libraries and enclosure. The firmware is at the repo root, and the board design notes are in [`docs/PCB_DESIGN.md`](../docs/PCB_DESIGN.md).
+Everything for the physical calculator: boards, libraries and enclosure. The firmware is at the repo root.
 
 | Folder | What it is | Status |
 |---|---|---|

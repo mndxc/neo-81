@@ -28,7 +28,7 @@ Three behaviours drive most of the design:
 
 | VBAT | What happens | Source |
 |---|---|---|
-| ~3.6 V | Firmware low-battery warning, then shutdown (planned) | `docs/PCB_DESIGN.md` |
+| ~3.6 V | Firmware low-battery warning, then shutdown (planned) | The first power plan (old `docs/PCB_DESIGN.md`) |
 | ~3.3 V | RT8059 runs out of headroom: +3V3 starts to sag below 3.15 V (≈ 0.1 V drop at 300 mA, so from VBAT ≈ 3.25 V) | [RT-8059 EC table], BOM block 3 |
 | 3.25–3.45 V | AW9364 loses regulation and the backlight dims (Vf + 50 mV) | [AW T-EC], [ER §4.4] |
 | < 3.0 V on +3V3 | W25Q128 limited to 104 MHz (needs ≥ 3.0 V for 133 MHz) | [WB §9.2] |
@@ -328,7 +328,7 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ### Why this part ✅
 
-- **Inherited, then re-checked.** The RT8059 came from the first power plan (`docs/PCB_DESIGN.md`) and survived every revision since: 1-cell Li-ion input range (2.8–5.5 V), 1 A against a ≤ 0.45 A load, **100 % duty** (low-dropout mode, so +3V3 tracks SYS on a low cell instead of collapsing), internal compensation, no Schottky, TSOT-23-5. Six parts round it, all Basic except L2.
+- **Inherited, then re-checked.** The RT8059 came from the first power plan (old `docs/PCB_DESIGN.md`) and survived every revision since: 1-cell Li-ion input range (2.8–5.5 V), 1 A against a ≤ 0.45 A load, **100 % duty** (low-dropout mode, so +3V3 tracks SYS on a low cell instead of collapsing), internal compensation, no Schottky, TSOT-23-5. Six parts round it, all Basic except L2.
 - **Not researched:** alternatives. Nothing about this rail has pushed for one; the part's weak points (±3 % output accuracy, no published light-load behaviour, typ-only current limit) are covered below and in "Still to verify".
 - **Stock:** 39,055 at JLCPCB, $0.17, Extended (BOM_DRAFT block 3).
 
@@ -582,7 +582,7 @@ PB0 has three states: **driven high** = turn the Pi on; **input** (high-Z, no pu
 
 ### Why this part ✅
 
-- **Inherited from the first plan** (`docs/PCB_DESIGN.md`), back when the H7B0's 128 KB flash meant the firmware itself would run from external flash (XIP). The move to the H743 (1 MB internal) left it holding user data only.
+- **Inherited from the first power plan** (old `docs/PCB_DESIGN.md`), back when the H7B0's 128 KB flash meant the firmware itself would run from external flash (XIP). The move to the H743 (1 MB internal) left it holding user data only.
 - **16 MB is ≈ 600× what the data needs** (≈ 20–25 KB today: the program store is 19,576 B, `prgm_exec.h`, plus the persist block). It is kept because it is a **Basic** part (no $3 Extended fee, 61,498 in stock, $2.16), and because it is the planned overflow if the firmware outgrows the 1 MB internal flash: LVGL fonts and images could move here (PIN_PLAN). That would need memory-mapped mode (see erratum 2.7.5 in Gotchas). Smaller W25Q parts were not researched.
 - **Why the -IQ ordering code:** "Q" means **QE = 1 is fixed at the factory** and /HOLD is disabled, so /WP and /HOLD are always IO2/IO3 and need no pull-ups; "I" is industrial, −40 to +85 °C **[WB §11 Ordering Information, notes 5]**. The -IM code ships with QE = 0 and a different device ID: don't substitute it.
 
@@ -1059,7 +1059,7 @@ Checked pin by pin on 2026-11-29: every main-board net lands on **J4 pin 51 − 
 - **RESX is held high by R1, so "power-on reset" never happens by itself.** ILI §12.1: with RESX high at power-up, a hardware reset must follow, or correct operation "is not guaranteed". Firmware always pulses PD13 at boot.
 - **The control lines must not float (fixed 2026-11-30 with R29).** The H7's GPIOs reset to analog (high-Z), and until then nothing on either board held CSX, RDX, WRX or D/CX: stray writes, or the panel driving DB0–DB15 if RDX floated low, during reset, before programming, in ROM DFU (where SPI4 drives PE13 = DB10, §1) and in Standby (floating CMOS inputs draw current). R29 holds CSX high in all of those states, and with CSX high the panel ignores every other line. Don't remove it to "save a part".
 - **An MCU reset leaves the panel running.** PD13 goes to analog (high-Z), R1 keeps RESX high, R29 keeps CSX high (no stray writes), and the panel goes on showing its GRAM, while the AW9364's EN pull-down turns the backlight off (§6). So a crash, watchdog or DFU entry shows a dark screen, not garbage or white. Boot's hardware reset then starts from a known state.
-- **"Off" now looks like off.** In 8080 mode the panel holds its own image, so the prototype's white fade (RGB mode, [POWER_MANAGEMENT](../../docs/POWER_MANAGEMENT.md)) goes away: backlight off → Display Off (28h) → Sleep In (10h) blanks the panel and keeps GRAM. The IPS panel is normally black, so the unlit glass is dark 🔶. Sleep In takes 120 ms to finish: don't enter ship mode (which drops +3V3) sooner.
+- **"Off" now looks like off.** In 8080 mode the panel holds its own image, so the prototype's white fade (RGB mode, [POWER_AND_DISPLAY](../../docs/POWER_AND_DISPLAY.md)) goes away: backlight off → Display Off (28h) → Sleep In (10h) blanks the panel and keeps GRAM. The IPS panel is normally black, so the unlit glass is dark 🔶. Sleep In takes 120 ms to finish: don't enter ship mode (which drops +3V3) sooner.
 - **TE is an output that can float.** With the FFC unplugged (bench, carrier swap) PD6 is an open input with EXTI6 armed; enable the MCU's pull-down on PD6. TE is held low in Sleep In and when TE is off, so it generates no interrupts in Stop.
 - **Image sticking is the long-term risk**, not burn-in. The TI-81's automatic power-down (blank after idle) protects the panel; don't add a mode that keeps a static screen lit for hours, and prefer the Sleep In path over "backlight off only" for long idles [ER §7].
 

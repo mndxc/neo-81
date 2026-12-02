@@ -1,4 +1,4 @@
-# Architecture Overview — STM32F429 TI-81 Calculator
+# Firmware architecture
 
 A 5-minute orientation for new contributors. For the full technical reference see [TECHNICAL.md](TECHNICAL.md).
 

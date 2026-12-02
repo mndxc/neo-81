@@ -99,7 +99,7 @@ static void test_arithmetic(void)
 /* Invariants:
  *   - TI-81 convention: unary minus has lower precedence than ^, so -3^2 = -9, not 9.
  *   - '-' after '^' and before a digit or '.' is tokenized as a negative literal, not
- *     binary subtraction (Gotcha #10 in CLAUDE.md); e.g. 2^-3 = 0.125.
+ *     binary subtraction (docs/GOTCHAS.md #10); e.g. 2^-3 = 0.125.
  *   - (-3)^2 = 9 because the parenthesis changes the base before ^ is applied.
  *   - NOT tested: double negation (--), unary minus applied to a function result.         */
 static void test_negation(void)
@@ -232,7 +232,7 @@ static void test_trig_degrees(void)
 
 /* Invariants:
  *   - Hyperbolic functions are keyword-matched; 'sinh' must not tokenize as 'sin'+'h'
- *     (prefix-order guard in cmd_table[] — see T1-A in CLAUDE.md Quality Scorecard).
+ *     (prefix-order guard in cmd_table[] — an architecture-review fix).
  *   - Inverse hyperbolics are round-trippable: asinh(sinh(1)) ≈ 1.
  *   - Domain errors: acosh(<1), atanh(±1) return CALC_ERR_DOMAIN.
  *   - NOT tested: large-argument overflow (sinh(1000)), negative domain for acosh.         */
