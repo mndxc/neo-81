@@ -1,6 +1,8 @@
 # Main board rev 1: JLCPCB order
 
-Generated 2026-12-01 by `route/make_fab.sh` (run from `hardware/h7b0-board/`). The script checks ERC (errors and warnings; the one reviewed exclusion, U1's VCAP pins, is explained in the schematic) and DRC (every severity, schematic parity, unconnected), and stops on any violation. It also stops if the front paste layer has anything on it, or if the BOM and the CPL name different parts. **Re-run it after any board change, and never edit these files by hand.**
+**ORDERED 2026-12-01 and FROZEN (git tag `main-board-rev-1`).** These are the files that were sent. Don't regenerate them; board changes go to rev 2 (parking lot in `../../README.md`).
+
+Generated 2026-12-01 by `route/make_fab.sh` (run from `hardware/h7b0-board/`). The script checks ERC (errors and warnings; the one reviewed exclusion, U1's VCAP pins, is explained in the schematic) and DRC (errors and warnings, schematic parity, unconnected; the one exclusion, U2's enlarged thermal vias, carries its reason in the project file), and stops on any violation. It also stops if the front paste layer has anything on it, or if the BOM and the CPL name different parts. **Never edit these files by hand.**
 
 | File | Upload to |
 |---|---|
