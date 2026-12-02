@@ -59,7 +59,7 @@ Nothing is left to do on the board before upload. The last open items were settl
 | Tooling holes | Added by JLCPCB. Check in the preview that none lands on a keypad pad or inside the outline's key area; ask for them on the rails if it does |
 | Confirm parts placement | **Yes.** The last chance to catch a rotated IC or connector |
 
-**Parts (84 per board):** 37 BOM lines, 11 of them Extended (U1, U2, U3, U6, U7, U8, J2, J3, J4, L1/L3, L2). Copper-only footprints are left out of the BOM and CPL on purpose: the 50 key pads, J5 and J8 (hand-wired Pi pads), J6 and J7 (unfitted header pads), JP1 and JP2 (solder jumpers; JP2 is copper-bridged), TP1–TP34 and the mounting holes. If the BOM step lists any of these, something went wrong.
+**Parts (84 per board):** 37 BOM lines, 12 of them Extended (U1, U2, U3, U6, U7, U8, J2, J3, J4, L1/L3, L2, Y2). Copper-only footprints are left out of the BOM and CPL on purpose: the 50 key pads, J5 and J8 (hand-wired Pi pads), J6 and J7 (unfitted header pads), JP1 and JP2 (solder jumpers; JP2 is copper-bridged), TP1–TP34 and the mounting holes. If the BOM step lists any of these, something went wrong.
 
 ## Check in JLCPCB's viewers
 
