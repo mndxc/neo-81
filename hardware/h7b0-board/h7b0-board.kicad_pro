@@ -70,7 +70,12 @@
         }
       },
       "diff_pair_dimensions": [],
-      "drc_exclusions": [],
+      "drc_exclusions": [
+        [
+          "lib_footprint_mismatch|170700000|151600000|182016f2-36b1-4a3d-9dd4-0f50afb0ba90|00000000-0000-0000-0000-000000000000",
+          "U2 thermal vias enlarged on purpose 2026-12-01: 0.2 -> 0.3 mm drill, 0.5 -> 0.56 mm pad, so JLCPCB needs no 4-wire Kelvin test (ORDER.md)"
+        ]
+      ],
       "meta": {
         "version": 2
       },

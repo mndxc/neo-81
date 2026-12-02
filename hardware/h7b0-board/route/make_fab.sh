@@ -25,7 +25,9 @@ grep -q 'Found 0 violations' "$TMP/erc.out" || { cat "$TMP/erc.out"; echo 'ERC n
 # --refill-zones): found 2026-12-01, two GND vias added after the last fill sat inside the In3 +3V3
 # fill (a GND/+3V3 short in the plotted copper) while an in-memory refill reported DRC 0. If this
 # fails with zone clearances, refill in KiCad (B) and save, then re-run.
-$K pcb drc --severity-all --schematic-parity -o "$TMP/drc.rpt" $NAME.kicad_pcb > "$TMP/drc.out"
+# Errors and warnings, not exclusions: the one exclusion (U2 footprint differs from the
+# library: thermal vias enlarged to 0.3 mm, 2026-12-01) carries its reason in the project file.
+$K pcb drc --severity-error --severity-warning --schematic-parity -o "$TMP/drc.rpt" $NAME.kicad_pcb > "$TMP/drc.out"
 [ "$(grep -c 'Found 0 ' "$TMP/drc.out")" = 3 ] || { cat "$TMP/drc.out"; echo 'DRC not clean (stale zone fill? press B in KiCad and save)'; exit 1; }
 
 # Keep the hand-written ORDER.md; replace everything generated.

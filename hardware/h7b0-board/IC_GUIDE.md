@@ -280,7 +280,7 @@ All on B.Cu, in the bottom-right corner between J2 (USB-C) and J3 (cell). Distan
 
 | Item | As placed | Status |
 |---|---|---|
-| U2 | (170.7, 151.6), 180°; EP with nine 0.2 mm thermal vias into In1/In4 | ✅ routed (stage 2) |
+| U2 | (170.7, 151.6), 180°; EP with nine 0.3 mm thermal vias (0.56 mm pads; 0.2 mm until 2026-12-01, enlarged to avoid JLCPCB's 4-wire Kelvin test) into In1/In4 | ✅ routed (stage 2) |
 | PMID caps | C19 1.9 mm, C30 3.9 mm from pin 23, in a column on a B.Cu pour; returns through 3 vias to In4 directly under the pour (1.05 mΩ). C31 (6.0 mm) and the pour's arm to Q1 removed 2026-11-28 | ✅ TI rule 1 |
 | SW node | B.Cu pour over pins 19/20, C21 and L1 pad 1 only (≈ 6 × 1.5 mm); L1 3.1 mm from pin 16 on its SYS side | ✅ TI rule 2 |
 | SYS / BAT caps | C22 ≈ 2.1 mm, C24 ≈ 2.7 mm from their pins; C23 ≈ 6 mm via the In3 trunk (2026-12-01, BOM correction 16) | ✅ TI rule 3 (C22) |
