@@ -4,16 +4,21 @@
 
 The order assumed is the prototype minimum, **5 bare boards, 2 assembled**, Economic PCBA, parts on one side, except the carrier: **4 assembled of 5** (2026-11-29: one reference, three for the three panels; the fifth bare). JLCPCB's assembly-quantity choices weren't checked: if the quote page doesn't offer 4, assemble all 5 (≈ +$0.75).
 
-## Summary
+## Summary: actual spend
 
-| Item | Cost |
-|---|---|
-| Display carrier: 5 boards, 4 assembled | **≈ $19.95** |
-| Main board: 5 boards (6-layer, ENIG), **3 assembled** | **$177.84 actual** (see below) |
-| FFC cables: **ordered 2026-12-02 from Digi-Key** (GCT 3 × 50 mm 05-50-A-0050-A-4-06-4-T + 3 × 101 mm -0101-, tin, type A; USPS Ground Advantage; LCSC offered no combine-with-JLCPCB option) | $8.97 + $4.99 shipping + ≈ $2.36 tariff = **≈ $16.32** |
-| **Total** | **≈ $199 + shipping** (main board actual, the rest estimated) |
+What has been paid so far, from the invoices (kept beside the main board's order files in `h7b0-board/fab-outputs/rev-1/`, which are git-ignored because they carry a home address).
 
-Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
+| Date | Purchase | Detail | Paid |
+|---|---|---|---|
+| 2025-10-16 | 3 × ER-TFT028A2-4 panels (buydisplay / EastRising, order #100094472) | 3 × $7.08 = $21.24 + $10.70 shipping | **$31.94** |
+| 2026-11-30 | Display carrier rev A (JLCPCB, order SMT026112964157-Y13) | **5 assembled** (not the 4 priced below) × $10.55 = **$52.75** merchandise; Global Standard Line, CPT (import duty, if any, is billed on delivery) | **$52.75 + shipping, less any coupon** 🔶 grand total not readable on the saved invoice |
+| 2026-12-01 | Main board rev 1 (JLCPCB, order SMT026120261046-Y14) | 2 bare × $11.38 + 3 assembled × $63.36 = $212.84, − $35.00 discount = $177.84; $36.20 UPS shipping; $62.25 import taxes; $4.44 duty fee (DDP) | **$280.73** |
+| 2026-12-02 | FFC cables (Digi-Key sales order 103283466) | GCT 3 × 50 mm 05-50-A-0050-A-4-06-4-T + 3 × 101 mm -0101-, tin, type A; $8.97 + $4.99 USPS Ground Advantage + ≈ $2.36 tariff (estimate) | **≈ $16.32** |
+| | **Total so far** | | **≈ $381.74 + the carrier's shipping** |
+
+Still to buy: the LiPo cell (not chosen yet; size depends on the battery compartment). Not counted: the TI-81 donor case and keypad, and the STM32F429 Discovery used for the prototype firmware.
+
+The tables below are the **pre-order estimates**, kept for reference: the carrier was priced at 4 assembled on Economic PCBA (≈ $19.95); the main board at Economic PCBA.
 
 ## Display carrier (exact BOM)
 
