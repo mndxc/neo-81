@@ -13021,7 +13021,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2404180925_Seiko-Epson-Q13FC13500004_C32346.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C6554955.pdf"
 			(at 370.84 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13043,7 +13043,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C32346"
+		(property "LCSC" "C6554955"
 			(at 370.84 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13054,7 +13054,7 @@
 				)
 			)
 		)
-		(property "MPN" "Q13FC13500004"
+		(property "MPN" "FC-135R 32.7680KA-A3"
 			(at 370.84 147.32 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -13539,7 +13539,7 @@
 			)
 		)
 	)
-	(text "STM32H743VGT6 (LQFP100). Pin map: PIN_PLAN.md. Parts: BOM_DRAFT.md block 1.\n\nSupplies (DS12110 Table 9, Fig 15):\n- VDD x5 (11, 27, 50, 75, 100) + VBAT: one 100 nF at each pin (C1-C5, C12; on the board\n  C1 sits at VBAT and C12 at VDD 27), + C6 4.7 uF bulk.\n- VCAP (48, 73): 2.2 uF each (C7, C8), ESR < 100 mOhm. LDO only, no SMPS on this package.\n- VDDA (21) + VREF+ (20) joined, fed through FB1; C9 1 uF + C10/C11 100 nF, one at each pin.\n- VBAT (6) tied to +3V3 with C12 (BOM correction 1: never from the LiPo; VBAT max 3.6 V).\n- VDD33USB is bonded to VDD on LQFP100: firmware sets PWR_CR3 USB33DEN.\n- NRST: C13 only (internal pull-up). BOOT0: R1 10k to GND; JP1 copper\n  solder jumper to +3V3 for ROM DFU.\n- WRX (PD5, pin 86): R28 33R in series, shorted by JP2 (copper-bridged solder jumper).\n  As built = no resistor. Cut JP2 to damp WRX ringing (IC_GUIDE sec. 8).\n- CSX (PD7, pin 88): R29 10k pull-up holds the panel deselected while the FMC pins are\n  high-Z (reset, ROM DFU, Standby, unprogrammed MCU) (IC_GUIDE sec. 8).\n\nSpare pins: PA4-PA10, PA15, PB1, PB4, PB15, PC11, PC12, PD2, PD3 (on J7; PA9/PA10 on J6);\nPC2_C/PC3_C analog-only. PC13: no-connect, leave in analog mode (ES0392 2.2.30).\nPi Zero 2 W link: PA2/PA3 = USART2 TX/RX (AF7), PB0 = PI_EN (Pi 5V sheet).\nPA9/PA10 = USART1 debug UART, on the unfitted header J6.\nPC4/PC5 (CC sense) are TT_a: 3.6 V max. Series 10k + hold caps are on the USB-C sheet.\n\nDECISION 6 (HSE frequency, frozen 2026-11-27) = 8 MHz 5032, YXC X50328MSB2GI\n  (C115962, Basic) + 2 x 30 pF. Alternative: 12 MHz 3225 C9002 (Basic), same caps.\nDECISION 5 (LSE accuracy, decided 2026-11-27) = Seiko Q13FC13500004 (C32346,\n  CL 12.5 pF, Basic) + 2 x 10 pF: runs ~63 ppm fast, trim with RTC smooth\n  calibration; LSEDRV = Medium-high. Alternative: 7 pF SC-32S C97604 (Extended, +$3.07).\nOPEN DECISION 11 (assumption): C_stray = 5 pF (HSE) / 3 pF (LSE) in the load-cap\n  maths. Measure the frequency on the first board.\nDECISION 10 (confirmed 2026-11-27): ROM USB DFU on PA11/PA12 (AN2606 Table 145)."
+	(text "STM32H743VGT6 (LQFP100). Pin map: PIN_PLAN.md. Parts: BOM_DRAFT.md block 1.\n\nSupplies (DS12110 Table 9, Fig 15):\n- VDD x5 (11, 27, 50, 75, 100) + VBAT: one 100 nF at each pin (C1-C5, C12; on the board\n  C1 sits at VBAT and C12 at VDD 27), + C6 4.7 uF bulk.\n- VCAP (48, 73): 2.2 uF each (C7, C8), ESR < 100 mOhm. LDO only, no SMPS on this package.\n- VDDA (21) + VREF+ (20) joined, fed through FB1; C9 1 uF + C10/C11 100 nF, one at each pin.\n- VBAT (6) tied to +3V3 with C12 (BOM correction 1: never from the LiPo; VBAT max 3.6 V).\n- VDD33USB is bonded to VDD on LQFP100: firmware sets PWR_CR3 USB33DEN.\n- NRST: C13 only (internal pull-up). BOOT0: R1 10k to GND; JP1 copper\n  solder jumper to +3V3 for ROM DFU.\n- WRX (PD5, pin 86): R28 33R in series, shorted by JP2 (copper-bridged solder jumper).\n  As built = no resistor. Cut JP2 to damp WRX ringing (IC_GUIDE sec. 8).\n- CSX (PD7, pin 88): R29 10k pull-up holds the panel deselected while the FMC pins are\n  high-Z (reset, ROM DFU, Standby, unprogrammed MCU) (IC_GUIDE sec. 8).\n\nSpare pins: PA4-PA10, PA15, PB1, PB4, PB15, PC11, PC12, PD2, PD3 (on J7; PA9/PA10 on J6);\nPC2_C/PC3_C analog-only. PC13: no-connect, leave in analog mode (ES0392 2.2.30).\nPi Zero 2 W link: PA2/PA3 = USART2 TX/RX (AF7), PB0 = PI_EN (Pi 5V sheet).\nPA9/PA10 = USART1 debug UART, on the unfitted header J6.\nPC4/PC5 (CC sense) are TT_a: 3.6 V max. Series 10k + hold caps are on the USB-C sheet.\n\nDECISION 6 (HSE frequency, frozen 2026-11-27) = 8 MHz 5032, YXC X50328MSB2GI\n  (C115962, Basic) + 2 x 30 pF. Alternative: 12 MHz 3225 C9002 (Basic), same caps.\nDECISION 5 (LSE accuracy, decided 2026-11-27) = Epson FC-135R 32.7680KA-A3 (C6554955,\n  CL 12.5 pF, Extended; C32346 is flagged hard to assemble) + 2 x 10 pF: runs ~63 ppm fast, trim with RTC smooth\n  calibration; LSEDRV = Medium-high. Alternative: 7 pF SC-32S C97604 (Extended, +$3.07).\nOPEN DECISION 11 (assumption): C_stray = 5 pF (HSE) / 3 pF (LSE) in the load-cap\n  maths. Measure the frequency on the first board.\nDECISION 10 (confirmed 2026-11-27): ROM USB DFU on PA11/PA12 (AN2606 Table 145)."
 		(exclude_from_sim no)
 		(at 7.62 15.24 0)
 		(effects

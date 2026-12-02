@@ -16,6 +16,7 @@ P = {
     'C115962': ('X50328MSB2GI', 'YXC', J + '2403291504_YXC-Crystal-Oscillators-X50328MSB2GI_C115962.pdf'),
     'C1658': ('0603CG300J500NT', 'FH (Guangdong Fenghua)', J + '2304140030_FH--Guangdong-Fenghua-Advanced-Tech-0603CG300J500NT_C1658.pdf'),
     'C32346': ('Q13FC13500004', 'Seiko Epson', J + '2404180925_Seiko-Epson-Q13FC13500004_C32346.pdf'),
+    'C6554955': ('FC-135R 32.7680KA-A3', 'Seiko Epson', 'https://www.lcsc.com/datasheet/C6554955.pdf'),
     'C1634': ('CL10C100JB8NNNC', 'Samsung Electro-Mechanics', J + '2304140030_Samsung-Electro-Mechanics-CL10C100JB8NNNC_C1634.pdf'),
     'C15850': ('CL21A106KAYNNNE', 'Samsung Electro-Mechanics', J + '2304140030_Samsung-Electro-Mechanics-CL21A106KAYNNNE_C15850.pdf'),
     'C1622': ('CL10B473KB8NNNC', 'Samsung Electro-Mechanics', J + '2304140030_Samsung-Electro-Mechanics-CL10B473KB8NNNC_C1622.pdf'),

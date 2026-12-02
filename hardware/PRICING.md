@@ -9,9 +9,9 @@ The order assumed is the prototype minimum, **5 bare boards, 2 assembled**, Econ
 | Item | Cost |
 |---|---|
 | Display carrier: 5 boards, 4 assembled | **≈ $19.95** |
-| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $137** |
+| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $140** |
 | FFC cables (LCSC, combined shipping): 5 × 50 mm + 5 × 60 mm, length not final (live 2026-11-29) | ≈ $1.22 |
-| **Total** | **≈ $158 + shipping** (≈ $128 with the High-Layer $30 coupon) |
+| **Total** | **≈ $161 + shipping** (≈ $131 with the High-Layer $30 coupon) |
 
 Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
 
@@ -46,26 +46,26 @@ Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_
 | AW9364DNR (backlight driver) | C401007 | Extended | 6,908 | $0.1920 |
 | TYPE-C-31-M-12 | C165948 | Extended | 391,723 | $0.1874 |
 | RT8059GJ5 (3.3 V buck) | C20542 | Extended | 39,055 | $0.1704 |
-| 32.768 kHz crystal, Epson Q13FC13500004 | C32346 | **Basic** | 217,482 | $0.1495 |
+| 32.768 kHz crystal, Epson FC-135R 32.7680KA-A3 (swapped 2026-12-01 from Basic C32346, which JLCPCB flags "Assembly Difficulty: High" and would move to Standard PCBA) | C6554955 | Extended | 10,124 (2026-12-01) | $0.2122 (2026-12-01) |
 | TPD4E05U06DQAR (USB ESD) | C138714 | Extended | 22,012 | $0.0844 |
 | 1 µH inductor, FNR4030S1R0MT (L1 charger and L3 Pi boost: 2 per board) | C167865 | Extended | 6,957 | $0.0571 each |
 | 2.2 µH buck inductor, SMNR4020-2.2UH | C135262 | Extended | 116,878 | $0.0534 |
 | 65 passives, LED + 1N4148W (19 part numbers, all Basic; R28's 33 Ω C23140 added 2026-11-29, price not yet read live; the lowest stock is 30 pF C1658 at 507 k) | various | **Basic** | ≥ 507 k each | ≈ $0.6794 total |
-| **Per board** | | | | **≈ $18.33** (2026-12-01 re-read of all 37 lines: **$18.22**) |
+| **Per board** | | | | **≈ $18.39** (2026-12-01 re-read of all 37 lines: **$18.28** with the Y2 swap) |
 
-Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch; on 2026-11-28 the Pi switch (AO3401A, 2N7002) and C31 gave way to the TPS61023 boost with L3, C40–C43, R25, R26 (BOM_DRAFT correction 11; new parts read live that day). All three parts that couldn't be read on 2026-11-27 (AO3401A, 2N7002, 120 Ω) were read on 2026-11-28: all Basic, all in stock. The crystals are Basic parts.
+Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRAFT correction 1), the BQ25601 and the RT4812 boost. Added: AW9364DNR, the BQ25895, and the AO3401A back as the Pi switch; on 2026-11-28 the Pi switch (AO3401A, 2N7002) and C31 gave way to the TPS61023 boost with L3, C40–C43, R25, R26 (BOM_DRAFT correction 11; new parts read live that day). All three parts that couldn't be read on 2026-11-27 (AO3401A, 2N7002, 120 Ω) were read on 2026-11-28: all Basic, all in stock. Y1 is Basic; Y2 is Extended since 2026-12-01 (see its row).
 
 | Item | Detail | Cost for 2 assembled |
 |---|---|---|
 | PCB, 6-layer, **ENIG** | 72.3 × 115 mm, qty 5, 7–8 day build. ENIG is needed for the carbon-pill keypad pads (OSP would be $38.40) | $56.00 |
 | *PCB, 4-layer alternative* | *Same size, qty 5, 3–4 day build, HASL/OSP (ENIG not quoted)* | *$30.20* |
-| Parts | $18.33 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $36.66 |
+| Parts | $18.39 per board × 2 (plus JLCPCB minimum quantities on passives: a few cents) | ≈ $36.78 |
 | Setup + stencil | | $9.71 |
-| Extended feeder loading | **11** Extended parts × $3.07 | $33.77 |
+| Extended feeder loading | **12** Extended parts × $3.07 | $36.84 |
 | SMT joints | ≈ 390 per board × 2 × $0.0016 | ≈ $1.25 |
-| **Total (6-layer ENIG)** | | **≈ $137** |
+| **Total (6-layer ENIG)** | | **≈ $140** |
 
-**Where the money goes:** the MCU ($23.52 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 11 remaining Extended parts are ICs, connectors or power inductors with no Basic equivalent in stock (checked 2026-11-27).
+**Where the money goes:** the MCU ($23.52 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 12 Extended parts are ICs, connectors, power inductors or the LSE crystal; the first 11 have no Basic equivalent in stock (checked 2026-11-27), and the only Basic 32.768 kHz crystal (C32346) is flagged hard to assemble.
 
 ## Other items
 

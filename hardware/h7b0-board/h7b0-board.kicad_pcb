@@ -42480,7 +42480,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Datasheet" "https://www.lcsc.com/datasheet/lcsc_datasheet_2404180925_Seiko-Epson-Q13FC13500004_C32346.pdf"
+		(property "Datasheet" "https://www.lcsc.com/datasheet/C6554955.pdf"
 			(at 0 0 270)
 			(unlocked yes)
 			(layer "B.Fab")
@@ -42508,7 +42508,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C32346"
+		(property "LCSC" "C6554955"
 			(at 0 0 270)
 			(layer "B.SilkS")
 			(hide yes)
@@ -42521,7 +42521,7 @@
 				(justify mirror)
 			)
 		)
-		(property "MPN" "Q13FC13500004"
+		(property "MPN" "FC-135R 32.7680KA-A3"
 			(at 0 0 270)
 			(layer "B.SilkS")
 			(hide yes)

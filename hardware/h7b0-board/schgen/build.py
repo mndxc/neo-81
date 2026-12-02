@@ -87,7 +87,7 @@ def mcu():
     cap(sh, 'C15', '30pF 50V C0G', 'C1658', 'C0603', 124, 66, 'HSE_OUT', 'GND')
     # LSE: 32.768 kHz, 2 x 10 pF  (OPEN DECISION 5)
     sh.part('Device:Crystal', 'Y2', '32.768kHz CL12.5pF', 146, 58, nets={'1': 'LSE_IN', '2': 'LSE_OUT'},
-            fp='Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm', fieldpos=((146, 55.5), (146, 60.5), None), **info('C32346'))
+            fp='Crystal:Crystal_SMD_3215-2Pin_3.2x1.5mm', fieldpos=((146, 55.5), (146, 60.5), None), **info('C6554955'))
     cap(sh, 'C16', '10pF 50V C0G', 'C1634', 'C0603', 138, 66, 'LSE_IN', 'GND')
     cap(sh, 'C17', '10pF 50V C0G', 'C1634', 'C0603', 154, 66, 'LSE_OUT', 'GND')
     # SWD + SWO (Tag-Connect, copper only)
@@ -115,8 +115,8 @@ def mcu():
         '',
         'OPEN DECISION 6 (HSE frequency): wired default = 8 MHz 5032, YXC X50328MSB2GI',
         '  (C115962, Basic) + 2 x 30 pF. Alternative: 12 MHz 3225 C9002 (Basic), same caps.',
-        'OPEN DECISION 5 (LSE accuracy): wired default = Seiko Q13FC13500004 (C32346,',
-        '  CL 12.5 pF, Basic) + 2 x 10 pF: runs ~45 ppm fast, trim with RTC smooth',
+        'OPEN DECISION 5 (LSE accuracy): wired default = Epson FC-135R 32.7680KA-A3 (C6554955,',
+        '  CL 12.5 pF, Extended; Basic C32346 is flagged hard to assemble) + 2 x 10 pF: runs ~45 ppm fast, trim with RTC smooth',
         '  calibration; LSEDRV = Medium-high. Alternative: 7 pF SC-32S C97604 (Extended, +$3.07).',
         'OPEN DECISION 11 (assumption): C_stray = 5 pF (HSE) / 3 pF (LSE) in the load-cap',
         '  maths. Measure the frequency on the first board.',
