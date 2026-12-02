@@ -9,11 +9,23 @@ Generated 2026-12-01 by `route/make_fab.sh` (run from `hardware/h7b0-board/`). T
 | `CPL-h7b0-board.csv` | PCBA step: CPL (pick and place; 84 parts, all `Bottom`) |
 | `gerber/` | The same files unzipped, plus drill maps (PDF), for looking at |
 
-## Not yet: do these before uploading
+## Ready to upload (re-checked 2026-12-01)
 
-1. **The user's look in KiCad** at the charger control lines (STAT, TS, REGN, CHG_OTG, I²C round U2), and at the Pi 5 V boost block if it hasn't had one (ROUTING_PLAN progress log, 2026-11-28 "Worth a look ★"). Any change: re-run `route/make_fab.sh`.
-2. **USB-C J2 case-opening check** (BACKLOG "USB-C J2"). If J2 moves back, `route/route_usb.py` re-routes it; then re-run.
-3. **JST pin 1 = cell +** against the cell you buy (PARTS_VERIFICATION).
+Nothing is left to do on the board before upload. The last open items were settled on 2026-12-01:
+
+- **Charger control lines and Pi 5 V boost:** reviewed from the board file, no copper change (ROUTING_PLAN Stage 9).
+- **USB-C J2 position:** the user decided it is fine for rev 1 as placed; no case-opening measurement before ordering. If the mouth fouls the case, that is a rev 2 change.
+- **FFC over U5:** the user decided the cable is flexible enough and has the room; U5 stays a SOIC-8.
+
+**Final check before upload (2026-12-01):** `route/make_fab.sh` re-run (ERC 0, DRC 0 at every severity on the stored fill, unconnected 0, parity 0; F.Paste empty; BOM 37 lines / 84 parts = CPL, all on the back). The regenerated files differed from these only in timestamps. Also checked outside the script:
+- **Zone fill is current:** a fresh refill changes none of the 68 zones (the stale-fill short of 2026-12-01 can't recur unseen).
+- **No hidden DRC exclusions** (the list is empty); the one ERC exclusion is U1's VCAP pair, documented in the schematic. Rules set to ignore: courtyard bookkeeping, footprint type/filter mismatch, track-centred-on-via only.
+- **Every BOM line read live from LCSC and JLCPCB:** each LCSC number is the intended part in the footprint's package, all 37 are in JLCPCB's assembly stock with ≥ 5× the 2-board need (tightest: STM32H743VGT6 862, J4 4,923, J3 5,747, L1/L3 6,913), and the Basic/Extended split matches (11 Extended). LCSC's own shop showed 0 of the 10 k (C25804); that is LCSC retail stock, JLCPCB assembly holds ≈ 38 M.
+- **Parts:** 84 fitted, none on the front. Excluded from BOM and CPL: J5–J8, JP1/JP2, the 50 key footprints, TP1–TP34.
+- **Front (keypad) face:** 113 mask openings = the 100 key contact pads + 13 through-hole pads (J2 shell legs, J5, J8); U2's front thermal pad is copper under mask. The front silkscreen carries only the SW reference labels (from neo81-v1), clipped clear of the mask openings.
+- **Drills:** PTH 0.2 (U2 thermal vias) / 0.3 / 0.4 / 0.6 / 1.0 mm, 426 holes; NPTH 2 × 0.6 mm. No silkscreen text under 0.8 mm high or 0.15 mm stroke.
+
+**Before plugging in a cell (not before ordering):** check JST pin 1 = cell + against the cell you buy (PARTS_VERIFICATION). If the cell's lead is the other way round, re-pin its plug; the board stays as it is.
 
 ## PCB options
 

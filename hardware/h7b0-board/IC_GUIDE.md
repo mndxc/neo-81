@@ -702,7 +702,7 @@ QUADSPI bank 1, indirect mode, SDR, 24-bit addresses (3-byte addressing covers a
 3. **Read margin:** write a pseudo-random 1 MB pattern and read it back at 50 MHz, then at 80 and 100 MHz with SSHIFT off and on, at room temperature and warm (MCU at 480 MHz in the closed case). Confirms the timing analysis and shows how much margin 50 MHz has.
 4. **Power-cut test:** start a save, cut the cell (bench supply on BAT) at random points over ≈ 50 tries, and check boot always finds a valid copy (rule 5). Repeat with a watchdog reset in place of the power cut (the flash keeps erasing: rule 2's BUSY wait).
 5. **Stop current with the flash in power-down** (part of §3's "Off" current check; expect ≈ 1 µA here).
-6. **FFC over U5:** the cable-path check (open in CLAUDE.md); if it fails, change to the WSON-8 before ordering.
+6. **FFC over U5:** ✅ decided 2026-12-01 (user): the cable is flexible enough and has the room; U5 stays a SOIC-8.
 
 ---
 
@@ -1369,7 +1369,7 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 ### Still to verify ⚠️
 
-1. ~~Decide the J2 position~~: bottom-edge tab, placed 2026-11-27 (see Placement). Remaining: the case opening (**deferred** by the user on 2026-11-27; do before ordering).
+1. ~~Decide the J2 position~~: bottom-edge tab, placed 2026-11-27 (see Placement). Case opening: **the user decided on 2026-12-01 that J2 is fine for rev 1 as placed** (no measurement before ordering; any change is rev 2).
 2. ~~Fix the J2 footprint~~: done 2026-11-27, see "J2 footprint" below.
 3. ~~Change C18 to 4.7 µF~~: done 2026-11-27 (C1779; ERC 0, DRC parity 0).
 4. Bench: VBUS_STAT after plug-in (500 mA with D+/D− open); scope VBUS at plug-in (ringing, and PMID inrush through the RBFET); read CC on a 500 mA port, a 1.5 A charger and a 3 A charger.
