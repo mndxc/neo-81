@@ -14,6 +14,7 @@ This one repo holds the whole Neo-81 project. The firmware sits at the root (`Ap
 | Calculator behaviour | `_reference/guidebook/TI81Guidebook.md` (the spec) and [docs/DEVIATIONS.md](docs/DEVIATIONS.md) |
 | Firmware code | [docs/GOTCHAS.md](docs/GOTCHAS.md) (numbered traps), [docs/TECHNICAL.md](docs/TECHNICAL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Menus | [docs/MENU_SPECS.md](docs/MENU_SPECS.md) |
+| Main board bring-up / first flash | `hardware/h7b0-board/FIRST_FLASH.md` (USB DFU steps, symptoms → fixes, SWD fallback) |
 | Hardware | `hardware/h7b0-board/PARTS_VERIFICATION.md` (open design items), `IC_GUIDE.md` (per-IC limits and firmware rules), `ROUTING_PLAN.md`, [hardware/REV1_SCOPE.md](hardware/REV1_SCOPE.md), [hardware/BACKLOG.md](hardware/BACKLOG.md) (details behind the hardware items below) |
 | Status, ratings, known issues | [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) (quality scorecard, feature completion, known issues) |
 | Past work | [docs/PROJECT_HISTORY.md](docs/PROJECT_HISTORY.md) |
