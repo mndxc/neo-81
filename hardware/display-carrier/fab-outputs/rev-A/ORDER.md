@@ -1,5 +1,7 @@
 # Display carrier rev A: JLCPCB order
 
+> The Gerber zip, BOM and CPL this note describes are attached to the GitHub release `display-carrier-rev-A` (they are git-ignored here). This file is the record of how they were ordered.
+
 Generated 2026-11-29 by `route/make_fab.sh` (run from `hardware/display-carrier/`; it checks ERC and DRC first). Re-run it after any board change, and never edit these files by hand.
 
 | File | Upload to |

@@ -1,6 +1,6 @@
 # KiCad conventions for this project
 
-These came out of the 2026-11-27 review of `neo81-v1`. Each rule names the problem it fixes in that board. Follow them for `h7b0-board` from day one.
+These came out of the 2026-11-27 review of `neo81-v1`, the first keypad board (now in git tag `archive/pre-cleanup`). Each rule names the problem it fixes in that board. Follow them for `h7b0-board` from day one.
 
 ## Schematic
 
@@ -39,7 +39,7 @@ These came out of the 2026-11-27 review of `neo81-v1`. Each rule names the probl
 - [ ] ERC: 0 errors, with every remaining warning understood
 - [ ] DRC with parity: 0 errors, 0 parity issues
 - [ ] BOM export has an LCSC/MPN on every line, and no copper-only items
-- [ ] Regenerate gerbers, drill, BOM and CPL into `fab-outputs/<date or rev>/`
+- [ ] Regenerate gerbers, drill, BOM and CPL into `fab-outputs/<rev>/` (`route/make_fab.sh`); write `ORDER.md` there and attach the rest to the board's GitHub release
 - [ ] Commit, and tag the commit with the board revision
 
 ## Checking from the command line
@@ -48,13 +48,13 @@ KiCad 10 is installed through Homebrew (`brew upgrade --cask kicad`). The CLI is
 
 ```sh
 K=/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli
-cd hardware/neo81-v1
-$K sch erc -o /tmp/erc.rpt neo81.kicad_sch
-$K pcb drc --schematic-parity -o /tmp/drc.rpt neo81.kicad_pcb
-$K sch export bom --fields 'Reference,Value,${QUANTITY},LCSC,MPN' --group-by 'Value,Footprint,LCSC' --exclude-dnp -o /tmp/bom.csv neo81.kicad_sch
+cd hardware/h7b0-board
+$K sch erc -o /tmp/erc.rpt h7b0-board.kicad_sch
+$K pcb drc --schematic-parity -o /tmp/drc.rpt h7b0-board.kicad_pcb
+$K sch export bom --fields 'Reference,Value,${QUANTITY},LCSC,MPN' --group-by 'Value,Footprint,LCSC' --exclude-dnp -o /tmp/bom.csv h7b0-board.kicad_sch
 ```
 
-**Proving a cleanup didn't change copper:** export gerbers from the old commit (`git show <rev>:hardware/neo81-v1/neo81.kicad_pcb`) and from the working copy using `$K pcb export gerbers --no-x2`. Then diff each layer, ignoring the `G04`/`%TF`/`%TA`/`%TD` header lines.
+**Proving a cleanup didn't change copper:** export gerbers from the old commit (`git show <rev>:hardware/h7b0-board/h7b0-board.kicad_pcb`) and from the working copy using `$K pcb export gerbers --no-x2`. Then diff each layer, ignoring the `G04`/`%TF`/`%TA`/`%TD` header lines.
 
 **ERC exclusions live in the `.kicad_pro`** (`erc.erc_exclusions`, as `[key, comment]` pairs), and kicad-cli applies them. The key has 8 fields: `type|x|y|mainUUID|auxUUID|sheetPath|mainPath|auxPath`. The positions are in schematic units (mm × 10000) and the paths are `/rootUUID/sheetUUID`. The easiest way to make one is to exclude the violation in the ERC dialog and save. Example: `h7b0-board` (VCAP pins).
 

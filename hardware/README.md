@@ -1,34 +1,32 @@
 # Neo-81 hardware
 
-Everything for the physical calculator: boards, libraries and enclosure. The firmware is at the repo root.
+Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of the original circuit board, and a **display carrier** that holds the new screen where the old one sat. Both are rev 1 designs, ordered from JLCPCB in December 2026. The firmware is at the repo root; until these boards arrive it runs on an STM32F429 Discovery board (see [docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
 
-| Folder | What it is | Status |
+| Board | What it is | Status |
 |---|---|---|
-| [`h7b0-board/`](h7b0-board/) | **Next board**: STM32H743V (was H7B0), BQ25895 charger, TPS61023 5 V boost for a Pi Zero 2 W, RT8059 buck, W25Q128 flash, own 50-key keypad | **Rev 1 ordered 2026-12-01 and frozen** (tag `main-board-rev-1`; 84 fitted / 12 Extended, 6-layer ENIG); changes go to rev 2 (parking lot in its README) |
-| [`display-carrier/`](display-carrier/README.md) | Panel carrier on the case's display posts: 50-pin panel ZIF, 50-pin FFC to the main board (same part), straps and decoupling | **Rev A ordered 2026-11-30 and frozen** (tag `display-carrier-rev-A`); changes go to rev B (parking lot in its README) |
-| [`neo81-v1/`](neo81-v1/) | First board: keypad + power (IP5310 power bank SoC, 50 touch keys), 6-layer; connects to the STM32F429 Discovery via the J4 header. Its schematic also held an MCU draft, now in `unused-sheets/` | KiCad project plus prepared gerber/BOM/CPL exports; **never ordered** |
-| [`libs/`](libs/) | Project KiCad libraries: EasyEDA/LCSC parts, IP5310, JP-USB-C, softKey key footprints | Both boards use them through `${KIPRJMOD}/../libs` |
-| [`enclosure/`](enclosure/) | FreeCAD: front shell, keypad PCB outline, key footprint model; `PCBPlan.pages` | Early (Oct–Nov 2025) |
-| [`KICAD_CONVENTIONS.md`](KICAD_CONVENTIONS.md) | How symbols, fields, BOM flags, rules and libraries are set up, and the pre-order checklist | Read before any KiCad work |
-| [`PRICING.md`](PRICING.md) | Live JLCPCB/LCSC prices for both boards, their parts and assembly fees | Checked 2026-11-27 |
+| [**Main board**](h7b0-board/README.md) | STM32H743, USB-C charging for a LiPo cell, 16 MB flash, the 50 keypad contacts on its front, optional Pi Zero 2 W power. 6 layers, 84 parts | Rev 1 ordered 2026-12-01; frozen (tag `main-board-rev-1`) |
+| [**Display carrier**](display-carrier/README.md) | Holds the 2.8" ILI9341 panel on the case's display posts and links it to the main board by a 50-way flat cable. 2 layers, no active parts | Rev A ordered 2026-11-30; frozen (tag `display-carrier-rev-A`) |
 
-Datasheets, the TI-81 guidebook, teardown photos and downloaded KiCad libraries are local only, in `../_reference/` (see [What's not in this repo](../README.md#whats-not-in-this-repo)).
+**Frozen** means the design files match the boards being built, so they don't change. Anything found when the boards arrive goes into each board's rev 2 / rev B parking lot. What happens next: [ROADMAP.md](../ROADMAP.md).
 
-## Opening a board in KiCad (10.x)
+## Also here
 
-1. Open `neo81-v1/neo81.kicad_pro`. Its `sym-lib-table` and `fp-lib-table` load `libs/`, so the project works from any path or clone without global library setup.
-2. **The JLCPCB library is not in the repo.** Four parts (`PCM_JLCPCB-*`) come from the CDFER JLCPCB library. Install it once with *Plugin and Content Manager → Install from File…* and pick the downloaded zip (kept locally at `_reference/kicad-libs/third-party/com.github.CDFER.JLCPCB-Kicad-Library_v2025.07.18.zip`). You can also install it straight from the PCM catalogue.
-3. Checks after the 2026-11-27 cleanup (`kicad-cli` 10.0.0): ERC has **1 error**: IP5310 pin 31 (LIGHT, an output) is tied to GND. Check that against the IP5310 datasheet. DRC with parity: 0 parity issues and 0 unconnected pads. The 7 starved-thermal and 6 USB-C edge-clearance findings are real copper items for the next spin. `unused-sheets/` holds the draft MCU sheet and two orphan sheets that aren't part of this board. Library messages:
-   - `PCM_JLCPCB` / `PCM_JLCPCB-Diodes` not configured. Step 2 fixes this.
-   - `STM32F429IITx_multi` isn't in KiCad 10's `MCU_ST_STM32F4`. The schematic uses its own stored copy.
-   - Several "doesn't match copy in library" warnings. The board and schematic keep their own copies of each part; **don't run "Update from Library" in bulk** without reviewing the changes.
-   - The softKey footprints refer to 3D models (`footprintv1.wrl`, `Unnamed.wrl`) that were never exported. Only the 3D view is affected. The source is `enclosure/footprintv1.FCStd`.
+| | |
+|---|---|
+| [REV1_SCOPE.md](REV1_SCOPE.md) | What rev 1 includes, every decision frozen for it, and the rev 2 ideas parked for later |
+| [PRICING.md](PRICING.md) | What the boards and parts cost, estimated and actual |
+| [KICAD_CONVENTIONS.md](KICAD_CONVENTIONS.md) | How the KiCad projects are set up (symbols, fields, rules, libraries) and the pre-order checklist |
+| [`libs/`](libs/) | The project's own KiCad libraries: LCSC/EasyEDA parts with 3D models, the USB-C connector, symbols drawn from datasheets, the keypad pad footprints |
+| [`enclosure/`](enclosure/) | Case measurements ([CASE_MEASUREMENTS.md](enclosure/CASE_MEASUREMENTS.md)) and early FreeCAD models of the front shell and keypad |
 
-## Ordering and assembly
+## Opening the boards
 
-- `neo81-v1/fab-outputs/`: `jlcpcb/production_files/` holds the JLCPCB plugin export (gerbers, `BOM-neo81.csv`, `CPL-neo81.csv`). `manual-gerbers/` is a hand export, and `bom-cpl/` holds its position files. Three zipped gerber sets are export variants that were prepared but never ordered: `neo81v01.zip` (2025-11-19), `neo81MarkH.zip` (2025-11-13), and `neo81TwoBoard.zip` (2026-02-04).
-- Before ordering a new board, check the parts in [`h7b0-board/PARTS_VERIFICATION.md`](h7b0-board/PARTS_VERIFICATION.md). Some library footprints must be swapped, and there are open design items.
+KiCad 10. Open `h7b0-board/h7b0-board.kicad_pro` or `display-carrier/display-carrier.kicad_pro`. Each project's library tables load `libs/` by relative path, so a fresh clone opens without any library setup.
 
-## What git tracks
+## Fabrication files
 
-The design files are committed: `.kicad_pro`, `.kicad_sch`, `.kicad_pcb`, lib tables, project libraries, FreeCAD and fab outputs. Tool output is ignored by pattern: KiCad backups (`*-backups/`, `*-bkp-*`), caches (`*.kicad_prl`, `fp-info-cache`) and FreeCAD backups (`*.FCBak`). Datasheets and downloaded libraries are local only, under `_reference/`; see the root `.gitignore`.
+The Gerbers, drill files, BOM and CPL that were sent to JLCPCB are attached to each board's GitHub release (`main-board-rev-1`, `display-carrier-rev-A`), not kept in the tree. Each board's `fab-outputs/<rev>/ORDER.md` stays here: the options chosen at order time and the checks behind them. `route/make_fab.sh` in each board folder regenerates the files from the design.
+
+## Not in this repo
+
+Datasheets, the TI-81 guidebook, teardown photos and downloaded KiCad libraries are local only, in `_reference/` (see [What's not in this repo](../README.md#whats-not-in-this-repo)). The docs cite every datasheet by name and public link. The first keypad and power board (`neo81-v1`, designed for the Discovery prototype and never built) was removed on 2026-12-01; it's in git tag `archive/pre-cleanup`, and the main board's keypad layout came from it.

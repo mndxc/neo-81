@@ -1,4 +1,6 @@
-# H7B0 board: parts verification
+# Main board: parts verification
+
+> Started when the board used the STM32H7B0 (it changed to the STM32H743 on 2026-11-27). Parts marked **Superseded** were checked and then replaced; the rest are on the rev 1 board.
 
 **Checked 2026-11-27.** Each part's symbol, pinout, and footprint in the datasheets.md library (workspace "Personal") were compared with the manufacturer's original PDF. The service's own extracted text was not used. The STM32 was checked by script: all 100 LQFP100 pins against ST's Table 7. The tool notes and raw coverage results are in `~/Projects/Reference/KiCad-Tools/datasheets-md/`.
 
