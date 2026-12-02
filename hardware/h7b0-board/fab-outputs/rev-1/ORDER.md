@@ -42,7 +42,7 @@ Nothing is left to do on the board before upload. The last open items were settl
 | Colour | Green (cheapest, fastest) |
 | **Surface finish** | **ENIG**. Required: the 50 keypad pads are bare contacts under the TI-81's carbon pills. Default thickness (1 µ") is fine; hard gold is only for sliding contacts. HASL isn't offered on 6 layers, and OSP would wear off the pads |
 | Outer / inner copper | 1 oz / 0.5 oz (the stackup's own) |
-| **Via covering** | **Tented or better, never untented.** Every via is a through via and reaches the keypad face; the vias near key openings rely on the mask over them (keypad via rule, ROUTING_PLAN 2026-11-28). If "Epoxy filled & capped" is offered at no extra cost on 6 layers, take it |
+| **Via covering** | **Epoxy filled & capped** (chosen 2026-12-01; the 6-layer quote offers only epoxy filled & untented, epoxy filled & capped, copper paste filled & capped). Capped also stops solder wicking into U2's 0.2 mm thermal-pad vias. **Never untented.** Every via is a through via and reaches the keypad face; the vias near key openings rely on the mask over them (keypad via rule, ROUTING_PLAN 2026-11-28). If "Epoxy filled & capped" is offered at no extra cost on 6 layers, take it |
 | Min via hole / track | 0.3 mm drill, 0.127 mm track: inside JLCPCB's standard 6-layer limits (local DFM check at stage 9) |
 | Build time | 7–8 days was the quoted standard on 2026-11-28; the faster options cost a lot more on 6 layers |
 | Coupon | **High-Layer PCB $30** (6+ layers): PRICING.md "Coupons" |
