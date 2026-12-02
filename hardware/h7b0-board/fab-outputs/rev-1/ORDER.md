@@ -55,9 +55,9 @@ Nothing is left to do on the board before upload. The last open items were settl
 
 | Option | Value |
 |---|---|
-| PCBA type | Economic, as priced in PRICING.md. If JLCPCB doesn't offer Economic on a 6-layer board, Standard (higher setup fee) |
+| PCBA type | **Standard**, as ordered (PRICING.md priced Economic) |
 | **Assembly side** | **Bottom.** Every assembled part is on KiCad's B.Cu (the side facing the cell and the back of the case). The front has nothing but keypad pads |
-| PCBA quantity | **2** (PRICING.md). The other 3 bare boards are spares |
+| PCBA quantity | **3** as ordered (PRICING.md has the actual cost). The other 2 bare boards are spares |
 | Tooling holes | Added by JLCPCB. Check in the preview that none lands on a keypad pad or inside the outline's key area; ask for them on the rails if it does |
 | Confirm parts placement | **Yes.** The last chance to catch a rotated IC or connector |
 

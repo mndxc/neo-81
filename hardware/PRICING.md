@@ -9,9 +9,9 @@ The order assumed is the prototype minimum, **5 bare boards, 2 assembled**, Econ
 | Item | Cost |
 |---|---|
 | Display carrier: 5 boards, 4 assembled | **≈ $19.95** |
-| Main board: 5 boards (6-layer, ENIG), 2 assembled | **≈ $140** |
+| Main board: 5 boards (6-layer, ENIG), **3 assembled** | **$177.84 actual** (see below) |
 | FFC cables (LCSC, combined shipping): 5 × 50 mm + 5 × 60 mm, length not final (live 2026-11-29) | ≈ $1.22 |
-| **Total** | **≈ $161 + shipping** (≈ $131 with the High-Layer $30 coupon) |
+| **Total** | **≈ $199 + shipping** (main board actual, the rest estimated) |
 
 Not included: shipping (JLCPCB and LCSC are separate orders unless combined), the LiPo battery (not chosen yet; size depends on the battery compartment), the keypad (the original TI-81 rubber mat is reused), and the ER-TFT028A2-4 panels (3 already owned).
 
@@ -64,6 +64,20 @@ Dropped since the first estimate: BAT54WS (VBAT now comes from +3V3, see BOM_DRA
 | Extended feeder loading | **12** Extended parts × $3.07 | $36.84 |
 | SMT joints | ≈ 390 per board × 2 × $0.0016 | ≈ $1.25 |
 | **Total (6-layer ENIG)** | | **≈ $140** |
+
+**What the main board actually cost** (ordered 2026-12-01, 3 assembled of 5, Standard PCBA, coupons applied):
+
+| Item | Cost |
+|---|---|
+| PCB, 5 boards | $21.90 |
+| Standard PCBA, 3 boards (parts, fees, setup) | $155.94 |
+| **Merchandise** | **$177.84** |
+| Shipping | $36.20 |
+| Customs duties and taxes | $62.25 |
+| Duty and tax disbursement fee | $4.44 |
+| **Order total** | **$280.73** |
+
+The estimate above (≈ $140 for 2 assembled) is kept as it was worked out; the difference is mostly the third assembled board and Standard rather than Economic PCBA.
 
 **Where the money goes:** the MCU ($23.52 for two), the ENIG 6-layer PCB, and the Extended feeder fees. All 12 Extended parts are ICs, connectors, power inductors or the LSE crystal; the first 11 have no Basic equivalent in stock (checked 2026-11-27), and the only Basic 32.768 kHz crystal (C32346) is flagged hard to assemble.
 
