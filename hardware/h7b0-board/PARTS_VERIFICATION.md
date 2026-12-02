@@ -127,6 +127,7 @@ Sources: TI E2E "bq25895 PMID problems" (893733), "PMID drop off on unplugging c
 | Footprints | J2 vs the HRO drawing pad for pad; U7 vs Awinic land (EP 0.6 × 1.2); U6 vs TI DQA land; Y1 vs YXC land; J4 vs XUNPU land | ✅ (KiCad pads equal or slightly larger) |
 | Display | Panel limits (ER §4.3–4.4); ILI9341 write timing; J4 vs carrier J2 (all 50 pins, mirrored); carrier J1 vs the panel pin table (DB17…DB0 on 15–32, IM = 0001) | ✅ |
 | FFC cable | JS05A type A, 0.3 mm, 4 mm contacts ≥ 3.00 mm, 8 mm stiffener (6 mm recommended) | ✅ (BOM block 9) |
+| FFC cable, Digi-Key alternative (2026-12-02) | GCT 05-50-A-0050-A-4-06-4-T (50 mm) and -0101- (101 mm, bench), checked against the XUNPU FPC-05F-NPH20 "recommended FPC/FFC dimension": type A (same side) ✓; thickness 0.3 ± 0.03 = 0.30 ± 0.03 ✓; conductor 0.30 ± 0.03 wide ✓; pitch 0.5 ✓; exposed 4 ± 1 vs ≥ 3.00 ✓ (at the limit only at worst case); stiffener 6 (± 1–1.5) vs 6.00 ✓; width 25.5 ± 0.08 vs (N+1) × 0.5 ± 0.03 🔶 (looser tolerance, worst case 0.05 mm over; normal for stock FFC); tin plating = the connector's tinned contacts ("金属表面镀锡") ✓, so don't mix in gold; length 50 ± 1.5 (48.5–51.5) vs ≥ 47.2–47.8 to seat fully (ROUTING_PLAN 2026-12-01) ✓. Sources: `_reference/datasheets/gct-ffc/` (GCT drawing rev B9, spec FFC_PS rev A) | ✅ |
 | D2 | Semtech 1N4148W: 0.715 V at 1 mA, 25 nA at 20 V | ✅ (same as the stand-in) |
 | USB-C CC | 0.66 / 1.23 V thresholds inside the 2025 ECN's decision bands | ✅ |
 | Status | ERC 0, schematic parity 0, DRC only the known J8/J5 courtyard overlap | ✅ |
