@@ -10,7 +10,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 | **Next** | [Bring-up and fit check](#1-rev-1-boards-arrive) | Power, first flash over USB, display, keypad, then the case |
 | **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
 | **Ongoing** | [Validate features on the prototype](#3-feature-validation-on-the-prototype) | A dozen features are written and host-tested but not yet tried on the device |
-| **Ongoing** | [Code health](#4-code-health) | One split pending in the expression engine |
+| **Ongoing** | [Code health](#4-code-health) | One split pending in the expression engine; fold or retire the bring-up firmware at the port |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
 
 The calculator itself covers about 95% of the TI-81 Guidebook. What it does differently on purpose is listed in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
@@ -30,13 +30,14 @@ Neither design changes now: anything found on the real boards goes into each boa
 
 - **Buy:** the LiPo cell (measure the case recess first, and check its polarity: JST pin 1 = cell +; a reversed plug can be re-pinned, see the cell notes in [BOM_DRAFT.md](hardware/h7b0-board/BOM_DRAFT.md)); a USB-C cable that carries data; a 1 × 8 2.54 mm header for J6; optionally an inline USB-C current meter. Delete the stale LCSC cart with the JS05A cables.
 - **Optional:** an ST account and STM32CubeProgrammer (shows the bootloader version; flashes split images).
-- **Bring-up firmware** (a separate small project, each program < 512 KB so it fits bank 1 and flashes with `dfu-util`; each one reports over the USB serial port of #1):
-  1. USB CDC serial: the board enumerates as its own device (clock tree, USB33DEN, HSI48 + CRS). Also prints the REV_ID and the bootloader version byte.
-  2. BQ25895 register dump over I²C, with a command to turn charging off (for a bench supply on J3).
-  3. Backlight on PD12 (never fewer than 4 edges, IC_GUIDE §6).
-  4. Display init over the FMC and a test pattern (IC_GUIDE §8).
-  5. Keypad scan: print each of the 50 keys, ON on PA0.
-  6. W25Q128 read/write over QUADSPI (IC_GUIDE §5).
+- [x] **Bring-up firmware**, written 2026-12-02: [bringup/](bringup/README.md). One 37.6 KB image (bank 1 only, flashes with `dfu-util`) with a serial menu; each program is a command and reports over the USB serial port of #1. **Compile-verified and host-tested only: nothing has run on hardware.** The README gives, per program, what to type, what to expect and what to check (it starts where [FIRST_FLASH.md](hardware/h7b0-board/FIRST_FLASH.md) step 11 leaves off).
+  1. [x] USB CDC serial: the board enumerates as its own device (clock tree, USB33DEN, HSI48 + CRS). Also prints the REV_ID and the bootloader version byte. (`info`)
+  2. [x] BQ25895 register dump over I²C, with a command to turn charging off (for a bench supply on J3). (`bq`, `bq chg off`)
+  3. [x] Backlight on PD12 (never fewer than 4 edges, IC_GUIDE §6). (`bl 4`…`bl 16`)
+  4. [x] Display init over the FMC and a test pattern (IC_GUIDE §8). (`lcd`, `lcd bus`)
+  5. [x] Keypad scan: print each of the 50 keys, ON on PA0. (`key`)
+  6. [x] W25Q128 read/write over QUADSPI (IC_GUIDE §5). (`qspi`, `qspi test`)
+  - **Still open for bring-up:** run it on the board (all six programs); record REV_ID, the bootloader byte and the panel's orientation; confirm the key labels (inferred from the board file); FIRST_FLASH.md should link back to bringup/README.md, but hardware/ is frozen, so that waits until it reopens.
 - **Power for the first tests:** USB only, no cell. Then a bench supply on J3 (3.6–4.2 V, about 0.5 A limit, polarity checked twice, never at the same time as a DFU flash). The Pi waits for a real cell.
 
 **When the boards arrive:**
@@ -145,9 +146,10 @@ These features are written and pass the host tests, but haven't been tried on th
 
 ## 4. Code health
 
-The project keeps a rule that complexity is paid down as fast as it is added (see [CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open item:
+The project keeps a rule that complexity is paid down as fast as it is added (see [CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
 - **`calc_engine.c` is ≈ 2000 lines.** Move the matrix-operator evaluation (`mat_invert`, `mat_negate`, `eval_mat_pow`, `eval_mat_negate`) into `calc_engine_matrix.c`.
+- **`bringup/` is a second firmware next to the calculator** (added 2026-12-02, ≈ 3 k lines plus vendored CMSIS and TinyUSB). At the start of the H743 port, decide for each bring-up driver whether the port reuses it (the pure `*_logic.c` / `*_regs.c` / `*_seq.c` files and their tests are written to be lifted as they are) or replaces it. Once bring-up is done and the port covers every program, retire `bringup/`, so two copies of the same hardware rules don't drift.
 
 ---
 

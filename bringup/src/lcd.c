@@ -185,9 +185,10 @@ bool lcd_init_and_test(int backlight_edges)
     cmd(0x29);                       /* Display On */
     __DSB();
     s_inited = true;
-    con_puts("test pattern: 8 bars top to bottom in portrait (connector side = top?):\n  ");
+    con_puts("test pattern: 8 bars of 40 lines from panel row 0 (the edge the panel scans first):\n  ");
     for (int b = 0; b < 8; b++) con_printf("%s%s", s_bar_names[b], b < 7 ? ", " : "\n");
-    con_puts("  with a 1-pixel white frame. Red shown as blue = BGR wrong; colours inverted = INVON wrong.\n");
+    con_puts("  with a 1-pixel white frame. Note which physical edge the red bar is at (decides MADCTL\n"
+             "  for the port). Red shown as blue = BGR wrong; colours inverted = INVON wrong.\n");
     if (backlight_edges > 0) {
         /* Backlight only after the first frame [IC_GUIDE §6 Firmware rule 4]. */
         backlight_set(backlight_edges);
