@@ -2,7 +2,7 @@
  * @file    ui_mode.h
  * @brief   MODE settings screen — state, init, display, and token handler.
  *
- * Extracted from calculator_core.c. Part of the UI super-module.
+ * Part of the UI super-module.
  * Self-contained — callers include this directly alongside ui_shared.h
  * and calculator_core.h as needed.
  */

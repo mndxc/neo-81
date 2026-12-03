@@ -2,12 +2,12 @@
  * @file  ui_main_display.c
  * @brief Main screen LVGL layout, cursor rendering, and history display.
  *
- * Owns two groups of responsibility extracted from calculator_core.c:
+ * Owns two groups of responsibility:
  *   1. LVGL UI object creation and layout — main screen, display rows, cursor.
  *   2. History entry rendering and matrix display formatting helpers.
  *
- * Block-4 state (current_mode, ans, angle_degrees, etc.) remains in
- * calculator_core.c and is accessed here through the Calc_* API.
+ * The mode and the calculator's state are read through Calc_* and
+ * CalcState_Get(), not owned here.
  */
 
 #include "app_common.h"

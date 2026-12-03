@@ -1,7 +1,7 @@
 /**
  * @file    expr_editor.c
  * @brief   Main expression editor — owns the expression buffer, STO-pending flag,
- *          and main-screen cursor objects (extracted from calculator_core.c).
+ *          and main-screen cursor objects.
  *
  * State owned here:
  *   expr          — the live expression buffer (text + length + cursor position)

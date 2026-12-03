@@ -2,9 +2,6 @@
  * @file    ui_graph_zoom.c
  * @brief   ZOOM menu screen handler.
  *
- * Extracted from graph_ui.c (INTERFACE_REFACTOR_PLAN Item 4). Zero behavioral
- * changes — purely a file organisation refactor.
- *
  * All LVGL calls must be made under Platform_LvglLock()/Platform_LvglUnlock() except from
  * cursor_timer_cb (which runs inside lv_task_handler — mutex already held).
  *

@@ -1,14 +1,8 @@
 /**
  * @file    ui_input.c
- * @brief   Normal-mode expression input handlers extracted from calculator_core.c.
+ * @brief   Home-screen key handling: typing an expression (handle_normal_mode).
  *
  * Part of the UI super-module.
- *
- * Functions moved here from calculator_core.c:
- *   expr_prepend_ans_if_empty, expr_insert_char, expr_insert_str,
- *   expr_delete_at_cursor, handle_digit_key, handle_arithmetic_op,
- *   handle_function_insert, handle_sto_key,
- *   handle_clear_key, handle_normal_graph_nav, handle_normal_mode.
  *
  * A store is part of the expression ("2->A"): STO inserts the arrow and
  * ENTER runs it (calc_store.c), as on the TI-81 (guidebook p. 1-20).

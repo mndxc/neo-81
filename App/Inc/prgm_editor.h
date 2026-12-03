@@ -2,7 +2,7 @@
  * @file    prgm_editor.h
  * @brief   Program line editor — LVGL screen, state, and token handler.
  *
- * Extracted from ui_prgm.c.  Owns all LVGL objects for the editor screen,
+ * Owns all LVGL objects for the editor screen,
  * the working line buffer, and the editor token handler.
  * ui_prgm.c retains only the slot browser (EXEC/EDIT/ERASE tabs).
  *

@@ -370,7 +370,7 @@ static void enter_edit_tab(int abs_pos)
     bool has_name = prgm_slot_is_used((uint8_t)abs_pos);
     bool has_body = (Prgm_GetBody((uint8_t)abs_pos)[0] != '\0');
     if (has_name || has_body) {
-        /* D3: body-only slot opens editor directly (no name-entry) */
+        /* a slot with a body but no name opens straight in the editor */
         Platform_LvglLock();
         lv_obj_add_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
         Platform_LvglUnlock();
@@ -852,9 +852,8 @@ CalcMode_t prgm_menu_close(void) {
  * Prompt).  ENTER resumes; other tokens feed the expression input buffer
  * while waiting for Input/Prompt. ON breaks (route_token_on, ERROR 13).
  *
- * Moved here from prgm_exec.c: declared in ui_prgm.h; belongs in the UI
- * super-module where handle_normal_mode() and the shared expression state
- * are accessible.
+ * It is UI code, not executor code: it feeds keys to handle_normal_mode()
+ * and the expression editor.
  */
 bool handle_prgm_running(Token_t t)
 {

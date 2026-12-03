@@ -150,7 +150,7 @@ void Prgm_ClearSlot(uint8_t slot)
 }
 
 /*---------------------------------------------------------------------------
- * PRGM executor — moved from ui_prgm.c
+ * PRGM executor
  *---------------------------------------------------------------------------*/
 
 /* Executor-private limits and types */
@@ -797,7 +797,6 @@ void Prgm_RunStart(uint8_t idx)
     Prgm_RunLoop();
 }
 
-/* handle_prgm_running() was moved to ui_prgm.c — declared in ui_prgm.h. */
 
 void Prgm_ResetExecutionState(void)
 {

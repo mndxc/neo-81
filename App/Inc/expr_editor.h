@@ -3,7 +3,7 @@
  * @brief   Main expression editor — owns the expression buffer and the
  *          main-screen cursor objects.
  *
- * Extracted from calculator_core.c: all expression buffer mutations live here.
+ * all expression buffer mutations live here.
  *
  * Dependency note: the expression display itself is rendered by
  * ui_refresh_display() in calculator_core.c, which calls ExprEditor_CursorUpdate()

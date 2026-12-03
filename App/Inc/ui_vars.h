@@ -13,8 +13,7 @@
  * Selecting an item inserts its current numeric value into the expression
  * buffer (or the Y= editor if opened from there).
  *
- * Navigation state uses the shared MenuState_t from menu_state.h (Item 3
- * proof-of-concept; see INTERFACE_REFACTOR_PLAN.md).
+ * Navigation state is the shared MenuState_t (menu_state.h).
  */
 
 #ifndef APP_UI_VARS_H

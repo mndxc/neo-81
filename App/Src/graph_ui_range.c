@@ -2,7 +2,7 @@
  * @file    graph_ui_range.c
  * @brief   RANGE field editor and ZOOM FACTORS editor screens.
  *
- * Extracted from graph_ui.c; part of the calculator UI super-module.
+ * Part of the calculator UI super-module.
  * Zero behavioral changes — purely a file organisation refactor.
  *
  * Both editors share the generic FieldEditor_t / field_editor_handle()

@@ -2,9 +2,6 @@
  * @file    graph_ui.h
  * @brief   Graph screen UI handlers and helpers (Y=, TRACE, ZBox).
  *
- * Extracted from calculator_core.c following the same pattern as ui_matrix.h
- * and ui_prgm.h. Zero behavioral changes — purely a file organisation refactor.
- *
  * RANGE and ZOOM FACTORS screens are in graph_ui_range.h / graph_ui_range.c.
  * ZOOM menu is in ui_graph_zoom.h / ui_graph_zoom.c.
  */

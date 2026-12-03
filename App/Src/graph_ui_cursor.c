@@ -2,7 +2,7 @@
  * @file    graph_ui_cursor.c
  * @brief   Trace and free-cursor mode state machines for the graph canvas.
  *
- * Extracted from graph_ui.c. Neither handle_trace_mode() nor
+ * Neither handle_trace_mode() nor
  * handle_free_cursor_mode() shares mutable state with the Y= editor or the
  * other six canvas-mode handlers (ZBox, ZOOM cursor, DRAW cursor).
  *

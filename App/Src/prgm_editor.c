@@ -2,7 +2,7 @@
  * @file    prgm_editor.c
  * @brief   Program line editor — LVGL screen, cursor, and token handler.
  *
- * Extracted from ui_prgm.c.  Owns all editor LVGL objects, the working
+ * Owns all editor LVGL objects, the working
  * line buffer, and the editor token handler.  Cross-module coordination
  * (navigate-up-to-new-name, return-to-menu) uses registered callbacks so
  * this module does not include ui_prgm.h, keeping the dependency graph
@@ -198,7 +198,7 @@ static void editor_handle_nav(Token_t t)
             scroll_to_line();
             Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         } else if (s_edit_col == 0 && s_from_new) {
-            /* F10: navigate back up to the name-entry title */
+            /* back up to the name-entry title */
             flatten_to_store_internal();
             Calc_SetMode(MODE_ALPHA_LOCK);
             Calc_SetReturnMode(MODE_PRGM_NEW_NAME);
@@ -381,7 +381,7 @@ void PrgmEditor_Open(uint8_t slot, bool from_new)
     s_edit_col    = 0;
     s_from_new    = from_new;
     prgm_parse_from_store(slot);
-    Calc_SetInsertMode(false);  /* D1: editor always opens in overwrite mode */
+    Calc_SetInsertMode(false);  /* the editor always opens in overwrite mode */
     Calc_SetMode(MODE_PRGM_EDITOR);
     Platform_LvglLock();
     lv_obj_clear_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);

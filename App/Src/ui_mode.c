@@ -2,7 +2,7 @@
  * @file    ui_mode.c
  * @brief   MODE settings screen — state, LVGL init, display, and token handler.
  *
- * Extracted from calculator_core.c. Part of the UI super-module.
+ * Part of the UI super-module.
  *
  * Rows and their committed[] index meanings:
  *   Row 0: Normal / Sci / Eng       (output format)

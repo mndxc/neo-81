@@ -2,7 +2,7 @@
  * @file    ui_prgm_ctl.h
  * @brief   PRGM CTL sub-menu — state, LVGL init, display-update, and token handler.
  *
- * Extracted from ui_prgm.c. Part of the calculator UI super-module.
+ * Part of the calculator UI super-module.
  *
  * Consumers: ui_prgm.c (init, submenu tab-switch), calculator_core.c (dispatcher).
  */

@@ -64,8 +64,7 @@ void Calc_ResetInputState(void);
  *
  * insert_mode and cursor_visible are shared across all overlay cursor editors
  * (Y=, RANGE, MATRIX, PRGM, etc.) and remain in calculator_core.c.
- * The expression buffer and main-screen cursor objects
- * have moved to expr_editor.c — use ExprEditor_* (from expr_editor.h) directly.
+ * The expression buffer and the main-screen cursor are in expr_editor.h.
  */
 bool Calc_GetInsertMode(void);
 void Calc_SetInsertMode(bool v);

@@ -185,9 +185,8 @@ const PersistBlock_t *Persist_Load(void)
 /**
  * @brief  Snapshot all saveable calculator state into a new block.
  *
- * Reads all subsystem state through the public accessor APIs introduced by
- * COUPLING_REFACTOR T1-T3 (Graph_GetState, Calc_GetAns, etc.) so persist.c
- * has no raw extern dependencies on calculator_core.c internals.
+ * Reads every module's state through its public accessors (Graph_GetState,
+ * CalcState_Get, Stat_GetData...), never through globals.
  *
  * graph_state.active is intentionally excluded — always boot with graph hidden.
  */

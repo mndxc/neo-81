@@ -2,7 +2,7 @@
  * @file    ui_param_yeq.c
  * @brief   Parametric Y= editor screen (X₁t/Y₁t … X₃t/Y₃t).
  *
- * Extracted from graph_ui.c.  Part of the calculator UI super-module.
+ * Part of the calculator UI super-module.
  *
  * Public surface: param_yeq_init_screen, param_yeq_nav_enter,
  *                 param_yeq_cursor_update, handle_param_yeq_mode.

@@ -229,7 +229,7 @@ static bool dispatch_matrix_edit(Token_t t) { handle_matrix_edit(t); return true
 static bool dispatch_stat_menu(Token_t t)   { return handle_stat_menu(t); }
 
 /*---------------------------------------------------------------------------
- * Route handlers — extracted from the former inline blocks in Execute_Token
+ * Route handlers
  *---------------------------------------------------------------------------*/
 
 static bool route_token_on(Token_t t)

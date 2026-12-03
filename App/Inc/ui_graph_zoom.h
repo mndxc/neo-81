@@ -1,9 +1,7 @@
 /**
  * @file    ui_graph_zoom.h
  * @brief   ZOOM menu screen: state, display, and token handler.
- *
- * Extracted from graph_ui.c (INTERFACE_REFACTOR_PLAN Item 4); part of the
- * calculator UI super-module.
+
  */
 
 #ifndef UI_GRAPH_ZOOM_H

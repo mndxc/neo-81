@@ -6,7 +6,6 @@
  * presses PRGM→EXEC from inside the program editor.  It is the third tab of
  * the CTL/I/O/EXEC sub-menu set.
  *
- * Extracted alongside CTL and I/O sub-menus (Item 1 of INTERFACE_REFACTOR_PLAN.md).
  * Part of the calculator UI super-module.
  *
  * Consumers: ui_prgm.c (init, submenu tab-switch), calculator_core.c (dispatcher).

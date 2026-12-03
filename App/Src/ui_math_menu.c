@@ -2,7 +2,6 @@
  * @file    ui_math_menu.c
  * @brief   MATH (MATH/NUM/HYP/PRB) and TEST menu UI.
  *
- * Extracted from calculator_core.c (UI super-module Phase 3).
  * Part of the calculator UI super-module.
  */
 

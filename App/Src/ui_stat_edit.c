@@ -2,7 +2,7 @@
  * @file    ui_stat_edit.c
  * @brief   STAT DATA list editor — screen init, display update, and token handler.
  *
- * Extracted from ui_stat.c; manages MODE_STAT_EDIT and the associated LVGL screen.
+ * manages MODE_STAT_EDIT and the associated LVGL screen.
  * Data is accessed via Stat_GetData() / the shared stat_data pointer in ui_stat.c.
  *
  * Column states:

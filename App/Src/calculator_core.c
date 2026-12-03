@@ -62,7 +62,6 @@
  * Private variables
  *---------------------------------------------------------------------------*/
 
-/* expr / cursor_visible moved to expr_editor.c */
 static bool insert_mode = false;
 
 static CalcMode_t   current_mode = MODE_NORMAL;

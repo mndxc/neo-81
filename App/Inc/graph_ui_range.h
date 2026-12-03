@@ -2,7 +2,7 @@
  * @file    graph_ui_range.h
  * @brief   RANGE field editor and ZOOM FACTORS editor screens.
  *
- * Extracted from graph_ui.c; part of the calculator UI super-module.
+ * Part of the calculator UI super-module.
  */
 
 #ifndef APP_GRAPH_UI_RANGE_H

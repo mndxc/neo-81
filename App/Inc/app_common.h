@@ -110,7 +110,7 @@ typedef enum {
 #define GRAPH_NUM_PARAM 3   /* Number of simultaneous parametric X/Y pairs */
 
 /*
- * GraphState_t — ownership and mutation rules (updated post-T2-C)
+ * GraphState_t — ownership and mutation rules
  *
  * graph_state is defined (static) in graph.c.  External callers must use
  * Graph_GetState() (read-only pointer) or the write accessors declared in

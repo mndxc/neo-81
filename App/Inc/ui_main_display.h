@@ -1,7 +1,6 @@
 /**
  * @file    ui_main_display.h
- * @brief   New API declarations for functions extracted from calculator_core.c
- *          to ui_main_display.c: matrix ring writes, display accessors, and
+ * @brief   ui_main_display.c: matrix ring writes, display accessors, and
  *          the top-level init call.
  *
  * Functions already declared in ui_shared.h (cursor_box_create, cursor_render,

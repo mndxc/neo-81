@@ -2,12 +2,8 @@
  * @file    menu_state.h
  * @brief   Shared navigation state and helpers for single-list and tabbed menus.
  *
- * MenuState_t is a drop-in replacement for the ad-hoc per-module state
- * structs (VarsMenuState_t, StatMenuState_t, etc.). Modules should be
- * migrated one at a time; see INTERFACE_REFACTOR_PLAN.md Item 3.
- *
- * Proof-of-concept: ui_vars.c was the first module migrated (Item 3).
- * Remaining: ui_stat.c, ui_matrix.c, ui_yvars.c, ui_draw.c, ui_math_menu.c.
+ * Every menu keeps its cursor and scroll in a MenuState_t, usually inside
+ * a MenuScreen_t (ui_menu_screen.h).
  *
  * All helpers are pure (no LVGL / HAL dependencies) and host-testable.
  */

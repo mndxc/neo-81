@@ -1,9 +1,6 @@
 /**
  * @file    graph_ui.c
- * @brief   Graph screen UI handlers and helpers (Y=, RANGE, ZOOM, TRACE, ZBox).
- *
- * Extracted from calculator_core.c following the same pattern as ui_matrix.c
- * and ui_prgm.c. Zero behavioral changes — purely a file organisation refactor.
+ * @brief   Graph screen UI handlers and helpers (Y=, ZOOM Box and cursor, DRAW cursor).
  *
  * All LVGL calls must be made under Platform_LvglLock()/Platform_LvglUnlock() except from
  * cursor_timer_cb (which runs inside lv_task_handler — mutex already held).
@@ -147,9 +144,6 @@ static void ui_init_yeq_screen(lv_obj_t *parent)
 }
 
 
-/* ui_init_range_screen: moved to graph_ui_range.c */
-/* ui_init_zoom_screen: moved to ui_graph_zoom.c */
-/* ui_init_zoom_factors_screen: moved to graph_ui_range.c */
 
 /*---------------------------------------------------------------------------
  * Initialisation
@@ -176,7 +170,6 @@ void ui_init_graph_screens(void)
  * Display update helpers (some non-static — called from calculator_core.c)
  *---------------------------------------------------------------------------*/
 
-/* ui_update_range_display: moved to graph_ui_range.c */
 
 /**
  * @brief Reflows Y= row positions after equation text changes.
@@ -217,7 +210,6 @@ void yeq_cursor_update(void)
     }
 }
 
-/* range_cursor_update: moved to graph_ui_range.c */
 
 /* Highlights the active Y= row label in yellow; all others are white. */
 static void yeq_update_highlight(void)
@@ -235,7 +227,6 @@ static void yeq_update_highlight(void)
     }
 }
 
-/* apply_zoom_preset, ui_update_zoom_display: moved to ui_graph_zoom.c */
 
 /*---------------------------------------------------------------------------
  * Graph/menu state helpers
@@ -250,10 +241,6 @@ static uint8_t find_first_active_eq(void)
     return 0;
 }
 
-/* range_field_max, range_sync_names, range_field_reset, range_field_value,
- * range_load_field: moved to graph_ui_range.c */
-/* zoom_menu_reset, zoom_show_graph, zoom_scale_view, zoom_enter_factors,
- * zoom_execute_item: moved to ui_graph_zoom.c */
 
 /* Enter ZBox rubber-band selection mode.
  * Kept here (not in ui_graph_zoom.c) because it transitions into MODE_GRAPH_ZBOX,
@@ -319,14 +306,6 @@ void draw_enter_cursor_pick(uint8_t op)
     Platform_LvglUnlock();
 }
 
-/*---------------------------------------------------------------------------
- * RANGE editor helpers: range_commit_field, range_update_highlight
- * moved to graph_ui_range.c
- *---------------------------------------------------------------------------*/
-
-/* ZOOM FACTORS helpers (zoom_factors_reset/load/commit/update_highlight,
- * ui_update_zoom_factors_display, zoom_factors_cursor_update) and
- * persist accessors (graph_ui_get/set_zoom_facts): moved to graph_ui_range.c */
 
 /*---------------------------------------------------------------------------
  * Y= helpers called from calculator_core.c
@@ -689,11 +668,6 @@ bool handle_yeq_mode(Token_t t)
     Platform_LvglUnlock();
     return true;
 }
-
-/* FieldEditor_t, field_editor_handle, handle_range_mode:
- * moved to graph_ui_range.c */
-/* handle_zoom_mode: moved to ui_graph_zoom.c */
-/* handle_zoom_factors_mode: moved to graph_ui_range.c */
 
 /* The arrow keys move the pixel cursor that ZOOM Box, Zoom In/Out and the
  * DRAW commands share (ZBoxState_t px, py): one pixel, inside the screen.
