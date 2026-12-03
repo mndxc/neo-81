@@ -10,7 +10,9 @@ A parametric OpenSCAD model of the TI-81 case, with the KiCad 3D models of both 
 | `export_boards.sh` | Exports both boards from KiCad as meshes (bare board + parts) into `boards/`. Read-only on the frozen board files. Re-run it after any board change |
 | `check_fit.py` | Places the same meshes as the `.scad` (reads its parameters) and prints the clearances that matter |
 | `render.sh` | Renders the check views to `renders/` |
-| `stl_to_binary.py` | Used by `export_boards.sh` |
+| `battery_space.py` | Height map of the free space above the back shell floor; largest cell for each thickness |
+| `tail_plot.py` | Side view of the display's FPC tail route and its length budget (`renders/tail_path.png`); run with FreeCAD's Python |
+| `fitted_refs.py`, `stl_to_binary.py` | Used by `export_boards.sh` (only fitted parts get 3D models: unfitted J5–J8 and other pad-only footprints are left out) |
 
 `boards/` and `renders/` are generated and gitignored.
 
@@ -60,6 +62,32 @@ X across (+ to the right, seen from the front), Y along the case (0 at the outsi
 | Main board front to the front face | 3.5 mm for the rubber keypad and the front skin |
 
 The first and last two rows depend on the `[guess]` numbers. Treat them as "probably fine, confirm", not as checked.
+
+## Display: where the picture sits (datasheet p. 6)
+
+The active area is centred top to bottom, but **not left to right**: 8.50 mm from the FPC end, 3.20 mm from the other. With the module centred in the bay, the picture is **2.65 mm left of the case centreline** (seen from the front; the FPC end is on the right). Inside the current 64.93 mm lip opening that leaves 1.0 mm of black border on the left and 6.3 mm on the right.
+
+- **Make the new window off-centre:** centre it on the active area instead of the case. Nothing else changes.
+- **Or shift the panel ~2 mm toward the FPC-end wall:** that centres the picture to within ~0.6 mm, and the tail still has ~1.8 mm spare. But the panel then hangs only ~0.2 mm onto the lip on the far side, so it needs a ledge or shim there.
+
+## Display FPC tail: length and slot (2026-12-02)
+
+`tail_plot.py` draws the route: root bend down the module's end, flat in the panel's back recess, down the slot's left wall, back along the carrier, into J1. The route needs **22.9 mm**; the tail is **26.70 ± 0.50**. So there's **~3.8 mm spare** (3.3–4.3, and about ±0.8 more from the guessed root height and insertion depth). The tail is never short. The spare forms a loop at J1's mouth that stands ~1.8 mm proud of the carrier's back, where there's 6.6 mm of room.
+
+Through the slot: only the 25.50 mm narrow part passes (it narrows 13.2 mm from the root, and the slot is reached at ~17.5 mm). The slot is 28.5 mm long, so ~1.5 mm a side (1.3 at the r 0.5 corners, ~1.1 at JLCPCB's ±0.2 tolerance). It's 2.5 mm wide against the 0.12 mm film. The stiffener starts at 23.1 mm, after both bends.
+
+## Battery space without the headers (2026-12-02, `battery_space.py`)
+
+0.8 mm kept over the cell for the insulating sheet and swelling. The depth (10.5 mm floor to board) is a caliper value; the side walls (2.0) and bottom bosses are photo guesses. The FFC and J4 are what limit the cell above 6 mm.
+
+| Cell thickness | Largest flat area (W × L) | Volume | ~Capacity at ~100 mAh/cm³ |
+|---|---|---|---|
+| 6 mm | 76.8 × 90.2 | 41.6 cm³ | ~4000 mAh |
+| 7 mm | 70.0 × 71.8 | 35.2 cm³ | ~3500 mAh |
+| 8 mm | 70.0 × 51.8 | 29.0 cm³ | ~2900 mAh |
+| 9 mm | 69.8 × 44.2 | 27.8 cm³ | ~2800 mAh |
+
+Take 1–2 mm off each side for real cell tolerances and the PCM. With the headers fitted, J6/J7 (8.5 mm tall) cut the 8 mm cell down to about 48 mm wide.
 
 ## What to measure next (caliper)
 

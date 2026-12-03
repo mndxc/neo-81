@@ -212,18 +212,127 @@ def bay_box(x0, x1, y0, y1, z0, z1):
     return box(min(ax, bx), max(ax, bx), min(ay, by), max(ay, by), z0, z1)
 
 
+TAIL_LEN = 26.70        # datasheet: module outline edge -> end of contacts, +-0.50
+TAIL_T = 0.12           # [guess] single-layer polyimide film
+TAIL_EXIT = 2.0         # [guess] height of the tail's root above the module's back face
+J1_MOUTH_X = 15.11      # [kicad] carrier README
+J1_MOUTH_H = 0.4        # [guess] tail entry height above the carrier's back face
+J1_INSERT = 3.5         # stiffener length; full insertion
+SLOT_X0 = 17.05         # [kicad] slot's left wall (bay x); the tail is pulled against it
+CARRIER_T = 1.0
+
+
+def arc_pts(cx, cz, r, a0, a1, n=24):
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n))
+            for i in range(n + 1)]
+
+
+def path_len(pts):
+    return sum(math.dist(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+
+
+def tail_path():
+    """Centreline of the tail in (bay x, Z) before the tilt, from the root at the module edge to the
+    contact end. Returns (points, nominal length without the slack loop, slack)."""
+    zb = PANEL_BACK_Z
+    zf = zb + TAIL_T / 2                         # lies flat in the panel's back recess
+    zc = zb - CARRIER_T - TAIL_T / 2             # along the carrier's back face
+    zm = zb - CARRIER_T - J1_MOUTH_H             # J1 entry height
+    r = 0.4                                      # bend radius at the panel corner and slot edges
+    xw = SLOT_X0 + TAIL_T / 2                    # down the slot's left wall
+    xr = P_X0 - TAIL_T / 2 + r                   # bend centres, hugging the module's end face
+    root = arc_pts(xr, zb + TAIL_EXIT - r, r, math.pi / 2, math.pi)    # root leaves the module, turns down
+    root += arc_pts(xr, zf + r, r, math.pi, 1.5 * math.pi)              # and under, behind the panel
+    run = [(xw - r, zf)] + arc_pts(xw - r, zf - r, r, math.pi / 2, 0)
+    down = arc_pts(xw - r, zc + r, r, 0, -math.pi / 2)        # around the slot's bottom edge, turning back
+    mouth = [(J1_MOUTH_X + 0.6, zm), (J1_MOUTH_X, zm), (J1_MOUTH_X - J1_INSERT, zm)]
+    body = root + run + down
+    nominal = path_len(body + mouth)
+    slack = TAIL_LEN - nominal
+    # The slack becomes a loop between the slot and J1's mouth, bulging toward the back shell.
+    x_a, x_b = body[-1][0], J1_MOUTH_X + 0.6
+    chord = x_a - x_b
+    L = chord + max(slack, 0)
+    # circular arc with chord `chord` and length L: solve L = R*th, chord = 2R sin(th/2)
+    lo, hi = 1e-6, 2 * math.pi - 1e-6
+    for _ in range(200):
+        th = (lo + hi) / 2
+        if (th / (2 * math.sin(th / 2))) * chord < L:
+            lo = th
+        else:
+            hi = th
+    R = chord / (2 * math.sin(th / 2))
+    (xa, za_), (xb, zb_) = body[-1], (x_b, zm)
+    cx_, cz_ = (xa - xb), (za_ - zb_)
+    cl = math.hypot(cx_, cz_)
+    chord = cl
+    nx, nz = -cz_ / cl, cx_ / cl                 # unit normal to the chord
+    if nz < 0:
+        nx, nz = -nx, -nz                        # make it point toward +Z (the carrier)
+    mx, mz = (xa + xb) / 2, (za_ + zb_) / 2
+    h = R * math.cos(th / 2)                     # >0: centre on the carrier side (arc < half circle)
+    ccx, ccz = mx + nx * h, mz + nz * h
+    a0 = math.atan2(za_ - ccz, xa - ccx)
+    a1 = math.atan2(zb_ - ccz, xb - ccx)
+    # sweep the way that passes underneath (through -90 deg), i.e. clockwise from a0 to a1
+    while a1 > a0:
+        a1 -= 2 * math.pi
+    if a0 - a1 > 2 * math.pi:
+        a1 += 2 * math.pi
+    loop = arc_pts(ccx, ccz, R, a0, a1, 64)
+    pts = body + loop[1:] + mouth[1:]
+    depth = min(z for _, z in loop) - zc
+    return pts, nominal, slack, depth
+
+
+def thick_band(pts, t):
+    """2D polygon of a polyline thickened by t (normals per vertex)."""
+    left, right = [], []
+    n = len(pts)
+    for i in range(n):
+        x0, z0 = pts[max(i - 1, 0)]
+        x1, z1 = pts[min(i + 1, n - 1)]
+        dx, dz = x1 - x0, z1 - z0
+        ln = math.hypot(dx, dz) or 1
+        nx, nz = -dz / ln * t / 2, dx / ln * t / 2
+        left.append((pts[i][0] + nx, pts[i][1] + nz))
+        right.append((pts[i][0] - nx, pts[i][1] - nz))
+    return left + right[::-1]
+
+
+def split_by_length(pts, s0, s1):
+    out, acc = [], 0.0
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        seg = math.dist(a, b)
+        for frac in [k / 8 for k in range(9)]:
+            s = acc + seg * frac
+            if s0 - 1e-9 <= s <= s1 + 1e-9:
+                q = (a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac)
+                if not out or math.dist(out[-1], q) > 1e-6:
+                    out.append(q)
+        acc += seg
+    return out
+
+
+def tail_solid(pts, s0, s1, y0, y1, t=TAIL_T):
+    sub = split_by_length(pts, s0, s1)
+    poly = thick_band(sub, t)
+    vs = []
+    for bx, z in poly:
+        cx, cy = bay2case(bx, y0)
+        vs.append(Vector(cx, cy, z))
+    vs.append(vs[0])
+    face = Part.Face(Part.makePolygon(vs))
+    return face.extrude(Vector(0, -(y1 - y0), 0))
+
+
 def display_parts():
     z_back, z_front = PANEL_BACK_Z, LIP_Z
-    glass_t, frame_t = 1.1, 1.0                               # [guess] split of the 2.80
+    glass_t = 1.1                                             # [guess] split of the 2.80
     parts = {}
-    # back frame 67.75 x 47.04, centred
-    fx0 = P_X0 + (PANEL[0] - 67.75) / 2
-    fy0 = P_YC - 47.04 / 2
-    parts["Display_backframe"] = (bay_box(fx0, fx0 + 67.75, fy0, fy0 + 47.04, z_back, z_back + frame_t),
-                                  (0.78, 0.78, 0.80))
-    # module body (white backlight frame) up to the glass
-    parts["Display_body"] = (bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back + frame_t, z_front - glass_t),
-                             (0.93, 0.93, 0.93))
+    # module body (white backlight frame), full outline 69.30 x 50.20, behind the glass
+    parts["Display_body"] = (bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back, z_front - glass_t), (0.93, 0.93, 0.93))
     # LCD glass 64.75 x 46.20; far edge (away from the FPC) 1.70 from the module edge
     gx1 = P_X1 - 1.70
     parts["Display_glass"] = (bay_box(gx1 - 64.75, gx1, P_YC - 23.10, P_YC + 23.10, z_front - glass_t, z_front),
@@ -233,22 +342,23 @@ def display_parts():
     parts["Display_VA"] = (bay_box(vx1 - 59.20, vx1, P_YC - 22.40, P_YC + 22.40, z_front, z_front + 0.02),
                            (0.05, 0.05, 0.06))
     ax0 = P_X0 + 8.50
-    parts["Display_AA_240x320"] = (bay_box(ax0, ax0 + 57.60, P_YC - 21.60, P_YC + 21.60, z_front + 0.02, z_front + 0.04),
-                                   (0.10, 0.22, 0.40))
-    # FPC tail (26.70 long, 0.12 film, 25.50 wide stiffener at the contact end), folded flat behind
-    # the panel, through the carrier slot (bay x 17.05-19.55), U-turn back into J1 (contacts ~x 9.5).
-    t = 0.12
-    jy = 32.95                                                 # [kicad] J1 centre, bay y
-    zf = z_back - 0.02                                         # just behind the panel
-    tail = [
-        bay_box(P_X0 - 0.4, P_X0, P_YC - 22.95, P_YC + 22.95, zf - t, z_back + 1.4),   # fold at the edge
-        bay_box(P_X0, P_X0 + 13.2, P_YC - 22.95, P_YC + 22.95, zf - t, zf),             # wide section 45.90
-        bay_box(P_X0 + 13.2, 18.4, jy - 12.75, jy + 12.75, zf - t, zf),                 # narrow to the slot
-        bay_box(18.3, 18.4 + t, jy - 12.75, jy + 12.75, z_back - 1.0 - 0.3, zf),        # down through the slot
-        bay_box(9.0, 18.4 + t, jy - 12.75, jy + 12.75, z_back - 1.0 - 0.3 - t, z_back - 1.0 - 0.3),  # U-turn into J1
-    ]
-    parts["Display_FPC_tail"] = (tilted(fuse_all(tail)), (0.85, 0.55, 0.10))
-    return {k: (tilted(v[0]) if k != "Display_FPC_tail" else v[0], v[1]) for k, v in parts.items()}
+    parts["Display_AA_240x320"] = (bay_box(ax0, ax0 + 57.60, P_YC - 21.60, P_YC + 21.60, z_front + 0.02,
+                                           z_front + 0.04), (0.10, 0.22, 0.40))
+    # Tail (datasheet p.6): 45.90 wide to 8.70 from the outline edge, shoulder to 13.20, then 25.50
+    # wide; last 3.50 is the 0.30 stiffener. Position across: stiffener at bay y 20.2-45.7.
+    pts, nominal, slack, depth = tail_path()
+    total = path_len(pts)
+    log(f"tail: path without slack {nominal:.2f} mm, datasheet {TAIL_LEN:.2f} +-0.50 -> slack {slack:.2f} mm "
+        f"(range {slack - 0.5:.2f}..{slack + 0.5:.2f}); loop reaches {-depth:.2f} mm behind the carrier; "
+        f"modelled length {total:.2f}")
+    sy0, sy1 = 20.2, 45.7
+    wide = tail_solid(pts, 0, 8.70, P_YC - 22.95, P_YC + 22.95)
+    shoulder = tail_solid(pts, 8.70, 13.20, sy0 - 4.5, sy1 + 0.0)
+    narrow = tail_solid(pts, 13.20, total - 3.50, sy0, sy1)
+    stiff = tail_solid(pts, total - 3.50, total, sy0, sy1, 0.30)
+    parts["Display_FPC_tail"] = (fuse_all([wide, shoulder, narrow]), (0.85, 0.55, 0.10))
+    parts["Display_FPC_stiffener"] = (stiff, (0.30, 0.25, 0.10))
+    return {k: (tilted(v[0]), v[1]) for k, v in parts.items()}
 
 
 # ------------------------------------------------------------------ build
