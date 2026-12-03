@@ -29,12 +29,6 @@ jobs:
           cmake -G Ninja -S App/Tests -B build/tests -DSANITIZE=${{ matrix.sanitize }}
           cmake --build build/tests
           ctest --test-dir build/tests --output-on-failure
-      - name: Bring-up tests
-        env: { CC: "${{ matrix.cc }}" }
-        run: |
-          cmake -G Ninja -S bringup/tests -B build/bringup-tests
-          cmake --build build/bringup-tests
-          ctest --test-dir build/bringup-tests --output-on-failure
 
   simulator:
     name: Desktop simulator

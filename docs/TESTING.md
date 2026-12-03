@@ -91,7 +91,10 @@ file has its own suite, under "Board drivers" in `App/Tests/CMakeLists.txt`
 `test_backlight_seq.c`: the AW9364 waveform against a fake pin, and the
 brightness levels; `test_qspi_logic.c`: the W25Q128's ID and status decode;
 `test_flash_store.c`: the saved-data slots on a fake NOR flash, with a power
-cut at every step of a save). The HAL
+cut at every step of a save; `test_charger.c`: the BQ25895 registers and
+start-up rules, the I²C timing, the USB-C CC thresholds and input limit).
+These files are shared with the bring-up firmware, which has no tests of
+its own. The HAL
 wrappers are checked by the firmware build only, until the board arrives.
 
 ### Adding a test
@@ -152,9 +155,9 @@ All hardware validation (normal mode, MODE menu, VARS/Y-VARS, MATRIX, graphing, 
 
 Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
 
-- all host suites (firmware and bring-up) under GCC, Clang, and Clang with ASan + UBSan;
+- all host suites (the bring-up firmware's pure logic included) under GCC, Clang, and Clang with ASan + UBSan;
 - branch coverage of every `App/Src` file the tests compile;
 - libFuzzer on each fuzz target for 60 seconds;
-- cppcheck over `App/Src` and `bringup/src`;
+- cppcheck over `App/Src`, the pure files in `App/HW` and `bringup/src`;
 - clang-format over `App/` and `sim/` (`scripts/check_format.sh`);
 - the firmware images (the STM32H743 calculator, Debug and Release, and the bring-up firmware), with `-Werror` on all `App/` sources.

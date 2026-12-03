@@ -28,9 +28,9 @@ set(APP_SOURCES
   src/gpio.c
   src/console.c
   src/usb_descriptors.c
-  src/i2c_timing.c
+  ../App/HW/Power/i2c_timing.c
   src/bq25895.c
-  src/bq25895_regs.c
+  ../App/HW/Power/bq25895_regs.c
   src/backlight.c
   ../App/HW/Display/backlight_seq.c
   src/lcd.c
@@ -62,6 +62,7 @@ target_include_directories(neo81_bringup PRIVATE
   ../App/HW/Board
   ../App/HW/Display
   ../App/HW/Keypad
+  ../App/HW/Power
   ../App/HW/Storage
   ${TP}/cmsis_core/Include
   ${TP}/cmsis_device_h7/Include

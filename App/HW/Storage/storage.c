@@ -1,10 +1,8 @@
 /**
  * @file    storage.c
  * @brief   See storage.h. Glue between flash_store.c and w25q.c.
- *
- * Not yet: IC_GUIDE §5 rule 7 (no erase or program below the low-battery
- * warning) needs the charger's ADC: the charger driver adds that check
- * here (ROADMAP §2 step 5).
+ * IC_GUIDE §5 rule 7 (no erase or program below the low-battery warning)
+ * is checked by the caller, platform_h743.c, through the charger.
  */
 
 #include "storage.h"

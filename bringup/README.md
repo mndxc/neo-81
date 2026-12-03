@@ -49,11 +49,10 @@ Size at the last build:
 FLASH: 37608 B of 512 KB (7.17 %)   DTCM: 7500 B of 128 KB (5.72 %)
 ```
 
-**Host tests** cover the pure logic: pulse-count timeline, keypad decode and debounce, charger register decode, I²C and FMC timing, CRS values, flash ID decode. They need no ARM toolchain:
+**Host tests:** the pure logic (pulse-count timeline, keypad decode and debounce, charger register decode, I²C and FMC timing, CRS values, flash ID decode) is shared with the calculator firmware and lives in `App/HW/<area>/`; its tests are in the calculator's suite (`App/Tests`, [TESTING.md](../docs/TESTING.md) "Board drivers"). They need no ARM toolchain:
 
 ```sh
-cmake -S bringup/tests -B bringup/build-tests && cmake --build bringup/build-tests
-ctest --test-dir bringup/build-tests --output-on-failure
+cmake -S App/Tests -B build-tests && cmake --build build-tests && ctest --test-dir build-tests
 ```
 
 ## Flash and connect
@@ -269,14 +268,13 @@ and for `qspi test`, five lines ending in `OK`.
 | `src/main.c` | boot order, command menu |
 | `src/clock.c`, `App/HW/Board/rev_policy.c`, `system.c` | supply, clocks, LSE/CRS per revision, MPU, the `dfu` jump |
 | `src/console.c`, `usb_descriptors.c`, `tusb_config.h` | USB CDC (TinyUSB) + USART1 mirror |
-| `src/bq25895*.c`, `i2c_timing.c` | program 2 |
-| `src/backlight*.c` | program 3 |
-| `src/lcd*.c` | program 4 |
-| `src/keypad*.c` | program 5 |
-| `src/qspi*.c` | program 6 |
+| `src/bq25895.c`; `App/HW/Power/bq25895_regs.c`, `i2c_timing.c` | program 2 |
+| `src/backlight.c`; `App/HW/Display/backlight_seq.c` | program 3 |
+| `src/lcd.c`; `App/HW/Display/lcd_logic.c` | program 4 |
+| `src/keypad.c`; `App/HW/Keypad/keypad_logic.c` | program 5 |
+| `src/qspi.c`; `App/HW/Storage/qspi_logic.c` | program 6 |
 | `src/board.h`, `gpio.c` | every pin from PIN_PLAN; unused pins analog |
 | `linker/stm32h743vg_bank1.ld` | bank 1 only, `_estack` = DTCM end − 16 |
 | `third_party/` | trimmed CMSIS and TinyUSB; versions and licences in [VERSIONS.md](third_party/VERSIONS.md) |
-| `tests/` | host tests (`*_logic.c`, `*_regs.c`, `i2c_timing.c`; `rev_policy.c`'s are in `App/Tests/`) |
 
 Files named `*_logic.c`, `*_regs.c` or `*_seq.c` hold no register access: they are the parts the host tests cover.

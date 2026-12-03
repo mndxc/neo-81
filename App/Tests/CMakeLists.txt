@@ -192,6 +192,8 @@ neo81_test(qspi_logic     SOURCES ${HW}/Storage/qspi_logic.c)
 target_include_directories(test_qspi_logic PRIVATE ${HW}/Storage)
 neo81_test(flash_store    SOURCES ${HW}/Storage/flash_store.c ${SRC}/crc32.c)
 target_include_directories(test_flash_store PRIVATE ${HW}/Storage)
+neo81_test(charger        SOURCES ${HW}/Power/charger_logic.c ${HW}/Power/bq25895_regs.c ${HW}/Power/i2c_timing.c)
+target_include_directories(test_charger PRIVATE ${HW}/Power)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

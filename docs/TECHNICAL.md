@@ -127,6 +127,11 @@ App/                            ← Custom application code (never touched by Cu
       backlight_seq.c/h         The pulse-count sequence (≥ 4 edges, timed lows) and the level → edges table; pure
       lcd.c/h                   The panel over the FMC: reset, ID check, init, flush, Sleep In/Out
       lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
+    Power/
+      charger.c/h               BQ25895 start-up rules, 1 s poll (watchdog fault, battery, CC input limit), save gate
+      charger_logic.c/h         CC thresholds → input limit, IINLIM value, ADC scaling, the low-battery save rule; pure
+      bq25895_regs.c/h          BQ25895 register map, decode and the start-up register values; pure
+      i2c_timing.c/h            I2C1_TIMINGR (100 kHz with setup margin) and its decode; pure
     Storage/
       storage.c/h               The two saved-data regions on the W25Q128: RAM copies loaded at boot, saves
       flash_store.c/h           Rotating slots with sequence numbers and CRC-32, pre-erased; pure (any NOR flash)
@@ -813,9 +818,28 @@ number, length, CRC-32) and the data from the next page.
   itself: the previous copy still has the highest valid sequence number.
   The slot after it is erased next, so the following save is program-only
   (≈ 40 ms rather than ≈ 0.35 s).
-- **Not yet:** no save below the low-battery warning (rule 7) comes with
-  the charger driver; the chip's power-down before Stop (`Storage_Sleep`)
+- **Low battery:** `Platform_StoreWrite` refuses on battery below 3.6 V
+  (IC_GUIDE §5 rule 7, through `Charger_SaveAllowed`).
+- **Not yet:** the chip's power-down before Stop (`Storage_Sleep`) comes
   with the low-power off.
+
+### Charger (BQ25895, IC_GUIDE §2 and §10)
+
+`App/HW/Power/charger.c`, from the render task:
+
+- **Start-up** (`Charger_Init`, before the panel): I²C1 at the host-tested
+  timing, then IC_GUIDE §2's rules in order: charge current 512 mA (until
+  the bench heat check), watchdog off, D+/D− detection, HVDCP, MaxCharge
+  and ICO off, then the input limit.
+- **Input limit from USB-C CC** (PC4/PC5 on ADC1): 1.5 A or 3 A
+  advertisements get that; a Default port (a computer) gets **100 mA**,
+  because 500 mA needs USB enumeration, which the firmware doesn't do yet.
+  Followed every second while attached.
+- **Every second** (`Charger_Poll`): REG0C twice (latched, then present);
+  a watchdog fault re-runs the start-up rules; VBUS_GD; a one-shot ADC for
+  the battery voltage, read on the next poll.
+- **Not yet:** the INT line (PB5; the poll covers it), ship mode (the
+  low-power off), a battery display.
 
 The host test (`test_flash_store.c`) runs the slot store on a fake NOR
 flash and cuts the power at every step of a save.

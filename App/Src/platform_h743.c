@@ -1,12 +1,14 @@
 /**
  * @file    platform_h743.c
  * @brief   platform.h for the main board (STM32H743): FreeRTOS, saved data
- *          on the W25Q128 (App/HW/Storage), the backlight.
+ *          on the W25Q128 (App/HW/Storage) when the charger allows it, the
+ *          backlight.
  */
 
 #include "platform.h"
 #include "app_init.h"
 #include "backlight.h"
+#include "charger.h"
 #include "storage.h"
 #include "graph.h"
 
@@ -21,6 +23,8 @@ const void *Platform_StoreRead(PlatformStore_t store)
 
 bool Platform_StoreWrite(PlatformStore_t store, const void *data, size_t len)
 {
+    /* No erase or program on battery below the warning [IC_GUIDE §5 rule 7]. */
+    if (!Charger_SaveAllowed()) return false;
     return Storage_Write(store, data, len);
 }
 

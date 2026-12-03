@@ -73,6 +73,10 @@ set(APP_SOURCES
     App/HW/Display/lcd_logic.c
     App/HW/Keypad/keypad_logic.c
     App/HW/Keypad/keypad_scan.c
+    App/HW/Power/bq25895_regs.c
+    App/HW/Power/charger.c
+    App/HW/Power/charger_logic.c
+    App/HW/Power/i2c_timing.c
     App/HW/Storage/flash_store.c
     App/HW/Storage/qspi_logic.c
     App/HW/Storage/storage.c
@@ -151,6 +155,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     App/HW/Board
     App/HW/Display
     App/HW/Keypad
+    App/HW/Power
     App/HW/Storage
     App/Display
 

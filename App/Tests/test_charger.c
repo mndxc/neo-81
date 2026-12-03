@@ -1,0 +1,137 @@
+/**
+ * @file    test_charger.c
+ * @brief   The charger's pure logic: BQ25895 register decode and the
+ *          start-up rules [IC_GUIDE §2 Firmware 1–3], the I²C1 timing, the
+ *          CC advertisement and input limit [§10], and when saving is
+ *          allowed [§5 rule 7].
+ */
+
+#include <string.h>
+#include "unity.h"
+#include "bq25895_regs.h"
+#include "charger_logic.h"
+#include "i2c_timing.h"
+
+void setUp(void) {}
+void tearDown(void) {}
+
+static void test_power_up_defaults_decode(void)
+{
+    TEST_ASSERT_EQUAL_UINT32(500, bq_iinlim_ma(0x08));
+    TEST_ASSERT_EQUAL_UINT32(3250, bq_iinlim_ma(0x3F));
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(2048, bq_ichg_ma(0x20), "the unsafe default the rules replace");
+    TEST_ASSERT_EQUAL_UINT32(40, bq_watchdog_s(0x9D));
+    TEST_ASSERT_EQUAL_UINT32(0, bq_watchdog_s(0x8D));
+}
+
+static void test_start_up_register_values(void)
+{
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(512, bq_ichg_ma(bq_r04_ichg(0x20, BQ_ICHG_BRINGUP_CODE)), "start at 500 mA");
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x80, bq_r04_ichg(0xA0, 8) & 0x80, "EN_PUMPX kept");
+    TEST_ASSERT_EQUAL_HEX8(0x8D, bq_r07_watchdog_off(0x9D));
+    uint8_t r02 = bq_r02_detection_off(0x3D);
+    TEST_ASSERT_EQUAL_HEX8(0, r02 & (BQ_R02_AUTO_DPDM_EN | BQ_R02_HVDCP_EN | BQ_R02_MAXC_EN | BQ_R02_ICO_EN));
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0x20, r02 & 0x20, "BOOST_FREQ kept");
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0, bq_r02_detection_off(0xBD) & BQ_R02_CONV_START, "CONV_START not written back");
+    TEST_ASSERT_EQUAL_HEX8(0, bq_r03_charge(0x3A, false) & BQ_R03_CHG_CONFIG);
+    TEST_ASSERT_EQUAL_HEX8(BQ_R03_CHG_CONFIG, bq_r03_charge(0x2A, true) & BQ_R03_CHG_CONFIG);
+    TEST_ASSERT_EQUAL_HEX8(0, bq_r03_charge(0x7A, false) & BQ_R03_WD_RST);
+}
+
+static void test_status_and_adc_decode(void)
+{
+    TEST_ASSERT_EQUAL_STRING("USB host SDP", bq_vbus_stat(0x20));
+    TEST_ASSERT_EQUAL_STRING("Fast charging", bq_chrg_stat(0x10));
+    TEST_ASSERT_EQUAL_STRING("thermal shutdown", bq_chrg_fault(0x20));
+    TEST_ASSERT_EQUAL_STRING("TS hot", bq_ntc_fault(0x02));
+    TEST_ASSERT_EQUAL_UINT32(2304 + 94 * 20, bq_batv_mv(0x5E));
+    TEST_ASSERT_EQUAL_UINT32(5000, bq_vbusv_mv(0x80 | 24));
+    TEST_ASSERT_TRUE(bq_is_bq25895(0x39));
+    TEST_ASSERT_FALSE(bq_is_bq25895(0x01));
+    char line[160];
+    bq_describe(0x0B, 0xA4, line, sizeof line);
+    TEST_ASSERT_NOT_NULL(strstr(line, "Unknown adapter"));
+}
+
+static void test_i2c_timing_is_standard_mode_with_margin(void)
+{
+    i2c_timing_t t = i2c_timing_decode(I2C1_TIMINGR, I2C1_KERNEL_HZ);
+    TEST_ASSERT_TRUE(t.t_low_ns >= 4700);
+    TEST_ASSERT_TRUE(t.t_high_ns >= 4000);
+    TEST_ASSERT_TRUE(t.f_scl_max_hz <= 100000);
+    TEST_ASSERT_TRUE_MESSAGE(t.t_scldel_ns >= 250 + 300, "setup covers tSU;DAT + the ≈ 0.3 µs rise");
+    /* Why CubeMX's own value is replaced at start-up. */
+    i2c_timing_t cube = i2c_timing_decode(0x10C0ECFFu, I2C1_KERNEL_HZ);
+    TEST_ASSERT_TRUE_MESSAGE(cube.t_scldel_ns < 250 + 300, "CubeMX's 0x10C0ECFF lacks the setup margin");
+}
+
+static void test_cc_thresholds(void)
+{
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CC_NONE, cc_decode(0, 0), "nothing attached");
+    TEST_ASSERT_EQUAL_INT(CC_NONE, cc_decode(275, 10));
+    TEST_ASSERT_EQUAL_INT(CC_DEFAULT, cc_decode(10, 420));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CC_DEFAULT, cc_decode(659, 0), "just under 0.66 V");
+    TEST_ASSERT_EQUAL_INT(CC_1A5, cc_decode(0, 660));
+    TEST_ASSERT_EQUAL_INT(CC_1A5, cc_decode(920, 0));
+    TEST_ASSERT_EQUAL_INT(CC_3A0, cc_decode(0, 1230));
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CC_3A0, cc_decode(1310, 15), "either orientation");
+}
+
+static void test_cc_bands_survive_the_vdda_tolerance(void)
+{
+    /* The spec's decision bands for Rd ± 10 % [IC_GUIDE §10]: a voltage in
+     * the band, read against the worst-case VDDA as if it were nominal,
+     * still lands on the right side of each threshold. */
+    struct {
+        uint32_t mv;
+        cc_adv_t want;
+    } cases[] = {
+        {450, CC_DEFAULT},
+        {550, CC_DEFAULT},
+        {800, CC_1A5},
+        {1100, CC_1A5},
+        {1400, CC_3A0},
+        {2000, CC_3A0},
+    };
+    uint32_t vdda[] = {3007, 3298};
+    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++)
+        for (unsigned v = 0; v < 2; v++) {
+            uint32_t raw = (uint32_t)((uint64_t)cases[i].mv * 65535u / vdda[v]);
+            TEST_ASSERT_EQUAL_INT(cases[i].want, cc_decode(adc16_to_mv(raw, CHARGER_VDDA_MV), 0));
+        }
+}
+
+static void test_input_limit_policy_and_register(void)
+{
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(100, charger_input_limit_ma(CC_DEFAULT), "no enumeration: 100 mA");
+    TEST_ASSERT_EQUAL_UINT32(100, charger_input_limit_ma(CC_NONE));
+    TEST_ASSERT_EQUAL_UINT32(1500, charger_input_limit_ma(CC_1A5));
+    TEST_ASSERT_EQUAL_UINT32(3000, charger_input_limit_ma(CC_3A0));
+    TEST_ASSERT_EQUAL_UINT32(100, bq_iinlim_ma(bq_r00_iinlim(0x08, 100)));
+    TEST_ASSERT_EQUAL_UINT32(1500, bq_iinlim_ma(bq_r00_iinlim(0x08, 1500)));
+    TEST_ASSERT_EQUAL_UINT32(3000, bq_iinlim_ma(bq_r00_iinlim(0x08, 3000)));
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(3250, bq_iinlim_ma(bq_r00_iinlim(0, 9000)), "clamped");
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0xC0, bq_r00_iinlim(0xC8, 1500) & 0xC0, "EN_HIZ and EN_ILIM kept");
+}
+
+static void test_save_allowed(void)
+{
+    TEST_ASSERT_TRUE_MESSAGE(charger_save_allowed(false, false, 0), "no reading yet: allowed");
+    TEST_ASSERT_TRUE(charger_save_allowed(false, true, 3600));
+    TEST_ASSERT_FALSE_MESSAGE(charger_save_allowed(false, true, 3580), "on battery below the warning");
+    TEST_ASSERT_TRUE_MESSAGE(charger_save_allowed(true, true, 3000), "USB in: always");
+}
+
+int main(void)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_power_up_defaults_decode);
+    RUN_TEST(test_start_up_register_values);
+    RUN_TEST(test_status_and_adc_decode);
+    RUN_TEST(test_i2c_timing_is_standard_mode_with_margin);
+    RUN_TEST(test_cc_thresholds);
+    RUN_TEST(test_cc_bands_survive_the_vdda_tolerance);
+    RUN_TEST(test_input_limit_policy_and_register);
+    RUN_TEST(test_save_allowed);
+    return UNITY_END();
+}

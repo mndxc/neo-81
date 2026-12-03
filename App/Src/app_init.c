@@ -19,6 +19,7 @@
 #include "app_common.h"
 #include "backlight.h"
 #include "board_boot.h"
+#include "charger.h"
 #include "keypad_scan.h"
 #include "lcd.h"
 #include "storage.h"
@@ -132,7 +133,11 @@ void App_DefaultTask_Run(void)
     snprintf(buf, sizeof(buf), "%.2f", 1.5);
     if (buf[0] != '1') Error_Handler();
 
-    /* The panel first: reset, init, a black frame. Without it the calculator
+    /* The charger's start-up rules before anything else on I²C1 (charge
+     * current, watchdog, detection, then the input limit: IC_GUIDE §2). */
+    Charger_Init();
+
+    /* The panel next: reset, init, a black frame. Without it the calculator
      * still runs (keys, saving), drawing nothing. */
     Lcd_Init();
 
@@ -161,6 +166,7 @@ void App_DefaultTask_Run(void)
             lit = true;
         }
         Board_Poll();
+        Charger_Poll();
         osDelay(5);
     }
 }

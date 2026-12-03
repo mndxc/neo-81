@@ -1,0 +1,28 @@
+/**
+ * @file    charger.h
+ * @brief   The BQ25895 charger on I²C1 (0x6A, 100 kHz) and the USB-C CC
+ *          sense on PC4/PC5. IC_GUIDE §2 and §10.
+ *
+ * Charger_Init runs the start-up rules in order (charge current, watchdog,
+ * detection off, then the input limit). Charger_Poll, once a second from
+ * the render loop, watches for a watchdog fault (re-running the rules),
+ * follows the CC advertisement and reads the battery. Both run on the one
+ * task; Charger_SaveAllowed reads only what the poll stored.
+ */
+
+#ifndef CHARGER_H
+#define CHARGER_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/** False if the charger didn't answer as a BQ25895. */
+bool Charger_Init(void);
+
+/** Call every few ms: does its work once a second. */
+void Charger_Poll(void);
+
+/** IC_GUIDE §5 rule 7: false only when on battery below the warning. */
+bool Charger_SaveAllowed(void);
+
+#endif /* CHARGER_H */
