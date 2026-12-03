@@ -86,7 +86,7 @@ cannot check the device's heap budget; the hardware checklist does.
    `TEST_ASSERT_DOUBLE_WITHIN`, and their `_MESSAGE` forms.
 2. Add `RUN_TEST(test_something);` to that file's `main()`.
 3. A new suite is `App/Tests/test_<name>.c` plus one line in
-   `App/Tests/CMakeLists.txt`: `neo81_test(<name> SOURCES ...)`.
+   `App/Tests/CMakeLists.txt`: `neo81_test(<name> CORE)` for a core module (linked against `neo81_core`, which has no LVGL), `neo81_test(<name> SOURCES ...)` for anything standalone.
 
 Prefer a table of cases over repeated code, and say in the message which
 case failed.

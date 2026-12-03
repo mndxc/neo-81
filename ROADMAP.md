@@ -11,7 +11,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 | **Now** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | Decided 2026-12-03: before the port. Steps 1–4 (CI, `double`, tests, context) done; next the logic/view split |
 | **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
 | **Ongoing** | [Validate features on the prototype](#3-feature-validation-on-the-prototype) | A dozen features are written and host-tested but not yet tried on the device |
-| **Ongoing** | [Code health](#4-code-health) | One split pending in the expression engine; fold or retire the bring-up firmware at the port |
+| **Ongoing** | [Code health](#4-code-health) | Move the program executor into the core library; fold or retire the bring-up firmware at the port |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
 
 The calculator itself covers about 95% of the TI-81 Guidebook. What it does differently on purpose is listed in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
@@ -164,7 +164,7 @@ These features are written and pass the host tests, but haven't been tried on th
 
 The project keeps a rule that complexity is paid down as fast as it is added (see [CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
-- **`calc_engine.c` is ≈ 2000 lines.** Split into tokenizer / parser / evaluator / matrix / format (part of [refactor step 7](#0-refactor-for-clarity-and-testing)).
+- **`prgm_exec.c` is not in the core library yet.** It sets the MODE settings through `graph.h` (which includes `lvgl.h`) and the UI mode through `calculator_core.h` (`Calc_SetMode`, `Calc_ClearExpr`). Fix: move the graph settings (Param, Connected, Grid, Polar, Sequence) into `CalcContext_t` or a `graph_settings.h` with no LVGL, and the mode changes into `PrgmOutput_t` callbacks; then add it to `CORE_SOURCES` in `App/Tests/CMakeLists.txt`.
 - **`bringup/` is a second firmware next to the calculator** (added 2026-12-02, ≈ 3 k lines plus vendored CMSIS and TinyUSB). At the start of the H743 port, decide for each bring-up driver whether the port reuses it (the pure `*_logic.c` / `*_regs.c` / `*_seq.c` files and their tests are written to be lifted as they are) or replaces it. Once bring-up is done and the port covers every program, retire `bringup/`, so two copies of the same hardware rules don't drift.
 
 ---

@@ -105,7 +105,7 @@ graph TD
 
 `Core/` (CubeMX-generated) is a dependency of everything but is never modified by hand.
 
-**Note on `prgm_exec.c` layer membership:** In both host and embedded builds `prgm_exec.c` is pure Application Core — it has no UI dependencies and is fully testable without hardware. The Arch-4 session (2026-05-04) removed all conditional UI-layer blocks from `prgm_exec.c`; the `PrgmOutput_t` callback seam in `prgm_exec.h` is the adapter boundary. The UI layer is tested on the host too: `App/Tests/ui_test.h` links every portable module with the real LVGL on a headless display ([TESTING.md](TESTING.md#the-whole-calculator-on-the-host)).
+**The core is a build boundary.** The host build compiles the core (`calc_*.c`, `expr_*.c`, `menu_state.c`, `crc32.c`, `key_text.c`) as the `neo81_core` library with no LVGL and no platform on its include path, so a core file that reaches for the UI fails to compile. `prgm_exec.c` talks to the screen through its `PrgmOutput_t` callbacks, but still includes `graph.h` and `calculator_core.h` for the MODE settings and the UI mode, so it is not in `neo81_core` yet ([ROADMAP](../ROADMAP.md#4-code-health)). The UI layer is tested on the host too: `App/Tests/ui_test.h` links every portable module with the real LVGL on a headless display ([TESTING.md](TESTING.md#the-whole-calculator-on-the-host)).
 
 ---
 

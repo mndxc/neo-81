@@ -33,17 +33,21 @@ add_library(unity STATIC ${UNITY_DIR}/unity.c)
 target_include_directories(unity PUBLIC ${UNITY_DIR})
 target_compile_definitions(unity PUBLIC UNITY_INCLUDE_DOUBLE)
 
-# neo81_test(<name> [SOURCES <files...>])
+# neo81_test(<name> [CORE] [SOURCES <files...>])
 #   Builds test_<name> from test_<name>.c plus the listed sources and registers
 #   it with CTest. The sources are compiled exactly as for the firmware.
+#   CORE: link the core library (neo81_core).
 function(neo81_test name)
-    cmake_parse_arguments(T "" "" "SOURCES" ${ARGN})
+    cmake_parse_arguments(T "CORE" "" "SOURCES" ${ARGN})
     set(target test_${name})
     add_executable(${target} test_${name}.c ${T_SOURCES})
     target_include_directories(${target} PRIVATE
         ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_options(${target} PRIVATE ${NEO81_WARNINGS})
     target_link_libraries(${target} PRIVATE unity m)
+    if(T_CORE)
+        target_link_libraries(${target} PRIVATE neo81_core)
+    endif()
     if(COVERAGE)
         target_compile_options(${target} PRIVATE --coverage)
         target_link_options(${target} PRIVATE --coverage)
@@ -68,11 +72,11 @@ endfunction()
 #   fuzz/fuzz_dict_<name>.c its seeds and dictionary. Always builds
 #   fuzz_<name> with the portable driver and runs it as a test; with FUZZ=ON
 #   also builds libfuzz_<name> against libFuzzer. APP: against the whole
-#   calculator (neo81_app's sources), as neo81_ui_test does.
+#   calculator (neo81_app's and neo81_core's sources), as neo81_ui_test does.
 function(neo81_fuzz name)
     cmake_parse_arguments(F "APP" "" "SOURCES" ${ARGN})
     if(F_APP)
-        list(APPEND F_SOURCES ${NEO81_APP_SOURCES})
+        list(APPEND F_SOURCES ${NEO81_APP_SOURCES} ${CORE_SOURCES})
     endif()
     set(dir ${CMAKE_CURRENT_SOURCE_DIR}/fuzz)
     set(target fuzz_${name})
@@ -98,10 +102,21 @@ function(neo81_fuzz name)
     set_tests_properties(fuzz_${name} PROPERTIES TIMEOUT 120)
 endfunction()
 
-# Groups of sources that travel together.
+# The core: the maths engine, variables, history, statistics, the expression
+# buffer. It is compiled with no LVGL and no platform on its include path,
+# so a core file that reaches for the UI or the hardware fails to build.
 set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_parse.c ${SRC}/calc_eval.c ${SRC}/calc_matrix.c ${SRC}/calc_format.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
+set(CORE_SOURCES ${ENGINE} ${SRC}/calc_stat.c ${SRC}/calc_history.c ${SRC}/expr_util.c
+    ${SRC}/expr_buffer.c ${SRC}/menu_state.c ${SRC}/crc32.c ${SRC}/key_text.c)
+add_library(neo81_core STATIC ${CORE_SOURCES})
+target_include_directories(neo81_core PUBLIC ${APP}/Inc ${APP}/HW/Keypad)
+target_compile_options(neo81_core PRIVATE ${NEO81_WARNINGS})
+target_link_libraries(neo81_core PUBLIC m)
+if(COVERAGE)
+    target_compile_options(neo81_core PRIVATE --coverage)
+endif()
+neo81_sanitize(neo81_core)
 set(PLATFORM    ${CMAKE_CURRENT_SOURCE_DIR}/platform_test.c)
-set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
 
 # The whole calculator on the real LVGL, headless (ui_test.h): every portable
 # App source as the firmware builds it, with platform_test.c as the platform.
@@ -113,7 +128,7 @@ target_compile_definitions(lvgl_host PUBLIC LV_CONF_INCLUDE_SIMPLE)
 neo81_sanitize(lvgl_host)
 
 file(GLOB APP_SOURCES ${SRC}/*.c)
-list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_f429.c)
+list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_f429.c ${CORE_SOURCES})
 set(NEO81_APP_SOURCES ${APP_SOURCES}
     ${APP}/HW/Keypad/keypad_map.c ${APP}/HW/Keypad/key_names.c
     ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c
@@ -121,7 +136,7 @@ set(NEO81_APP_SOURCES ${APP_SOURCES}
 add_library(neo81_app STATIC ${NEO81_APP_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c)
 target_include_directories(neo81_app PUBLIC ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(neo81_app PRIVATE ${NEO81_WARNINGS})
-target_link_libraries(neo81_app PUBLIC lvgl_host unity m)
+target_link_libraries(neo81_app PUBLIC neo81_core lvgl_host unity m)
 if(COVERAGE)
     target_compile_options(neo81_app PRIVATE --coverage)
 endif()
@@ -134,18 +149,18 @@ function(neo81_ui_test name)
 endfunction()
 
 # --- Maths engine -----------------------------------------------------------
-neo81_test(calc_engine    SOURCES ${ENGINE})
-neo81_test(parse_eval     SOURCES ${ENGINE})
-neo81_test(calc_store     SOURCES ${ENGINE})
-neo81_test(error_codes    SOURCES ${ENGINE})
-neo81_test(param          SOURCES ${ENGINE})
-neo81_test(yvars          SOURCES ${ENGINE})
-neo81_test(stat           SOURCES ${SRC}/calc_stat.c ${ENGINE})
+neo81_test(calc_engine    CORE)
+neo81_test(parse_eval     CORE)
+neo81_test(calc_store     CORE)
+neo81_test(error_codes    CORE)
+neo81_test(param          CORE)
+neo81_test(yvars          CORE)
+neo81_test(stat           CORE)
 
 # --- Expression buffer ------------------------------------------------------
-neo81_test(expr_util      SOURCES ${SRC}/expr_util.c)
-neo81_test(expr_buffer    SOURCES ${EXPR})
-neo81_test(calc_history   SOURCES ${SRC}/calc_history.c)
+neo81_test(expr_util      CORE)
+neo81_test(expr_buffer    CORE)
+neo81_test(calc_history   CORE)
 
 # --- Persistence and programs -----------------------------------------------
 neo81_ui_test(persist_roundtrip)
@@ -153,7 +168,7 @@ neo81_ui_test(prgm_exec)
 neo81_ui_test(prgm_cmd_table)
 
 # --- Menus, key handling, rendering -----------------------------------------
-neo81_test(menu_state     SOURCES ${SRC}/menu_state.c)
+neo81_test(menu_state     CORE)
 neo81_ui_test(ui_menu_screen)
 neo81_ui_test(normal_mode)
 neo81_ui_test(mode_topology)
