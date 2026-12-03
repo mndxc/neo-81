@@ -133,9 +133,13 @@ App/                            ← Custom application code (never touched by Cu
     test_normal_mode.c          handle_normal_mode dispatch, all 8 sub-handlers
     test_param.c                Parametric equation preparation and evaluation
     test_stat.c                 1-Var, LinReg/LnReg/ExpReg/PwrReg, SortX/Y, Clear
-    test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, PrevTab/NextTab, DigitToIndex, AbsoluteIndex
+    test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
+    test_guidebook.c            The guidebook's worked examples, key by key, on the whole calculator
+    test_calc_history.c         History ring: screen-only CLEAR, long runs
+    ui_test.c/h                 The whole calculator on the real LVGL, headless, for tests (UiTest_Start/Press)
+    platform_test.c/h           platform.h for tests: RAM storage, token FIFO
+    lvgl/lv_conf.h              The device's LVGL config for a 64-bit host (heap, assert handler)
     prgm_exec_test_stubs.h      Inline stubs for host-compilation of prgm_exec.c
-    calculator_core_test_stubs.h  LVGL/RTOS/graph_ui/ui_matrix/ui_prgm/ui_stat stubs for host-compilation of calculator_core.c
 
 Core/                           ← CubeMX-generated code (regenerated from .ioc)
   Src/

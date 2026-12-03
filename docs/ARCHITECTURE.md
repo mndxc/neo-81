@@ -101,7 +101,7 @@ graph TD
 
 `Core/` (CubeMX-generated) is a dependency of everything but is never modified by hand.
 
-**Note on `prgm_exec.c` layer membership:** In both host and embedded builds `prgm_exec.c` is pure Application Core — it has no UI dependencies and is fully testable without hardware. The Arch-4 session (2026-05-04) removed all conditional UI-layer blocks from `prgm_exec.c`; the `PrgmOutput_t` callback seam in `prgm_exec.h` is the adapter boundary. `calculator_core.c` is also host-testable via `calculator_core_test_stubs.h` (see `App/Tests/test_normal_mode.c`).
+**Note on `prgm_exec.c` layer membership:** In both host and embedded builds `prgm_exec.c` is pure Application Core — it has no UI dependencies and is fully testable without hardware. The Arch-4 session (2026-05-04) removed all conditional UI-layer blocks from `prgm_exec.c`; the `PrgmOutput_t` callback seam in `prgm_exec.h` is the adapter boundary. The UI layer is tested on the host too: `App/Tests/ui_test.h` links every portable module with the real LVGL on a headless display ([TESTING.md](TESTING.md#the-whole-calculator-on-the-host)).
 
 ---
 

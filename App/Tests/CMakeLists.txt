@@ -104,11 +104,6 @@ set(PLATFORM    ${CMAKE_CURRENT_SOURCE_DIR}/platform_test.c)
 set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
 set(PRGM        ${SRC}/prgm_exec.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE} ${EXPR})
 set(PRGM_HOST   ${PRGM} ${CMAKE_CURRENT_SOURCE_DIR}/prgm_test_globals.c)
-set(CORE_UI
-    ${SRC}/calc_history.c ${SRC}/calculator_core.c ${SRC}/ui_main_display.c
-    ${SRC}/mode_dispatcher.c ${SRC}/ui_mode.c ${SRC}/ui_input.c ${SRC}/key_text.c ${SRC}/ui_sto.c
-    ${SRC}/expr_editor.c ${PRGM} ${APP}/HW/Keypad/keypad_map.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/core_ui_test_globals.c)
 
 # The whole calculator on the real LVGL, headless (ui_test.h): every portable
 # App source as the firmware builds it, with platform_test.c as the platform.
@@ -160,8 +155,8 @@ neo81_test(prgm_cmd_table HOST_TEST SOURCES ${PRGM_HOST})
 # --- Menus, key handling, rendering -----------------------------------------
 neo81_test(menu_state     HOST_TEST SOURCES ${SRC}/menu_state.c)
 neo81_test(ui_menu_screen HOST_TEST SOURCES ${SRC}/ui_menu_screen.c ${SRC}/menu_state.c)
-neo81_test(normal_mode    HOST_TEST SOURCES ${CORE_UI})
-neo81_test(mode_topology  HOST_TEST SOURCES ${CORE_UI})
+neo81_ui_test(normal_mode)
+neo81_ui_test(mode_topology)
 neo81_test(graph_render   HOST_TEST SOURCES ${SRC}/graph.c ${SRC}/graph_draw.c ${PLATFORM} ${ENGINE})
 neo81_ui_test(guidebook)
 

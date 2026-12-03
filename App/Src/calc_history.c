@@ -6,9 +6,8 @@
  *       s_matrix_scroll_focus, s_matrix_scroll_offset.
  *
  * CalcHistory_UpdateDisplay() delegates to a display callback registered by
- * calculator_core.c at init time via CalcHistory_RegisterDisplayCallback().
- * In HOST_TEST builds the callback is never registered so UpdateDisplay is
- * a safe no-op.
+ * calculator_core.c at init time via CalcHistory_RegisterDisplayCallback();
+ * until then UpdateDisplay does nothing.
  */
 
 #include "calc_history.h"

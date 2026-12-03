@@ -67,12 +67,10 @@ CalcMode_t menu_close(Token_t menu_token);
  */
 void menu_insert_text(const char *ins, CalcMode_t *ret_mode);
 
-#ifdef HOST_TEST
 /*
- * Validates that every CalcMode_t value is covered by the routing table.
- * Available only in HOST_TEST builds; called from test_mode_topology.c.
+ * Validates that every CalcMode_t value is covered by the routing table
+ * (test_mode_topology.c). Prints each problem; true when there are none.
  */
 bool calc_mode_topology_validate(void);
-#endif
 
 #endif /* MODE_DISPATCHER_H */

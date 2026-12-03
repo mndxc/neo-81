@@ -11,55 +11,39 @@
  * that already depend on this layer.
  */
 
-#ifdef HOST_TEST
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "calc_history.h"
-#  include "persist.h"
-#  include "prgm_exec.h"
-#  include "expr_util.h"
-#  include "ui_palette.h"
-#  include "ui_mode.h"
-#  include "ui_input.h"
-#  include "calculator_core_test_stubs.h"
-#  include "expr_editor.h"
-#  include "calculator_core.h"
-#  include "calc_mode_topology.h"
-#else
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "graph.h"
-#  include "graph_draw.h"
-#  include "persist.h"
-#  include "prgm_exec.h"
-#  include "ui_shared.h"
-#  include "calc_history.h"
-#  include "calculator_core.h"
-#  include "ui_mode.h"
-#  include "ui_input.h"
-#  include "ui_math_menu.h"
-#  include "ui_matrix.h"
-#  include "ui_prgm.h"
-#  include "prgm_editor.h"
-#  include "ui_prgm_ctl.h"
-#  include "ui_prgm_io.h"
-#  include "ui_prgm_exec.h"
-#  include "ui_prgm_mode.h"
-#  include "ui_stat.h"
-#  include "ui_draw.h"
-#  include "ui_vars.h"
-#  include "ui_yvars.h"
-#  include "ui_reset.h"
-#  include "ui_error.h"
-#  include "graph_ui.h"
-#  include "graph_ui_range.h"
-#  include "ui_graph_zoom.h"
-#  include "ui_palette.h"
-#  include "expr_util.h"
-#  include "expr_editor.h"
-#  include "lvgl.h"
-#  include "calc_mode_topology.h"
-#endif
+#include "app_common.h"
+#include "calc_engine.h"
+#include "graph.h"
+#include "graph_draw.h"
+#include "persist.h"
+#include "prgm_exec.h"
+#include "ui_shared.h"
+#include "calc_history.h"
+#include "calculator_core.h"
+#include "ui_mode.h"
+#include "ui_input.h"
+#include "ui_math_menu.h"
+#include "ui_matrix.h"
+#include "ui_prgm.h"
+#include "prgm_editor.h"
+#include "ui_prgm_ctl.h"
+#include "ui_prgm_io.h"
+#include "ui_prgm_exec.h"
+#include "ui_prgm_mode.h"
+#include "ui_stat.h"
+#include "ui_draw.h"
+#include "ui_vars.h"
+#include "ui_yvars.h"
+#include "ui_reset.h"
+#include "ui_error.h"
+#include "graph_ui.h"
+#include "graph_ui_range.h"
+#include "ui_graph_zoom.h"
+#include "ui_palette.h"
+#include "expr_util.h"
+#include "expr_editor.h"
+#include "lvgl.h"
+#include "calc_mode_topology.h"
 #include "mode_dispatcher.h"
 #include "ui_main_display.h"
 #include "calc_state.h"
@@ -76,12 +60,6 @@
 
 extern const uint32_t TI81_LookupTable_Size;
 
-#ifdef HOST_TEST
-/* Direct access to current_mode / return_mode for calc_mode_topology_validate().
- * These are non-static externs in HOST_TEST builds (defined in calculator_core.c). */
-extern CalcMode_t current_mode;
-extern CalcMode_t return_mode;
-#endif
 
 /*---------------------------------------------------------------------------
  * Navigation helpers
@@ -523,14 +501,11 @@ void Process_Hardware_Key(uint8_t key_id)
 }
 
 /*---------------------------------------------------------------------------
- * Stat list accessors — forwarded to calc_engine via Calc_RegisterStatAccessors().
- * Guarded: Stat_GetData() is unavailable in HOST_TEST builds.
+ * Stat list accessors, for the engine's CalcContext_t (STAT data in expressions).
  *---------------------------------------------------------------------------*/
-#ifndef HOST_TEST
 static double calc_stat_get_x(int n)   { return Stat_GetData()->list_x[n - 1]; }
 static double calc_stat_get_y(int n)   { return Stat_GetData()->list_y[n - 1]; }
 static int   calc_stat_get_len(void)  { return Stat_GetData()->list_len; }
-#endif
 
 /*---------------------------------------------------------------------------
  * Start-up
@@ -565,11 +540,9 @@ void App_UiInit(void)
     CalcContext_t *ctx = CalcState_Get();
     ctx->y_equations = Graph_GetState()->equations;
     ctx->y_count     = GRAPH_NUM_EQ;
-#ifndef HOST_TEST
     ctx->stat_x   = calc_stat_get_x;
     ctx->stat_y   = calc_stat_get_y;
     ctx->stat_len = calc_stat_get_len;
-#endif
     Prgm_Init();
 
     ui_refresh_display();
@@ -589,9 +562,8 @@ void App_UiInit(void)
     Platform_LvglUnlock();
 }
 
-#ifdef HOST_TEST
 /*---------------------------------------------------------------------------
- * Routing topology validator — HOST_TEST only
+ * Routing topology validator
  *---------------------------------------------------------------------------*/
 
 /**
@@ -624,29 +596,32 @@ bool calc_mode_topology_validate(void)
 
     const Token_t neutral = TOKEN_ENTER;
 
-    CalcMode_t saved_mode = current_mode;
-    CalcMode_t saved_ret  = return_mode;
+    CalcMode_t saved_mode = Calc_GetMode();
+    CalcMode_t saved_ret  = Calc_GetReturnMode();
     bool       saved_sto  = ExprEditor_GetStoPending();
-    return_mode = MODE_NORMAL;
+    Calc_SetReturnMode(MODE_NORMAL);
     ExprEditor_SetStoPending(false);
 
     bool ok = true;
 
     for (int m = 0; m < MODE_COUNT; m++) {
         CalcMode_t mode = (CalcMode_t)m;
-        current_mode = mode;  /* direct assignment: iterates through synthetic/sentinel values; bypasses Calc_SetMode() intentionally */
 
+        /* A mode that can't be entered (MODE_STO) has no route to check. */
         bool has_dedicated = false;
-        for (size_t i = 0; i < ARRAY_SIZE(k_route_table) - 1; i++) {
-            const ModeRegistration_t *e = &k_route_table[i];
-            bool fires = e->pred ? e->pred(neutral) : (current_mode == e->mode);
-            if (fires) {
-                has_dedicated = true;
-                break;
+        if (CalcMode_IsValidTransition(mode)) {
+            Calc_SetMode(mode);
+            for (size_t i = 0; i < ARRAY_SIZE(k_route_table) - 1; i++) {
+                const ModeRegistration_t *e = &k_route_table[i];
+                if (e->pred ? e->pred(neutral) : (mode == e->mode)) {
+                    has_dedicated = true;
+                    break;
+                }
             }
         }
 
         bool is_special = false;
+
         for (size_t j = 0; j < n_special; j++) {
             if (known_special_cases[j] == mode) {
                 is_special = true;
@@ -671,9 +646,8 @@ bool calc_mode_topology_validate(void)
         }
     }
 
-    current_mode = saved_mode;
-    return_mode  = saved_ret;
+    Calc_SetMode(saved_mode);
+    Calc_SetReturnMode(saved_ret);
     ExprEditor_SetStoPending(saved_sto);
     return ok;
 }
-#endif /* HOST_TEST */

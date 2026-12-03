@@ -9,15 +9,13 @@
 #include "ui_math_menu.h"
 #include "ui_menu_screen.h"
 #include <stdio.h>
-#ifndef HOST_TEST
-#  include "ui_shared.h"
-#  include "calculator_core.h"
-#  include "ui_input.h"
-#  include "ui_prgm.h"
-#  include "prgm_editor.h"
-#  include "graph_ui.h"
-#  include "ui_palette.h"
-#endif
+#include "ui_shared.h"
+#include "calculator_core.h"
+#include "ui_input.h"
+#include "ui_prgm.h"
+#include "prgm_editor.h"
+#include "graph_ui.h"
+#include "ui_palette.h"
 
 /*---------------------------------------------------------------------------
  * Constants
@@ -102,7 +100,6 @@ static const char * const test_display_labels[TEST_ITEM_COUNT] = {
     "6:\xE2\x89\xA4",   /* 6:≤ */
 };
 
-#ifndef HOST_TEST
 
 /*---------------------------------------------------------------------------
  * Module state
@@ -321,20 +318,3 @@ CalcMode_t test_menu_close(void)
     return ret;
 }
 
-#else /* HOST_TEST */
-
-/*---------------------------------------------------------------------------
- * HOST_TEST stubs — keep the translation unit non-empty
- *---------------------------------------------------------------------------*/
-
-void ui_init_math_screen(void)    {}
-void ui_init_test_screen(void)    {}
-void ui_update_math_display(void) {}
-bool handle_math_menu(Token_t t)  { (void)t; return false; }
-bool handle_test_menu(Token_t t)  { (void)t; return false; }
-void math_menu_open(CalcMode_t r) { (void)r; }
-void test_menu_open(CalcMode_t r) { (void)r; }
-CalcMode_t math_menu_close(void)  { return MODE_NORMAL; }
-CalcMode_t test_menu_close(void)  { return MODE_NORMAL; }
-
-#endif /* HOST_TEST */

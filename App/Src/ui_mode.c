@@ -15,21 +15,12 @@
  *   Row 7: Rect / Pol               (coordinate display: Rectangular vs Polar)
  */
 
-#ifdef HOST_TEST
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "prgm_exec.h"
-#  include "ui_mode.h"
-#  include "calculator_core_test_stubs.h"
-#  include <string.h>
-#else
-#  include "ui_shared.h"
-#  include "calculator_core.h"
-#  include "ui_mode.h"
-#  include "graph.h"
-#  include "ui_palette.h"
+#include "ui_shared.h"
+#include "calculator_core.h"
+#include "ui_mode.h"
+#include "graph.h"
+#include "ui_palette.h"
 #include "calc_state.h"
-#endif
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -68,10 +59,8 @@ void UiMode_SetRow(uint8_t row, uint8_t val)
     }
 }
 
-#ifndef HOST_TEST
 
-/* Screen pointer — private; accessed externally via Mode_HideScreen().
- * Firmware-only: every use is inside this #ifndef HOST_TEST block. */
+/* Screen pointer — private; accessed externally via Mode_HideScreen(). */
 static lv_obj_t *ui_mode_screen = NULL;
 
 /*---------------------------------------------------------------------------
@@ -244,4 +233,3 @@ bool handle_mode_screen(Token_t t)
     }
 }
 
-#endif /* !HOST_TEST */

@@ -16,55 +16,39 @@
  *   - History ring-buffer state → calc_history.c
  */
 
-#ifdef HOST_TEST
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "calc_history.h"
-#  include "persist.h"
-#  include "prgm_exec.h"
-#  include "expr_util.h"
-#  include "ui_palette.h"
-#  include "ui_mode.h"
-#  include "ui_input.h"
-#  include "calculator_core_test_stubs.h"
-#  include "expr_editor.h"
-#  include "calculator_core.h"
-#  include "calc_mode_topology.h"
-#else
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "graph.h"
-#  include "graph_draw.h"
-#  include "persist.h"
-#  include "prgm_exec.h"
-#  include "ui_shared.h"
-#  include "calc_history.h"
-#  include "calculator_core.h"
-#  include "ui_mode.h"
-#  include "ui_input.h"
-#  include "ui_math_menu.h"
-#  include "ui_matrix.h"
-#  include "ui_prgm.h"
-#  include "prgm_editor.h"
-#  include "ui_prgm_ctl.h"
-#  include "ui_prgm_io.h"
-#  include "ui_prgm_exec.h"
-#  include "ui_prgm_mode.h"
-#  include "ui_stat.h"
-#  include "ui_draw.h"
-#  include "ui_vars.h"
-#  include "ui_yvars.h"
-#  include "ui_reset.h"
-#  include "ui_error.h"
-#  include "graph_ui.h"
-#  include "graph_ui_range.h"
-#  include "ui_graph_zoom.h"
-#  include "ui_palette.h"
-#  include "expr_util.h"
-#  include "expr_editor.h"
-#  include "lvgl.h"
-#  include "calc_mode_topology.h"
-#endif
+#include "app_common.h"
+#include "calc_engine.h"
+#include "graph.h"
+#include "graph_draw.h"
+#include "persist.h"
+#include "prgm_exec.h"
+#include "ui_shared.h"
+#include "calc_history.h"
+#include "calculator_core.h"
+#include "ui_mode.h"
+#include "ui_input.h"
+#include "ui_math_menu.h"
+#include "ui_matrix.h"
+#include "ui_prgm.h"
+#include "prgm_editor.h"
+#include "ui_prgm_ctl.h"
+#include "ui_prgm_io.h"
+#include "ui_prgm_exec.h"
+#include "ui_prgm_mode.h"
+#include "ui_stat.h"
+#include "ui_draw.h"
+#include "ui_vars.h"
+#include "ui_yvars.h"
+#include "ui_reset.h"
+#include "ui_error.h"
+#include "graph_ui.h"
+#include "graph_ui_range.h"
+#include "ui_graph_zoom.h"
+#include "ui_palette.h"
+#include "expr_util.h"
+#include "expr_editor.h"
+#include "lvgl.h"
+#include "calc_mode_topology.h"
 #include "ui_main_display.h"
 #include "calc_state.h"
 #include <assert.h>
@@ -78,19 +62,10 @@
  *---------------------------------------------------------------------------*/
 
 /* expr / sto_pending / cursor_visible moved to expr_editor.c */
-#ifdef HOST_TEST
-bool insert_mode = false;
-#else
 static bool insert_mode = false;
-#endif
 
-#ifdef HOST_TEST
-CalcMode_t   current_mode = MODE_NORMAL;
-CalcMode_t   return_mode  = MODE_NORMAL;
-#else
 static CalcMode_t   current_mode = MODE_NORMAL;
 static CalcMode_t   return_mode  = MODE_NORMAL;
-#endif
 /*---------------------------------------------------------------------------
  * Mode getter/setter API (declared in calculator_core.h)
  *---------------------------------------------------------------------------*/
@@ -162,12 +137,22 @@ void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx)
     Platform_LvglUnlock();
 }
 
+/* The expression entered @p offset entries back (1 = the last), or NULL when
+ * there is none. Rows with no expression ("Mem cleared", a program's Disp
+ * output) are not entries: ENTER and ENTRY never replay them. */
+static const char *entry_at(uint8_t offset)
+{
+    if (offset == 0 || offset > CalcHistory_GetCount() || offset > HISTORY_LINE_COUNT) return NULL;
+    uint8_t idx = (uint8_t)((CalcHistory_GetCount() - offset) % HISTORY_LINE_COUNT);
+    const char *e = CalcHistory_GetEntry(idx)->expression;
+    return (e[0] != '\0') ? e : NULL;
+}
+
 /* Load a history entry at the given scroll offset into the expression buffer. */
 static void history_load_offset(uint8_t offset)
 {
-    uint8_t idx = (uint8_t)((CalcHistory_GetCount() - offset) % HISTORY_LINE_COUNT);
-    const HistoryEntry_t *e = CalcHistory_GetEntry(idx);
-    ExprEditor_LoadStr(e->expression);
+    const char *e = entry_at(offset);
+    ExprEditor_LoadStr(e != NULL ? e : "");
     Update_Calculator_Display();
 }
 
@@ -186,7 +171,6 @@ static void history_enter_evaluate(void)
             Prgm_RunStart((uint8_t)slot);
         return;
     }
-#ifndef HOST_TEST
     if (try_execute_draw_command()) {
         CalcHistory_Commit(ebuf, "Done", false, 0, 0, 0);
         ExprEditor_Clear();
@@ -197,20 +181,11 @@ static void history_enter_evaluate(void)
         Update_Calculator_Display();
         return;
     }
-#endif /* HOST_TEST */
     CalcResult_t result = Calc_Evaluate(CalcState_Get(), ebuf);
     if (result.error != CALC_OK) {
-#ifndef HOST_TEST
         Error_Open(result.error, ebuf, result.error_offset, true);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
-#else
-        char result_str[MAX_RESULT_LEN];
-        format_calc_result(&result, result_str, MAX_RESULT_LEN);
-        commit_history_entry(ebuf, result_str, &result);
-        ExprEditor_Clear();
-        CalcHistory_ResetRecallOffset();
-#endif
         return;
     }
     char result_str[MAX_RESULT_LEN];
@@ -284,8 +259,7 @@ void handle_history_nav(Token_t t)
         {
             int8_t recall = CalcHistory_GetRecallOffset();
             if ((ExprEditor_GetLen() == 0 || recall > 0) &&
-                recall < (int8_t)CalcHistory_GetCount() &&
-                recall < (int8_t)HISTORY_LINE_COUNT) {
+                entry_at((uint8_t)(recall + 1)) != NULL) {
                 CalcHistory_RecallUp();
                 history_load_offset((uint8_t)CalcHistory_GetRecallOffset());
             }
@@ -309,21 +283,18 @@ void handle_history_nav(Token_t t)
         break;
 
     case TOKEN_ENTER:
-        if (ExprEditor_GetLen() == 0 && CalcHistory_GetCount() > 0) {
-            uint8_t last_idx = (CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT;
-            const HistoryEntry_t *last = CalcHistory_GetEntry(last_idx);
-            CalcResult_t result = Calc_Evaluate(CalcState_Get(), last->expression);
-            char result_str[MAX_RESULT_LEN];
-            format_calc_result(&result, result_str, MAX_RESULT_LEN);
-            commit_history_entry(last->expression, result_str, &result);
-            CalcHistory_ResetRecallOffset();
-        } else if (ExprEditor_GetLen() > 0) {
-            history_enter_evaluate();
+        /* ENTER on a blank line runs the last entry again (guidebook p. 1-23),
+         * exactly as if it had been typed. */
+        if (ExprEditor_GetLen() == 0) {
+            const char *last = entry_at(1);
+            if (last == NULL) break;
+            ExprEditor_LoadStr(last);
         }
+        history_enter_evaluate();
         break;
 
     case TOKEN_ENTRY:
-        if (CalcHistory_GetCount() > 0) {
+        if (entry_at(1) != NULL) {
             CalcHistory_ResetRecallOffset();
             CalcHistory_RecallUp();
             history_load_offset(1);

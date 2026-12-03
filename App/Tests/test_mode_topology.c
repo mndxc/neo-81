@@ -23,10 +23,9 @@
 #include "unity.h"
 #include <stdio.h>
 #include <string.h>
-#include "prgm_exec.h"
-#include "calculator_core_test_stubs.h"
 #include "calculator_core.h"
 #include "calc_mode_topology.h"
+#include "mode_dispatcher.h"
 
 /* -------------------------------------------------------------------------
  * External symbol definitions required by calculator_core.c under HOST_TEST.

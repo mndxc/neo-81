@@ -22,21 +22,13 @@
 #include "app_common.h"  /* CalcMode_t */
 #include "expr_util.h"   /* ExprBuffer_t, MAX_EXPR_LEN */
 
-#ifndef HOST_TEST
 #  include "lvgl.h"
-#else
-/* In HOST_TEST builds lv_obj_t is provided by calculator_core_test_stubs.h,
- * which must be included before expr_editor.h in the HOST_TEST include chain.
- * Re-declaring the typedef here (without the struct body) is compatible. */
-struct lv_obj_s;
-typedef struct lv_obj_s lv_obj_t;
-#endif
 
 /*---------------------------------------------------------------------------
  * Lifecycle
  *---------------------------------------------------------------------------*/
 
-/** Create the main-screen cursor box / inner label on @p parent. No-op in HOST_TEST. */
+/** Create the main-screen cursor box / inner label on @p parent. */
 void ExprEditor_Init(lv_obj_t *parent);
 
 /*---------------------------------------------------------------------------

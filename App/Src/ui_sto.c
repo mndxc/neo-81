@@ -8,24 +8,14 @@
  * ([A]/[B]/[C]), matrix element ([A](row,col)), and Y= slot (Y-VARS menu).
  */
 
-#ifdef HOST_TEST
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "prgm_exec.h"
-#  include "ui_sto.h"
-#  include "calculator_core_test_stubs.h"
-#  include "calculator_core.h"
-#  include "expr_editor.h"
-#else
-#  include "ui_shared.h"
-#  include "calculator_core.h"
-#  include "calc_history.h"
-#  include "calc_engine.h"
-#  include "ui_yvars.h"
-#  include "ui_error.h"
-#  include "expr_editor.h"
-#  include "ui_stat.h"
-#endif
+#include "ui_shared.h"
+#include "calculator_core.h"
+#include "calc_history.h"
+#include "calc_engine.h"
+#include "ui_yvars.h"
+#include "ui_error.h"
+#include "expr_editor.h"
+#include "ui_stat.h"
 #include "expr_util.h"
 #include "calc_state.h"
 #include <stdint.h>
@@ -80,7 +70,6 @@ static bool sto_mat_commit_whole(void)
     snprintf(expr_hist, sizeof(expr_hist), "%s->%s", ebuf, mat_names[mat_idx]);
 
     if (r.error != CALC_OK) {
-#ifndef HOST_TEST
         char saved[MAX_EXPR_LEN];
         strncpy(saved, ebuf, MAX_EXPR_LEN - 1);
         saved[MAX_EXPR_LEN - 1] = '\0';
@@ -88,13 +77,6 @@ static bool sto_mat_commit_whole(void)
         CalcHistory_ResetRecallOffset();
         Error_Open(r.error, saved, r.error_offset, true);
         return true;
-#else
-        CalcHistory_Commit(expr_hist, r.error_msg, false, 0, 0, 0);
-        Platform_LvglLock();
-        CalcHistory_UpdateDisplay();
-        ui_update_status_bar();
-        Platform_LvglUnlock();
-#endif
     } else if (r.has_matrix) {
         /* Matrix-to-matrix copy: dimensions follow source */
         CalcState_Get()->matrices[mat_idx] = CalcState_Get()->matrices[r.matrix_idx];
@@ -148,7 +130,6 @@ static bool sto_mat_commit_elem(void)
 
     char result_str[MAX_RESULT_LEN];
     if (r.error != CALC_OK) {
-#ifndef HOST_TEST
         char saved[MAX_EXPR_LEN];
         strncpy(saved, ebuf, MAX_EXPR_LEN - 1);
         saved[MAX_EXPR_LEN - 1] = '\0';
@@ -156,18 +137,6 @@ static bool sto_mat_commit_elem(void)
         CalcHistory_ResetRecallOffset();
         Error_Open(r.error, saved, r.error_offset, true);
         return true;
-#else
-        strncpy(result_str, r.error_msg, MAX_RESULT_LEN - 1);
-        result_str[MAX_RESULT_LEN - 1] = '\0';
-        CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
-        ExprEditor_Clear();
-        CalcHistory_ResetRecallOffset();
-        Platform_LvglLock();
-        CalcHistory_UpdateDisplay();
-        ui_update_status_bar();
-        Platform_LvglUnlock();
-        return true;
-#endif
     } else if (r.has_matrix) {
         strncpy(result_str, "ERR:DATA TYPE", MAX_RESULT_LEN - 1);
         result_str[MAX_RESULT_LEN - 1] = '\0';
@@ -288,7 +257,6 @@ static bool sto_list_commit(void)
 
     char result_str[MAX_RESULT_LEN];
     if (r.error != CALC_OK) {
-#ifndef HOST_TEST
         char saved[MAX_EXPR_LEN];
         strncpy(saved, ebuf, MAX_EXPR_LEN - 1);
         saved[MAX_EXPR_LEN - 1] = '\0';
@@ -296,28 +264,14 @@ static bool sto_list_commit(void)
         CalcHistory_ResetRecallOffset();
         Error_Open(r.error, saved, r.error_offset, true);
         return true;
-#else
-        strncpy(result_str, r.error_msg, MAX_RESULT_LEN - 1);
-        result_str[MAX_RESULT_LEN - 1] = '\0';
-        CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
-        ExprEditor_Clear();
-        CalcHistory_ResetRecallOffset();
-        Platform_LvglLock();
-        CalcHistory_UpdateDisplay();
-        ui_update_status_bar();
-        Platform_LvglUnlock();
-        return true;
-#endif
     } else if (r.has_matrix) {
         strncpy(result_str, "ERR:DATA TYPE", MAX_RESULT_LEN - 1);
         result_str[MAX_RESULT_LEN - 1] = '\0';
     } else {
-#ifndef HOST_TEST
         if (is_y)
             Stat_WriteListY(idx, r.value);
         else
             Stat_WriteListX(idx, r.value);
-#endif
         CalcState_SetAnsValue(r.value);
         Calc_FormatResult(CalcState_Get(), r.value, result_str, MAX_RESULT_LEN);
     }
@@ -382,24 +336,12 @@ static bool sto_commit_scalar(uint8_t var_idx, const char *dest_str)
     snprintf(expr_hist, sizeof(expr_hist), "%s->%s", ebuf, dest_str);
 
     if (result.error != CALC_OK) {
-#ifndef HOST_TEST
         char saved[MAX_EXPR_LEN];
         strncpy(saved, ebuf, MAX_EXPR_LEN - 1);
         saved[MAX_EXPR_LEN - 1] = '\0';
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
         Error_Open(result.error, saved, result.error_offset, true);
-#else
-        strncpy(result_str, result.error_msg, MAX_RESULT_LEN - 1);
-        result_str[MAX_RESULT_LEN - 1] = '\0';
-        CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
-        ExprEditor_Clear();
-        CalcHistory_ResetRecallOffset();
-        Platform_LvglLock();
-        CalcHistory_UpdateDisplay();
-        ui_update_status_bar();
-        Platform_LvglUnlock();
-#endif
         return true;
     } else if (result.has_matrix) {
         strncpy(result_str, "ERR:DATA TYPE", MAX_RESULT_LEN - 1);

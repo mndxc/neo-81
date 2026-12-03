@@ -17,23 +17,13 @@
  *   history_load_offset, try_execute_draw_command.
  */
 
-#ifdef HOST_TEST
-#  include "app_common.h"
-#  include "calc_engine.h"
-#  include "prgm_exec.h"
-#  include "ui_input.h"
-#  include "calculator_core_test_stubs.h"
-#  include "expr_editor.h"
-#  include "calculator_core.h"
-#else
-#  include "ui_shared.h"
-#  include "calculator_core.h"
-#  include "expr_editor.h"
-#  include "calc_history.h"
-#  include "calc_engine.h"
-#  include "ui_mode.h"
-#  include "graph.h"
-#endif
+#include "ui_shared.h"
+#include "calculator_core.h"
+#include "expr_editor.h"
+#include "calc_history.h"
+#include "calc_engine.h"
+#include "ui_mode.h"
+#include "graph.h"
 #include "expr_util.h"
 #include "key_text.h"
 #include <stdint.h>

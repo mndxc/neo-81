@@ -20,9 +20,7 @@
 #include "ui_graph_zoom.h"  /* zoom_menu_reset(), Zoom_ShowScreen(), ui_update_zoom_display() */
 #include "ui_palette.h"
 #include "lvgl.h"
-#ifndef HOST_TEST
-#  include "ui_error.h"
-#endif
+#include "ui_error.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -598,12 +596,10 @@ bool handle_range_mode(Token_t t)
         {
             const GraphState_t *gs = Graph_GetState();
             if (gs->x_min >= gs->x_max || gs->y_min >= gs->y_max) {
-#ifndef HOST_TEST
                 Platform_LvglLock();
                 hide_all_screens();
                 Error_Open(CALC_ERR_RANGE, "", 0, false);
                 Platform_LvglUnlock();
-#endif
                 return true;
             }
         }
