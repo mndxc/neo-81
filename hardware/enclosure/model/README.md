@@ -63,18 +63,22 @@ X across (+ to the right, seen from the front), Y along the case (0 at the outsi
 
 The first and last two rows depend on the `[guess]` numbers. Treat them as "probably fine, confirm", not as checked.
 
-## Display: where the picture sits (datasheet p. 6)
+## Display: centred on the picture (decision 2026-12-02)
 
-The active area is centred top to bottom, but **not left to right**: 8.50 mm from the FPC end, 3.20 mm from the other. With the module centred in the bay, the picture is **2.65 mm left of the case centreline** (seen from the front; the FPC end is on the right). Inside the current 64.93 mm lip opening that leaves 1.0 mm of black border on the left and 6.3 mm on the right.
+The active area is centred top to bottom, but **not left to right**: 8.50 mm from the FPC end, 3.20 mm from the other. A centred module puts the picture 2.65 mm off the case centreline. **The picture must be centred** (user requirement), so the model shifts the module **2.65 mm toward the FPC-end wall** (`PANEL_SHIFT`). With the carrier fixed (rev A), that means:
 
-- **Make the new window off-centre:** centre it on the active area instead of the case. Nothing else changes.
-- **Or shift the panel ~2 mm toward the FPC-end wall:** that centres the picture to within ~0.6 mm, and the tail still has ~1.8 mm spare. But the panel then hangs only ~0.2 mm onto the lip on the far side, so it needs a ledge or shim there.
+| | Result |
+|---|---|
+| Picture | centred (0.00 mm) |
+| Module edge to the FPC-end wall | -0.06 mm: **file ~0.3 mm off that wall** over the tail's 47 mm (`WALL_RELIEF`) for the module and the tail's root bend. Without filing, 2.45 mm is the most it can shift (0.2 mm off-centre) |
+| Far end on the lip | **-0.47 mm: no lip under it any more.** Add a ledge or shim there (part of the new window piece; the lip is being reworked anyway) |
+| FPC tail (`tail_plot.py`) | route needs **25.6 mm** of 26.70 +-0.50: **~1.1 mm spare** (0.6 at the short end of tolerance; the root-height and insertion-depth guesses add about +-0.8). **Dry-fit the real panel before fixing it in place** |
+| Stiffener vs the bends | the last bend ends 20.3 mm along the tail; the stiffener starts at 23.2 +-0.5: clear |
+| Slot | only the 25.5 mm part passes (it narrows 13.2 mm along); slot 28.5 long, so ~1.5 mm a side (~1.1 at JLCPCB's +-0.2); 2.5 wide against a 0.12 film |
 
-## Display FPC tail: length and slot (2026-12-02)
+With the module centred instead, the route needed 22.9 mm (3.8 spare). The window (lip opening) is centred on the case, so it now frames the picture evenly: 3.7 mm each side of the active area.
 
-`tail_plot.py` draws the route: root bend down the module's end, flat in the panel's back recess, down the slot's left wall, back along the carrier, into J1. The route needs **22.9 mm**; the tail is **26.70 ± 0.50**. So there's **~3.8 mm spare** (3.3–4.3, and about ±0.8 more from the guessed root height and insertion depth). The tail is never short. The spare forms a loop at J1's mouth that stands ~1.8 mm proud of the carrier's back, where there's 6.6 mm of room.
-
-Through the slot: only the 25.50 mm narrow part passes (it narrows 13.2 mm from the root, and the slot is reached at ~17.5 mm). The slot is 28.5 mm long, so ~1.5 mm a side (1.3 at the r 0.5 corners, ~1.1 at JLCPCB's ±0.2 tolerance). It's 2.5 mm wide against the 0.12 mm film. The stiffener starts at 23.1 mm, after both bends.
+A carrier rev B could move J1 and the slot 2.65 mm toward the FPC end and get the slack back (in the carrier's Rev B parking lot).
 
 ## Battery space without the headers (2026-12-02, `battery_space.py`)
 

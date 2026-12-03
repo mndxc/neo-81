@@ -185,4 +185,4 @@ Rev A is frozen (ordered 2026-11-30). Anything found at fit check or bring-up th
 
 | Date | Change | Reason |
 |---|---|---|
-| | *(none yet)* | |
+| 2026-12-02 | Move J1 and the tail slot ~2.65 mm toward the panel's FPC end (bay x -2.65); re-check the outline's left edge against the tail's root bend | The picture must be centred on the case, so the panel now sits 2.65 mm toward the FPC-end wall (`../enclosure/model/README.md`). On rev A that cuts the tail's spare length from ~3.8 to ~1.1 mm |

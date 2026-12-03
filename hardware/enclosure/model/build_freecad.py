@@ -54,6 +54,7 @@ BAY_W, BAY_TOP_Y, LIP_W, LIP_H = p("BAY_W"), p("BAY_TOP_Y"), p("LIP_W"), p("LIP_
 LIP_Z, TILT, POST_PITCH, POST_BAY_Y, POST_OD = (p("LIP_Z_POSTS"), p("TILT"), p("POST_PITCH"),
                                                 p("POST_BAY_Y"), p("POST_OD"))
 PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
+PANEL_SHIFT, WALL_RELIEF = p("PANEL_SHIFT"), p("WALL_RELIEF")
 KEY_CAP, TOPROW_CAP, CURSOR_CAP = pv("KEY_CAP"), pv("TOPROW_CAP"), pv("CURSOR_CAP")
 KEY_PROUD, KEY_GAP = p("KEY_PROUD"), p("KEY_GAP")
 KEYS, CURSOR = pairs("KEYS"), pairs("CURSOR")
@@ -142,6 +143,8 @@ def front_shell():
     cav = outline(-1, FRONT_AT_TOP + 5, SIDE_WALL).cut(above_front(-FRONT_SKIN))
     cav = cav.common(box(-50, 50, -1, POST_Y - 3, -1, 40))
     bay = tilted(box(-BAY_W / 2, BAY_W / 2, POST_Y - 6, BAY_TOP_Y, -20, LIP_Z))
+    relief = tilted(box(BAY_W / 2 - 0.01, BAY_W / 2 + WALL_RELIEF, BAY_TOP_Y - PANEL[1] / 2 - 23.5,
+                        BAY_TOP_Y - PANEL[1] / 2 + 23.5, PANEL_BACK_Z - 0.5, LIP_Z + 0.2))
     win = tilted(box(-LIP_W / 2, LIP_W / 2, BAY_TOP_Y - 4.12 - LIP_H, BAY_TOP_Y - 4.12, LIP_Z - 1, LIP_Z + 20))
     holes = []
     for k in KEYS:
@@ -151,7 +154,7 @@ def front_shell():
     for k in CURSOR:
         x, y = main2case(*k)
         holes.append(rbox(x, y, CURSOR_CAP[0] + 2 * KEY_GAP, CURSOR_CAP[1] + 2 * KEY_GAP, -1, 40, 0.8 + KEY_GAP))
-    s = s.cut(Part.makeCompound([cav, bay, win, usb_cut()] + holes))
+    s = s.cut(Part.makeCompound([cav, bay, relief, win, usb_cut()] + holes))
     adds = []
     for sx in (-1, 1):
         h = front_z(POST_Y) - PANEL_BACK_Z - 0.5
@@ -200,7 +203,7 @@ def ffc():
 
 # ------------------------------------------------------------------ display (ER-TFT028A2-4 datasheet p.6)
 # Landscape in the bay. Bay coords, seen from the back: the FPC end is at the left (small bay x).
-P_X0 = (BAY_W - PANEL[0]) / 2          # panel's FPC-end edge, bay x
+P_X0 = (BAY_W - PANEL[0]) / 2 - PANEL_SHIFT   # panel's FPC-end edge, bay x (shifted to centre the picture)
 P_X1 = P_X0 + PANEL[0]
 P_Y0, P_Y1 = 0.0, PANEL[1]             # butts the top wall
 P_YC = (P_Y0 + P_Y1) / 2

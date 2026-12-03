@@ -122,3 +122,12 @@ print(f"4. Panel front at the top end: Z {z_top:.2f}; front face there {f_top:.2
 print(f"5. Main board front Z {BOARD_BACK_Z + 1.6:.2f}; front face {FRONT_AT_BOT:.2f} .. "
       f"{FRONT_AT_BOT + (FRONT_AT_TOP - FRONT_AT_BOT) * main_top_y / CASE_L:.2f} over the keypad: "
       f"{FRONT_AT_BOT - BOARD_BACK_Z - 1.6:.2f} mm for keypad + skin at the bottom")
+
+# 6. Display position across the bay (the picture should be centred on the case).
+PANEL_SHIFT, WALL_RELIEF = p("PANEL_SHIFT"), p("WALL_RELIEF")
+LIP_W = p("LIP_W")
+p_x0 = (BAY_W - PANEL[0]) / 2 - PANEL_SHIFT          # module's FPC-end edge, bay x
+aa_c = p_x0 + 8.50 + 57.60 / 2
+print(f"6. Display shifted {PANEL_SHIFT:.2f} mm toward the FPC-end wall: picture {aa_c - BAY_W / 2:+.2f} mm off the case "
+      f"centreline; module edge {p_x0:+.2f} mm from the wall (+{WALL_RELIEF:.2f} relief); far end rests "
+      f"{p_x0 + PANEL[0] - (BAY_W + LIP_W) / 2:+.2f} mm on the lip (negative = needs a shim/ledge)")

@@ -57,6 +57,12 @@ POST_OD      = 4.0;    // [photo]
 
 /* [Panel ER-TFT028A2-4, datasheet] */
 PANEL = [69.30, 50.20, 2.80];
+// The active area is 8.50 from the FPC end and 3.20 from the other, so a centred module puts the
+// picture 2.65 off-centre. Decision (user, 2026-12-02): shift the module toward the FPC-end wall so
+// the PICTURE is centred on the case. 2.65 puts the module 0.06 into that wall, so the wall gets a
+// shallow relief (WALL_RELIEF) where the tail's root bends.
+PANEL_SHIFT = 2.65;     // toward the FPC-end wall (bay x 0; case +X)
+WALL_RELIEF = 0.30;     // depth filed into the FPC-end bay wall over the tail's width
 
 /* [Cell] */
 CELL      = [48, 68, 8];   // [guess] largest pouch cell the Dremelled recess takes (CASE_MEASUREMENTS: ~70 x 48 x 8); rev 1 cell not bought yet
@@ -161,6 +167,9 @@ module front_shell() {
         }
         // display bay: between the bay walls, up to the (tilted) underside of the lip
         bay_tilt() translate([-BAY_W/2, POST_Y - 6, -20]) cube([BAY_W, BAY_TOP_Y - POST_Y + 6, 20 + LIP_Z_POSTS]);
+        // relief in the FPC-end wall for the panel shift (tail root bend), 47 mm wide
+        bay_tilt() translate([BAY_W/2 - 0.01, BAY_TOP_Y - PANEL[1]/2 - 23.5, LIP_Z_POSTS - PANEL[2] - 0.5])
+            cube([WALL_RELIEF + 0.01, 47, PANEL[2] + 0.7]);
         // window: the lip opening, straight out through the front
         bay_tilt() translate([-LIP_W/2, BAY_TOP_Y - 4.12 - LIP_H, LIP_Z_POSTS - 1]) cube([LIP_W, LIP_H, 20]);
         // key holes
@@ -212,7 +221,7 @@ module carrier() {
 
 module panel() {
     // Panel butts the top wall (bay y 0), centred across the bay; front face on the lip.
-    bay_tilt() translate([-PANEL[0]/2, BAY_TOP_Y - PANEL[1], LIP_Z_POSTS - PANEL[2]]) {
+    bay_tilt() translate([-PANEL[0]/2 + PANEL_SHIFT, BAY_TOP_Y - PANEL[1], LIP_Z_POSTS - PANEL[2]]) {
         color([0.85, 0.85, 0.85]) cube(PANEL);
         // active area (243 x 320), shown on the front face; AA is 8.5 from the FPC end, 3.2 from the other
         color([0.15, 0.20, 0.25]) translate([3.2, (PANEL[1]-43.2)/2, PANEL[2]]) cube([57.6, 43.2, 0.05]);

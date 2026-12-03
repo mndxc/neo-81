@@ -36,6 +36,8 @@ ax.add_patch(Rectangle((19.55, zb - 1.0), 12, 1.0, color="#33aa66"))
 ax.add_patch(Rectangle((10.7, zb - 3.0), 15.11 - 10.7, 2.0, color="#999999", label="J1 body, 2.0 (mouth at 15.11)"))
 ax.axvline(0, color="k", lw=2)
 ax.text(0.2, zb + 3.3, "bay wall", fontsize=8)
+ax.axvline(-g["WALL_RELIEF"], color="k", lw=1, ls="--")
+ax.text(-0.9, zb - 4.4, f"relief {g['WALL_RELIEF']:.2f}", fontsize=7)
 xs, zs = zip(*pts)
 ax.plot(xs, zs, color="#dd8800", lw=2.5, label=f"FPC tail centreline, {L:.2f} mm")
 acc = 0.0
