@@ -460,126 +460,80 @@ bool handle_prgm_menu(Token_t t)
     return MenuScreen_HandleToken(&s_prgm_ms, t);
 }
 
+/* Insert one glyph (1 or 2 UTF-8 bytes) at the name cursor, up to
+ * PRGM_NAME_LEN glyphs. */
+static void name_insert(const char *glyph)
+{
+    size_t n = strlen(glyph);
+    if (prgm_name_glyph_count(prgm_new_name, prgm_new_name_len) >= PRGM_NAME_LEN) return;
+    memmove(prgm_new_name + prgm_new_name_cursor + n,
+            prgm_new_name + prgm_new_name_cursor,
+            prgm_new_name_len - prgm_new_name_cursor + 1u);
+    memcpy(prgm_new_name + prgm_new_name_cursor, glyph, n);
+    prgm_new_name_cursor += (uint8_t)n;
+    prgm_new_name_len    += (uint8_t)n;
+    Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
+}
+
+/* Start of the glyph before the cursor (skips UTF-8 continuation bytes). */
+static uint8_t name_prev_glyph(void)
+{
+    uint8_t i = prgm_new_name_cursor;
+    if (i > 0) i--;
+    while (i > 0 && ((uint8_t)prgm_new_name[i] & 0xC0u) == 0x80u) i--;
+    return i;
+}
+
+/* Byte after the glyph at the cursor. */
+static uint8_t name_next_glyph(void)
+{
+    uint8_t c = (uint8_t)prgm_new_name[prgm_new_name_cursor];
+    return (uint8_t)(prgm_new_name_cursor + (c < 0x80u ? 1 : c < 0xE0u ? 2 : c < 0xF0u ? 3 : 4));
+}
+
+/* ENTER or DOWN: keep the name (it is optional) and edit the body. */
+static void name_done(void)
+{
+    if (prgm_new_name_len > 0) Prgm_SetName(prgm_new_slot, prgm_new_name);
+    Platform_LvglLock();
+    lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
+    Platform_LvglUnlock();
+    PrgmEditor_SetNavUpCallback(nav_up_to_new_name);
+    PrgmEditor_Open(prgm_new_slot, true);
+}
+
+/* Naming a new program (p. 8-4): letters and θ in alpha-lock, digits and
+ * '.' after ALPHA turns it off; the name is up to 8 characters. */
 bool handle_prgm_new_name(Token_t t)
 {
+    char glyph[2] = {0};
     switch (t) {
-    case TOKEN_A ... TOKEN_Z: {
-        if (prgm_name_glyph_count(prgm_new_name, prgm_new_name_len) < PRGM_NAME_LEN) {
-            char ch = (char)('A' + (t - TOKEN_A));
-            memmove(prgm_new_name + prgm_new_name_cursor + 1,
-                    prgm_new_name + prgm_new_name_cursor,
-                    prgm_new_name_len - prgm_new_name_cursor + 1);
-            prgm_new_name[prgm_new_name_cursor] = ch;
-            prgm_new_name_cursor++;
-            prgm_new_name_len++;
-            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
-        }
-        /* ALPHA_LOCK stays active — no manual re-engagement needed */
-        return true;
-    }
-    case TOKEN_THETA: {
-        /* θ = U+03B8 = 0xCE 0xB8 (2 UTF-8 bytes) */
-        if (prgm_name_glyph_count(prgm_new_name, prgm_new_name_len) < PRGM_NAME_LEN) {
-            memmove(prgm_new_name + prgm_new_name_cursor + 2,
-                    prgm_new_name + prgm_new_name_cursor,
-                    prgm_new_name_len - prgm_new_name_cursor + 1);
-            prgm_new_name[prgm_new_name_cursor]     = (char)0xCE;
-            prgm_new_name[prgm_new_name_cursor + 1] = (char)0xB8;
-            prgm_new_name_cursor += 2;
-            prgm_new_name_len    += 2;
-            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
-        }
-        return true;
-    }
-    case TOKEN_0 ... TOKEN_9: {
-        /* Digits arrive only after the user presses ALPHA to exit alpha-lock.
-         * Stay in PRGM_NEW_NAME so consecutive digits don't require repeated ALPHA. */
-        if (prgm_name_glyph_count(prgm_new_name, prgm_new_name_len) < PRGM_NAME_LEN) {
-            char ch = (char)('0' + (t - TOKEN_0));
-            memmove(prgm_new_name + prgm_new_name_cursor + 1,
-                    prgm_new_name + prgm_new_name_cursor,
-                    prgm_new_name_len - prgm_new_name_cursor + 1);
-            prgm_new_name[prgm_new_name_cursor] = ch;
-            prgm_new_name_cursor++;
-            prgm_new_name_len++;
-            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
-        }
-        return true;
-    }
-    case TOKEN_DECIMAL: {
-        /* '.' arrives only after the user presses ALPHA to exit alpha-lock. */
-        if (prgm_name_glyph_count(prgm_new_name, prgm_new_name_len) < PRGM_NAME_LEN) {
-            memmove(prgm_new_name + prgm_new_name_cursor + 1,
-                    prgm_new_name + prgm_new_name_cursor,
-                    prgm_new_name_len - prgm_new_name_cursor + 1);
-            prgm_new_name[prgm_new_name_cursor] = '.';
-            prgm_new_name_cursor++;
-            prgm_new_name_len++;
-            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
-        }
-        return true;
-    }
+    case TOKEN_A ... TOKEN_Z: glyph[0] = (char)('A' + (t - TOKEN_A)); name_insert(glyph); return true;
+    case TOKEN_0 ... TOKEN_9: glyph[0] = (char)('0' + (t - TOKEN_0)); name_insert(glyph); return true;
+    case TOKEN_DECIMAL:       name_insert(".");          return true;
+    case TOKEN_THETA:         name_insert("\xCE\xB8");   return true;   /* θ, U+03B8 */
     case TOKEN_DEL:
         if (prgm_new_name_cursor > 0) {
-            /* Walk back past UTF-8 continuation bytes to find the start of the char */
-            uint8_t save = prgm_new_name_cursor;
-            prgm_new_name_cursor--;
-            while (prgm_new_name_cursor > 0 &&
-                   ((uint8_t)prgm_new_name[prgm_new_name_cursor] & 0xC0) == 0x80)
-                prgm_new_name_cursor--;
-            uint8_t del_bytes = save - prgm_new_name_cursor;
-            memmove(prgm_new_name + prgm_new_name_cursor,
-                    prgm_new_name + save,
-                    prgm_new_name_len - save + 1);
-            prgm_new_name_len -= del_bytes;
+            uint8_t from = name_prev_glyph(), to = prgm_new_name_cursor;
+            memmove(prgm_new_name + from, prgm_new_name + to, prgm_new_name_len - to + 1u);
+            prgm_new_name_len   -= (uint8_t)(to - from);
+            prgm_new_name_cursor = from;
             Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
         }
         return true;
     case TOKEN_LEFT:
-        if (prgm_new_name_cursor > 0) {
-            /* Step back past the full UTF-8 sequence */
-            prgm_new_name_cursor--;
-            while (prgm_new_name_cursor > 0 &&
-                   ((uint8_t)prgm_new_name[prgm_new_name_cursor] & 0xC0) == 0x80)
-                prgm_new_name_cursor--;
+    case TOKEN_RIGHT:
+        if (t == TOKEN_LEFT ? prgm_new_name_cursor > 0 : prgm_new_name_cursor < prgm_new_name_len) {
+            prgm_new_name_cursor = (t == TOKEN_LEFT) ? name_prev_glyph() : name_next_glyph();
             Platform_LvglLock(); prgm_new_cursor_update(); Platform_LvglUnlock();
         }
         return true;
-    case TOKEN_RIGHT: {
-        if (prgm_new_name_cursor < prgm_new_name_len) {
-            /* Step forward past the full UTF-8 sequence */
-            uint8_t c = (uint8_t)prgm_new_name[prgm_new_name_cursor];
-            if      (c < 0x80) prgm_new_name_cursor += 1;
-            else if (c < 0xE0) prgm_new_name_cursor += 2;
-            else if (c < 0xF0) prgm_new_name_cursor += 3;
-            else               prgm_new_name_cursor += 4;
-            Platform_LvglLock(); prgm_new_cursor_update(); Platform_LvglUnlock();
-        }
-        return true;
-    }
     case TOKEN_DOWN:
-        /* Navigate into editor body — save name first */
-        if (prgm_new_name_len > 0)
-            Prgm_SetName(prgm_new_slot, prgm_new_name);
-        Platform_LvglLock();
-        lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
-        Platform_LvglUnlock();
-        PrgmEditor_SetNavUpCallback(nav_up_to_new_name);
-        PrgmEditor_Open(prgm_new_slot, true);
-        return true;
     case TOKEN_ENTER:
-        /* Save user name if typed; open editor regardless (name is optional) */
-        if (prgm_new_name_len > 0)
-            Prgm_SetName(prgm_new_slot, prgm_new_name);
-        Platform_LvglLock();
-        lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
-        Platform_LvglUnlock();
-        PrgmEditor_SetNavUpCallback(nav_up_to_new_name);
-        PrgmEditor_Open(prgm_new_slot, true);
+        name_done();
         return true;
     case TOKEN_CLEAR:
-    case TOKEN_PRGM:
-        /* Cancel — return to PRGM menu */
+    case TOKEN_PRGM:                    /* cancel: back to the PRGM menu */
         Calc_SetMode(MODE_PRGM_MENU);
         Platform_LvglLock();
         lv_obj_add_flag(ui_prgm_new_screen,  LV_OBJ_FLAG_HIDDEN);
@@ -587,8 +541,7 @@ bool handle_prgm_new_name(Token_t t)
         ui_update_prgm_display();
         Platform_LvglUnlock();
         return true;
-    default:
-        /* Navigation and other screen-switching keys exit name entry. */
+    default:                            /* other screens' keys leave name entry */
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
         lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
