@@ -98,9 +98,9 @@ static void draw_on_select(int idx, lv_obj_t *screen)
     }
 
     /* All other cases: insert token text and return to the calling editor. */
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
     menu_insert_text(draw_item_insert[idx], &s_ms.nav.return_mode);
 }
 

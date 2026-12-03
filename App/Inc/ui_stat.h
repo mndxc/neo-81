@@ -33,7 +33,7 @@ void Stat_WriteListX(uint8_t index, double value);
 void Stat_WriteListY(uint8_t index, double value);
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Stat_ShowMenuScreen(void);
 void Stat_HideMenuScreen(void);
@@ -67,7 +67,7 @@ void ui_update_stat_results_display(void);
 /** Resets DATA editor state and transitions to MODE_STAT_EDIT. */
 void Stat_EditOpen(void);
 
-/** Initialises STAT menu state and shows the screen. Called under lvgl_lock(). */
+/** Initialises STAT menu state and shows the screen. Called under Platform_LvglLock(). */
 void       Stat_MenuOpen(CalcMode_t return_to);
 
 /** Resets STAT menu state and returns the saved return mode. Called from menu_close(). */

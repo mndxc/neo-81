@@ -22,6 +22,7 @@
 
 #include "unity.h"
 #include "../Inc/persist.h"
+#include "crc32.h"
 #include "../Inc/calc_engine.h"
 #include "calc_test_ctx.h"
 #include <stdio.h>
@@ -228,7 +229,7 @@ static void test_block_properties(void)
     TEST_ASSERT_TRUE_MESSAGE(sizeof(PersistBlock_t) <= 8192, "PersistBlock_t fits in 8 KB");
 
     /* Standard CRC-32 check value */
-    TEST_ASSERT_TRUE_MESSAGE(Persist_Crc32("123456789", 9) == 0xCBF43926u, "CRC-32 check value");
+    TEST_ASSERT_TRUE_MESSAGE(Crc32_Compute("123456789", 9) == 0xCBF43926u, "CRC-32 check value");
 }
 
 /* Every single-bit flip anywhere in the checked bytes must fail validation.

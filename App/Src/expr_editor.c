@@ -19,7 +19,7 @@
 #  include "expr_util.h"
 #  include "expr_editor.h"
 #else
-#  include "ui_shared.h"   /* cursor_render, cursor_box_create, lvgl_lock/unlock */
+#  include "ui_shared.h"   /* cursor_render, cursor_box_create, Platform_LvglLock/unlock */
 #  include "expr_util.h"
 #  include "expr_editor.h"
 #endif

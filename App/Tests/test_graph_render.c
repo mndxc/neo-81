@@ -12,7 +12,7 @@
  *   Graph_Render() calls Calc_Parse() once per active equation and Calc_Eval()
  *   once per pixel column (320 columns).  Under HOST_TEST, the SDRAM pixel
  *   buffers in graph.c and graph_draw.c are redirected to in-memory static
- *   arrays.  Graph_GetTestBuf() exposes the pixel buffer so tests can assert
+ *   arrays.  Platform_GraphFrames() exposes the pixel buffer so tests can assert
  *   exact RGB565 values at known canvas coordinates.
  *
  *   1. Smoke test   — no equations, no axes in window → all pixels are black.
@@ -45,7 +45,7 @@
  * Test accessor declared in graph.c's HOST_TEST section
  * ---------------------------------------------------------------------- */
 
-const uint16_t *Graph_GetTestBuf(void);
+#include "platform.h"
 
 /* -------------------------------------------------------------------------
  * Expected Y1 curve colour
@@ -100,7 +100,7 @@ static void test_render_empty(void)
 
     Graph_Render();
 
-    const uint16_t *buf = Graph_GetTestBuf();
+    const uint16_t *buf = Platform_GraphFrames();
     TEST_ASSERT_TRUE_MESSAGE(buf[0] == 0,
           "empty: top-left pixel is background (0)");
     TEST_ASSERT_TRUE_MESSAGE(buf[(GRAPH_H - 1) * GRAPH_W + (GRAPH_W - 1)] == 0,
@@ -126,7 +126,7 @@ static void test_render_constant_y1(void)
 
     /* math_y_to_px(5) with y=[0,10]: (int32_t)(0.5 * 239) = 119 */
     int32_t row = expected_row(5.0);
-    const uint16_t *buf = Graph_GetTestBuf();
+    const uint16_t *buf = Platform_GraphFrames();
 
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + 0]           == EXPECTED_Y1_PX,
           "Y1=5: first column (px=0) has Y1 colour");
@@ -157,7 +157,7 @@ static void test_render_disabled_equation(void)
     Graph_Render();
 
     int32_t row = expected_row(5.0);
-    const uint16_t *buf = Graph_GetTestBuf();
+    const uint16_t *buf = Platform_GraphFrames();
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + GRAPH_W / 2] == 0,
           "disabled Y1=5: no curve pixels at expected row");
 }
@@ -178,7 +178,7 @@ static void test_render_cache_invalidation(void)
     Graph_Render();
 
     int32_t row5 = expected_row(5.0);   /* 119 */
-    const uint16_t *buf = Graph_GetTestBuf();
+    const uint16_t *buf = Platform_GraphFrames();
     TEST_ASSERT_TRUE_MESSAGE(buf[row5 * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
           "cache: first render Y1=5 draws at row 119");
 
@@ -190,7 +190,7 @@ static void test_render_cache_invalidation(void)
 
     /* math_y_to_px(2) with y=[0,10]: (int32_t)(0.8 * 239) = 191 */
     int32_t row2 = expected_row(2.0);   /* 191 */
-    buf = Graph_GetTestBuf();
+    buf = Platform_GraphFrames();
     TEST_ASSERT_TRUE_MESSAGE(buf[row2 * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
           "cache: second render Y1=2 draws at row 191");
     /* memset in graph_render_setup clears the old row before drawing the new curve */
@@ -258,7 +258,7 @@ static void test_render_invalid_expression(void)
     Graph_Render();
 
     int32_t row = expected_row(5.0);
-    const uint16_t *buf = Graph_GetTestBuf();
+    const uint16_t *buf = Platform_GraphFrames();
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + GRAPH_W / 2] == 0,
           "bad expr: no curve pixels drawn for malformed equation");
 }

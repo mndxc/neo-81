@@ -112,9 +112,9 @@ static char s_sto_expr[MAX_EXPR_LEN];
 /** Y tab: insert equation reference, or in STO context write expr to Y= slot. */
 static void yvars_do_y_insert(uint8_t idx)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 
     if (s_sto_context && idx < 4) {
         static const char * const ynames[4] = {
@@ -132,10 +132,10 @@ static void yvars_do_y_insert(uint8_t idx)
 
         s_sto_context = false;
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock();
+        Platform_LvglLock();
         CalcHistory_UpdateDisplay();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         Update_Calculator_Display();
     } else {
         s_sto_context = false;
@@ -162,9 +162,9 @@ static void yvars_do_enable(uint8_t idx, bool enable)
         Graph_SetParamEnabled((uint8_t)(idx - 5), enable);
     }
 
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 
     Calc_SetMode(s_yvars_ms.nav.return_mode);
     s_yvars_ms.nav.return_mode = MODE_NORMAL;
@@ -284,10 +284,10 @@ void Yvars_MenuOpen(CalcMode_t return_to)
 {
     s_yvars_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_YVARS_MENU);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_yvars_ms);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 CalcMode_t Yvars_MenuClose(void)

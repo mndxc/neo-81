@@ -5,7 +5,7 @@
  * Remaining responsibilities after extraction:
  *   1. Pure state variables (current_mode, return_mode,
  *      insert_mode) and their getter/setter API.
- *   2. LVGL mutex helpers (lvgl_lock / lvgl_unlock).
+ *   2. LVGL mutex helpers (Platform_LvglLock / Platform_LvglUnlock).
  *   3. History evaluation and navigation (commit_history_entry,
  *      history_enter_evaluate, handle_history_nav, Calc_CommitMatrixToHistory).
  *
@@ -18,7 +18,6 @@
 
 #ifdef HOST_TEST
 #  include "app_common.h"
-#  include "app_init.h"
 #  include "calc_engine.h"
 #  include "calc_history.h"
 #  include "persist.h"
@@ -33,7 +32,6 @@
 #  include "calc_mode_topology.h"
 #else
 #  include "app_common.h"
-#  include "app_init.h"
 #  include "calc_engine.h"
 #  include "graph.h"
 #  include "graph_draw.h"
@@ -123,24 +121,6 @@ bool          Calc_GetCursorVisible(void)   { return ExprEditor_GetCursorVisible
 void          Calc_SetCursorVisible(bool v) { ExprEditor_SetCursorVisible(v); }
 
 /*---------------------------------------------------------------------------
- * LVGL thread safety helpers
- *---------------------------------------------------------------------------*/
-
-void lvgl_lock(void) {
-#ifndef HOST_TEST
-    if (xLVGL_Mutex != NULL)
-        xSemaphoreTake(xLVGL_Mutex, portMAX_DELAY);
-#endif
-}
-
-void lvgl_unlock(void) {
-#ifndef HOST_TEST
-    if (xLVGL_Mutex != NULL)
-        xSemaphoreGive(xLVGL_Mutex);
-#endif
-}
-
-/*---------------------------------------------------------------------------
  * Forward declarations for helpers defined later in this file
  *---------------------------------------------------------------------------*/
 
@@ -167,9 +147,9 @@ static void commit_history_entry(const char *expr_buf, const char *result_str,
                                    &ring_idx, &ring_gen, &rows_cache);
     }
     CalcHistory_Commit(expr_buf, result_str, r->has_matrix, ring_idx, ring_gen, rows_cache);
-    lvgl_lock();
+    Platform_LvglLock();
     CalcHistory_UpdateDisplay();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx)
@@ -179,9 +159,9 @@ void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx)
     UiDisplay_PushMatrixToRing(mat_idx, &ring_idx, &ring_gen, &rows_cache);
     CalcHistory_Commit(expr_text, mat_idx < 4 ? mat_names[mat_idx] : "?",
                        true, ring_idx, ring_gen, rows_cache);
-    lvgl_lock();
+    Platform_LvglLock();
     CalcHistory_UpdateDisplay();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /* Load a history entry at the given scroll offset into the expression buffer. */
@@ -213,9 +193,9 @@ static void history_enter_evaluate(void)
         CalcHistory_Commit(ebuf, "Done", false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
-        lvgl_lock();
+        Platform_LvglLock();
         CalcHistory_UpdateDisplay();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         Update_Calculator_Display();
         return;
     }

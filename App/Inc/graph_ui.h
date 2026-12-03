@@ -19,7 +19,7 @@
 #include <stdbool.h>
 
 /*---------------------------------------------------------------------------
- * Screen show/hide/visibility API (caller holds lvgl_lock)
+ * Screen show/hide/visibility API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Graph_ShowYeqScreen(void);
 void Graph_HideYeqScreen(void);

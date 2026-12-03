@@ -15,9 +15,9 @@
 #include <stdio.h>
 #include <string.h>
 
-/* lvgl_lock/unlock stubs required by HandleToken */
-void lvgl_lock(void)   {}
-void lvgl_unlock(void) {}
+/* Platform_LvglLock/unlock stubs required by HandleToken */
+void Platform_LvglLock(void)   {}
+void Platform_LvglUnlock(void) {}
 
 /* -------------------------------------------------------------------------- */
 /* Shared callback state                                                       */

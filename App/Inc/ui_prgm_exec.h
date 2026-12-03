@@ -26,7 +26,7 @@ void ui_init_prgm_exec_screen(lv_obj_t *parent);
 
 /**
  * @brief Unhide the EXEC screen, reset navigation state, and refresh the display.
- *        Called by prgm_submenu_tab_switch(), already under lvgl_lock().
+ *        Called by prgm_submenu_tab_switch(), already under Platform_LvglLock().
  */
 void ui_prgm_exec_reset_and_show(void);
 
@@ -34,7 +34,7 @@ void ui_prgm_exec_reset_and_show(void);
 void ui_prgm_exec_hide(void);
 
 /** Redraws EXEC sub-menu labels with current cursor highlight and slot names.
- *  Must be called under lvgl_lock(). */
+ *  Must be called under Platform_LvglLock(). */
 void ui_update_prgm_exec_display(void);
 
 /** Token handler for MODE_PRGM_EXEC_MENU. Returns true to consume the token. */

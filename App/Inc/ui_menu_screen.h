@@ -13,11 +13,11 @@
  *    between tabs on the same screen (e.g. VARS XY/Σ/LR/DIM/RNG).
  *
  * LVGL threading rules:
- *   MenuScreen_Init()         — must be called under lvgl_lock().
- *   MenuScreen_ResetAndShow() — must be called under lvgl_lock().
- *   MenuScreen_UpdateDisplay()— must be called under lvgl_lock().
- *   MenuScreen_SetTab()       — must be called under lvgl_lock().
- *   MenuScreen_HandleToken()  — acquires/releases lvgl_lock() internally
+ *   MenuScreen_Init()         — must be called under Platform_LvglLock().
+ *   MenuScreen_ResetAndShow() — must be called under Platform_LvglLock().
+ *   MenuScreen_UpdateDisplay()— must be called under Platform_LvglLock().
+ *   MenuScreen_SetTab()       — must be called under Platform_LvglLock().
+ *   MenuScreen_HandleToken()  — acquires/releases Platform_LvglLock() internally
  *                               for UP/DOWN and within-menu tab switches;
  *                               callbacks manage their own locking.
  */
@@ -119,14 +119,14 @@ struct MenuScreen {
 
 /**
  * @brief Initialise a MenuScreen_t, creating all LVGL objects.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  */
 void MenuScreen_Init(MenuScreen_t *ms, const MenuScreenDesc_t *desc,
                      lv_obj_t *parent);
 
 /**
  * @brief Reset cursor/scroll/active_tab to defaults and refresh the display.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  *        Does NOT show or hide the screen — the caller manages visibility.
  */
 void MenuScreen_ResetAndShow(MenuScreen_t *ms);
@@ -134,13 +134,13 @@ void MenuScreen_ResetAndShow(MenuScreen_t *ms);
 /**
  * @brief Switch to tab idx: update active_tab, reset cursor/scroll, recolor
  *        the tab bar, and refresh item display.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  */
 void MenuScreen_SetTab(MenuScreen_t *ms, uint8_t idx);
 
 /**
  * @brief Redraw item labels and scroll indicators from the current nav state.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  */
 void MenuScreen_UpdateDisplay(MenuScreen_t *ms);
 

@@ -245,11 +245,11 @@ void Stat_EditOpen(void)
     s_stat_cursor.visible = true;
     stat_edit_load_cell();
     Calc_SetMode(MODE_STAT_EDIT);
-    lvgl_lock();
+    Platform_LvglLock();
     Stat_HideMenuScreen();
     Stat_ShowEditScreen();
     ui_update_stat_edit_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------
@@ -258,9 +258,9 @@ void Stat_EditOpen(void)
 
 static void stat_edit_refresh(void)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     ui_update_stat_edit_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 static bool stat_edit_append_digit(Token_t t)
@@ -469,11 +469,11 @@ bool handle_stat_edit(Token_t t)
             if (stat_edit_col != 2) stat_edit_commit();
             UICursor_Stop(&s_stat_cursor);
             Calc_SetMode(MODE_STAT_MENU);
-            lvgl_lock();
+            Platform_LvglLock();
             Stat_HideEditScreen();
             Stat_ShowMenuScreen();
             ui_update_stat_display();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         } else {
             stat_edit_len    = 0;
             stat_edit_buf[0] = '\0';

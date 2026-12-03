@@ -100,14 +100,14 @@ endfunction()
 
 # Groups of sources that travel together.
 set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_state.c)
+set(PLATFORM    ${CMAKE_CURRENT_SOURCE_DIR}/platform_test.c)
 set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
-set(PRGM        ${SRC}/prgm_exec.c ${ENGINE} ${EXPR})
+set(PRGM        ${SRC}/prgm_exec.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE} ${EXPR})
 set(PRGM_HOST   ${PRGM} ${CMAKE_CURRENT_SOURCE_DIR}/prgm_test_globals.c)
 set(CORE_UI
     ${SRC}/calc_history.c ${SRC}/calculator_core.c ${SRC}/ui_main_display.c
     ${SRC}/mode_dispatcher.c ${SRC}/ui_mode.c ${SRC}/ui_input.c ${SRC}/key_text.c ${SRC}/ui_sto.c
     ${SRC}/expr_editor.c ${PRGM} ${APP}/HW/Keypad/keypad_map.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/host_key_queue.c
     ${CMAKE_CURRENT_SOURCE_DIR}/core_ui_test_globals.c)
 
 # --- Maths engine -----------------------------------------------------------
@@ -123,7 +123,7 @@ neo81_test(expr_util      HOST_TEST SOURCES ${SRC}/expr_util.c)
 neo81_test(expr_buffer    HOST_TEST SOURCES ${EXPR})
 
 # --- Persistence and programs -----------------------------------------------
-neo81_test(persist_roundtrip HOST_TEST SOURCES ${SRC}/persist.c ${ENGINE})
+neo81_test(persist_roundtrip HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})
 neo81_test(prgm_exec      HOST_TEST SOURCES ${PRGM_HOST})
 neo81_test(prgm_cmd_table HOST_TEST SOURCES ${PRGM_HOST})
 
@@ -132,10 +132,10 @@ neo81_test(menu_state     HOST_TEST SOURCES ${SRC}/menu_state.c)
 neo81_test(ui_menu_screen HOST_TEST SOURCES ${SRC}/ui_menu_screen.c ${SRC}/menu_state.c)
 neo81_test(normal_mode    HOST_TEST SOURCES ${CORE_UI})
 neo81_test(mode_topology  HOST_TEST SOURCES ${CORE_UI})
-neo81_test(graph_render   HOST_TEST SOURCES ${SRC}/graph.c ${SRC}/graph_draw.c ${ENGINE})
+neo81_test(graph_render   HOST_TEST SOURCES ${SRC}/graph.c ${SRC}/graph_draw.c ${PLATFORM} ${ENGINE})
 neo81_test(guidebook      HOST_TEST SOURCES ${CORE_UI})
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})
 neo81_fuzz(prgm         HOST_TEST SOURCES ${PRGM_HOST})
-neo81_fuzz(persist      HOST_TEST SOURCES ${SRC}/persist.c ${ENGINE})
+neo81_fuzz(persist      HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})

@@ -10,9 +10,6 @@
 #ifndef APP_COMMON_H
 #define APP_COMMON_H
 
-#ifndef HOST_TEST
-#include "cmsis_os.h"   /* FreeRTOS queue and task types */
-#endif
 #include "keypad_map.h" /* Token_t and KeyDefinition_t */
 #include <stdint.h>
 #include <stdbool.h>
@@ -121,7 +118,7 @@ typedef enum {
  * graph_state is defined (static) in graph.c.  External callers must use
  * Graph_GetState() (read-only pointer) or the write accessors declared in
  * graph.h (Graph_SetWindow, Graph_SetEquationEnabled, etc.).  All mutations
- * must happen under lvgl_lock() because they are followed immediately by
+ * must happen under Platform_LvglLock() because they are followed immediately by
  * LVGL label/display updates in the same critical section.
  *
  * Cursor overlay state (s_trace, s_free, s_zbox) is NOT part of GraphState_t.
@@ -242,27 +239,8 @@ typedef struct {
 } StatResults_t;
 
 /*---------------------------------------------------------------------------
- * Shared handles
- *---------------------------------------------------------------------------*/
-
-#ifndef HOST_TEST
-/** Queue for passing keypad tokens from the keypad task to the core task. */
-extern osMessageQId      keypadQueueHandle;
-
-/** LVGL mutex — all lv_* calls must be wrapped with lvgl_lock/lvgl_unlock. */
-extern SemaphoreHandle_t xLVGL_Mutex;
-
-/** Binary semaphore signalled by DefaultTask once LVGL is initialised. */
-extern SemaphoreHandle_t xLVGL_Ready;
-#endif /* HOST_TEST */
-
-/*---------------------------------------------------------------------------
  * Function declarations
  *---------------------------------------------------------------------------*/
-
-/** FreeRTOS task entry points */
-void StartCalcCoreTask(void const *argument);
-void StartKeypadTask(void const *argument);
 
 /** Translates a raw hardware key ID into a token and posts it to the queue */
 void Process_Hardware_Key(uint8_t key_id);

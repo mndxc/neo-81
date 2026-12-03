@@ -13,7 +13,7 @@
 #include "lvgl.h"
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Math_ShowScreen(void);
 void Math_HideScreen(void);
@@ -30,7 +30,7 @@ void ui_init_math_screen(void);
 /** Creates the TEST menu screen (hidden at start). */
 void ui_init_test_screen(void);
 
-/** Redraws the MATH menu display from current state. Must be called under lvgl_lock(). */
+/** Redraws the MATH menu display from current state. Must be called under Platform_LvglLock(). */
 void ui_update_math_display(void);
 
 /** Token handler for MODE_MATH_MENU. Returns true to consume token. */
@@ -41,13 +41,13 @@ bool handle_test_menu(Token_t t);
 
 /**
  * @brief Initialises MATH menu state and shows the screen.
- * Called from menu_open() while already holding lvgl_lock().
+ * Called from menu_open() while already holding Platform_LvglLock().
  */
 void math_menu_open(CalcMode_t return_to);
 
 /**
  * @brief Initialises TEST menu state and shows the screen.
- * Called from menu_open() while already holding lvgl_lock().
+ * Called from menu_open() while already holding Platform_LvglLock().
  */
 void test_menu_open(CalcMode_t return_to);
 

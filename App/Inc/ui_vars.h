@@ -24,7 +24,7 @@
 #include "lvgl.h"
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Vars_ShowScreen(void);
 void Vars_HideScreen(void);
@@ -33,7 +33,7 @@ void Vars_HideScreen(void);
  * Public API
  *---------------------------------------------------------------------------*/
 
-/** Initialises VARS menu state and shows the screen. Called under lvgl_lock(). */
+/** Initialises VARS menu state and shows the screen. Called under Platform_LvglLock(). */
 void       Vars_MenuOpen(CalcMode_t return_to);
 
 /** Resets VARS menu state and returns the saved return mode. Called from menu_close(). */

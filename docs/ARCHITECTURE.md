@@ -36,7 +36,7 @@ graph TD
 - **CalcCoreTask**: The main logic processor. It waits for tokens from the queue and updates the calculator state and UI.
 - **DefaultTask**: Handles LVGL initialisation (SDRAM, LTDC) and the display refresh loop.
 
-**LVGL mutex rule:** all `lv_*` API calls must be wrapped with `lvgl_lock()` / `lvgl_unlock()`. Never call `lvgl_lock()` inside `cursor_timer_cb()` — it runs inside `lv_task_handler()` which DefaultTask already holds the lock for.
+**LVGL mutex rule:** all `lv_*` API calls must be wrapped with `Platform_LvglLock()` / `Platform_LvglUnlock()`. Never call `Platform_LvglLock()` inside `cursor_timer_cb()` — it runs inside `lv_task_handler()` which DefaultTask already holds the lock for.
 
 ---
 

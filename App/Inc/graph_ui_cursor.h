@@ -36,7 +36,7 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
 /**
  * @brief Start the free-cursor blink timer.
  *
- * Must be called under lvgl_lock().  Invoked from nav_to() when entering
+ * Must be called under Platform_LvglLock().  Invoked from nav_to() when entering
  * MODE_GRAPH_FREE_CURSOR so that the timer state stays inside this module.
  */
 void GraphCursor_StartBlink(void);

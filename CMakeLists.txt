@@ -73,6 +73,8 @@ set(APP_SOURCES
     App/Src/ui_math_menu.c
     App/Src/calc_engine.c
     App/Src/calc_state.c
+    App/Src/crc32.c
+    App/Src/platform_f429.c
     App/Src/expr_util.c
     App/Src/expr_buffer.c
     App/Src/expr_editor.c

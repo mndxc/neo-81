@@ -20,6 +20,7 @@
 #  include "graph_render_test_stubs.h"
 #endif
 #include "calc_state.h"
+#include "platform.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -140,21 +141,10 @@ void Graph_ResetZBox(void)
  * Private variables
  *--------------------------------------------------------------------------*/
 
-/* Pixel buffer for the canvas — RGB565, one uint16_t per pixel.
- * Embedded: two consecutive 150 KB frames in SDRAM starting at GRAPH_BUF_ADDR.
- * HOST_TEST: static arrays in BSS (no hardware address). */
-#ifndef HOST_TEST
-#  define GRAPH_BUF_ADDR 0xD0025800UL
-   static uint16_t * const graph_buf       = (uint16_t *)GRAPH_BUF_ADDR;
-   static uint16_t * const graph_buf_clean = (uint16_t *)(GRAPH_BUF_ADDR + (size_t)GRAPH_W * GRAPH_H * 2);
-#else
-   static uint16_t graph_buf_storage[GRAPH_H * GRAPH_W];
-   static uint16_t graph_buf_clean_storage[GRAPH_H * GRAPH_W];
-   static uint16_t * const graph_buf       = graph_buf_storage;
-   static uint16_t * const graph_buf_clean = graph_buf_clean_storage;
-   /* Test-only accessor — lets test_graph_render.c read pixel values. */
-   const uint16_t *Graph_GetTestBuf(void) { return graph_buf; }
-#endif
+/* The canvas pixels, RGB565: the plot, and a clean copy without the cursor
+ * (two frames from the platform; SDRAM on the device). */
+#define graph_buf       (Platform_GraphFrames())
+#define graph_buf_clean (Platform_GraphFrames() + (size_t)GRAPH_W * GRAPH_H)
 static bool graph_clean_valid = false;
 
 

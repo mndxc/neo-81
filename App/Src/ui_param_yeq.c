@@ -93,11 +93,11 @@ static void param_yeq_del_at_cursor(void)
     while (prev > 0 && ((uint8_t)eq[prev] & 0xC0) == 0x80);
     memmove(&eq[prev], &eq[s_param_yeq.cursor_pos], eq_len - s_param_yeq.cursor_pos + 1);
     s_param_yeq.cursor_pos = prev;
-    lvgl_lock();
+    Platform_LvglLock();
     lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
     param_yeq_reflow_rows();
     param_yeq_cursor_update();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------
@@ -158,7 +158,7 @@ void param_yeq_init_screen(lv_obj_t *parent)
 
 void param_yeq_nav_enter(void)
 {
-    /* Called from nav_to() while lvgl_lock() is already held. */
+    /* Called from nav_to() while Platform_LvglLock() is already held. */
     s_param_yeq.on_equal   = false;
     s_param_yeq.cursor_pos = (uint8_t)strlen(param_eq_ptr(s_param_yeq.selected));
     lv_obj_clear_flag(ui_param_yeq_screen, LV_OBJ_FLAG_HIDDEN);
@@ -204,15 +204,15 @@ bool handle_param_yeq_mode(Token_t t)
     case TOKEN_TRACE:    nav_to(MODE_GRAPH_TRACE);       return true;
     case TOKEN_Y_EQUALS:
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock(); hide_all_screens(); lvgl_unlock();
+        Platform_LvglLock(); hide_all_screens(); Platform_LvglUnlock();
         return true;
 
     case TOKEN_CLEAR:
         eq[0] = '\0'; s_param_yeq.cursor_pos = 0;
-        lvgl_lock();
+        Platform_LvglLock();
         lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
         param_yeq_reflow_rows(); param_yeq_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_DEL:
@@ -221,7 +221,7 @@ bool handle_param_yeq_mode(Token_t t)
 
     case TOKEN_INS:
         Calc_SetInsertMode(!Calc_GetInsertMode());
-        lvgl_lock(); param_yeq_cursor_update(); lvgl_unlock();
+        Platform_LvglLock(); param_yeq_cursor_update(); Platform_LvglUnlock();
         return true;
 
     case TOKEN_LEFT:
@@ -233,7 +233,7 @@ bool handle_param_yeq_mode(Token_t t)
         } else {
             s_param_yeq.on_equal = true;
         }
-        lvgl_lock(); param_yeq_cursor_update(); lvgl_unlock();
+        Platform_LvglLock(); param_yeq_cursor_update(); Platform_LvglUnlock();
         return true;
 
     case TOKEN_RIGHT:
@@ -245,23 +245,23 @@ bool handle_param_yeq_mode(Token_t t)
             s_param_yeq.cursor_pos += step ? step : 1;
             if (s_param_yeq.cursor_pos > eq_len) s_param_yeq.cursor_pos = eq_len;
         }
-        lvgl_lock(); param_yeq_cursor_update(); lvgl_unlock();
+        Platform_LvglLock(); param_yeq_cursor_update(); Platform_LvglUnlock();
         return true;
 
     case TOKEN_UP:
         if (s_param_yeq.selected > 0) s_param_yeq.selected--;
         if (!s_param_yeq.on_equal)
             s_param_yeq.cursor_pos = strlen(param_eq_ptr(s_param_yeq.selected));
-        lvgl_lock();
+        Platform_LvglLock();
         param_yeq_update_highlight(); param_yeq_reflow_rows(); param_yeq_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_ENTER:
         if (s_param_yeq.on_equal) {
             /* Toggle enable for this pair */
             Graph_SetParamEnabled(pair, !Graph_GetState()->param_enabled[pair]);
-            lvgl_lock(); param_yeq_update_highlight(); lvgl_unlock();
+            Platform_LvglLock(); param_yeq_update_highlight(); Platform_LvglUnlock();
             return true;
         }
         __attribute__((fallthrough));
@@ -269,9 +269,9 @@ bool handle_param_yeq_mode(Token_t t)
         if (s_param_yeq.selected < PARAM_YEQ_ROW_COUNT - 1) s_param_yeq.selected++;
         if (!s_param_yeq.on_equal)
             s_param_yeq.cursor_pos = strlen(param_eq_ptr(s_param_yeq.selected));
-        lvgl_lock();
+        Platform_LvglLock();
         param_yeq_update_highlight(); param_yeq_reflow_rows(); param_yeq_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     default:
@@ -281,19 +281,19 @@ bool handle_param_yeq_mode(Token_t t)
     /* Character insertion. T is the parametric free variable. */
     const char *append = (t == TOKEN_X_T) ? "T" : KeyText_Insert(t);
     if (append == NULL) {
-        lvgl_lock(); ui_update_status_bar(); param_yeq_cursor_update(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_status_bar(); param_yeq_cursor_update(); Platform_LvglUnlock();
         return true;
     }
 
     if (append && !s_param_yeq.on_equal) {
         ExprUtil_InsertStr(eq, &eq_len, &s_param_yeq.cursor_pos,
                            (uint8_t)(GRAPH_EQUATION_BUF_LEN - 1), append);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
         param_yeq_reflow_rows(); param_yeq_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
     }
 
-    lvgl_lock(); ui_update_status_bar(); param_yeq_cursor_update(); lvgl_unlock();
+    Platform_LvglLock(); ui_update_status_bar(); param_yeq_cursor_update(); Platform_LvglUnlock();
     return true;
 }

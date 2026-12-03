@@ -22,7 +22,7 @@
  * Owns:     Matrix cell editor state (matrix_edit_cursor, matrix_edit_dim_field,
  *           LVGL cell grid) and key dispatch for matrix editor modes.
  * Not owns: CalcMatrix_t data arrays (owned by calculator_core.c / persist).
- * Locks:    All LVGL calls require lvgl_lock() from the caller.
+ * Locks:    All LVGL calls require Platform_LvglLock() from the caller.
  *
  * Invariant: matrix_edit_cursor ranges [-1, rows*cols-1]; -1 means cursor is
  *            on the dimension row.
@@ -74,7 +74,7 @@ static const char * const matrix_edit_item_names[3] = {"[A]", "[B]", "[C]"};
 /*---------------------------------------------------------------------------
  * Internal helpers
  *---------------------------------------------------------------------------*/
-/* Must NOT acquire lvgl_lock() — called from LVGL timer; lock already held. */
+/* Must NOT acquire Platform_LvglLock() — called from LVGL timer; lock already held. */
 void matrix_edit_cursor_update(void)
 {
     if (matrix_edit_cursor_box == NULL) return;
@@ -117,9 +117,9 @@ static void matrix_matrx_on_select(int idx, lv_obj_t *screen)
     (void)screen;
     const char *ins = matrix_op_insert[idx];
     if (ins != NULL) {
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         menu_insert_text(ins, &s_matrix_ms.nav.return_mode);
     }
 }
@@ -141,11 +141,11 @@ static void matrix_edit_on_select(int idx, lv_obj_t *screen)
     matrix_edit_len       = 0;
     matrix_edit_buf[0]    = '\0';
     Calc_SetMode(MODE_MATRIX_EDIT);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
     ui_update_matrix_edit_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 static void matrix_on_cancel(lv_obj_t *screen)
@@ -190,15 +190,15 @@ static const MenuScreenDesc_t matrix_desc = {
  * Screen show/hide/visibility
  *---------------------------------------------------------------------------*/
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Matrix_ShowMenuScreen(void) { lv_obj_clear_flag(s_matrix_ms.screen,    LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Matrix_HideMenuScreen(void) { lv_obj_add_flag  (s_matrix_ms.screen,    LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Matrix_ShowEditScreen(void) { lv_obj_clear_flag(ui_matrix_edit_screen,  LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Matrix_HideEditScreen(void) { lv_obj_add_flag  (ui_matrix_edit_screen,  LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 bool Matrix_IsEditScreenVisible(void)
 {
     return ui_matrix_edit_screen != NULL &&
@@ -257,13 +257,13 @@ void ui_init_matrix_screen(void)
 /*---------------------------------------------------------------------------
  * Display Updates
  *---------------------------------------------------------------------------*/
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void ui_update_matrix_display(void)
 {
     MenuScreen_UpdateDisplay(&s_matrix_ms);
 }
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void ui_update_matrix_edit_display(void)
 {
     CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
@@ -360,32 +360,32 @@ void handle_matrix_edit(Token_t t)
             } else {
                 m->cols = (uint8_t)new_dim;
             }
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
             return;
         }
         case TOKEN_LEFT:
             matrix_edit_dim_field = 0;
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
             return;
         case TOKEN_RIGHT:
             matrix_edit_dim_field = 1;
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
             return;
         case TOKEN_ENTER:
         case TOKEN_DOWN:
             matrix_edit_cursor = 0;
             matrix_edit_scroll = 0;
             matrix_edit_load_cell();
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
             return;
         case TOKEN_CLEAR:
         case TOKEN_MATRX:
             Calc_SetMode(MODE_MATRIX_MENU);
-            lvgl_lock();
+            Platform_LvglLock();
             lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
             lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
             ui_update_matrix_display();
-            lvgl_unlock();
+            Platform_LvglUnlock();
             return;
         default:
             return;
@@ -404,7 +404,7 @@ void handle_matrix_edit(Token_t t)
             matrix_edit_buf[matrix_edit_val_cursor++] = ch;
             matrix_edit_len++;
         }
-        lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         return;
     }
     case TOKEN_DECIMAL: {
@@ -419,7 +419,7 @@ void handle_matrix_edit(Token_t t)
                 matrix_edit_buf[matrix_edit_val_cursor++] = ch;
                 matrix_edit_len++;
             }
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         }
         return;
     }
@@ -434,7 +434,7 @@ void handle_matrix_edit(Token_t t)
             matrix_edit_len++;
             matrix_edit_val_cursor++;
         }
-        lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         return;
     case TOKEN_DEL:
         if (matrix_edit_val_cursor > 0) {
@@ -443,7 +443,7 @@ void handle_matrix_edit(Token_t t)
                     matrix_edit_len - matrix_edit_val_cursor + 1);
             matrix_edit_len--;
             matrix_edit_val_cursor--;
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         }
         return;
     case TOKEN_ENTER:
@@ -453,7 +453,7 @@ void handle_matrix_edit(Token_t t)
             matrix_edit_cursor++;
         MXEDIT_SCROLL();
         matrix_edit_load_cell();
-        lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         return;
     }
     case TOKEN_UP: {
@@ -470,42 +470,42 @@ void handle_matrix_edit(Token_t t)
             matrix_edit_val_cursor = 0;
             matrix_edit_buf[0]     = '\0';
         }
-        lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         return;
     }
     case TOKEN_RIGHT:
         if (matrix_edit_val_cursor < matrix_edit_len)
             matrix_edit_val_cursor++;
-        lvgl_lock(); matrix_edit_cursor_update(); lvgl_unlock();
+        Platform_LvglLock(); matrix_edit_cursor_update(); Platform_LvglUnlock();
         return;
     case TOKEN_LEFT:
         if (matrix_edit_val_cursor > 0)
             matrix_edit_val_cursor--;
-        lvgl_lock(); matrix_edit_cursor_update(); lvgl_unlock();
+        Platform_LvglLock(); matrix_edit_cursor_update(); Platform_LvglUnlock();
         return;
     case TOKEN_CLEAR:
         if (matrix_edit_len > 0) {
             matrix_edit_len        = 0;
             matrix_edit_val_cursor = 0;
             matrix_edit_buf[0]     = '\0';
-            lvgl_lock(); ui_update_matrix_edit_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_matrix_edit_display(); Platform_LvglUnlock();
         } else {
             Calc_SetMode(MODE_MATRIX_MENU);
-            lvgl_lock();
+            Platform_LvglLock();
             lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
             lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
             ui_update_matrix_display();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         }
         return;
     case TOKEN_MATRX:
         MXEDIT_COMMIT();
         Calc_SetMode(MODE_MATRIX_MENU);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
         lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
         ui_update_matrix_display();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return;
     default:
         return;
@@ -519,7 +519,7 @@ void handle_matrix_edit(Token_t t)
  * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Matrix_MenuOpen(CalcMode_t return_to)
 {
     s_matrix_ms.nav.return_mode = return_to;

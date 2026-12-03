@@ -106,10 +106,10 @@ void Reset_MenuOpen(CalcMode_t return_to)
 {
     s_return_mode = return_to;
     Calc_SetMode(MODE_RESET_CONFIRM);
-    lvgl_lock();
+    Platform_LvglLock();
     reset_update_memory_display();
     Reset_ShowScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------
@@ -123,9 +123,9 @@ static void reset_cancel(void)
      * editor state (Y=, RANGE, graph canvas, etc.). */
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     Reset_HideScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Update_Calculator_Display();
 }
 
@@ -148,11 +148,11 @@ static void reset_confirm_and_apply(void)
 
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     Reset_HideScreen();
     hide_all_screens();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Update_Calculator_Display();
 }
 

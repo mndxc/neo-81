@@ -39,7 +39,7 @@ Thanks for your interest. Bug reports, features, tests and documentation fixes a
 <details>
 <summary><b>Embedded and RTOS rules</b> (each one prevents a real failure)</summary>
 
-- **LVGL only under the mutex.** Every LVGL call sits between `lvgl_lock()` and `lvgl_unlock()`. Two tasks draw: without the lock the display corrupts.
+- **LVGL only under the mutex.** Every LVGL call sits between `Platform_LvglLock()` and `Platform_LvglUnlock()`. Two tasks draw: without the lock the display corrupts.
 - **ISRs use the ISR APIs**, e.g. `xQueueSendFromISR`.
 - **Flash erase code runs from RAM** (`.RamFunc`): the CPU can't fetch from flash while erasing it.
 - **Every persist block has a magic number, version and checksum**, with a `_Static_assert` on `PersistBlock_t`'s size and alignment.

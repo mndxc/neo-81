@@ -8,7 +8,7 @@
  * Both editors share the generic FieldEditor_t / field_editor_handle()
  * infrastructure defined here.
  *
- * All LVGL calls must be made under lvgl_lock()/lvgl_unlock() except from
+ * All LVGL calls must be made under Platform_LvglLock()/Platform_LvglUnlock() except from
  * cursor_timer_cb (which runs inside lv_task_handler — mutex already held).
  */
 
@@ -463,7 +463,7 @@ void graph_ui_set_zoom_facts(double x_fact, double y_fact)
 
 /* Handle character-editing tokens common to all numeric field editors:
  * TOKEN_0-9, TOKEN_DECIMAL, TOKEN_DEL, TOKEN_LEFT, TOKEN_RIGHT, TOKEN_INS.
- * Acquires lvgl_lock() internally when state changes.
+ * Acquires Platform_LvglLock() internally when state changes.
  * Returns true if the token was consumed, false for any other token. */
 static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
 {
@@ -523,10 +523,10 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
         return false;
     }
 
-    lvgl_lock();
+    Platform_LvglLock();
     if (display_dirty) fe->update();
     fe->cursor_fn();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return true;
 }
 
@@ -557,10 +557,10 @@ bool handle_range_mode(Token_t t)
             s_range.len++;
         }
         s_range.cursor = s_range.len;
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_range_display();
         range_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_ENTER:
@@ -568,22 +568,22 @@ bool handle_range_mode(Token_t t)
         range_commit_field();
         if (s_range.field < range_field_max()) s_range.field++;
         range_load_field();
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_range_display();
         range_update_highlight();
         range_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_UP:
         range_commit_field();
         if (s_range.field > 0) s_range.field--;
         range_load_field();
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_range_display();
         range_update_highlight();
         range_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_ZOOM:
@@ -599,10 +599,10 @@ bool handle_range_mode(Token_t t)
             const GraphState_t *gs = Graph_GetState();
             if (gs->x_min >= gs->x_max || gs->y_min >= gs->y_max) {
 #ifndef HOST_TEST
-                lvgl_lock();
+                Platform_LvglLock();
                 hide_all_screens();
                 Error_Open(CALC_ERR_RANGE, "", 0, false);
-                lvgl_unlock();
+                Platform_LvglUnlock();
 #endif
                 return true;
             }
@@ -613,10 +613,10 @@ bool handle_range_mode(Token_t t)
     case TOKEN_RANGE:
         Calc_SetMode(MODE_NORMAL);
         range_field_reset();
-        lvgl_lock();
+        Platform_LvglLock();
         hide_all_screens();
         ui_update_range_display();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_CLEAR:
@@ -624,17 +624,17 @@ bool handle_range_mode(Token_t t)
             s_range.len    = 0;
             s_range.buf[0] = '\0';
             s_range.cursor = 0;
-            lvgl_lock();
+            Platform_LvglLock();
             ui_update_range_display();
             range_cursor_update();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         } else {
             Calc_SetMode(MODE_NORMAL);
             range_field_reset();
-            lvgl_lock();
+            Platform_LvglLock();
             ui_update_range_display();
             lv_obj_add_flag(ui_graph_range_screen, LV_OBJ_FLAG_HIDDEN);
-            lvgl_unlock();
+            Platform_LvglUnlock();
         }
         return true;
 
@@ -649,10 +649,10 @@ bool handle_range_mode(Token_t t)
         return true;
 
     default:
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_status_bar();
         range_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
 }
@@ -675,22 +675,22 @@ bool handle_zoom_factors_mode(Token_t t)
         zoom_factors_commit_field();
         if (s_zf.field < 1) s_zf.field++;
         zoom_factors_load_field();
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_zoom_factors_display();
         zoom_factors_update_highlight();
         zoom_factors_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_UP:
         zoom_factors_commit_field();
         if (s_zf.field > 0) s_zf.field--;
         zoom_factors_load_field();
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_zoom_factors_display();
         zoom_factors_update_highlight();
         zoom_factors_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_ZOOM:
@@ -698,11 +698,11 @@ bool handle_zoom_factors_mode(Token_t t)
         zoom_factors_reset();
         zoom_menu_reset();
         Calc_SetMode(MODE_GRAPH_ZOOM);
-        lvgl_lock();
+        Platform_LvglLock();
         hide_all_screens();
         Zoom_ShowScreen();
         ui_update_zoom_display();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_CLEAR:
@@ -710,19 +710,19 @@ bool handle_zoom_factors_mode(Token_t t)
             s_zf.len    = 0;
             s_zf.buf[0] = '\0';
             s_zf.cursor = 0;
-            lvgl_lock();
+            Platform_LvglLock();
             ui_update_zoom_factors_display();
             zoom_factors_cursor_update();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         } else {
             zoom_factors_reset();
             Calc_SetMode(MODE_GRAPH_ZOOM);
             zoom_menu_reset();
-            lvgl_lock();
+            Platform_LvglLock();
             Graph_HideZoomFactorsScreen();
             Zoom_ShowScreen();
             ui_update_zoom_display();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         }
         return true;
 
@@ -751,9 +751,9 @@ bool handle_zoom_factors_mode(Token_t t)
         return true;
 
     default:
-        lvgl_lock();
+        Platform_LvglLock();
         zoom_factors_cursor_update();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
 }

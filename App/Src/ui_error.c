@@ -83,14 +83,14 @@ void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_got
     s_saved_expr[MAX_EXPR_LEN - 1] = '\0';
 
     Calc_SetMode(MODE_ERROR_SCREEN);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_label_set_text(s_lbl_title, Calc_GetErrorString(err));
     if (can_goto)
         lv_obj_clear_flag(s_lbl_goto, LV_OBJ_FLAG_HIDDEN);
     else
         lv_obj_add_flag(s_lbl_goto, LV_OBJ_FLAG_HIDDEN);
     Error_ShowScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------
@@ -106,9 +106,9 @@ static void error_goto(void)
 
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     Error_HideScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Update_Calculator_Display();
 }
 
@@ -116,9 +116,9 @@ static void error_quit(void)
 {
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     Error_HideScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Update_Calculator_Display();
 }
 

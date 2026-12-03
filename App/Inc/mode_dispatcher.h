@@ -35,11 +35,16 @@ void Process_Hardware_Key(uint8_t key_id);
  * FreeRTOS calculator core task body.
  * Waits for LVGL init, creates all screens, then loops on Execute_Token.
  */
-void StartCalcCoreTask(void const *argument);
+/**
+ * @brief Create every screen, connect the calculator context to the Y= and
+ *        stat data, and load the saved state. Called once, after lv_init(),
+ *        before the first token.
+ */
+void App_UiInit(void);
 
 /*
  * Hides every graph editor, menu overlay, and the graph canvas.
- * Must be called inside lvgl_lock().
+ * Must be called inside Platform_LvglLock().
  */
 void hide_all_screens(void);
 

@@ -132,7 +132,7 @@ static void scroll_to_line(void)
 void prgm_slot_id_str(uint8_t slot, char *out);
 
 /* Redraws all editor labels, scroll indicators, and cursor.
- * Must be called under lvgl_lock(). */
+ * Must be called under Platform_LvglLock(). */
 static void update_display_locked(void)
 {
     char id[3];
@@ -201,15 +201,15 @@ static void editor_handle_nav(Token_t t)
             s_edit_line--;
             s_edit_col = 0;
             scroll_to_line();
-            lvgl_lock(); update_display_locked(); lvgl_unlock();
+            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         } else if (s_edit_col == 0 && s_from_new) {
             /* F10: navigate back up to the name-entry title */
             flatten_to_store_internal();
             Calc_SetMode(MODE_ALPHA_LOCK);
             Calc_SetReturnMode(MODE_PRGM_NEW_NAME);
-            lvgl_lock();
+            Platform_LvglLock();
             lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
-            lvgl_unlock();
+            Platform_LvglUnlock();
             s_from_new = false;
             if (s_nav_up_cb) s_nav_up_cb();
         }
@@ -226,19 +226,19 @@ static void editor_handle_nav(Token_t t)
         }
         s_edit_col = 0;
         scroll_to_line();
-        lvgl_lock(); update_display_locked(); lvgl_unlock();
+        Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         break;
     case TOKEN_LEFT:
         if (s_edit_col > 0) {
             s_edit_col--;
-            lvgl_lock(); PrgmEditor_CursorUpdate(); lvgl_unlock();
+            Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
         }
         break;
     case TOKEN_RIGHT: {
         uint8_t len = (uint8_t)strlen(s_edit_lines[s_edit_line]);
         if (s_edit_col < len) {
             s_edit_col++;
-            lvgl_lock(); PrgmEditor_CursorUpdate(); lvgl_unlock();
+            Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
         }
         break;
     }
@@ -258,7 +258,7 @@ static void editor_handle_del_clear(Token_t t)
                     len - s_edit_col + 1);
             s_edit_col--;
             flatten_to_store_internal();
-            lvgl_lock(); update_display_locked(); lvgl_unlock();
+            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         } else if (len == 0 && s_edit_num_lines > 1) {
             for (int i = (int)s_edit_line; i < (int)s_edit_num_lines - 1; i++)
                 memcpy(s_edit_lines[i], s_edit_lines[i + 1], PRGM_MAX_LINE_LEN);
@@ -267,7 +267,7 @@ static void editor_handle_del_clear(Token_t t)
             s_edit_col = (uint8_t)strlen(s_edit_lines[s_edit_line]);
             scroll_to_line();
             flatten_to_store_internal();
-            lvgl_lock(); update_display_locked(); lvgl_unlock();
+            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         }
         break;
     }
@@ -276,12 +276,12 @@ static void editor_handle_del_clear(Token_t t)
             line[0] = '\0';
             s_edit_col = 0;
             flatten_to_store_internal();
-            lvgl_lock(); update_display_locked(); lvgl_unlock();
+            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         } else if (s_edit_num_lines == 1) {
             Calc_SetMode(MODE_PRGM_MENU);
-            lvgl_lock();
+            Platform_LvglLock();
             lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
-            lvgl_unlock();
+            Platform_LvglUnlock();
             if (s_return_to_menu_cb) s_return_to_menu_cb();
         }
         break;
@@ -297,7 +297,7 @@ static void editor_handle_insert(Token_t t)
         char c[2] = {(char)('0' + (t - TOKEN_0)), '\0'};
         PrgmEditor_InsertStr(c);
         flatten_to_store_internal();
-        lvgl_lock(); update_display_locked(); lvgl_unlock();
+        Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         break;
     }
     case TOKEN_A ... TOKEN_Z: {
@@ -305,7 +305,7 @@ static void editor_handle_insert(Token_t t)
         char c[2] = {(char)('A' + (t - TOKEN_A)), '\0'};
         PrgmEditor_InsertStr(c);
         flatten_to_store_internal();
-        lvgl_lock(); update_display_locked(); lvgl_unlock();
+        Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         break;
     }
     default: {
@@ -313,7 +313,7 @@ static void editor_handle_insert(Token_t t)
         if (s) {
             PrgmEditor_InsertStr(s);
             flatten_to_store_internal();
-            lvgl_lock(); update_display_locked(); lvgl_unlock();
+            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
         }
         break;
     }
@@ -377,10 +377,10 @@ void PrgmEditor_Open(uint8_t slot, bool from_new)
     prgm_parse_from_store(slot);
     Calc_SetInsertMode(false);  /* D1: editor always opens in overwrite mode */
     Calc_SetMode(MODE_PRGM_EDITOR);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
     update_display_locked();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 bool PrgmEditor_HandleToken(Token_t t)
@@ -399,7 +399,7 @@ bool PrgmEditor_HandleToken(Token_t t)
         return true;
     case TOKEN_INS:
         Calc_SetInsertMode(!Calc_GetInsertMode());
-        lvgl_lock(); PrgmEditor_CursorUpdate(); lvgl_unlock();
+        Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
         return true;
     case TOKEN_TEST:
         menu_open(TOKEN_TEST, MODE_PRGM_EDITOR);
@@ -409,17 +409,17 @@ bool PrgmEditor_HandleToken(Token_t t)
         return true;
     case TOKEN_PRGM:
         Calc_SetMode(MODE_PRGM_CTL_MENU);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
         ui_prgm_ctl_reset_and_show();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_MODE:
         Calc_SetMode(MODE_PRGM_MODE_NUMBER);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
         ui_prgm_mode_num_reset_and_show();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_VARS:
         menu_open(TOKEN_VARS, MODE_PRGM_EDITOR);
@@ -463,9 +463,9 @@ void PrgmEditor_FlattenToStore(void)
 
 void PrgmEditor_RefreshDisplay(void)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     update_display_locked();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 void PrgmEditor_CursorUpdate(void)
@@ -486,10 +486,10 @@ void PrgmEditor_MenuInsert(const char *s)
 {
     PrgmEditor_InsertStr(s);
     flatten_to_store_internal();
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
     update_display_locked();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Calc_SetMode(MODE_PRGM_EDITOR);
 }
 

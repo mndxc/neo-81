@@ -126,9 +126,9 @@ void Test_HideScreen(void) { lv_obj_add_flag  (s_test_ms.screen, LV_OBJ_FLAG_HID
 
 static void math_menu_insert(const char *ins)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 
     if (s_math_ms.nav.return_mode == MODE_PRGM_EDITOR) {
         PrgmEditor_MenuInsert(ins);
@@ -213,9 +213,9 @@ static void test_on_select(int idx, lv_obj_t *screen)
     const char *ins = test_menu_items[idx].insert;
     if (!ins) return;
 
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 
     if (s_test_ms.nav.return_mode == MODE_PRGM_EDITOR) {
         PrgmEditor_MenuInsert(ins);
@@ -293,20 +293,20 @@ void math_menu_open(CalcMode_t return_to)
 {
     s_math_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_MATH_MENU);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_math_ms);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 void test_menu_open(CalcMode_t return_to)
 {
     s_test_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_TEST_MENU);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_test_ms);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 CalcMode_t math_menu_close(void)

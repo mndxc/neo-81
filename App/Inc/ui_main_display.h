@@ -6,7 +6,7 @@
  *
  * Functions already declared in ui_shared.h (cursor_box_create, cursor_render,
  * screen_create, Update_Calculator_Display, ui_update_status_bar,
- * hide_all_screens, lvgl_lock, lvgl_unlock, etc.) and in calculator_core.h
+ * hide_all_screens, Platform_LvglLock, Platform_LvglUnlock, etc.) and in calculator_core.h
  * (ui_refresh_display, ui_output_row, format_calc_result) are NOT re-declared
  * here — include ui_shared.h or calculator_core.h as appropriate.
  */
@@ -50,7 +50,7 @@ const CalcMatrix_t *UiDisplay_GetHistoryMatrix(const HistoryEntry_t *e);
  * Perform the full main-screen UI initialisation sequence.
  * Creates display rows, registers the history display callback, and starts
  * the cursor blink timer.
- * Called from StartCalcCoreTask (mode_dispatcher.c) under lvgl_lock().
+ * Called from StartCalcCoreTask (mode_dispatcher.c) under Platform_LvglLock().
  */
 void UiMainDisplay_Init(void);
 

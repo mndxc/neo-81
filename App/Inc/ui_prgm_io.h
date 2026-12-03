@@ -21,7 +21,7 @@ void ui_init_prgm_io_screen(lv_obj_t *parent);
 
 /**
  * @brief Unhide the I/O screen, reset navigation state, and refresh the display.
- *        Called by prgm_submenu_tab_switch(), already under lvgl_lock().
+ *        Called by prgm_submenu_tab_switch(), already under Platform_LvglLock().
  */
 void ui_prgm_io_reset_and_show(void);
 
@@ -29,7 +29,7 @@ void ui_prgm_io_reset_and_show(void);
 void ui_prgm_io_hide(void);
 
 /** Redraws I/O sub-menu labels with current cursor highlight.
- *  Must be called under lvgl_lock(). */
+ *  Must be called under Platform_LvglLock(). */
 void ui_update_prgm_io_display(void);
 
 /** Token handler for MODE_PRGM_IO_MENU. Returns true to consume the token. */

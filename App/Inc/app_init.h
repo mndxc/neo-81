@@ -10,6 +10,20 @@
 #define APP_INIT_H
 
 #include <stdbool.h>
+#include "cmsis_os.h"
+
+/** Keypad tokens, from the keypad task to the calculator task. */
+extern osMessageQId      keypadQueueHandle;
+
+/** Held by whichever task is calling LVGL (Platform_LvglLock). */
+extern SemaphoreHandle_t xLVGL_Mutex;
+
+/** Given by the default task once LVGL is initialised. */
+extern SemaphoreHandle_t xLVGL_Ready;
+
+/** FreeRTOS task bodies. */
+void StartCalcCoreTask(void const *argument);
+void StartKeypadTask(void const *argument);
 
 /**
  * @brief  Creates application RTOS objects (mutex, semaphore, queue, tasks).

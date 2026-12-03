@@ -20,10 +20,6 @@ lv_obj_t *ui_stat_results_screen       = NULL;
 const lv_font_t jetbrains_mono_24 = {0};
 const lv_font_t jetbrains_mono_20 = {0};
 
-SemaphoreHandle_t xLVGL_Mutex       = NULL;
-SemaphoreHandle_t xLVGL_Ready       = NULL;
-osMessageQId      keypadQueueHandle = NULL;
-
 /* Program store and editor buffers (owned by prgm_exec.c / ui_prgm.c on target) */
 ProgramStore_t g_prgm_store;
 char    prgm_edit_lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN];
@@ -34,7 +30,7 @@ HistoryEntry_t history[HISTORY_LINE_COUNT];
 uint8_t        history_count         = 0;
 int8_t         history_recall_offset = 0;
 
-/* FLASH storage and power: nothing to do on the host */
+/* Saved data: the modules that build and apply it are not compiled here */
 bool Persist_Save(PersistBlock_t *b)             { (void)b; return true; }
 const PersistBlock_t *Persist_Load(void)         { return NULL; }
 void Persist_BuildBlock(PersistBlock_t *b)       { memset(b, 0, sizeof(*b)); }
@@ -42,4 +38,3 @@ void Persist_ApplyBlock(const PersistBlock_t *b) { (void)b; }
 bool Prgm_Save(void)                             { return false; }
 void Prgm_Init(void)                             {}
 bool Prgm_Load(void)                             { return false; }
-void Power_DisplayBlankAndMessage(void)          {}

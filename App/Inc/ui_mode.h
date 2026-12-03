@@ -54,7 +54,7 @@ void UiMode_SetRow(uint8_t row, uint8_t val);
 #  include "lvgl.h"
 
 /**
- * @brief  Hide the MODE overlay screen. Caller holds lvgl_lock().
+ * @brief  Hide the MODE overlay screen. Caller holds Platform_LvglLock().
  *         Used by hide_all_screens() in calculator_core.c.
  */
 void Mode_HideScreen(void);
@@ -80,7 +80,7 @@ bool handle_mode_screen(Token_t t);
 
 /**
  * @brief  Redraw all MODE screen option labels with correct highlight colours.
- *         Must be called under lvgl_lock().
+ *         Must be called under Platform_LvglLock().
  */
 void ui_update_mode_display(void);
 

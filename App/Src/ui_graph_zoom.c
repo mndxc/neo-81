@@ -5,7 +5,7 @@
  * Extracted from graph_ui.c (INTERFACE_REFACTOR_PLAN Item 4). Zero behavioral
  * changes — purely a file organisation refactor.
  *
- * All LVGL calls must be made under lvgl_lock()/lvgl_unlock() except from
+ * All LVGL calls must be made under Platform_LvglLock()/Platform_LvglUnlock() except from
  * cursor_timer_cb (which runs inside lv_task_handler — mutex already held).
  *
  * Cross-module calls: zoom_execute_item() calls functions defined in graph_ui.c
@@ -57,21 +57,21 @@ void Zoom_HideScreen(void) { lv_obj_add_flag  (s_zoom_ms.screen, LV_OBJ_FLAG_HID
 static void zoom_show_graph(void)
 {
     Calc_SetMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Graph_SetVisible(true);
     Graph_Render();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /* Open the Zoom Factors editor screen. */
 static void zoom_enter_factors(void)
 {
     Calc_SetMode(MODE_GRAPH_ZOOM_FACTORS);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN);
     zoom_factors_nav_enter();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 static void apply_zoom_preset(uint8_t preset)
@@ -125,7 +125,7 @@ static void zoom_execute_item(uint8_t item_num)
     case 8: zoom_enter_cursor_pick(3);                                    break; /* Integer */
     default:
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock(); lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); lvgl_unlock();
+        Platform_LvglLock(); lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); Platform_LvglUnlock();
         break;
     }
 }
@@ -145,9 +145,9 @@ static void zoom_on_cancel(lv_obj_t *screen)
     (void)screen;
     zoom_menu_reset();
     Calc_SetMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /* TOKEN_ZOOM closes without reopening; graph-nav and other menu keys fall

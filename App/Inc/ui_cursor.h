@@ -7,10 +7,10 @@
  * a minimal API.
  *
  * LVGL lock rules:
- *   UICursor_Start()  — must be called under lvgl_lock().
- *   UICursor_Stop()   — must be called under lvgl_lock().
- *   UICursor_Reset()  — must be called under lvgl_lock().
- *   UICursor_Render() — must NOT acquire lvgl_lock() itself; caller is
+ *   UICursor_Start()  — must be called under Platform_LvglLock().
+ *   UICursor_Stop()   — must be called under Platform_LvglLock().
+ *   UICursor_Reset()  — must be called under Platform_LvglLock().
+ *   UICursor_Render() — must NOT acquire Platform_LvglLock() itself; caller is
  *                       responsible.  Safe to call from a timer callback that
  *                       already holds the LVGL context.
  */
@@ -39,23 +39,23 @@ void UICursor_Init(UICursor_t *c);
  * @param c         Cursor instance.
  * @param cb        Timer callback (lv_timer_cb_t); typically toggles visibility
  *                  and redraws the cursor.  Called under the LVGL context —
- *                  must NOT acquire lvgl_lock().
+ *                  must NOT acquire Platform_LvglLock().
  * @param period_ms Blink half-period in milliseconds.
  *
- * Must be called under lvgl_lock().
+ * Must be called under Platform_LvglLock().
  */
 void UICursor_Start(UICursor_t *c, lv_timer_cb_t cb, uint32_t period_ms);
 
 /**
  * @brief Delete the blink timer and mark the cursor hidden.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  */
 void UICursor_Stop(UICursor_t *c);
 
 /**
  * @brief Reset the blink timer without stopping it (defers the next tick).
  *        No-op if the timer is NULL.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  */
 void UICursor_Reset(UICursor_t *c);
 

@@ -18,7 +18,7 @@
 #include "prgm_exec.h"
 #include "calculator_core_test_stubs.h"
 #include "calculator_core.h"
-#include "host_key_queue.h"
+#include "platform_test.h"
 #include "calc_test_ctx.h"
 
 extern const KeyDefinition_t TI81_LookupTable[];
@@ -62,7 +62,7 @@ static void press(const char *keys)
         if (id == 0) TEST_FAIL_MESSAGE(k);   /* unknown key name in the table */
         Process_Hardware_Key(id);
         Token_t t;
-        while (HostKeyQueue_Pop(&t)) Execute_Token(t);
+        while (PlatformTest_PopToken(&t)) Execute_Token(t);
     }
 }
 
@@ -153,7 +153,7 @@ void setUp(void)
     CalcState_Get()->notation = 0;
     Calc_ResetInputState();
     CalcHistory_Init();
-    HostKeyQueue_Clear();
+    PlatformTest_Reset();
 }
 
 void tearDown(void) {}

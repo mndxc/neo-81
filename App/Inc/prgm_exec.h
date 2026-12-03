@@ -8,14 +8,8 @@
  * Programs are named up to PRGM_NAME_LEN characters (A–Z, 0–9, θ, '.') and stored
  * as null-terminated, newline-delimited text bodies in PRGM_BODY_LEN bytes.
  *
- * The store is saved to / loaded from FLASH sector 12 (0x08100000, 128 KB,
- * Bank 2), independently of the calculator variable/graph persist block.
- * All FLASH write routines carry .RamFunc to execute from RAM during AHB stall.
- *
- * FLASH sector map (STM32F429ZIT6) — abbreviated; authoritative map in persist.h:
- *   Sector 10: 0x080C0000 — occupied by firmware (as of 2026-04-28, ~820 KB)
- *   Sector 11: 0x080E0000 — persist block (persist.h / persist.c)
- *   Sector 12: 0x08100000 — program storage (this module, Bank 2)
+ * The store is saved in its own region, PLATFORM_STORE_PROGRAMS, apart from
+ * the rest of the saved state (persist.c).
  */
 
 #ifndef PRGM_EXEC_H
@@ -23,9 +17,6 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#ifndef HOST_TEST
-#  include "stm32f4xx_hal.h"
-#endif
 
 /*---------------------------------------------------------------------------
  * Limits and layout
@@ -41,15 +32,11 @@
 #define PRGM_MAX_LINE_LEN  48           /**< Max chars per line (incl null) */
 
 /*---------------------------------------------------------------------------
- * FLASH target
+ * Saved block identity (PLATFORM_STORE_PROGRAMS)
  *---------------------------------------------------------------------------*/
 
 #define PRGM_MAGIC        0xCA1C512EU   /**< "calc p12e" — unique from persist */
-#define PRGM_VERSION      2U            /**< v2: 37 fixed slots, no count field */
-#define PRGM_FLASH_ADDR   0x08100000U   /**< Sector 12 (Bank 2), 128 KB */
-#ifndef HOST_TEST
-#  define PRGM_SECTOR       FLASH_SECTOR_12
-#endif
+#define PRGM_VERSION      3U            /**< v3: CRC-32 checksum (v2: XOR) */
 
 /*---------------------------------------------------------------------------
  * Data structures
@@ -57,7 +44,7 @@
 
 /**
  * @brief In-RAM program store.  Loaded on boot, modified during edit,
- *        flushed to FLASH sector 12 on 2nd+ON.
+ *        saved on 2nd+ON.
  *
  * Fixed 37 slots (1–9, 0, A–Z, θ).  A slot is occupied when names[slot][0]
  * is non-zero.  Bodies are stored as raw text with '\n' line separators.
@@ -72,15 +59,15 @@ typedef struct {
 /* Size: 37*(17+512)+3 = 19576 B */
 
 /**
- * @brief Flat block written verbatim to FLASH sector 11.
+ * @brief The block written verbatim to PLATFORM_STORE_PROGRAMS.
  *
- * Layout mirrors PersistBlock_t: magic / version / payload / XOR checksum.
+ * Layout mirrors PersistBlock_t: magic / version / payload / CRC-32.
  */
 typedef struct {
     uint32_t       magic;
     uint32_t       version;
     ProgramStore_t store;
-    uint32_t       checksum;  /**< XOR of all preceding words */
+    uint32_t       checksum;  /**< CRC-32 of all preceding bytes */
 } ProgramFlashBlock_t;
 /* Size: 8 + 19280 + 4 = 19292 B — well within 128 KB sector */
 
@@ -182,7 +169,7 @@ void Prgm_SetBody(uint8_t slot, const char *body);
 void Prgm_ClearSlot(uint8_t slot);
 
 /**
- * @brief  Zero g_prgm_store then attempt to load from FLASH sector 11.
+ * @brief  Zero g_prgm_store then load the saved programs, if valid.
  *         Safe to call before RTOS starts.  Silently keeps defaults on
  *         blank / corrupt sector.
  *

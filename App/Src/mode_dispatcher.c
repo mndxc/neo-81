@@ -13,7 +13,6 @@
 
 #ifdef HOST_TEST
 #  include "app_common.h"
-#  include "app_init.h"
 #  include "calc_engine.h"
 #  include "calc_history.h"
 #  include "persist.h"
@@ -28,7 +27,6 @@
 #  include "calc_mode_topology.h"
 #else
 #  include "app_common.h"
-#  include "app_init.h"
 #  include "calc_engine.h"
 #  include "graph.h"
 #  include "graph_draw.h"
@@ -67,6 +65,7 @@
 #include "mode_dispatcher.h"
 #include "ui_main_display.h"
 #include "calc_state.h"
+#include "platform.h"
 #include <assert.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -91,7 +90,7 @@ extern CalcMode_t return_mode;
  *---------------------------------------------------------------------------*/
 
 /* Hides every graph editor, menu overlay, and the graph canvas.
- * Must be called inside lvgl_lock(). */
+ * Must be called inside Platform_LvglLock(). */
 void hide_all_screens(void)
 {
     Graph_HideYeqScreen();
@@ -121,7 +120,7 @@ void hide_all_screens(void)
  * Hides all screens first so no overlay leaks through. */
 void menu_open(Token_t menu_token, CalcMode_t return_to)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     switch (menu_token) {
     case TOKEN_MATH:
@@ -151,7 +150,7 @@ void menu_open(Token_t menu_token, CalcMode_t return_to)
     default:
         break;
     }
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /* Closes a menu and restores the calling screen.
@@ -190,7 +189,7 @@ CalcMode_t menu_close(Token_t menu_token)
         break;
     }
     Calc_SetMode(ret);
-    lvgl_lock();
+    Platform_LvglLock();
     Math_HideScreen();
     Test_HideScreen();
     Matrix_HideMenuScreen();
@@ -203,7 +202,7 @@ CalcMode_t menu_close(Token_t menu_token)
     hide_prgm_screens();
     if (ret == MODE_GRAPH_YEQ)
         Graph_ShowYeqScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return ret;
 }
 
@@ -237,7 +236,7 @@ void tab_move(uint8_t *tab, uint8_t *cursor, uint8_t *scroll,
     } else {
         if (*tab < tab_count - 1) { (*tab)++; *cursor = 0; if (scroll) *scroll = 0; }
     }
-    lvgl_lock(); update(); lvgl_unlock();
+    Platform_LvglLock(); update(); Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------
@@ -275,13 +274,13 @@ static bool route_token_on(Token_t t)
     (void)t;
     bool power_down = (Calc_GetMode() == MODE_2ND);
 
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_t *saving_lbl = lv_label_create(lv_scr_act());
     lv_label_set_text(saving_lbl, "Saving...");
     lv_obj_set_style_text_color(saving_lbl, lv_color_hex(COLOR_AMBER), 0);
     lv_obj_align(saving_lbl, LV_ALIGN_BOTTOM_MID, 0, -6);
-    lvgl_unlock();
-    osDelay(20);
+    Platform_LvglUnlock();
+    Platform_Delay(20);   /* let the render loop draw "Saving..." */
 
     static PersistBlock_t block;   /* ~4 KB: static, not on the task stack */
     Persist_BuildBlock(&block);
@@ -292,14 +291,14 @@ static bool route_token_on(Token_t t)
     Calc_SetReturnMode(MODE_NORMAL);
     ExprEditor_SetStoPending(false);
     Prgm_ResetExecutionState();
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_del(saving_lbl);
     hide_all_screens();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 
     if (power_down) {
-        Power_DisplayBlankAndMessage();
+        Platform_PowerOff();
     }
     return true;
 }
@@ -311,10 +310,10 @@ static bool route_token_quit(Token_t t)
     Calc_SetReturnMode(MODE_NORMAL);
     ExprEditor_SetStoPending(false);
     Prgm_ResetExecutionState();
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return true;
 }
 
@@ -323,9 +322,9 @@ static bool route_token_mode(Token_t t)  { (void)t; ui_mode_open(); return true;
 static bool route_token_reset(Token_t t)
 {
     (void)t;
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Reset_MenuOpen(Calc_GetMode());
     return true;
 }
@@ -459,9 +458,9 @@ void Process_Hardware_Key(uint8_t key_id)
         Calc_SetMode(Calc_GetReturnMode());
         Calc_SetReturnMode(MODE_NORMAL);
         if (token_to_send == TOKEN_NONE) {
-            lvgl_lock();
+            Platform_LvglLock();
             ui_update_status_bar();
-            lvgl_unlock();
+            Platform_LvglUnlock();
             return;
         }
     } else if (Calc_GetMode() == MODE_ALPHA) {
@@ -472,9 +471,9 @@ void Process_Hardware_Key(uint8_t key_id)
             /* A2: fall back to normal function (e.g. ENTER/DEL/CLEAR in name-entry) */
             token_to_send = key.normal;
             if (token_to_send == TOKEN_NONE) {
-                lvgl_lock();
+                Platform_LvglLock();
                 ui_update_status_bar();
-                lvgl_unlock();
+                Platform_LvglUnlock();
                 return;
             }
         }
@@ -482,9 +481,9 @@ void Process_Hardware_Key(uint8_t key_id)
         if (key.normal == TOKEN_ALPHA) {
             Calc_SetMode(Calc_GetReturnMode());
             Calc_SetReturnMode(MODE_NORMAL);
-            lvgl_lock();
+            Platform_LvglLock();
             ui_update_status_bar();
-            lvgl_unlock();
+            Platform_LvglUnlock();
             return;
         }
         token_to_send = key.alpha;
@@ -502,9 +501,9 @@ void Process_Hardware_Key(uint8_t key_id)
             Calc_SetReturnMode(Calc_GetMode());
             Calc_SetMode(MODE_2ND);
         }
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return;
     }
     if (token_to_send == TOKEN_ALPHA) {
@@ -515,17 +514,17 @@ void Process_Hardware_Key(uint8_t key_id)
             Calc_SetReturnMode(Calc_GetMode());
             Calc_SetMode(MODE_ALPHA);
         }
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return;
     }
     if (token_to_send == TOKEN_A_LOCK) {
         Calc_SetReturnMode(Calc_GetMode());
         Calc_SetMode(MODE_ALPHA_LOCK);
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return;
     }
 
@@ -534,9 +533,7 @@ void Process_Hardware_Key(uint8_t key_id)
          * Prgm_RunLoop() (on CalcCoreTask) exits on its next iteration check. */
         if (token_to_send == TOKEN_CLEAR)
             Prgm_RequestAbort();
-        if (xQueueSend(keypadQueueHandle, &token_to_send, 0) != pdPASS) {
-            /* Queue full — keypress dropped */
-        }
+        (void)Platform_PostToken(token_to_send);   /* a full queue drops the key */
     }
 }
 
@@ -551,20 +548,12 @@ static int   calc_stat_get_len(void)  { return Stat_GetData()->list_len; }
 #endif
 
 /*---------------------------------------------------------------------------
- * FreeRTOS task
+ * Start-up
  *---------------------------------------------------------------------------*/
 
-/**
- * @brief Calculator core task.
- *        Waits for LVGL initialisation, creates the UI, then processes
- *        keypad tokens from the queue indefinitely.
- */
-void StartCalcCoreTask(void const *argument)
+void App_UiInit(void)
 {
-    (void)argument;
-    xSemaphoreTake(xLVGL_Ready, portMAX_DELAY);
-
-    lvgl_lock();
+    Platform_LvglLock();
     UiMainDisplay_Init();
     ui_init_graph_screens();
     ui_mode_init();
@@ -612,20 +601,7 @@ void StartCalcCoreTask(void const *argument)
         }
     }
 
-    lvgl_unlock();
-
-    if (keypadQueueHandle == NULL) {
-        vTaskDelete(NULL);
-        return;
-    }
-
-    Token_t received_token;
-    for (;;) {
-        if (xQueueReceive(keypadQueueHandle, &received_token,
-                          portMAX_DELAY) == pdPASS) {
-            Execute_Token(received_token);
-        }
-    }
+    Platform_LvglUnlock();
 }
 
 #ifdef HOST_TEST

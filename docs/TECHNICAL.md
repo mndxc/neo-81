@@ -17,6 +17,8 @@ App/                            ← Custom application code (never touched by Cu
     calculator_core.c           Calculator UI, token processing, expression building
     calc_engine.c               Expression parser and evaluator (shunting-yard + RPN); no state of its own
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
+    crc32.c                     CRC-32 for saved data
+    platform_f429.c             platform.h for the F429 Discovery: FreeRTOS queue and mutex, FLASH sectors 11/12, SDRAM graph frames
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/Clear/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
@@ -60,6 +62,8 @@ App/                            ← Custom application code (never touched by Cu
     app_common.h                Shared types, handles and function declarations
     calc_engine.h               Math engine interface and CalcContext_t
     calc_state.h                CalcState_Get(), CalcState_SetAnsValue/Matrix()
+    crc32.h                     Crc32_Compute()
+    platform.h                  Everything board- or OS-specific the calculator uses: storage, token queue, LVGL lock, delay, power-off, graph memory
     calc_history.h              History ring buffer API (HistoryEntry_t, HISTORY_LINE_COUNT, CalcHistory_* declarations; CalcHistory_UpdateDisplay declared here, defined in calculator_core.c)
     calc_internal.h             Shared internal state for calculator UI modules
     calc_mode_topology.h        CalcMode_t transition guard — CalcMode_IsValidTransition(from, to); header-only static inline; shared by Calc_SetMode() assert and test_mode_topology.c
@@ -189,7 +193,7 @@ Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
 To avoid monolithic growth in `calculator_core.c`, complex sub-menus and distinct feature screens (e.g., Matrix Editor, Program Editor) should be extracted into their own modules within `App/Src/`.
 
 1. **Standalone Modules:** Create isolated `ui_<feature>.c/.h` pairs containing the mode-specific LVGL initialization, display updates, and token handling loops (e.g., `ui_matrix.c`).
-2. **Shared UI Context:** Include `calc_internal.h` in these modules to access global calculator state (`current_mode`, `ans`, `insert_mode`, `cursor_visible`) and cross-module UI functions (`screen_create`, `lvgl_lock`, `tab_move`, `menu_insert_text`).
+2. **Shared UI Context:** Include `calc_internal.h` in these modules to access global calculator state (`current_mode`, `ans`, `insert_mode`, `cursor_visible`) and cross-module UI functions (`screen_create`, `Platform_LvglLock`, `tab_move`, `menu_insert_text`).
 3. **Core Integration:** In `calculator_core.c`, remove mode-specific logic. Initialize the extracted screen once in `StartCalcCoreTask` (e.g., `ui_init_matrix_screen()`), and delegate mode-specific token handling to the public handlers defined in `ui_<feature>.h`.
 
 > [!NOTE]
@@ -381,7 +385,7 @@ destination variable can be typed without pressing ALPHA manually.
 
 Navigation helpers (all static in `calculator_core.c`):
 
-- `hide_all_screens()` — hides all overlays and graph canvas; must be called inside `lvgl_lock()`
+- `hide_all_screens()` — hides all overlays and graph canvas; must be called inside `Platform_LvglLock()`
 - `nav_to(target)` — single entry point for all graph screen transitions; acquires lock internally
 - `menu_open(token, return_to)` — opens MATH/TEST/MATRIX with correct return mode
 - `menu_close(token)` — closes a menu, restores the calling screen, returns the restored mode
@@ -819,7 +823,7 @@ must be met before mutating it, and which modules have read access.
 
 **Defined in:** `calculator_core.c`  
 **Exported via:** `app_common.h` (full struct declaration) and `calc_internal.h` (same extern, for the UI super-module)  
-**Mutation rule:** All mutations must happen under `lvgl_lock()` because they are immediately followed by LVGL display updates in the same critical section.
+**Mutation rule:** All mutations must happen under `Platform_LvglLock()` because they are immediately followed by LVGL display updates in the same critical section.
 
 | Field group | Writers | Readers |
 |---|---|---|

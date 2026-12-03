@@ -14,7 +14,7 @@
 #include <stdbool.h>
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Zoom_ShowScreen(void);
 void Zoom_HideScreen(void);

@@ -6,9 +6,9 @@
  * handle_free_cursor_mode() shares mutable state with the Y= editor or the
  * other six canvas-mode handlers (ZBox, ZOOM cursor, DRAW cursor).
  *
- * All LVGL calls are made under lvgl_lock()/lvgl_unlock() except
+ * All LVGL calls are made under Platform_LvglLock()/Platform_LvglUnlock() except
  * free_cursor_blink_cb(), which runs inside lv_timer_handler and must not
- * call lvgl_lock() (the mutex is already held by the LVGL task).
+ * call Platform_LvglLock() (the mutex is already held by the LVGL task).
  */
 
 #include "graph_ui_cursor.h"
@@ -35,7 +35,7 @@ static GraphFreeCursorAbortCb_t  s_prgm_abort_cb = NULL;
  * Internal helpers
  *---------------------------------------------------------------------------*/
 
-/* Runs inside lv_task_handler — must NOT call lvgl_lock(). */
+/* Runs inside lv_task_handler — must NOT call Platform_LvglLock(). */
 static void free_cursor_blink_cb(lv_timer_t *t)
 {
     (void)t;
@@ -49,7 +49,7 @@ static void free_cursor_blink_cb(lv_timer_t *t)
         Graph_EraseFreeCursor();
 }
 
-/* Called under lvgl_lock(). Stops the blink timer and removes cursor pixels. */
+/* Called under Platform_LvglLock(). Stops the blink timer and removes cursor pixels. */
 static void free_cursor_stop(void)
 {
     UICursor_Stop(&s_free_cursor);
@@ -104,10 +104,10 @@ bool handle_trace_mode(Token_t t)
             need_render = true;
         }
         Graph_SetTraceX(x);
-        lvgl_lock();
+        Platform_LvglLock();
         if (need_render) Graph_Render();
         Graph_DrawTrace(x, Graph_GetTraceState()->eq_idx);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_RIGHT: {
@@ -128,10 +128,10 @@ bool handle_trace_mode(Token_t t)
             need_render = true;
         }
         Graph_SetTraceX(x);
-        lvgl_lock();
+        Platform_LvglLock();
         if (need_render) Graph_Render();
         Graph_DrawTrace(x, Graph_GetTraceState()->eq_idx);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_UP: {
@@ -156,9 +156,9 @@ bool handle_trace_mode(Token_t t)
             }
         }
         Graph_SetTraceEqIdx(eq_idx);
-        lvgl_lock();
+        Platform_LvglLock();
         Graph_DrawTrace(Graph_GetTraceState()->x, eq_idx);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_DOWN: {
@@ -183,9 +183,9 @@ bool handle_trace_mode(Token_t t)
             }
         }
         Graph_SetTraceEqIdx(eq_idx);
-        lvgl_lock();
+        Platform_LvglLock();
         Graph_DrawTrace(Graph_GetTraceState()->x, eq_idx);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_TRACE: {
@@ -194,33 +194,33 @@ bool handle_trace_mode(Token_t t)
                 ? (gs->t_min + gs->t_max) * 0.5
                 : (gs->x_min + gs->x_max) * 0.5;
         Graph_SetTraceX(x);
-        lvgl_lock();
+        Platform_LvglLock();
         Graph_DrawTrace(x, Graph_GetTraceState()->eq_idx);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_Y_EQUALS:
-        lvgl_lock(); Graph_ClearTrace(); lvgl_unlock();
+        Platform_LvglLock(); Graph_ClearTrace(); Platform_LvglUnlock();
         nav_to(gs->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         return true;
     case TOKEN_RANGE:
-        lvgl_lock(); Graph_ClearTrace(); lvgl_unlock();
+        Platform_LvglLock(); Graph_ClearTrace(); Platform_LvglUnlock();
         nav_to(MODE_GRAPH_RANGE);
         return true;
     case TOKEN_ZOOM:
-        lvgl_lock(); Graph_ClearTrace(); lvgl_unlock();
+        Platform_LvglLock(); Graph_ClearTrace(); Platform_LvglUnlock();
         zoom_menu_reset();
         nav_to(MODE_GRAPH_ZOOM);
         return true;
     case TOKEN_GRAPH:
-        lvgl_lock(); Graph_ClearTrace(); lvgl_unlock();
+        Platform_LvglLock(); Graph_ClearTrace(); Platform_LvglUnlock();
         nav_to(MODE_GRAPH_FREE_CURSOR);
         return true;
     default:
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock();
+        Platform_LvglLock();
         hide_all_screens();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return false; /* fall through to main switch */
     }
 }
@@ -242,10 +242,10 @@ bool handle_free_cursor_mode(Token_t t)
         if (x > gs->x_min) x -= xstep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
-        lvgl_lock();
+        Platform_LvglLock();
         UICursor_Reset(&s_free_cursor);
         Graph_DrawFreeCursor(x, y);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_RIGHT: {
@@ -254,10 +254,10 @@ bool handle_free_cursor_mode(Token_t t)
         if (x < gs->x_max) x += xstep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
-        lvgl_lock();
+        Platform_LvglLock();
         UICursor_Reset(&s_free_cursor);
         Graph_DrawFreeCursor(x, y);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_UP: {
@@ -266,10 +266,10 @@ bool handle_free_cursor_mode(Token_t t)
         if (y < gs->y_max) y += ystep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
-        lvgl_lock();
+        Platform_LvglLock();
         UICursor_Reset(&s_free_cursor);
         Graph_DrawFreeCursor(x, y);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_DOWN: {
@@ -278,10 +278,10 @@ bool handle_free_cursor_mode(Token_t t)
         if (y > gs->y_min) y -= ystep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
-        lvgl_lock();
+        Platform_LvglLock();
         UICursor_Reset(&s_free_cursor);
         Graph_DrawFreeCursor(x, y);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_TRACE: {
@@ -289,7 +289,7 @@ bool handle_free_cursor_mode(Token_t t)
         double snap_x = gs->param_mode
                      ? (gs->t_min + gs->t_max) * 0.5
                      : Graph_GetFreeCursorState()->x_math;
-        lvgl_lock(); free_cursor_stop(); lvgl_unlock();
+        Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
         Graph_SetTraceX(snap_x);
         Graph_SetTraceEqIdx(0);
         nav_to(MODE_GRAPH_TRACE);
@@ -299,26 +299,26 @@ bool handle_free_cursor_mode(Token_t t)
         /* Re-render and re-centre cursor (same as entering the graph screen). */
         double fc_x = (gs->x_min + gs->x_max) * 0.5;
         double fc_y = (gs->y_min + gs->y_max) * 0.5;
-        lvgl_lock();
+        Platform_LvglLock();
         free_cursor_stop();
         Graph_SetFreeCursorPos(fc_x, fc_y);
         Graph_Render();
         Graph_SetFreeCursorVisible(true);
         Graph_DrawFreeCursor(fc_x, fc_y);
         UICursor_Start(&s_free_cursor, free_cursor_blink_cb, 500);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
     case TOKEN_Y_EQUALS:
-        lvgl_lock(); free_cursor_stop(); lvgl_unlock();
+        Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
         nav_to(gs->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         return true;
     case TOKEN_RANGE:
-        lvgl_lock(); free_cursor_stop(); lvgl_unlock();
+        Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
         nav_to(MODE_GRAPH_RANGE);
         return true;
     case TOKEN_ZOOM:
-        lvgl_lock(); free_cursor_stop(); lvgl_unlock();
+        Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
         zoom_menu_reset();
         nav_to(MODE_GRAPH_ZOOM);
         return true;
@@ -328,7 +328,7 @@ bool handle_free_cursor_mode(Token_t t)
              * Rectangular mode stores X/Y; Polar mode (R/θ) is a future extension. */
             double x = Graph_GetFreeCursorState()->x_math;
             double y = Graph_GetFreeCursorState()->y_math;
-            lvgl_lock(); free_cursor_stop(); lvgl_unlock();
+            Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
             GraphFreeCursorEnterCb_t cb = s_prgm_enter_cb;
             s_prgm_enter_cb = NULL;
             s_prgm_abort_cb = NULL;
@@ -340,7 +340,7 @@ bool handle_free_cursor_mode(Token_t t)
     case TOKEN_CLEAR:
         if (s_prgm_abort_cb) {
             /* Abort program on CLEAR during graph-input (same as CLEAR elsewhere). */
-            lvgl_lock(); free_cursor_stop(); hide_all_screens(); lvgl_unlock();
+            Platform_LvglLock(); free_cursor_stop(); hide_all_screens(); Platform_LvglUnlock();
             GraphFreeCursorAbortCb_t cb = s_prgm_abort_cb;
             s_prgm_enter_cb = NULL;
             s_prgm_abort_cb = NULL;
@@ -351,10 +351,10 @@ bool handle_free_cursor_mode(Token_t t)
         /* FALLTHROUGH */
     default:
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock();
+        Platform_LvglLock();
         free_cursor_stop();
         hide_all_screens();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return false; /* fall through to main switch */
     }
 }

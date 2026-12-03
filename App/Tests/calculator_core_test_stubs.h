@@ -42,6 +42,7 @@
 #include <stdbool.h>
 #include <string.h>
 #include <stdio.h>
+#include "platform.h"
 
 /*---------------------------------------------------------------------------
  * LVGL type stubs
@@ -123,29 +124,6 @@ static inline uint16_t lv_font_get_glyph_width(const lv_font_t *f, uint32_t c, u
 /* LVGL font externs — defined as stub objects in test_normal_mode.c */
 extern const lv_font_t jetbrains_mono_24;
 extern const lv_font_t jetbrains_mono_20;
-
-/*---------------------------------------------------------------------------
- * FreeRTOS / CMSIS-RTOS stubs
- *---------------------------------------------------------------------------*/
-
-typedef void *SemaphoreHandle_t;
-typedef void *osMessageQId;
-#define portMAX_DELAY           ((uint32_t)0xFFFFFFFFU)
-#define pdPASS                  ((int)1)
-static inline int xSemaphoreTake(SemaphoreHandle_t m, uint32_t t) { (void)m; (void)t; return pdPASS; }
-static inline int xSemaphoreGive(SemaphoreHandle_t m) { (void)m; return pdPASS; }
-/* The keypad queue is a real FIFO on the host (host_key_queue.c), so tests can
- * press physical keys through Process_Hardware_Key() and drain the tokens. */
-bool HostKeyQueue_Push(const void *token);
-static inline int xQueueSend(osMessageQId q, const void *v, uint32_t t) { (void)q; (void)t; return HostKeyQueue_Push(v) ? pdPASS : 0; }
-static inline int xQueueReceive(osMessageQId q, void *v, uint32_t t) { (void)q; (void)v; (void)t; return 0; }
-#define osDelay(ms)             ((void)(ms))
-#define vTaskDelete(h)          ((void)(h))
-
-/* RTOS handle externs — defined as NULL in test_normal_mode.c */
-extern SemaphoreHandle_t xLVGL_Mutex;
-extern SemaphoreHandle_t xLVGL_Ready;
-extern osMessageQId      keypadQueueHandle;
 
 /*---------------------------------------------------------------------------
  * calc_internal.h replacement
@@ -230,8 +208,6 @@ void ui_output_row(uint8_t row_1based, const char *text);
 void format_calc_result(const CalcResult_t *r, char *buf, int buf_size);
 void handle_history_nav(Token_t t);        /* defined in calculator_core.c */
 void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx); /* defined in calculator_core.c */
-void lvgl_lock(void);
-void lvgl_unlock(void);
 void hide_all_screens(void);
 void menu_open(Token_t menu_token, CalcMode_t return_to);
 CalcMode_t menu_close(Token_t menu_token);
@@ -535,8 +511,5 @@ void           Persist_ApplyBlock(const PersistBlock_t *block);
 
 /* prgm_exec.h declares Prgm_Save() unconditionally; defined in test_normal_mode.c. */
 
-/* Power_DisplayBlankAndMessage is declared in app_init.h (unconditional) and
- * defined in app_init.c which is not linked in host builds.
- * Defined as a real stub in test_normal_mode.c. */
 
 #endif /* CALCULATOR_CORE_TEST_STUBS_H */

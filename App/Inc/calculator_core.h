@@ -29,7 +29,7 @@ void Calc_ClearExpr(void);
  *   - All mode transitions outside calculator_core.c must go through
  *     Calc_SetMode() / Calc_SetReturnMode().
  *   - These are plain setters — no business logic, no lock acquisition.
- *     Callers hold lvgl_lock() when needed, same as before.
+ *     Callers hold Platform_LvglLock() when needed, same as before.
  *
  * Modal lifecycle pattern (e.g. entering MATRIX_MENU from NORMAL):
  *   1. Calc_SetReturnMode(Calc_GetMode())  — save the mode to restore on exit

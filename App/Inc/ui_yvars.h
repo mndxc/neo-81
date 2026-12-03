@@ -20,7 +20,7 @@
 #include "lvgl.h"
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Yvars_ShowScreen(void);
 void Yvars_HideScreen(void);
@@ -29,7 +29,7 @@ void Yvars_HideScreen(void);
  * Public API
  *---------------------------------------------------------------------------*/
 
-/** Initialises Y-VARS menu state and shows the screen. Called under lvgl_lock(). */
+/** Initialises Y-VARS menu state and shows the screen. Called under Platform_LvglLock(). */
 void       Yvars_MenuOpen(CalcMode_t return_to);
 
 /**

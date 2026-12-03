@@ -12,6 +12,8 @@
  */
 
 #include "prgm_exec.h"
+#include "crc32.h"
+#include "platform.h"
 #ifdef HOST_TEST
 #  include "prgm_exec_test_stubs.h"
 #else
@@ -22,6 +24,7 @@
 #endif
 #include "calc_engine.h"
 #include "calc_state.h"
+#include <stddef.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,15 +50,13 @@ void Prgm_SetOutput(const PrgmOutput_t *out) { s_out = out; }
  * g_prgm_store is only ever touched by the CPU (CalcCoreTask / Prgm_Save).
  *---------------------------------------------------------------------------*/
 
-ProgramStore_t g_prgm_store __attribute__((section(".ccmram")));
+ProgramStore_t g_prgm_store PLATFORM_FAST_RAM;
 
 /*---------------------------------------------------------------------------
  * Static write buffer — also in CCMRAM so it does not burden main RAM.
- * The .RamFunc write routine copies from CCMRAM into FLASH word-by-word;
- * CCMRAM is accessible to the CPU even while code runs from .RamFunc SRAM.
  *---------------------------------------------------------------------------*/
 
-static ProgramFlashBlock_t s_prgm_flash_buf __attribute__((section(".ccmram")));
+static ProgramFlashBlock_t s_prgm_flash_buf PLATFORM_FAST_RAM;
 
 /*---------------------------------------------------------------------------
  * Internal helpers
@@ -63,37 +64,7 @@ static ProgramFlashBlock_t s_prgm_flash_buf __attribute__((section(".ccmram")));
 
 static uint32_t prgm_checksum(const ProgramFlashBlock_t *b)
 {
-    const uint32_t *w = (const uint32_t *)b;
-    uint32_t n = sizeof(ProgramFlashBlock_t) / 4 - 1;
-    uint32_t cs = 0;
-    for (uint32_t i = 0; i < n; i++)
-        cs ^= w[i];
-    return cs;
-}
-
-__attribute__((section(".RamFunc")))
-static void prgm_erase_sector(void)
-{
-    FLASH_EraseInitTypeDef e = {
-        .TypeErase    = FLASH_TYPEERASE_SECTORS,
-        .Sector       = PRGM_SECTOR,
-        .NbSectors    = 1,
-        .VoltageRange = FLASH_VOLTAGE_RANGE_3,
-    };
-    uint32_t sector_error = 0;
-    HAL_FLASHEx_Erase(&e, &sector_error);
-}
-
-__attribute__((section(".RamFunc")))
-static void prgm_write_block(const ProgramFlashBlock_t *block)
-{
-    const uint32_t *words = (const uint32_t *)block;
-    uint32_t n = sizeof(ProgramFlashBlock_t) / 4;
-    for (uint32_t i = 0; i < n; i++) {
-        HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD,
-                          PRGM_FLASH_ADDR + i * 4,
-                          (uint64_t)words[i]);
-    }
+    return Crc32_Compute(b, offsetof(ProgramFlashBlock_t, checksum));
 }
 
 /*---------------------------------------------------------------------------
@@ -106,7 +77,6 @@ void Prgm_Init(void)
     Prgm_Load();
 }
 
-__attribute__((section(".RamFunc")))
 bool Prgm_Save(void)
 {
     /* Build block into the static RAM buffer */
@@ -115,20 +85,13 @@ bool Prgm_Save(void)
     s_prgm_flash_buf.version  = PRGM_VERSION;
     s_prgm_flash_buf.checksum = prgm_checksum(&s_prgm_flash_buf);
 
-    HAL_FLASH_Unlock();
-    prgm_erase_sector();
-    prgm_write_block(&s_prgm_flash_buf);
-    HAL_FLASH_Lock();
-
-    const ProgramFlashBlock_t *stored =
-        (const ProgramFlashBlock_t *)PRGM_FLASH_ADDR;
-    return (stored->magic == PRGM_MAGIC);
+    return Platform_StoreWrite(PLATFORM_STORE_PROGRAMS, &s_prgm_flash_buf,
+                               sizeof(s_prgm_flash_buf));
 }
 
 bool Prgm_Load(void)
 {
-    const ProgramFlashBlock_t *f =
-        (const ProgramFlashBlock_t *)PRGM_FLASH_ADDR;
+    const ProgramFlashBlock_t *f = Platform_StoreRead(PLATFORM_STORE_PROGRAMS);
 
     if (f->magic   != PRGM_MAGIC)   return false;
     if (f->version != PRGM_VERSION) return false;
@@ -813,12 +776,9 @@ restart:
            && prgm_run_active && !prgm_waiting_input) {
         uint16_t ln = prgm_run_pc++;
         prgm_execute_line(ln);
-#ifndef HOST_TEST
-        /* Yield so keypadTask can call Prgm_RequestAbort() on CLEAR, and so
-         * DefaultTask can render Disp output.  Without this yield an infinite
-         * program loop starves other tasks → black screen + slow heartbeat. */
-        osDelay(0);
-#endif
+        /* Yield so the keypad can abort on CLEAR and the display can show
+         * Disp output: an endless program must not starve either. */
+        Platform_Delay(0);
     }
 
     if (prgm_waiting_input)

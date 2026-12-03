@@ -15,6 +15,7 @@
  */
 
 #include "app_common.h"
+#include "app_init.h"
 #include "keypad.h"
 #include "main.h"
 

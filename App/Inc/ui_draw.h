@@ -15,7 +15,7 @@
 #include "lvgl.h"
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Draw_ShowScreen(void);
 void Draw_HideScreen(void);
@@ -24,7 +24,7 @@ void Draw_HideScreen(void);
  * Public API
  *---------------------------------------------------------------------------*/
 
-/** Initialises DRAW menu state and shows the screen. Called under lvgl_lock(). */
+/** Initialises DRAW menu state and shows the screen. Called under Platform_LvglLock(). */
 void       Draw_MenuOpen(CalcMode_t return_to);
 
 /** Resets DRAW menu state and returns the saved return mode. Called from menu_close(). */

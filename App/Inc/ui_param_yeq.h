@@ -15,7 +15,7 @@
 #define PARAM_YEQ_ROW_COUNT 6
 
 /*---------------------------------------------------------------------------
- * Screen show/hide API (caller holds lvgl_lock)
+ * Screen show/hide API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void ParamYeq_ShowScreen(void);
 void ParamYeq_HideScreen(void);
@@ -25,10 +25,10 @@ void ParamYeq_HideScreen(void);
 void param_yeq_init_screen(lv_obj_t *parent);
 
 /**
- * @brief Enter the parametric Y= screen (called from nav_to while lvgl_lock held).
+ * @brief Enter the parametric Y= screen (called from nav_to while Platform_LvglLock held).
  *
  * Resets editor state, syncs labels from graph_state, and positions the cursor.
- * Must be called with lvgl_lock() already acquired.
+ * Must be called with Platform_LvglLock() already acquired.
  */
 void param_yeq_nav_enter(void);
 

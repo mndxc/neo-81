@@ -59,9 +59,9 @@ static bool sto_mat_cancel(void)
 {
     ExprEditor_SetStoPending(false);
     s_sto_mat_dst = 0xFF;
-    lvgl_lock();
+    Platform_LvglLock();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return false;  /* fall through to normal-mode handler */
 }
 
@@ -90,37 +90,37 @@ static bool sto_mat_commit_whole(void)
         return true;
 #else
         CalcHistory_Commit(expr_hist, r.error_msg, false, 0, 0, 0);
-        lvgl_lock();
+        Platform_LvglLock();
         CalcHistory_UpdateDisplay();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
 #endif
     } else if (r.has_matrix) {
         /* Matrix-to-matrix copy: dimensions follow source */
         CalcState_Get()->matrices[mat_idx] = CalcState_Get()->matrices[r.matrix_idx];
         CalcState_SetAnsMatrix((uint8_t)mat_idx);
         Calc_CommitMatrixToHistory(expr_hist, mat_idx);
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
     } else {
         /* Scalar fills every element; requires existing dimensions */
         CalcMatrix_t *m = &CalcState_Get()->matrices[mat_idx];
         if (m->rows == 0 || m->cols == 0) {
             CalcHistory_Commit(expr_hist, "ERR:DIMENSION", false, 0, 0, 0);
-            lvgl_lock();
+            Platform_LvglLock();
             CalcHistory_UpdateDisplay();
             ui_update_status_bar();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         } else {
             for (uint8_t ri = 0; ri < m->rows; ri++)
                 for (uint8_t ci = 0; ci < m->cols; ci++)
                     m->data[ri][ci] = r.value;
             CalcState_SetAnsMatrix((uint8_t)mat_idx);
             Calc_CommitMatrixToHistory(expr_hist, mat_idx);
-            lvgl_lock();
+            Platform_LvglLock();
             ui_update_status_bar();
-            lvgl_unlock();
+            Platform_LvglUnlock();
         }
     }
 
@@ -162,10 +162,10 @@ static bool sto_mat_commit_elem(void)
         CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
-        lvgl_lock();
+        Platform_LvglLock();
         CalcHistory_UpdateDisplay();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 #endif
     } else if (r.has_matrix) {
@@ -186,10 +186,10 @@ static bool sto_mat_commit_elem(void)
     CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
     ExprEditor_Clear();
     CalcHistory_ResetRecallOffset();
-    lvgl_lock();
+    Platform_LvglLock();
     CalcHistory_UpdateDisplay();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return true;
 }
 
@@ -265,9 +265,9 @@ static bool sto_list_cancel(void)
 {
     ExprEditor_SetStoPending(false);
     s_sto_list_is_y = 0xFF;
-    lvgl_lock();
+    Platform_LvglLock();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return false;
 }
 
@@ -302,10 +302,10 @@ static bool sto_list_commit(void)
         CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
-        lvgl_lock();
+        Platform_LvglLock();
         CalcHistory_UpdateDisplay();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
 #endif
     } else if (r.has_matrix) {
@@ -325,10 +325,10 @@ static bool sto_list_commit(void)
     CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
     ExprEditor_Clear();
     CalcHistory_ResetRecallOffset();
-    lvgl_lock();
+    Platform_LvglLock();
     CalcHistory_UpdateDisplay();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return true;
 }
 
@@ -395,10 +395,10 @@ static bool sto_commit_scalar(uint8_t var_idx, const char *dest_str)
         CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
-        lvgl_lock();
+        Platform_LvglLock();
         CalcHistory_UpdateDisplay();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
 #endif
         return true;
     } else if (result.has_matrix) {
@@ -413,10 +413,10 @@ static bool sto_commit_scalar(uint8_t var_idx, const char *dest_str)
     CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
     ExprEditor_Clear();
     CalcHistory_ResetRecallOffset();
-    lvgl_lock();
+    Platform_LvglLock();
     CalcHistory_UpdateDisplay();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return true;
 }
 
@@ -463,24 +463,24 @@ bool handle_sto_pending(Token_t t)
         /* STO→Yn — open Y-VARS menu in STO context; expression stores to chosen slot */
         ExprEditor_SetStoPending(false);
         const char *ebuf = ExprEditor_GetBuf();
-        lvgl_lock();
+        Platform_LvglLock();
         Yvars_OpenForSto(ebuf);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         ExprEditor_Clear();
         return true;
 
     } else if (t == TOKEN_CLEAR || t == TOKEN_2ND || t == TOKEN_ALPHA) {
         ExprEditor_SetStoPending(false);
-        lvgl_lock();
+        Platform_LvglLock();
         ui_update_status_bar();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
 
     /* Any other key cancels STO silently and falls through */
     ExprEditor_SetStoPending(false);
-    lvgl_lock();
+    Platform_LvglLock();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     return false;
 }

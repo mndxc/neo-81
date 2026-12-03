@@ -23,14 +23,11 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include <stddef.h>
-#ifndef HOST_TEST
-#  include "stm32f4xx_hal.h"
-#endif
 #include "app_common.h"    /* GRAPH_NUM_PARAM */
 #include "calc_engine.h"   /* CalcMatrix_t, CALC_MATRIX_MAX_DIM */
 
 /*---------------------------------------------------------------------------
- * Flash target
+ * Block identity (stored in PLATFORM_STORE_STATE)
  *---------------------------------------------------------------------------*/
 
 #define PERSIST_MAGIC       0xCA1CC0DEU   /* Marker — "calc code" */
@@ -43,17 +40,6 @@
 #define MATRIX_PERSIST_VERSION   1U
 #define PRGM_PERSIST_VERSION     1U
 #define MODE_PERSIST_VERSION     1U
-#define PERSIST_FLASH_ADDR  0x080E0000U   /* Sector 11, 128 KB, unused by firmware */
-#ifndef HOST_TEST
-#  define PERSIST_SECTOR    FLASH_SECTOR_11
-#endif
-/* STM32F429 sector map (12 sectors per bank):
- *   Sectors 0-3:  16 KB each  (0x08000000 - 0x0800FFFF)
- *   Sector  4:    64 KB       (0x08010000 - 0x0801FFFF)
- *   Sectors 5-11: 128 KB each (0x08020000 - 0x080FFFFF)
- * Firmware (~820 KB as of 2026-04-28) ends at ~0x080C84xx, inside Sector 10.
- * Linker FLASH region is capped at 896 KB (sectors 0-10) so overflow is caught
- * at link time; Sector 11 (0x080E0000) is reserved for persist. */
 
 /*---------------------------------------------------------------------------
  * Sub-structs — one per subsystem; independently versioned
@@ -167,12 +153,6 @@ _Static_assert(sizeof(PersistBlock_t) % 8 == 0,
 /*---------------------------------------------------------------------------
  * Public API
  *---------------------------------------------------------------------------*/
-
-/**
- * @brief  CRC-32 (IEEE 802.3, reflected, polynomial 0xEDB88320) of a buffer.
- *         Persist_Crc32("123456789", 9) == 0xCBF43926.
- */
-uint32_t Persist_Crc32(const void *data, size_t len);
 
 /** @brief CRC-32 of every byte of the block before its checksum field. */
 uint32_t Persist_Checksum(const PersistBlock_t *b);

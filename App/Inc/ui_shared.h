@@ -13,6 +13,7 @@
 
 #include "app_common.h"  /* CalcMode_t, Token_t, uint8_t … */
 #include "lvgl.h"
+#include "platform.h"   /* Platform_LvglLock / Unlock */
 
 /* Fonts */
 extern const lv_font_t jetbrains_mono_24;
@@ -27,8 +28,6 @@ extern const lv_font_t jetbrains_mono_20;
 #define CURSOR_BLINK_MS     530
 
 /* LVGL mutex wrappers */
-void lvgl_lock(void);
-void lvgl_unlock(void);
 
 /* Screen creation */
 lv_obj_t *screen_create(lv_obj_t *parent);

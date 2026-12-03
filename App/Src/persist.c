@@ -10,6 +10,8 @@
  */
 
 #include "persist.h"
+#include "crc32.h"
+#include "platform.h"
 #include <string.h>
 #ifndef HOST_TEST
 #  include "calc_engine.h"
@@ -20,26 +22,9 @@
 #include "calc_state.h"
 #endif
 
-/*---------------------------------------------------------------------------
- * Internal helpers
- *---------------------------------------------------------------------------*/
-
-uint32_t Persist_Crc32(const void *data, size_t len)
-{
-    const uint8_t *p = (const uint8_t *)data;
-    uint32_t crc = 0xFFFFFFFFu;
-    for (size_t i = 0; i < len; i++) {
-        crc ^= p[i];
-        for (int bit = 0; bit < 8; bit++) {
-            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
-        }
-    }
-    return ~crc;
-}
-
 uint32_t Persist_Checksum(const PersistBlock_t *b)
 {
-    return Persist_Crc32(b, offsetof(PersistBlock_t, checksum));
+    return Crc32_Compute(b, offsetof(PersistBlock_t, checksum));
 }
 
 /**
@@ -57,43 +42,6 @@ bool Persist_Validate(const PersistBlock_t *b)
 }
 
 #ifndef HOST_TEST
-
-/**
- * @brief  Erase FLASH sector 10.
- *
- * Must run from RAM — FLASH is inaccessible while a sector erase is in
- * progress on this single-bank device.
- */
-__attribute__((section(".RamFunc")))
-static void persist_erase_sector(void)
-{
-    FLASH_EraseInitTypeDef e = {
-        .TypeErase    = FLASH_TYPEERASE_SECTORS,
-        .Sector       = PERSIST_SECTOR,
-        .NbSectors    = 1,
-        .VoltageRange = FLASH_VOLTAGE_RANGE_3,  /* 2.7–3.6 V, 32-bit writes */
-    };
-    uint32_t sector_error = 0;
-    HAL_FLASHEx_Erase(&e, &sector_error);
-    /* sector_error == 0xFFFFFFFF on success */
-}
-
-/**
- * @brief  Write a PersistBlock_t to FLASH word by word.
- *
- * Must run from RAM for the same reason as persist_erase_sector.
- */
-__attribute__((section(".RamFunc")))
-static void persist_write_block(const PersistBlock_t *block)
-{
-    const uint32_t *words = (const uint32_t *)block;
-    uint32_t n = sizeof(PersistBlock_t) / 4;
-    for (uint32_t i = 0; i < n; i++) {
-        HAL_FLASH_Program(FLASH_TYPEPROGRAM_WORD,
-                          PERSIST_FLASH_ADDR + i * 4,
-                          (uint64_t)words[i]);
-    }
-}
 
 /*---------------------------------------------------------------------------
  * Build helpers — snapshot each subsystem into an out block
@@ -210,10 +158,7 @@ static void apply_stat_state(const PersistBlock_t *block)
  * The block is modified in place, not copied: it is several KB, and the
  * calling task's stack is 8 KB.
  *
- * Must run from RAM — called from Execute_Token while FLASH erase/write is
- * in progress.
  */
-__attribute__((section(".RamFunc")))
 bool Persist_Save(PersistBlock_t *block)
 {
     block->magic      = PERSIST_MAGIC;
@@ -225,28 +170,19 @@ bool Persist_Save(PersistBlock_t *block)
     block->mode_ver   = MODE_PERSIST_VERSION;
     block->checksum   = Persist_Checksum(block);
 
-    HAL_FLASH_Unlock();
-    persist_erase_sector();
-    persist_write_block(block);
-    HAL_FLASH_Lock();
-
-    /* Optional read-back verify: check the magic word was written */
-    const PersistBlock_t *stored = (const PersistBlock_t *)PERSIST_FLASH_ADDR;
-    return (stored->magic == PERSIST_MAGIC);
+    return Platform_StoreWrite(PLATFORM_STORE_STATE, block, sizeof(*block));
 }
 
 /**
  * @brief  Find valid saved state in the persist sector.
  *
  * Validates magic, version, and checksum in place and returns a pointer into
- * FLASH, so the block is never copied. NULL on a blank (0xFF) or corrupt
- * sector: the caller keeps its defaults.
- *
- * Pure memory-mapped read; no .RamFunc needed.
+ * storage, so the block is never copied. NULL on blank (0xFF) or corrupt
+ * storage: the caller keeps its defaults.
  */
 const PersistBlock_t *Persist_Load(void)
 {
-    const PersistBlock_t *stored = (const PersistBlock_t *)PERSIST_FLASH_ADDR;
+    const PersistBlock_t *stored = Platform_StoreRead(PLATFORM_STORE_STATE);
     return Persist_Validate(stored) ? stored : NULL;
 }
 

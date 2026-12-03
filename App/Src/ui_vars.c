@@ -196,9 +196,9 @@ static void vars_do_insert(uint8_t tab, uint8_t item)
 {
     char buf[64];
     vars_format_value(tab, item, buf, sizeof(buf));
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
     menu_insert_text(buf, &s_vars_ms.nav.return_mode);
 }
 
@@ -316,10 +316,10 @@ void Vars_MenuOpen(CalcMode_t return_to)
 {
     s_vars_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_VARS_MENU);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_vars_ms);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 CalcMode_t Vars_MenuClose(void)

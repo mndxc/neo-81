@@ -13,8 +13,8 @@
 
 #ifdef HOST_TEST
 
-void lvgl_lock(void);
-void lvgl_unlock(void);
+void Platform_LvglLock(void);
+void Platform_LvglUnlock(void);
 
 void MenuScreen_Init(MenuScreen_t *ms, const MenuScreenDesc_t *desc,
                      lv_obj_t *parent)
@@ -162,7 +162,7 @@ void MenuScreen_UpdateDisplay(MenuScreen_t *ms)
 
 /* -------------------------------------------------------------------------
  * Navigation logic — shared between HOST_TEST and production builds.
- * No LVGL calls here except lvgl_lock/unlock wrappers around SetTab/UpdateDisplay.
+ * No LVGL calls here except Platform_LvglLock/unlock wrappers around SetTab/UpdateDisplay.
  * ------------------------------------------------------------------------- */
 
 bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
@@ -173,12 +173,12 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
     switch (t) {
     case TOKEN_UP:
         MenuState_MoveUp(&ms->nav, tab->item_count, MENU_VISIBLE_ROWS);
-        lvgl_lock(); MenuScreen_UpdateDisplay(ms); lvgl_unlock();
+        Platform_LvglLock(); MenuScreen_UpdateDisplay(ms); Platform_LvglUnlock();
         return true;
 
     case TOKEN_DOWN:
         MenuState_MoveDown(&ms->nav, tab->item_count, MENU_VISIBLE_ROWS);
-        lvgl_lock(); MenuScreen_UpdateDisplay(ms); lvgl_unlock();
+        Platform_LvglLock(); MenuScreen_UpdateDisplay(ms); Platform_LvglUnlock();
         return true;
 
     case TOKEN_ENTER:
@@ -210,7 +210,7 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
                 next = (uint8_t)(d->tab_count - 1);
             else
                 return true;
-            lvgl_lock(); MenuScreen_SetTab(ms, next); lvgl_unlock();
+            Platform_LvglLock(); MenuScreen_SetTab(ms, next); Platform_LvglUnlock();
         }
         return true;
 
@@ -225,7 +225,7 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
                 next = 0;
             else
                 return true;
-            lvgl_lock(); MenuScreen_SetTab(ms, next); lvgl_unlock();
+            Platform_LvglLock(); MenuScreen_SetTab(ms, next); Platform_LvglUnlock();
         }
         return true;
 

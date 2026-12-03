@@ -13,6 +13,7 @@
 #include "cmsis_os.h"
 #include "usb_host.h"
 #include "app_common.h"
+#include "mode_dispatcher.h"
 #include "ui_palette.h"
 #include "keypad.h"
 #include "lv_port_disp.h"
@@ -94,6 +95,19 @@ static void on_button_init(void)
  * @brief  Creates all application RTOS objects and tasks.
  *         Call from main() before osKernelStart().
  */
+/* Calculator task: build the UI once LVGL is up, then run every key token. */
+void StartCalcCoreTask(void const *argument)
+{
+    (void)argument;
+    xSemaphoreTake(xLVGL_Ready, portMAX_DELAY);
+    App_UiInit();
+    Token_t token;
+    for (;;) {
+        if (xQueueReceive(keypadQueueHandle, &token, portMAX_DELAY) == pdPASS)
+            Execute_Token(token);
+    }
+}
+
 void App_RTOS_Init(void)
 {
     xLVGL_Mutex = xSemaphoreCreateMutex();

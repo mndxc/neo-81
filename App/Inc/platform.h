@@ -1,0 +1,79 @@
+/**
+ * @file    platform.h
+ * @brief   What the calculator needs from the hardware, and nothing else.
+ *
+ * The calculator code (App/Src) calls only these functions for anything
+ * board- or OS-specific. Each target implements them once:
+ *
+ *   App/Src/platform_f429.c   STM32F429 Discovery: FreeRTOS, HAL FLASH, SDRAM
+ *   sim/platform_sim.c        desktop simulator: SDL, files
+ *   App/Tests/platform_test.c host tests: plain memory, a token FIFO
+ *
+ * The STM32H743 port is one more implementation of this file.
+ */
+
+#ifndef PLATFORM_H
+#define PLATFORM_H
+
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+#include "keypad_map.h"   /* Token_t */
+
+/*---------------------------------------------------------------------------
+ * Saved data
+ *--------------------------------------------------------------------------*/
+
+/** One region of non-volatile storage per kind of saved data. */
+typedef enum {
+    PLATFORM_STORE_STATE,      /* PersistBlock_t: variables, Y=, RANGE, MODE, STAT, matrices */
+    PLATFORM_STORE_PROGRAMS,   /* the 37 program slots */
+    PLATFORM_STORE_COUNT
+} PlatformStore_t;
+
+/** The region's contents, readable in place. Never-written storage reads 0xFF. */
+const void *Platform_StoreRead(PlatformStore_t store);
+
+/**
+ * Replace the region's contents with len bytes (a multiple of 4). Erases
+ * first, so a write cut off by power loss leaves a block that fails its
+ * checksum. True if the data reads back intact.
+ */
+bool Platform_StoreWrite(PlatformStore_t store, const void *data, size_t len);
+
+/*---------------------------------------------------------------------------
+ * Tasks
+ *--------------------------------------------------------------------------*/
+
+/** Queue a key token for the calculator (keypad side). False if the queue is full. */
+bool Platform_PostToken(Token_t token);
+
+/**
+ * Exclusive use of LVGL. On the device the render loop and the calculator
+ * run in separate tasks; every lv_* call from the calculator side is made
+ * between these two.
+ */
+void Platform_LvglLock(void);
+void Platform_LvglUnlock(void);
+
+/** Wait ms milliseconds. 0 yields, so a running program cannot starve the display or the keypad. */
+void Platform_Delay(uint32_t ms);
+
+/** 2nd+ON, after the state is saved: turn off and return when ON is pressed. */
+void Platform_PowerOff(void);
+
+/*---------------------------------------------------------------------------
+ * Memory
+ *--------------------------------------------------------------------------*/
+
+/** Two graph frames (plot and clean copy), each GRAPH_W × GRAPH_H RGB565 pixels. */
+uint16_t *Platform_GraphFrames(void);
+
+/** Place a large, CPU-only variable in the device's fast core-coupled RAM. */
+#if defined(__arm__)
+#  define PLATFORM_FAST_RAM __attribute__((section(".ccmram")))
+#else
+#  define PLATFORM_FAST_RAM
+#endif
+
+#endif /* PLATFORM_H */

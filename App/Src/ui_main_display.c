@@ -12,7 +12,6 @@
 
 #ifdef HOST_TEST
 #  include "app_common.h"
-#  include "app_init.h"
 #  include "calc_engine.h"
 #  include "calc_history.h"
 #  include "persist.h"
@@ -27,7 +26,6 @@
 #  include "calc_mode_topology.h"
 #else
 #  include "app_common.h"
-#  include "app_init.h"
 #  include "calc_engine.h"
 #  include "graph.h"
 #  include "graph_draw.h"
@@ -592,7 +590,7 @@ static void update_overlay_cursor(void)
  * @brief LVGL timer callback — blinks the cursor every CURSOR_BLINK_MS.
  *
  * Called from lv_task_handler() — DefaultTask already holds the LVGL mutex.
- * Do NOT call lvgl_lock() here or it will deadlock.
+ * Do NOT call Platform_LvglLock() here or it will deadlock.
  */
 static void cursor_timer_cb(lv_timer_t *timer)
 {
@@ -619,13 +617,13 @@ void ui_update_status_bar(void)
 void Update_Calculator_Display(void)
 {
     if (disp_rows[0] == NULL) return;
-    lvgl_lock();
+    Platform_LvglLock();
     ui_refresh_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /** Write @p text directly to display row @p row_1based (1–8) without
- *  touching the history ring buffer.  Must be called under lvgl_lock(). */
+ *  touching the history ring buffer.  Must be called under Platform_LvglLock(). */
 void ui_output_row(uint8_t row_1based, const char *text)
 {
     if (row_1based < 1 || row_1based > DISP_ROW_COUNT) return;

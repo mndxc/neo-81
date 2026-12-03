@@ -17,9 +17,9 @@
 #include <stdbool.h>
 
 void ui_init_prgm_mode_screens(lv_obj_t *parent);
-/** Unhide the NUMBER screen, reset navigation, and refresh.  Call under lvgl_lock(). */
+/** Unhide the NUMBER screen, reset navigation, and refresh.  Call under Platform_LvglLock(). */
 void ui_prgm_mode_num_reset_and_show(void);
-/** Unhide the GRAPH screen, reset navigation, and refresh.  Call under lvgl_lock(). */
+/** Unhide the GRAPH screen, reset navigation, and refresh.  Call under Platform_LvglLock(). */
 void ui_prgm_mode_gph_reset_and_show(void);
 /** Hide the NUMBER screen.  NULL-safe. */
 void ui_prgm_mode_num_hide(void);

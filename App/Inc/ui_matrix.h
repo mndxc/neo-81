@@ -9,7 +9,7 @@
 #include "app_common.h"
 #include "menu_state.h"
 
-/* Screen show/hide/visibility API (caller holds lvgl_lock) */
+/* Screen show/hide/visibility API (caller holds Platform_LvglLock) */
 void Matrix_ShowMenuScreen(void);
 void Matrix_HideMenuScreen(void);
 void Matrix_ShowEditScreen(void);

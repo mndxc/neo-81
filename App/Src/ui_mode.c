@@ -146,16 +146,16 @@ void ui_mode_open(void)
     memcpy(s_mode.cursor, s_mode.committed, sizeof(s_mode.cursor));
     s_mode.row_selected = 0;
     Calc_SetMode(MODE_MODE_SCREEN);
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     lv_obj_clear_flag(ui_mode_screen, LV_OBJ_FLAG_HIDDEN);
     ui_update_mode_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /**
  * @brief Redraws all MODE screen option labels with correct highlight colours.
- *        Must be called under lvgl_lock().
+ *        Must be called under Platform_LvglLock().
  */
 void ui_update_mode_display(void)
 {
@@ -185,21 +185,21 @@ bool handle_mode_screen(Token_t t)
     switch (t) {
     case TOKEN_UP:
         if (s_mode.row_selected > 0) s_mode.row_selected--;
-        lvgl_lock(); ui_update_mode_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_DOWN:
         if (s_mode.row_selected < MODE_ROW_COUNT - 1) s_mode.row_selected++;
-        lvgl_lock(); ui_update_mode_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_LEFT:
         if (s_mode.cursor[s_mode.row_selected] > 0)
             s_mode.cursor[s_mode.row_selected]--;
-        lvgl_lock(); ui_update_mode_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_RIGHT:
         if (s_mode.cursor[s_mode.row_selected] < mode_option_count[s_mode.row_selected] - 1)
             s_mode.cursor[s_mode.row_selected]++;
-        lvgl_lock(); ui_update_mode_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_ENTER:
         s_mode.committed[s_mode.row_selected] = s_mode.cursor[s_mode.row_selected];
@@ -225,21 +225,21 @@ bool handle_mode_screen(Token_t t)
             Graph_SetGridOn(s_mode.committed[6] == 1);
         if (s_mode.row_selected == 7)
             Graph_SetPolarDisplay(s_mode.committed[7] == 1);
-        lvgl_lock(); ui_update_mode_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_CLEAR:
     case TOKEN_MODE:
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_mode_screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     default:
         /* Any other key exits MODE screen and is processed normally */
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_mode_screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return false; /* fall through to main switch */
     }
 }

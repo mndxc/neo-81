@@ -13,7 +13,7 @@
 #include <stdbool.h>
 
 /*---------------------------------------------------------------------------
- * Screen show/hide/visibility API (caller holds lvgl_lock)
+ * Screen show/hide/visibility API (caller holds Platform_LvglLock)
  *---------------------------------------------------------------------------*/
 void Graph_ShowRangeScreen(void);
 void Graph_HideRangeScreen(void);
@@ -34,11 +34,11 @@ bool Graph_IsZoomFactorsScreenVisible(void);
 void graph_ui_range_init_screens(lv_obj_t *parent);
 
 /*---------------------------------------------------------------------------
- * Nav entry points — called with lvgl_lock() already held
+ * Nav entry points — called with Platform_LvglLock() already held
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief Enter the RANGE screen (called from nav_to while lvgl_lock held).
+ * @brief Enter the RANGE screen (called from nav_to while Platform_LvglLock held).
  *
  * Syncs names to param/func mode, resets editor state, loads first field,
  * shows the screen, and positions the cursor.
@@ -47,7 +47,7 @@ void range_nav_enter(void);
 
 /**
  * @brief Enter the ZOOM FACTORS screen (called from zoom_enter_factors
- *        while lvgl_lock held).
+ *        while Platform_LvglLock held).
  *
  * Resets editor state, loads first field, shows the screen, and positions
  * the cursor.
@@ -59,14 +59,14 @@ void zoom_factors_nav_enter(void);
  *---------------------------------------------------------------------------*/
 
 /** Reposition RANGE cursor box over the active field.
- *  Called by cursor_timer_cb — must NOT call lvgl_lock(). */
+ *  Called by cursor_timer_cb — must NOT call Platform_LvglLock(). */
 void range_cursor_update(void);
 
 /** Redraw all RANGE field labels from graph_state. */
 void ui_update_range_display(void);
 
 /** Reposition ZOOM FACTORS cursor box.
- *  Called by cursor_timer_cb — must NOT call lvgl_lock(). */
+ *  Called by cursor_timer_cb — must NOT call Platform_LvglLock(). */
 void zoom_factors_cursor_update(void);
 
 /** Redraw ZOOM FACTORS labels from state. */

@@ -30,6 +30,7 @@
 #include "graph_ui_cursor.h"
 #include "ui_menu_screen.h"
 #include "calc_state.h"
+#include "platform.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -37,7 +38,7 @@
  * Owns:     PRGM menu screens (s_prgm_ms, s_prgm_edit_ms), the name-entry
  *           editor, and key dispatch for MODE_PRGM_*.
  * Not owns: Program FLASH storage or execution (owned by prgm_exec.c).
- * Locks:    All LVGL calls require lvgl_lock() from the caller.
+ * Locks:    All LVGL calls require Platform_LvglLock() from the caller.
  */
 
 /* PRGM menu/editor geometry */
@@ -120,20 +121,20 @@ static const MenuScreenDesc_t s_prgm_desc = {
 static void nav_up_to_new_name(void)
 {
     prgm_new_name_cursor = prgm_new_name_len; /* cursor at end of name */
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
     ui_update_prgm_new_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /* Called by prgm_editor.c when CLEAR is pressed on an empty single-line
  * program — return to the PRGM menu browser on the EDIT tab. */
 static void editor_return_to_menu(void)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     MenuScreen_SetTab(&s_prgm_ms, 1);  /* return to EDIT tab, resets cursor/scroll */
     lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /*===========================================================================
@@ -226,7 +227,7 @@ bool prgm_slot_is_used(uint8_t slot)
     return Prgm_IsSlotOccupied(slot);
 }
 
-/* Updates PRGM menu labels.  Must be called under lvgl_lock.
+/* Updates PRGM menu labels.  Must be called under Platform_LvglLock.
  * For the ERASE confirmation dialog, overrides item labels directly;
  * otherwise delegates to MenuScreen_UpdateDisplay. */
 void ui_update_prgm_display(void)
@@ -277,7 +278,7 @@ static uint32_t prgm_name_glyph_count(const char *s, uint8_t byte_len)
     return count;
 }
 
-/* Must NOT acquire lvgl_lock() — called from LVGL timer; lock already held. */
+/* Must NOT acquire Platform_LvglLock() — called from LVGL timer; lock already held. */
 void prgm_new_cursor_update(void)
 {
     if (prgm_new_cursor_box == NULL || prgm_new_title_lbl == NULL) return;
@@ -287,7 +288,7 @@ void prgm_new_cursor_update(void)
                   Calc_GetCursorVisible(), Calc_GetMode(), false);
 }
 
-/* Updates the new-program name-entry label and cursor.  Caller must hold lvgl_lock(). */
+/* Updates the new-program name-entry label and cursor.  Caller must hold Platform_LvglLock(). */
 void ui_update_prgm_new_display(void)
 {
     /* Build "PrgmX:typed_name" in one buffer; cursor glyph index = 6 + name glyphs.
@@ -324,28 +325,28 @@ static bool handle_erase_confirm(Token_t t)
     case TOKEN_UP:
     case TOKEN_DOWN:
         prgm_erase_confirm_choice ^= 1;
-        lvgl_lock(); ui_update_prgm_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_prgm_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_1:
         /* Immediately cancel (A4) */
         prgm_erase_confirm = false;
-        lvgl_lock(); ui_update_prgm_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_prgm_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_2:
         /* Immediately erase (A4) */
         Prgm_ClearSlot(prgm_erase_confirm_slot);
         prgm_erase_confirm = false;
-        lvgl_lock(); ui_update_prgm_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_prgm_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_ENTER:
         if (prgm_erase_confirm_choice == 1)
             Prgm_ClearSlot(prgm_erase_confirm_slot);
         prgm_erase_confirm = false;
-        lvgl_lock(); ui_update_prgm_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_prgm_display(); Platform_LvglUnlock();
         return true;
     case TOKEN_CLEAR:
         prgm_erase_confirm = false;
-        lvgl_lock(); ui_update_prgm_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_update_prgm_display(); Platform_LvglUnlock();
         return true;
     default:
         return true; /* absorb all other keys during confirmation */
@@ -366,9 +367,9 @@ static void enter_exec_tab(int abs_pos)
     CalcMode_t exec_ret = s_prgm_ms.nav.return_mode;
     s_prgm_ms.nav.return_mode = MODE_NORMAL;
     Calc_SetMode(exec_ret);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Update_Calculator_Display();
 }
 
@@ -380,9 +381,9 @@ static void enter_edit_tab(int abs_pos)
     bool has_body = (Prgm_GetBody((uint8_t)abs_pos)[0] != '\0');
     if (has_name || has_body) {
         /* D3: body-only slot opens editor directly (no name-entry) */
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         PrgmEditor_Open((uint8_t)abs_pos, false);
     } else {
         /* Empty slot — show name-entry screen; auto-engage ALPHA */
@@ -390,11 +391,11 @@ static void enter_edit_tab(int abs_pos)
         prgm_new_name_len    = 0;
         prgm_new_name_cursor = 0;
         memset(prgm_new_name, 0, sizeof(prgm_new_name));
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(s_prgm_ms.screen,        LV_OBJ_FLAG_HIDDEN);
         lv_obj_clear_flag(ui_prgm_new_screen,    LV_OBJ_FLAG_HIDDEN);
         ui_update_prgm_new_display();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         Calc_SetMode(MODE_ALPHA_LOCK);
         Calc_SetReturnMode(MODE_PRGM_NEW_NAME);
     }
@@ -411,7 +412,7 @@ static void enter_erase_tab(int abs_pos)
     prgm_erase_confirm        = true;
     prgm_erase_confirm_slot   = (uint8_t)abs_pos;
     prgm_erase_confirm_choice = 0;
-    lvgl_lock(); ui_update_prgm_display(); lvgl_unlock();
+    Platform_LvglLock(); ui_update_prgm_display(); Platform_LvglUnlock();
 }
 
 static void prgm_exec_on_select(int idx, lv_obj_t *screen)
@@ -481,7 +482,7 @@ bool handle_prgm_new_name(Token_t t)
             prgm_new_name[prgm_new_name_cursor] = ch;
             prgm_new_name_cursor++;
             prgm_new_name_len++;
-            lvgl_lock(); ui_update_prgm_new_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
         }
         /* ALPHA_LOCK stays active — no manual re-engagement needed */
         return true;
@@ -496,7 +497,7 @@ bool handle_prgm_new_name(Token_t t)
             prgm_new_name[prgm_new_name_cursor + 1] = (char)0xB8;
             prgm_new_name_cursor += 2;
             prgm_new_name_len    += 2;
-            lvgl_lock(); ui_update_prgm_new_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
         }
         return true;
     }
@@ -511,7 +512,7 @@ bool handle_prgm_new_name(Token_t t)
             prgm_new_name[prgm_new_name_cursor] = ch;
             prgm_new_name_cursor++;
             prgm_new_name_len++;
-            lvgl_lock(); ui_update_prgm_new_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
         }
         return true;
     }
@@ -524,7 +525,7 @@ bool handle_prgm_new_name(Token_t t)
             prgm_new_name[prgm_new_name_cursor] = '.';
             prgm_new_name_cursor++;
             prgm_new_name_len++;
-            lvgl_lock(); ui_update_prgm_new_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
         }
         return true;
     }
@@ -541,7 +542,7 @@ bool handle_prgm_new_name(Token_t t)
                     prgm_new_name + save,
                     prgm_new_name_len - save + 1);
             prgm_new_name_len -= del_bytes;
-            lvgl_lock(); ui_update_prgm_new_display(); lvgl_unlock();
+            Platform_LvglLock(); ui_update_prgm_new_display(); Platform_LvglUnlock();
         }
         return true;
     case TOKEN_LEFT:
@@ -551,7 +552,7 @@ bool handle_prgm_new_name(Token_t t)
             while (prgm_new_name_cursor > 0 &&
                    ((uint8_t)prgm_new_name[prgm_new_name_cursor] & 0xC0) == 0x80)
                 prgm_new_name_cursor--;
-            lvgl_lock(); prgm_new_cursor_update(); lvgl_unlock();
+            Platform_LvglLock(); prgm_new_cursor_update(); Platform_LvglUnlock();
         }
         return true;
     case TOKEN_RIGHT: {
@@ -562,7 +563,7 @@ bool handle_prgm_new_name(Token_t t)
             else if (c < 0xE0) prgm_new_name_cursor += 2;
             else if (c < 0xF0) prgm_new_name_cursor += 3;
             else               prgm_new_name_cursor += 4;
-            lvgl_lock(); prgm_new_cursor_update(); lvgl_unlock();
+            Platform_LvglLock(); prgm_new_cursor_update(); Platform_LvglUnlock();
         }
         return true;
     }
@@ -570,9 +571,9 @@ bool handle_prgm_new_name(Token_t t)
         /* Navigate into editor body — save name first */
         if (prgm_new_name_len > 0)
             Prgm_SetName(prgm_new_slot, prgm_new_name);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         PrgmEditor_SetNavUpCallback(nav_up_to_new_name);
         PrgmEditor_Open(prgm_new_slot, true);
         return true;
@@ -580,9 +581,9 @@ bool handle_prgm_new_name(Token_t t)
         /* Save user name if typed; open editor regardless (name is optional) */
         if (prgm_new_name_len > 0)
             Prgm_SetName(prgm_new_slot, prgm_new_name);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         PrgmEditor_SetNavUpCallback(nav_up_to_new_name);
         PrgmEditor_Open(prgm_new_slot, true);
         return true;
@@ -590,18 +591,18 @@ bool handle_prgm_new_name(Token_t t)
     case TOKEN_PRGM:
         /* Cancel — return to PRGM menu */
         Calc_SetMode(MODE_PRGM_MENU);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_prgm_new_screen,  LV_OBJ_FLAG_HIDDEN);
         lv_obj_clear_flag(s_prgm_ms.screen,  LV_OBJ_FLAG_HIDDEN);
         ui_update_prgm_display();
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     default:
         /* Navigation and other screen-switching keys exit name entry. */
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return false;
     }
 }
@@ -614,17 +615,17 @@ bool handle_prgm_editor(Token_t t)
 void prgm_submenu_return_to_editor(lv_obj_t *hide_screen)
 {
     Calc_SetMode(MODE_PRGM_EDITOR);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(hide_screen,                    LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(PrgmEditor_GetScreen(),       LV_OBJ_FLAG_HIDDEN);
     PrgmEditor_RefreshDisplay();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 void prgm_submenu_tab_switch(lv_obj_t *hide_screen, CalcMode_t to_mode)
 {
     Calc_SetMode(to_mode);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_add_flag(hide_screen, LV_OBJ_FLAG_HIDDEN);
     if (to_mode == MODE_PRGM_CTL_MENU)
         ui_prgm_ctl_reset_and_show();
@@ -636,11 +637,11 @@ void prgm_submenu_tab_switch(lv_obj_t *hide_screen, CalcMode_t to_mode)
         ui_prgm_mode_gph_reset_and_show();
     else
         ui_prgm_exec_reset_and_show();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 
-/** Show (or refresh) the runtime Menu( overlay.  Must be called under lvgl_lock(). */
+/** Show (or refresh) the runtime Menu( overlay.  Must be called under Platform_LvglLock(). */
 void ui_prgm_menu_show(const char *title,
                         const char texts[][PRGM_MAX_LINE_LEN],
                         uint8_t count, uint8_t cursor, uint8_t scroll)
@@ -669,7 +670,7 @@ void ui_prgm_menu_show(const char *title,
     lv_obj_clear_flag(ui_prgm_menu_screen, LV_OBJ_FLAG_HIDDEN);
 }
 
-/** Hide the runtime Menu( overlay.  Must be called under lvgl_lock(). */
+/** Hide the runtime Menu( overlay.  Must be called under Platform_LvglLock(). */
 void ui_prgm_menu_hide(void)
 {
     if (ui_prgm_menu_screen)
@@ -684,36 +685,36 @@ void ui_prgm_menu_hide(void)
 static void hw_disp_text(const char *expr, const char *result)
 {
     CalcHistory_Commit(expr, result, false, 0, 0, 0);
-    lvgl_lock(); CalcHistory_UpdateDisplay(); lvgl_unlock();
+    Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
 }
 
 static void hw_prog_done(void)
 {
     CalcHistory_Commit("", "Done", false, 0, 0, 0);
-    lvgl_lock(); CalcHistory_UpdateDisplay(); lvgl_unlock();
+    Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
 }
 
 static void hw_clr_home(void)
 {
-    lvgl_lock(); CalcHistory_UpdateDisplay(); lvgl_unlock();
+    Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
 }
 
 static void hw_disp_graph(void)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     Graph_SetVisible(true);
-    lvgl_unlock();
-    osDelay(20);
+    Platform_LvglUnlock();
+    Platform_Delay(20);   /* let the render loop show the graph screen */
     Graph_Render();
 }
 
 static void hw_show_home(void)
 {
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     ui_refresh_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 static void hw_input_ready(void)
@@ -728,10 +729,10 @@ static void prgm_graph_resume(double x, double y)
 {
     CalcState_Get()->vars['X' - 'A'] = x;
     CalcState_Get()->vars['Y' - 'A'] = y;
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     ui_refresh_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
     Calc_SetMode(MODE_PRGM_RUNNING);
     Prgm_ClearInputWait();
     Prgm_RunLoop();
@@ -744,10 +745,10 @@ static void prgm_graph_abort(void)
     Prgm_ResetExecutionState();
     ExprEditor_Clear();
     Calc_SetMode(MODE_NORMAL);
-    lvgl_lock();
+    Platform_LvglLock();
     hide_all_screens();
     ui_refresh_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 static void hw_input_graph(void)
@@ -783,21 +784,21 @@ void ui_init_prgm_screens(void)
     ui_init_prgm_mode_screens(scr);
 }
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 bool Prgm_IsEditorScreenVisible(void)
 {
     lv_obj_t *s = PrgmEditor_GetScreen();
     return s != NULL && !lv_obj_has_flag(s, LV_OBJ_FLAG_HIDDEN);
 }
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 bool Prgm_IsNewScreenVisible(void)
 {
     return ui_prgm_new_screen != NULL &&
            !lv_obj_has_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
 }
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void hide_prgm_screens(void)
 {
     if (s_prgm_ms.screen)       lv_obj_add_flag(s_prgm_ms.screen,       LV_OBJ_FLAG_HIDDEN);
@@ -816,10 +817,10 @@ void prgm_reset_state(CalcMode_t target_mode) {
     if (target_mode == MODE_PRGM_MENU) {
         s_prgm_ms.nav.return_mode = Calc_GetMode();
         Calc_SetMode(MODE_PRGM_MENU);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
         MenuScreen_ResetAndShow(&s_prgm_ms);
-        lvgl_unlock();
+        Platform_LvglUnlock();
     } else if (target_mode == MODE_PRGM_RUNNING) {
         s_prgm_ms.nav.return_mode = Calc_GetMode();
         Calc_SetMode(MODE_PRGM_RUNNING);
@@ -830,10 +831,10 @@ void prgm_reset_state(CalcMode_t target_mode) {
 void prgm_menu_open(CalcMode_t return_to) {
     s_prgm_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_PRGM_MENU);
-    lvgl_lock();
+    Platform_LvglLock();
     lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_prgm_ms);
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 CalcMode_t prgm_menu_close(void) {
@@ -876,7 +877,7 @@ bool handle_prgm_running(Token_t t)
             }
             ExprEditor_Clear();
             Prgm_ClearInputWait();
-            lvgl_lock(); CalcHistory_UpdateDisplay(); lvgl_unlock();
+            Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
             Prgm_RunLoop();  /* resume execution */
             return true;
         }
@@ -893,7 +894,7 @@ bool handle_prgm_running(Token_t t)
                 /* Abort on CLEAR with empty expression */
                 Prgm_ResetExecutionState();
                 Calc_SetMode(MODE_NORMAL);
-                lvgl_lock(); ui_refresh_display(); lvgl_unlock();
+                Platform_LvglLock(); ui_refresh_display(); Platform_LvglUnlock();
             }
             return true;
         }
@@ -925,7 +926,7 @@ bool handle_prgm_running(Token_t t)
         Prgm_ResetExecutionState();
         ExprEditor_Clear();
         Calc_SetMode(MODE_NORMAL);
-        lvgl_lock(); ui_refresh_display(); lvgl_unlock();
+        Platform_LvglLock(); ui_refresh_display(); Platform_LvglUnlock();
         return true;
     }
     return true; /* consume all tokens while running */

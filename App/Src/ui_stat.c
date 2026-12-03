@@ -25,7 +25,7 @@
  * Owns:     s_stat_ms (MenuScreen_t for STAT), stat display labels, and key
  *           dispatch for MODE_STAT.
  * Not owns: stat_data[] and stat_results (owned by calc_stat.c).
- * Locks:    All label-update calls require lvgl_lock() from the caller.
+ * Locks:    All label-update calls require Platform_LvglLock() from the caller.
  */
 
 /*---------------------------------------------------------------------------
@@ -94,11 +94,11 @@ static void stat_run_calc(uint8_t item)
     }
     (void)ok;
     Calc_SetMode(MODE_STAT_RESULTS);
-    lvgl_lock();
+    Platform_LvglLock();
     Stat_HideMenuScreen();
     lv_obj_clear_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN);
     ui_update_stat_results_display();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 /** Run a DRAW tab plot operation. */
@@ -107,9 +107,9 @@ static void stat_run_draw(uint8_t item)
     CalcMode_t ret_mode       = s_stat_ms.nav.return_mode;
     s_stat_ms.nav.return_mode = MODE_NORMAL;
 
-    lvgl_lock();
+    Platform_LvglLock();
     Stat_HideMenuScreen();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 
     Graph_SetVisible(true);
     switch (item) {
@@ -146,15 +146,15 @@ static void stat_data_on_select(int idx, lv_obj_t *screen)
         break;
     case 1:
         CalcStat_Clear(&stat_data);
-        lvgl_lock(); MenuScreen_UpdateDisplay(&s_stat_ms); lvgl_unlock();
+        Platform_LvglLock(); MenuScreen_UpdateDisplay(&s_stat_ms); Platform_LvglUnlock();
         break;
     case 2:
         CalcStat_SortX(&stat_data);
-        lvgl_lock(); MenuScreen_UpdateDisplay(&s_stat_ms); lvgl_unlock();
+        Platform_LvglLock(); MenuScreen_UpdateDisplay(&s_stat_ms); Platform_LvglUnlock();
         break;
     case 3:
         CalcStat_SortY(&stat_data);
-        lvgl_lock(); MenuScreen_UpdateDisplay(&s_stat_ms); lvgl_unlock();
+        Platform_LvglLock(); MenuScreen_UpdateDisplay(&s_stat_ms); Platform_LvglUnlock();
         break;
     }
 }
@@ -193,13 +193,13 @@ static const MenuScreenDesc_t s_desc = {
  * Screen show/hide
  *---------------------------------------------------------------------------*/
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Stat_ShowMenuScreen(void)    { lv_obj_clear_flag(s_stat_ms.screen,       LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Stat_HideMenuScreen(void)    { lv_obj_add_flag  (s_stat_ms.screen,       LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Stat_ShowResultsScreen(void) { lv_obj_clear_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN); }
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Stat_HideResultsScreen(void) { lv_obj_add_flag  (ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
@@ -228,13 +228,13 @@ void ui_init_stat_results_screen(void)
  * Display Updates
  *---------------------------------------------------------------------------*/
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void ui_update_stat_display(void)
 {
     MenuScreen_UpdateDisplay(&s_stat_ms);
 }
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void ui_update_stat_results_display(void)
 {
     char buf[256];
@@ -296,11 +296,11 @@ bool handle_stat_results(Token_t t)
     default:
         /* Any other key returns to menu */
         Calc_SetMode(MODE_STAT_MENU);
-        lvgl_lock();
+        Platform_LvglLock();
         lv_obj_add_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN);
         Stat_ShowMenuScreen();
         MenuScreen_UpdateDisplay(&s_stat_ms);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return true;
     }
 }
@@ -309,7 +309,7 @@ bool handle_stat_results(Token_t t)
  * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
-/* Caller must hold lvgl_lock(). */
+/* Caller must hold Platform_LvglLock(). */
 void Stat_MenuOpen(CalcMode_t return_to)
 {
     s_stat_ms.nav.return_mode = return_to;

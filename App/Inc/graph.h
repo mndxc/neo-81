@@ -33,7 +33,7 @@
  *
  * graph_state is owned by graph.c. All external reads go through
  * Graph_GetState(); all writes go through the named setters below.
- * Callers must already hold lvgl_lock() when calling setters that are
+ * Callers must already hold Platform_LvglLock() when calling setters that are
  * immediately followed by LVGL display updates in the same critical section.
  *--------------------------------------------------------------------------*/
 
@@ -105,7 +105,7 @@ void Graph_DrawFreeCursor(double x, double y);
 /**
  * @brief Restores the clean frame without crosshair pixels. Coordinate labels
  *        are left unchanged. Called by the blink timer to hide the cursor
- *        between flashes. Must be called under lvgl_lock().
+ *        between flashes. Must be called under Platform_LvglLock().
  */
 void Graph_EraseFreeCursor(void);
 
@@ -190,7 +190,7 @@ bool Graph_HandleKey(Token_t t);
  *
  * Owned by graph.c; graph_ui.c reads via const pointers and writes via the
  * named setters below.  All setters are thin wrappers with no lock acquisition;
- * callers must hold lvgl_lock() when a setter is followed by a draw call in
+ * callers must hold Platform_LvglLock() when a setter is followed by a draw call in
  * the same critical section.
  *--------------------------------------------------------------------------*/
 

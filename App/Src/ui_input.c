@@ -144,9 +144,9 @@ static void handle_function_insert(Token_t t)
 static void handle_clear_key(void)
 {
     if (Graph_GetState()->active) {
-        lvgl_lock();
+        Platform_LvglLock();
         Graph_SetVisible(false);
-        lvgl_unlock();
+        Platform_LvglUnlock();
         return;
     }
     ExprEditor_Clear();
@@ -160,9 +160,9 @@ static void handle_sto_key(void)
         Update_Calculator_Display();
     }
     ExprEditor_SetStoPending(true);
-    lvgl_lock();
+    Platform_LvglLock();
     ui_update_status_bar();
-    lvgl_unlock();
+    Platform_LvglUnlock();
 }
 
 static void handle_normal_graph_nav(Token_t t)
