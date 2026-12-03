@@ -159,6 +159,7 @@ neo81_ui_test(normal_mode)
 neo81_ui_test(mode_topology)
 neo81_ui_test(graph_render)
 neo81_ui_test(guidebook)
+neo81_ui_test(graph_keys)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

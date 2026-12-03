@@ -1,0 +1,108 @@
+/**
+ * @file    test_graph_keys.c
+ * @brief   The graph screen's keys, pressed on the whole calculator: the
+ *          free-moving cursor (GRAPH) and TRACE (guidebook chapter 3).
+ */
+
+#include "unity.h"
+#include <string.h>
+#include "ui_test.h"
+#include "graph.h"
+
+#define STEP_X  (20.0 / (GRAPH_W - 1))   /* one pixel in the standard window */
+#define STEP_Y  (20.0 / (GRAPH_H - 1))
+
+/* Standard window, Y1=X and Y2=X^2 in function mode, home screen. */
+static void setup(void)
+{
+    UiTest_Start();
+    Graph_SetParamMode(false);
+    Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
+    for (uint8_t i = 0; i < GRAPH_NUM_EQ; i++) {
+        Graph_GetEquationBuf(i)[0] = '\0';
+        Graph_SetEquationEnabled(i, false);
+    }
+    strcpy(Graph_GetEquationBuf(0), "X");   Graph_SetEquationEnabled(0, true);
+    strcpy(Graph_GetEquationBuf(2), "X^2"); Graph_SetEquationEnabled(2, true);
+    Graph_InvalidateCache();
+}
+
+static double cx(void) { return Graph_GetFreeCursorState()->x_math; }
+static double cy(void) { return Graph_GetFreeCursorState()->y_math; }
+static double tx(void) { return Graph_GetTraceState()->x; }
+
+/* GRAPH: the cursor starts in the centre and moves a pixel per arrow key,
+ * stopping at the edges of the screen (p. 3-8). */
+static void test_free_cursor(void)
+{
+    setup();
+    UiTest_Press("GRAPH");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, cx());
+    UiTest_Press("RIGHT RIGHT UP");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2 * STEP_X, cx());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, STEP_Y, cy());
+    UiTest_Press("LEFT DOWN DOWN");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, STEP_X, cx());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -STEP_Y, cy());
+
+    Graph_SetFreeCursorPos(10.0, 10.0);           /* at the top-right corner */
+    UiTest_Press("RIGHT UP");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 10.0, cx());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 10.0, cy());
+
+    UiTest_Press("CLEAR");                         /* any other key leaves the graph */
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+}
+
+/* TRACE: LEFT/RIGHT step along the function, UP/DOWN change function
+ * (skipping empty ones, wrapping), past the edge the window pans by half
+ * its width (p. 3-10). */
+static void test_trace(void)
+{
+    setup();
+    UiTest_Press("TRACE");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_TRACE, UiTest_Mode());
+    TEST_ASSERT_EQUAL_INT(0, Graph_GetTraceState()->eq_idx);
+    double x0 = tx();
+    UiTest_Press("RIGHT RIGHT LEFT");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, x0 + STEP_X, tx());
+
+    UiTest_Press("DOWN");                          /* Y1 -> Y3 (Y2 is empty) */
+    TEST_ASSERT_EQUAL_INT(2, Graph_GetTraceState()->eq_idx);
+    UiTest_Press("DOWN");                          /* wraps to Y1 */
+    TEST_ASSERT_EQUAL_INT(0, Graph_GetTraceState()->eq_idx);
+    UiTest_Press("UP");                            /* backwards to Y3 */
+    TEST_ASSERT_EQUAL_INT(2, Graph_GetTraceState()->eq_idx);
+
+    Graph_SetTraceX(10.0);                         /* at the right edge */
+    UiTest_Press("RIGHT");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, Graph_GetState()->x_min);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 20.0, Graph_GetState()->x_max);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 10.0 + STEP_X, tx());
+    Graph_SetTraceX(0.0);                          /* at the left edge */
+    UiTest_Press("LEFT");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -10.0, Graph_GetState()->x_min);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -STEP_X, tx());
+
+    UiTest_Press("TRACE");                         /* back to the centre */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, tx());
+    UiTest_Press("GRAPH");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
+    UiTest_Press("TRACE");                         /* GRAPH -> TRACE snaps to Y1 at X */
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_TRACE, UiTest_Mode());
+    TEST_ASSERT_EQUAL_INT(0, Graph_GetTraceState()->eq_idx);
+    UiTest_Press("RANGE");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_RANGE, UiTest_Mode());
+}
+
+void setUp(void) {}
+void tearDown(void) {}
+
+int main(void)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_free_cursor);
+    RUN_TEST(test_trace);
+    return UNITY_END();
+}
