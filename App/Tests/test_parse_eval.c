@@ -166,7 +166,7 @@ static void test_parse_error(void)
 
     ParsedExpr_t parsed;
 
-    /* Unknown character '@ fails in Tokenize */
+    /* Unknown character '@ fails in tokenize */
     CalcError_t err = parse_expr("1@2", 0.0, false, false, &parsed);
     TEST_ASSERT_TRUE_MESSAGE(err != CALC_OK, "unknown char '@ returns error from Calc_Parse");
 

@@ -6,7 +6,7 @@
  *
  * CalcHistory_UpdateDisplay() is defined here (in calc_history.c) and
  * delegates to a callback registered by calculator_core.c at init time via
- * CalcHistory_RegisterDisplayCallback(ui_refresh_display).  Callers must hold
+ * CalcHistory_RegisterDisplayCallback(UiDisplay_Refresh).  Callers must hold
  * the LVGL mutex when calling CalcHistory_UpdateDisplay().
  */
 

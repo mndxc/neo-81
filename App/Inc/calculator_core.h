@@ -14,7 +14,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "app_common.h"  /* CalcMode_t */
-#include "calc_engine.h" /* CalcResult_t — needed for format_calc_result */
+#include "calc_engine.h" /* CalcResult_t — needed for UiDisplay_FormatResult */
 
 /* ANS, the angle mode and the other MODE settings live in the calculator's
  * CalcContext_t: see calc_state.h. */
@@ -75,15 +75,15 @@ void Calc_SetCursorVisible(bool v);
  * Format a CalcResult_t into a display string and update ANS as a side-effect.
  * Called by ui_prgm.c and the main expression evaluation path in calculator_core.c.
  */
-void format_calc_result(const CalcResult_t *r, char *buf, int buf_size);
+void UiDisplay_FormatResult(const CalcResult_t *r, char *buf, int buf_size);
 
 /*
  * Super-module internal display/nav functions — defined in calculator_core.c,
  * called by other UI super-module files (graph_ui.c, ui_prgm.c, etc.).
  */
-void ui_refresh_display(void);
-void ui_output_row(uint8_t row_1based, const char *text);
-void handle_history_nav(Token_t t);
+void UiDisplay_Refresh(void);
+void UiDisplay_OutputRow(uint8_t row_1based, const char *text);
+void Calc_HandleHistoryKey(Token_t t);
 
 
 

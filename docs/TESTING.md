@@ -64,7 +64,7 @@ TEST_ASSERT_EQUAL_STRING("-23", UiTest_LastResult());
 
 Keys are named as printed on the calculator (`App/HW/Keypad/key_names.h`,
 shared with the [simulator](../sim/README.md)) and go in through
-`Process_Hardware_Key()`, so 2nd and ALPHA resolve as on the device. Every
+`Dispatch_HardwareKey()`, so 2nd and ALPHA resolve as on the device. Every
 key is followed by an LVGL refresh, so the drawing code runs too: under the
 sanitizers in CI, an out-of-bounds write in a screen is a failing test. A
 suite built this way is `neo81_ui_test(<name>)` in `App/Tests/CMakeLists.txt`;

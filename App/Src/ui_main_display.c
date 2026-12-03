@@ -126,7 +126,7 @@ static void ui_init_styles(void)
 /* Creates a block cursor box (14×26 px) with an inner label child.
  * All cursor objects across every screen are built through this single function.
  * Change the size, font, or style properties here and all cursors update at once. */
-void cursor_box_create(lv_obj_t *parent, bool start_hidden,
+void Ui_CreateCursorBox(lv_obj_t *parent, bool start_hidden,
                                lv_obj_t **out_box, lv_obj_t **out_inner)
 {
     lv_obj_t *box = lv_obj_create(parent);
@@ -178,7 +178,7 @@ static void ui_init_screen(void)
 
 /* Creates a full-screen opaque black LVGL panel, hidden by default.
  * Used as the base for all overlay screens (MODE, MATH, TEST, MATRIX). */
-lv_obj_t *screen_create(lv_obj_t *parent)
+lv_obj_t *Ui_CreateScreen(lv_obj_t *parent)
 {
     lv_obj_t *scr = lv_obj_create(parent);
     lv_obj_set_size(scr, LV_HOR_RES, LV_VER_RES);
@@ -215,7 +215,7 @@ lv_obj_t *screen_create(lv_obj_t *parent)
  * @param mode         Calculator mode driving cursor color/inner-char appearance.
  * @param insert       True when insert mode is active (renders underscore-style cursor).
  */
-void cursor_render(lv_obj_t *box, lv_obj_t *inner,
+void Ui_RenderCursor(lv_obj_t *box, lv_obj_t *inner,
                    lv_obj_t *parent_label, uint32_t glyph_pos,
                    bool visible, CalcMode_t mode, bool insert)
 {
@@ -276,7 +276,7 @@ void cursor_render(lv_obj_t *box, lv_obj_t *inner,
  * For matrix results: produces a newline-separated grid "[a b c]\n[d e f]\n[g h i]".
  * Updates ANS via Calc_SetAnsScalar / Calc_SetAnsMatrix on successful results.
  */
-void format_calc_result(const CalcResult_t *r, char *buf, int buf_size)
+void UiDisplay_FormatResult(const CalcResult_t *r, char *buf, int buf_size)
 {
     Calc_FormatResultStr(CalcState_Get(), r, buf, buf_size);
     if (r->error == CALC_OK) {
@@ -426,7 +426,7 @@ static void render_result_row(lv_obj_t *label, const HistoryEntry_t *entry,
  * row, so long committed expressions wrap just as the active expression does.
  * Current expression sub-rows follow immediately after all history rows.
  */
-void ui_refresh_display(void)
+void UiDisplay_Refresh(void)
 {
     if (disp_rows[0] == NULL) return;
 
@@ -549,17 +549,17 @@ void ui_refresh_display(void)
 static void update_overlay_cursor(void)
 {
     if (Graph_IsYeqScreenVisible())
-        yeq_cursor_update();
+        Yeq_UpdateCursor();
     else if (Graph_IsRangeScreenVisible())
-        range_cursor_update();
+        Range_UpdateCursor();
     else if (Graph_IsZoomFactorsScreenVisible())
-        zoom_factors_cursor_update();
+        ZoomFactors_UpdateCursor();
     else if (Matrix_IsEditScreenVisible())
-        matrix_edit_cursor_update();
+        Matrix_UpdateEditCursor();
     else if (Prgm_IsEditorScreenVisible())
         PrgmEditor_CursorUpdate();
     else if (Prgm_IsNewScreenVisible())
-        prgm_new_cursor_update();
+        PrgmUi_UpdateNameCursor();
 }
 
 /**
@@ -572,17 +572,17 @@ static void cursor_timer_cb(lv_timer_t *timer)
 {
     (void)timer;
     ExprEditor_SetCursorVisible(!ExprEditor_GetCursorVisible());
-    ui_refresh_display();
+    UiDisplay_Refresh();
     update_overlay_cursor();
 }
 
 /**
  * @brief Refreshes the cursor on all screens to reflect the current mode.
  */
-void ui_update_status_bar(void)
+void Ui_UpdateStatusBar(void)
 {
     ExprEditor_SetCursorVisible(true);
-    ui_refresh_display();
+    UiDisplay_Refresh();
     update_overlay_cursor();
 }
 
@@ -590,17 +590,17 @@ void ui_update_status_bar(void)
  * @brief Refreshes the display with the current expression and cursor.
  *        Called after every keypress that modifies the expression.
  */
-void Update_Calculator_Display(void)
+void Ui_UpdateCalculatorDisplay(void)
 {
     if (disp_rows[0] == NULL) return;
     Platform_LvglLock();
-    ui_refresh_display();
+    UiDisplay_Refresh();
     Platform_LvglUnlock();
 }
 
 /** Write @p text directly to display row @p row_1based (1–8) without
  *  touching the history ring buffer.  Must be called under Platform_LvglLock(). */
-void ui_output_row(uint8_t row_1based, const char *text)
+void UiDisplay_OutputRow(uint8_t row_1based, const char *text)
 {
     if (row_1based < 1 || row_1based > DISP_ROW_COUNT) return;
     if (disp_rows[0] == NULL) return;
@@ -618,6 +618,6 @@ void UiMainDisplay_Init(void)
 {
     ui_init_styles();
     ui_init_screen();
-    CalcHistory_RegisterDisplayCallback(ui_refresh_display);
+    CalcHistory_RegisterDisplayCallback(UiDisplay_Refresh);
     cursor_timer = lv_timer_create(cursor_timer_cb, CURSOR_BLINK_MS, NULL);
 }

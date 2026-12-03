@@ -9,7 +9,7 @@
 #include <string.h>
 #include <SDL.h>
 #include "lvgl.h"
-#include "app_common.h"       /* Execute_Token */
+#include "app_common.h"       /* Dispatch_Token */
 #include "mode_dispatcher.h"  /* App_UiInit */
 #include "sim_keys.h"
 
@@ -32,7 +32,7 @@ static void run_for(uint32_t ms)
     uint32_t end = SDL_GetTicks() + ms;
     while ((int32_t)(SDL_GetTicks() - end) < 0) {
         Token_t token;
-        while (PlatformSim_PopToken(&token)) Execute_Token(token);
+        while (PlatformSim_PopToken(&token)) Dispatch_Token(token);
         lv_timer_handler();
         SDL_Delay(5);
     }
@@ -140,7 +140,7 @@ int main(int argc, char **argv)
 
     for (;;) {
         Token_t token;
-        while (PlatformSim_PopToken(&token)) Execute_Token(token);
+        while (PlatformSim_PopToken(&token)) Dispatch_Token(token);
         uint32_t wait = lv_timer_handler();
         SDL_Delay(wait < 5u ? wait : 5u);
     }

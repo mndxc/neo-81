@@ -25,42 +25,42 @@ void Test_HideScreen(void);
  *---------------------------------------------------------------------------*/
 
 /** Creates the MATH/NUM/HYP/PRB menu screen (hidden at start). */
-void ui_init_math_screen(void);
+void Math_Init(void);
 
 /** Creates the TEST menu screen (hidden at start). */
-void ui_init_test_screen(void);
+void Test_Init(void);
 
 /** Redraws the MATH menu display from current state. Must be called under Platform_LvglLock(). */
-void ui_update_math_display(void);
+void Math_UpdateDisplay(void);
 
 /** Token handler for MODE_MATH_MENU. Returns true to consume token. */
-bool handle_math_menu(Token_t t);
+bool Math_HandleKey(Token_t t);
 
 /** Token handler for MODE_TEST_MENU. Returns true to consume token. */
-bool handle_test_menu(Token_t t);
+bool Test_HandleKey(Token_t t);
 
 /**
  * @brief Initialises MATH menu state and shows the screen.
- * Called from menu_open() while already holding Platform_LvglLock().
+ * Called from Ui_MenuOpen() while already holding Platform_LvglLock().
  */
-void math_menu_open(CalcMode_t return_to);
+void Math_MenuOpen(CalcMode_t return_to);
 
 /**
  * @brief Initialises TEST menu state and shows the screen.
- * Called from menu_open() while already holding Platform_LvglLock().
+ * Called from Ui_MenuOpen() while already holding Platform_LvglLock().
  */
-void test_menu_open(CalcMode_t return_to);
+void Test_MenuOpen(CalcMode_t return_to);
 
 /**
  * @brief Resets MATH menu state and returns the saved return mode.
- * Called from menu_close(). Does not touch LVGL visibility.
+ * Called from Ui_MenuClose(). Does not touch LVGL visibility.
  */
-CalcMode_t math_menu_close(void);
+CalcMode_t Math_MenuClose(void);
 
 /**
  * @brief Resets TEST menu state and returns the saved return mode.
- * Called from menu_close(). Does not touch LVGL visibility.
+ * Called from Ui_MenuClose(). Does not touch LVGL visibility.
  */
-CalcMode_t test_menu_close(void);
+CalcMode_t Test_MenuClose(void);
 
 #endif /* APP_UI_MATH_MENU_H */

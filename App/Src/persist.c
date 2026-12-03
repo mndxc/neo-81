@@ -17,7 +17,7 @@
 #include "calc_state.h"
 #include "ui_mode.h"          /* UiMode_GetCommittedArray, UiMode_RestoreCommittedArray, MODE_ROW_COUNT */
 #include "graph.h"            /* Graph_GetState, Graph_Set*, Graph_GetEquationBuf, … */
-#include "graph_ui_range.h"   /* graph_ui_get_zoom_x_fact, graph_ui_set_zoom_facts */
+#include "graph_ui_range.h"   /* ZoomFactors_GetX, ZoomFactors_Set */
 #include "ui_stat.h"          /* Stat_GetData, Stat_GetResults, Stat_SetData */
 
 uint32_t Persist_Checksum(const PersistBlock_t *b)
@@ -46,8 +46,8 @@ bool Persist_Validate(const PersistBlock_t *b)
 static void build_graph_state(PersistBlock_t *out)
 {
     const GraphState_t *gs = Graph_GetState();
-    out->graph.zoom_x_fact = graph_ui_get_zoom_x_fact();
-    out->graph.zoom_y_fact = graph_ui_get_zoom_y_fact();
+    out->graph.zoom_x_fact = ZoomFactors_GetX();
+    out->graph.zoom_y_fact = ZoomFactors_GetY();
     for (int i = 0; i < GRAPH_NUM_EQ; i++) {
         memcpy(out->graph.equations[i], Graph_GetEquationBuf((uint8_t)i), GRAPH_EQUATION_BUF_LEN);
         out->graph.enabled[i] = gs->enabled[i] ? 1u : 0u;
@@ -95,7 +95,7 @@ static void build_stat_state(PersistBlock_t *out)
 
 static void apply_graph_state(const PersistBlock_t *block)
 {
-    graph_ui_set_zoom_facts(block->graph.zoom_x_fact, block->graph.zoom_y_fact);
+    ZoomFactors_Set(block->graph.zoom_x_fact, block->graph.zoom_y_fact);
     for (int i = 0; i < GRAPH_NUM_EQ; i++) {
         memcpy(Graph_GetEquationBuf((uint8_t)i), block->graph.equations[i], GRAPH_EQUATION_BUF_LEN);
         Graph_SetEquationEnabled((uint8_t)i, (block->graph.enabled[i] != 0));

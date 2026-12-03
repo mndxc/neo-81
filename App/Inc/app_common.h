@@ -36,8 +36,8 @@
  *   Program      — PRGM menus, editor, and runtime execution
  *   Synthetic    — never stored in current_mode; used only for derived rendering state
  *
- * Dispatch routing in Execute_Token():
- *   Overlay modes (2ND, ALPHA, ALPHA_LOCK) fall through to handle_normal_mode().
+ * Dispatch routing in Dispatch_Token():
+ *   Overlay modes (2ND, ALPHA, ALPHA_LOCK) fall through to Input_HandleKey().
  *   MODE_PRGM_RUNNING is special-cased *before* k_mode_handlers[].
  *   MODE_PRGM_EDITOR and MODE_PRGM_NEW_NAME use ALPHA_LOCK compound conditions *after* the table.
  *   All other non-overlay modes map 1-to-1 in k_mode_handlers[].
@@ -99,7 +99,7 @@ typedef enum {
     MODE_RESET_CONFIRM,      /* RESET confirmation screen (2nd++): 1:No / 2:Reset */
     MODE_ERROR_SCREEN,       /* TI-81 error overlay: shows "ERROR nn type" + 1:Goto Error / 2:Quit */
 
-    MODE_COUNT,              /* sentinel — keep last; used by calc_mode_topology_validate() */
+    MODE_COUNT,              /* sentinel — keep last; used by ModeTopology_Validate() */
 } CalcMode_t;
 
 /*---------------------------------------------------------------------------
@@ -240,13 +240,13 @@ typedef struct {
  *---------------------------------------------------------------------------*/
 
 /** Translates a raw hardware key ID into a token and posts it to the queue */
-void Process_Hardware_Key(uint8_t key_id);
+void Dispatch_HardwareKey(uint8_t key_id);
 
 /** The ON key (not part of the key matrix): breaks a running program, or
  *  sends TOKEN_ON. The firmware's ON interrupt does the same in ISR form. */
 void Calc_PressOn(void);
 
 /** Processes a single token — updates internal calculator state */
-void Execute_Token(Token_t t);
+void Dispatch_Token(Token_t t);
 
 #endif /* APP_COMMON_H */

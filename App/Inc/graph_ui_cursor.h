@@ -36,15 +36,15 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
 /**
  * @brief Start the free-cursor blink timer.
  *
- * Must be called under Platform_LvglLock().  Invoked from nav_to() when entering
+ * Must be called under Platform_LvglLock().  Invoked from Ui_NavTo() when entering
  * MODE_GRAPH_FREE_CURSOR so that the timer state stays inside this module.
  */
 void GraphCursor_StartBlink(void);
 
 /*---------------------------------------------------------------------------
- * Token handlers (called from Execute_Token dispatcher via graph_ui.h)
+ * Token handlers (called from Dispatch_Token dispatcher via graph_ui.h)
  *---------------------------------------------------------------------------*/
-bool handle_trace_mode(Token_t t);
-bool handle_free_cursor_mode(Token_t t);
+bool Trace_HandleKey(Token_t t);
+bool FreeCursor_HandleKey(Token_t t);
 
 #endif /* GRAPH_UI_CURSOR_H */

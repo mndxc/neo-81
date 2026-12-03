@@ -6,7 +6,7 @@
  * all expression buffer mutations live here.
  *
  * Dependency note: the expression display itself is rendered by
- * ui_refresh_display() in calculator_core.c, which calls ExprEditor_CursorUpdate()
+ * UiDisplay_Refresh() in calculator_core.c, which calls ExprEditor_CursorUpdate()
  * and ExprEditor_CursorHide() at the right points in its layout pass.
  * Callers in ui_input.c use the buffer-mutation API and never need
  * to see the LVGL cursor objects directly.
@@ -55,7 +55,7 @@ bool ExprEditor_GetCursorVisible(void);
 void ExprEditor_SetCursorVisible(bool v);
 
 /*---------------------------------------------------------------------------
- * Cursor rendering — called from ui_refresh_display() in calculator_core.c
+ * Cursor rendering — called from UiDisplay_Refresh() in calculator_core.c
  *
  * ExprEditor_CursorUpdate: renders cursor_box onto @p row_label at @p char_pos.
  * ExprEditor_CursorHide: hides cursor_box (called when expr cursor scrolls off-screen).
@@ -67,7 +67,7 @@ void ExprEditor_CursorHide(void);
 
 /*---------------------------------------------------------------------------
  * Expression buffer mutations — each updates the internal ExprBuffer_t only;
- * callers are responsible for calling Update_Calculator_Display() afterwards.
+ * callers are responsible for calling Ui_UpdateCalculatorDisplay() afterwards.
  *---------------------------------------------------------------------------*/
 
 /** Insert @p s at the cursor, advancing the cursor by its length. */

@@ -64,7 +64,7 @@ const char *Prgm_GetLine(uint8_t ln)     { return s_edit_lines[ln]; }
 uint8_t     Prgm_GetNumLines(void)       { return s_edit_num_lines; }
 
 /* Parses program body from FLASH store into s_edit_lines working buffer. */
-void prgm_parse_from_store(uint8_t idx)
+void Prgm_ParseFromStore(uint8_t idx)
 {
     s_edit_num_lines = 0;
     memset(s_edit_lines, 0, sizeof(s_edit_lines));
@@ -131,7 +131,7 @@ static void scroll_to_line(void)
 static void update_display_locked(void)
 {
     char id[3];
-    prgm_slot_id_str(s_edit_idx, id);
+    Prgm_SlotId(s_edit_idx, id);
     char title[20];
     const char *ename = Prgm_GetName(s_edit_idx);
     if (ename[0] != '\0')
@@ -170,7 +170,7 @@ static void update_display_locked(void)
     }
     lv_obj_t *lbl = s_line_labels[vis];
     /* +1 for the ":" prefix rendered in the label */
-    cursor_render(s_cursor_box, s_cursor_inner, lbl,
+    Ui_RenderCursor(s_cursor_box, s_cursor_inner, lbl,
                   (uint32_t)(s_edit_col + 1),
                   Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
@@ -321,7 +321,7 @@ static void editor_handle_insert(Token_t t)
 
 void PrgmEditor_InitScreen(lv_obj_t *parent_scr)
 {
-    s_editor_screen = screen_create(parent_scr);
+    s_editor_screen = Ui_CreateScreen(parent_scr);
 
     s_title_lbl = lv_label_create(s_editor_screen);
     lv_obj_set_pos(s_title_lbl, 4, 4);
@@ -359,7 +359,7 @@ void PrgmEditor_InitScreen(lv_obj_t *parent_scr)
     lv_label_set_text(s_scroll_up, "\xE2\x86\x91");
     lv_obj_add_flag(s_scroll_up, LV_OBJ_FLAG_HIDDEN);
 
-    cursor_box_create(s_editor_screen, true, &s_cursor_box, &s_cursor_inner);
+    Ui_CreateCursorBox(s_editor_screen, true, &s_cursor_box, &s_cursor_inner);
 }
 
 void PrgmEditor_OpenAt(uint8_t slot, uint16_t line)
@@ -380,7 +380,7 @@ void PrgmEditor_Open(uint8_t slot, bool from_new)
     s_edit_scroll = 0;
     s_edit_col    = 0;
     s_from_new    = from_new;
-    prgm_parse_from_store(slot);
+    Prgm_ParseFromStore(slot);
     Calc_SetInsertMode(false);  /* the editor always opens in overwrite mode */
     Calc_SetMode(MODE_PRGM_EDITOR);
     Platform_LvglLock();
@@ -408,39 +408,39 @@ bool PrgmEditor_HandleToken(Token_t t)
         Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
         return true;
     case TOKEN_TEST:
-        menu_open(TOKEN_TEST, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_TEST, MODE_PRGM_EDITOR);
         return true;
     case TOKEN_MATH:
-        menu_open(TOKEN_MATH, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_MATH, MODE_PRGM_EDITOR);
         return true;
     case TOKEN_PRGM:
         Calc_SetMode(MODE_PRGM_CTL_MENU);
         Platform_LvglLock();
         lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
-        ui_prgm_ctl_reset_and_show();
+        PrgmCtl_Show();
         Platform_LvglUnlock();
         return true;
     case TOKEN_MODE:
         Calc_SetMode(MODE_PRGM_MODE_NUMBER);
         Platform_LvglLock();
         lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
-        ui_prgm_mode_num_reset_and_show();
+        PrgmMode_ShowNumber();
         Platform_LvglUnlock();
         return true;
     case TOKEN_VARS:
-        menu_open(TOKEN_VARS, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_VARS, MODE_PRGM_EDITOR);
         return true;
     case TOKEN_MATRX:
-        menu_open(TOKEN_MATRX, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_MATRX, MODE_PRGM_EDITOR);
         return true;
     case TOKEN_Y_VARS:
-        menu_open(TOKEN_Y_VARS, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_Y_VARS, MODE_PRGM_EDITOR);
         return true;
     case TOKEN_STAT:
-        menu_open(TOKEN_STAT, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_STAT, MODE_PRGM_EDITOR);
         return true;
     case TOKEN_DRAW:
-        menu_open(TOKEN_DRAW, MODE_PRGM_EDITOR);
+        Ui_MenuOpen(TOKEN_DRAW, MODE_PRGM_EDITOR);
         return true;
     default:
         editor_handle_insert(t);
@@ -483,7 +483,7 @@ void PrgmEditor_CursorUpdate(void)
         return;
     }
     lv_obj_t *lbl = s_line_labels[vis];
-    cursor_render(s_cursor_box, s_cursor_inner, lbl,
+    Ui_RenderCursor(s_cursor_box, s_cursor_inner, lbl,
                   (uint32_t)(s_edit_col + 1),
                   Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }

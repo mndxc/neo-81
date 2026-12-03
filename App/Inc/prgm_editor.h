@@ -18,7 +18,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-/* Lifecycle — called from ui_init_prgm_screens */
+/* Lifecycle — called from PrgmUi_Init */
 void PrgmEditor_InitScreen(lv_obj_t *parent_scr);
 
 /**
@@ -40,7 +40,7 @@ bool PrgmEditor_HandleToken(Token_t t);
 void PrgmEditor_InsertStr(const char *s);
 void PrgmEditor_FlattenToStore(void);
 
-/* Display refresh — called by prgm_submenu_return_to_editor */
+/* Display refresh — called by PrgmUi_ReturnToEditor */
 void PrgmEditor_RefreshDisplay(void);
 void PrgmEditor_CursorUpdate(void);
 
@@ -64,7 +64,7 @@ void PrgmEditor_SetNavUpCallback(void (*cb)(void));
 
 /**
  * Register a callback invoked when CLEAR is pressed on an empty single-line
- * program (return to PRGM menu browser).  Set once in ui_init_prgm_screens.
+ * program (return to PRGM menu browser).  Set once in PrgmUi_Init.
  */
 void PrgmEditor_SetReturnToMenuCallback(void (*cb)(void));
 

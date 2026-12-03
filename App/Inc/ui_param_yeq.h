@@ -21,22 +21,22 @@ void ParamYeq_ShowScreen(void);
 void ParamYeq_HideScreen(void);
 
 /** Create all LVGL objects for the parametric Y= screen. Called once from
- *  ui_init_graph_screens() during startup. */
-void param_yeq_init_screen(lv_obj_t *parent);
+ *  GraphUi_Init() during startup. */
+void ParamYeq_Init(lv_obj_t *parent);
 
 /**
- * @brief Enter the parametric Y= screen (called from nav_to while Platform_LvglLock held).
+ * @brief Enter the parametric Y= screen (called from Ui_NavTo while Platform_LvglLock held).
  *
  * Resets editor state, syncs labels from graph_state, and positions the cursor.
  * Must be called with Platform_LvglLock() already acquired.
  */
-void param_yeq_nav_enter(void);
+void ParamYeq_Enter(void);
 
 /** Reposition the cursor box over the active equation row.
  *  Called by cursor_timer_cb (lock already held) and from handler logic. */
-void param_yeq_cursor_update(void);
+void ParamYeq_UpdateCursor(void);
 
 /** Token handler for MODE_GRAPH_PARAM_YEQ. */
-bool handle_param_yeq_mode(Token_t t);
+bool ParamYeq_HandleKey(Token_t t);
 
 #endif /* APP_UI_PARAM_YEQ_H */

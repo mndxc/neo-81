@@ -18,19 +18,19 @@ void Matrix_HideEditScreen(void);
 bool Matrix_IsEditScreenVisible(void);
 
 /* UI Initialization */
-void ui_init_matrix_screen(void);
+void Matrix_Init(void);
 
 /* UI Display Updates */
-void ui_update_matrix_display(void);
-void ui_update_matrix_edit_display(void);
-void matrix_edit_cursor_update(void);
+void Matrix_UpdateDisplay(void);
+void Matrix_UpdateEditDisplay(void);
+void Matrix_UpdateEditCursor(void);
 
-/* Open / close helpers (called from menu_open / menu_close in calculator_core.c) */
+/* Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c) */
 void       Matrix_MenuOpen(CalcMode_t return_to);
 CalcMode_t Matrix_MenuClose(void);
 
 /* Token Handlers */
-bool handle_matrix_menu(Token_t t);
-void handle_matrix_edit(Token_t t);
+bool Matrix_HandleKey(Token_t t);
+void Matrix_HandleEditKey(Token_t t);
 
 #endif /* APP_UI_MATRIX_H */

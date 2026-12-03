@@ -20,12 +20,12 @@ void Reset_ShowScreen(void);
 void Reset_HideScreen(void);
 bool Reset_IsVisible(void);
 
-void ui_init_reset_screen(void);
+void Reset_Init(void);
 
 /** Opens the RESET confirmation screen, saving @p return_to as the cancel target. */
 void Reset_MenuOpen(CalcMode_t return_to);
 
 /** Token handler for MODE_RESET_CONFIRM.  Returns true to consume the token. */
-bool handle_reset_confirm(Token_t t);
+bool Reset_HandleKey(Token_t t);
 
 #endif /* UI_RESET_H */

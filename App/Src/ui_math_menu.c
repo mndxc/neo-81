@@ -11,6 +11,7 @@
 #include "ui_shared.h"
 #include "calculator_core.h"
 #include "ui_input.h"
+#include "expr_editor.h"
 #include "ui_prgm.h"
 #include "prgm_editor.h"
 #include "graph_ui.h"
@@ -130,11 +131,11 @@ static void math_menu_insert(const char *ins)
         PrgmEditor_MenuInsert(ins);
     } else if (s_math_ms.nav.return_mode == MODE_GRAPH_YEQ) {
         Calc_SetMode(MODE_GRAPH_YEQ);
-        graph_ui_yeq_insert(ins);
+        Yeq_Insert(ins);
     } else {
         Calc_SetMode(MODE_NORMAL);
-        expr_insert_str(ins);
-        Update_Calculator_Display();
+        ExprEditor_Insert(ins);
+        Ui_UpdateCalculatorDisplay();
     }
     s_math_ms.nav.return_mode = MODE_NORMAL;
 }
@@ -161,12 +162,12 @@ static void math_on_select(int idx, lv_obj_t *screen)
 static void math_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    menu_close(TOKEN_MATH);
-    Update_Calculator_Display();
+    Ui_MenuClose(TOKEN_MATH);
+    Ui_UpdateCalculatorDisplay();
 }
 
 /* TOKEN_MATH closes without reopening (return true); graph-nav and other
- * menu-opening keys fall through to handle_normal_mode via DefaultExtra. */
+ * menu-opening keys fall through to Input_HandleKey via DefaultExtra. */
 static bool math_on_extra(Token_t t, MenuScreen_t *ms)
 {
     if (t == TOKEN_MATH) {
@@ -216,11 +217,11 @@ static void test_on_select(int idx, lv_obj_t *screen)
         PrgmEditor_MenuInsert(ins);
     } else if (s_test_ms.nav.return_mode == MODE_GRAPH_YEQ) {
         Calc_SetMode(MODE_GRAPH_YEQ);
-        graph_ui_yeq_insert(ins);
+        Yeq_Insert(ins);
     } else {
         Calc_SetMode(MODE_NORMAL);
-        expr_insert_str(ins);
-        Update_Calculator_Display();
+        ExprEditor_Insert(ins);
+        Ui_UpdateCalculatorDisplay();
     }
     s_test_ms.nav.return_mode = MODE_NORMAL;
 }
@@ -228,7 +229,7 @@ static void test_on_select(int idx, lv_obj_t *screen)
 static void test_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    menu_close(TOKEN_TEST);
+    Ui_MenuClose(TOKEN_TEST);
 }
 
 static const MenuTabDesc_t s_test_tab = {
@@ -253,12 +254,12 @@ static const MenuScreenDesc_t s_test_desc = {
  * Screen initialisation
  *---------------------------------------------------------------------------*/
 
-void ui_init_math_screen(void)
+void Math_Init(void)
 {
     MenuScreen_Init(&s_math_ms, &s_math_desc, lv_scr_act());
 }
 
-void ui_init_test_screen(void)
+void Test_Init(void)
 {
     MenuScreen_Init(&s_test_ms, &s_test_desc, lv_scr_act());
 }
@@ -267,7 +268,7 @@ void ui_init_test_screen(void)
  * Display update
  *---------------------------------------------------------------------------*/
 
-void ui_update_math_display(void)
+void Math_UpdateDisplay(void)
 {
     MenuScreen_UpdateDisplay(&s_math_ms);
 }
@@ -276,14 +277,14 @@ void ui_update_math_display(void)
  * Token handlers
  *---------------------------------------------------------------------------*/
 
-bool handle_math_menu(Token_t t) { return MenuScreen_HandleToken(&s_math_ms, t); }
-bool handle_test_menu(Token_t t) { return MenuScreen_HandleToken(&s_test_ms, t); }
+bool Math_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_math_ms, t); }
+bool Test_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_test_ms, t); }
 
 /*---------------------------------------------------------------------------
- * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
+ * Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
-void math_menu_open(CalcMode_t return_to)
+void Math_MenuOpen(CalcMode_t return_to)
 {
     s_math_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_MATH_MENU);
@@ -293,7 +294,7 @@ void math_menu_open(CalcMode_t return_to)
     Platform_LvglUnlock();
 }
 
-void test_menu_open(CalcMode_t return_to)
+void Test_MenuOpen(CalcMode_t return_to)
 {
     s_test_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_TEST_MENU);
@@ -303,14 +304,14 @@ void test_menu_open(CalcMode_t return_to)
     Platform_LvglUnlock();
 }
 
-CalcMode_t math_menu_close(void)
+CalcMode_t Math_MenuClose(void)
 {
     CalcMode_t ret            = s_math_ms.nav.return_mode;
     s_math_ms.nav.return_mode = MODE_NORMAL;
     return ret;
 }
 
-CalcMode_t test_menu_close(void)
+CalcMode_t Test_MenuClose(void)
 {
     CalcMode_t ret            = s_test_ms.nav.return_mode;
     s_test_ms.nav.return_mode = MODE_NORMAL;

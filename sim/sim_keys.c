@@ -4,14 +4,14 @@
  *
  * Characters you can type (digits, + - * / ^ ( ) . and letters) press the
  * matching TI-81 key; letters and , " ? and space go through ALPHA. The
- * other keys are below. Each press goes through Process_Hardware_Key(),
+ * other keys are below. Each press goes through Dispatch_HardwareKey(),
  * exactly as a key on the real keypad does.
  */
 
 #include <stdio.h>
 #include <string.h>
 #include "sim_keys.h"
-#include "app_common.h"     /* Process_Hardware_Key, Calc_PressOn */
+#include "app_common.h"     /* Dispatch_HardwareKey, Calc_PressOn */
 #include "keypad_map.h"
 #include "key_names.h"
 
@@ -32,7 +32,7 @@ static uint8_t key_for(Token_t t, int layer)
 static void press(Token_t t)
 {
     uint8_t id = key_for(t, 0);
-    if (id != 0) Process_Hardware_Key(id);
+    if (id != 0) Dispatch_HardwareKey(id);
 }
 
 static void press_alpha(Token_t t)
@@ -40,7 +40,7 @@ static void press_alpha(Token_t t)
     uint8_t id = key_for(t, 2);
     if (id == 0) return;
     press(TOKEN_ALPHA);
-    Process_Hardware_Key(id);
+    Dispatch_HardwareKey(id);
 }
 
 static const struct { SDL_Keycode key; Token_t token; const char *help; } k_keys[] = {
@@ -117,7 +117,7 @@ bool SimKeys_PressNamed(const char *name)
 {
     if (strcmp(name, "ON") == 0) { Calc_PressOn(); return true; }
     uint8_t id = KeyNames_Find(name);
-    if (id != 0) { Process_Hardware_Key(id); return true; }
+    if (id != 0) { Dispatch_HardwareKey(id); return true; }
     if (name[0] != '\0' && name[1] == '\0') { handle_char(name[0]); return true; }
     return false;
 }

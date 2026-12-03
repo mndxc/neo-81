@@ -18,7 +18,7 @@
  * asymptote easily produces 1E16). Callers only need "off screen". */
 #define GRAPH_COORD_PX_LIMIT 1000000.0
 
-static inline int32_t graph_coord_to_px(double v)
+static inline int32_t GraphCoord_ToPx(double v)
 {
     if (!(v > -GRAPH_COORD_PX_LIMIT)) return (int32_t)-GRAPH_COORD_PX_LIMIT;  /* also NaN */
     if (v > GRAPH_COORD_PX_LIMIT)     return (int32_t)GRAPH_COORD_PX_LIMIT;
@@ -29,14 +29,14 @@ static inline int32_t graph_coord_math_x_to_px(const GraphState_t *s, double x)
 {
     double range = s->x_max - s->x_min;
     if (fabs(range) < GRAPH_COORD_MIN_RANGE) return 0;
-    return graph_coord_to_px((x - s->x_min) / range * (GRAPH_W - 1));
+    return GraphCoord_ToPx((x - s->x_min) / range * (GRAPH_W - 1));
 }
 
 static inline int32_t graph_coord_math_y_to_px(const GraphState_t *s, double y)
 {
     double range = s->y_max - s->y_min;
     if (fabs(range) < GRAPH_COORD_MIN_RANGE) return 0;
-    return graph_coord_to_px((s->y_max - y) / range * (GRAPH_H - 1));
+    return GraphCoord_ToPx((s->y_max - y) / range * (GRAPH_H - 1));
 }
 
 static inline double graph_coord_px_to_math_x(const GraphState_t *s, int32_t px)

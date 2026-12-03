@@ -51,7 +51,7 @@ above this way.
 
 | File | Job |
 |---|---|
-| `main.c` | Opens the window, runs `App_UiInit()`, then loops: queued keys → `Execute_Token()`, then `lv_timer_handler()` |
-| `sim_keys.c` | PC keyboard → `Process_Hardware_Key()`, the same entry point the keypad scanner uses |
+| `main.c` | Opens the window, runs `App_UiInit()`, then loops: queued keys → `Dispatch_Token()`, then `lv_timer_handler()` |
+| `sim_keys.c` | PC keyboard → `Dispatch_HardwareKey()`, the same entry point the keypad scanner uses |
 | `platform_sim.c` | `platform.h`: one thread, so the LVGL lock does nothing; a running program's `Platform_Delay(0)` keeps the window responsive so CLEAR can stop it |
 | `lv_conf.h` | The device's LVGL config with the SDL driver on and a bigger heap |

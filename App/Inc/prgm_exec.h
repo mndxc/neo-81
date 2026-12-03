@@ -209,7 +209,7 @@ void Prgm_RunStart(uint8_t idx);
 /**
  * @brief  Main synchronous execution loop.
  *         Runs lines from prgm_run_pc until a pause point or end of program.
- *         Re-entered via handle_prgm_running on ENTER after Pause/Input/Prompt.
+ *         Re-entered via PrgmUi_HandleRunningKey on ENTER after Pause/Input/Prompt.
  */
 void Prgm_RunLoop(void);
 
@@ -242,7 +242,7 @@ void Prgm_Break(void);
 
 /**
  * @brief  Returns true when the executor is paused waiting for user input
- *         (Input / Pause command).  Used by handle_prgm_running() in ui_prgm.c.
+ *         (Input / Pause command).  Used by PrgmUi_HandleRunningKey() in ui_prgm.c.
  */
 bool Prgm_IsWaitingInput(void);
 
@@ -263,7 +263,7 @@ void Prgm_ClearInputWait(void);
  *         slots 0-8 → "1"-"9", 9 → "0", 10-35 → "A"-"Z", 36 → "θ".
  *         @p out needs 3 bytes.
  */
-void prgm_slot_id_str(uint8_t slot, char *out);
+void Prgm_SlotId(uint8_t slot, char *out);
 
 /**
  * @brief  Check the command table's order: commands are matched by prefix,

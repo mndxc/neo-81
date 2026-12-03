@@ -199,7 +199,7 @@ static void vars_do_insert(uint8_t tab, uint8_t item)
     Platform_LvglLock();
     lv_obj_add_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
-    menu_insert_text(buf, &s_vars_ms.nav.return_mode);
+    Ui_MenuInsertText(buf, &s_vars_ms.nav.return_mode);
 }
 
 /*---------------------------------------------------------------------------
@@ -239,8 +239,8 @@ static void vars_rng_on_select(int idx, lv_obj_t *screen)
 static void vars_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    menu_close(TOKEN_VARS);
-    Update_Calculator_Display();
+    Ui_MenuClose(TOKEN_VARS);
+    Ui_UpdateCalculatorDisplay();
 }
 
 /* TOKEN_VARS closes without reopening (return true); other unrecognised
@@ -287,7 +287,7 @@ void Vars_HideScreen(void) { lv_obj_add_flag  (s_vars_ms.screen, LV_OBJ_FLAG_HID
  * UI Initialization
  *---------------------------------------------------------------------------*/
 
-void ui_init_vars_screen(void)
+void Vars_Init(void)
 {
     MenuScreen_Init(&s_vars_ms, &s_desc, lv_scr_act());
 }
@@ -296,7 +296,7 @@ void ui_init_vars_screen(void)
  * Display Update
  *---------------------------------------------------------------------------*/
 
-void ui_update_vars_display(void)
+void Vars_UpdateDisplay(void)
 {
     MenuScreen_UpdateDisplay(&s_vars_ms);
 }
@@ -305,10 +305,10 @@ void ui_update_vars_display(void)
  * Token Handler
  *---------------------------------------------------------------------------*/
 
-bool handle_vars_menu(Token_t t) { return MenuScreen_HandleToken(&s_vars_ms, t); }
+bool Vars_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_vars_ms, t); }
 
 /*---------------------------------------------------------------------------
- * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
+ * Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
 void Vars_MenuOpen(CalcMode_t return_to)

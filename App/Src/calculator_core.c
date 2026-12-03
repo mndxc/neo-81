@@ -7,7 +7,7 @@
  *      insert_mode) and their getter/setter API.
  *   2. LVGL mutex helpers (Platform_LvglLock / Platform_LvglUnlock).
  *   3. History evaluation and navigation (commit_history_entry,
- *      history_enter_evaluate, handle_history_nav).
+ *      history_enter_evaluate, Calc_HandleHistoryKey).
  *
  * Extracted responsibilities:
  *   - LVGL UI object creation and display rendering → ui_main_display.c
@@ -99,7 +99,7 @@ void          Calc_SetCursorVisible(bool v) { ExprEditor_SetCursorVisible(v); }
 
 static void history_load_offset(uint8_t offset);
 static void history_enter_evaluate(void);
-void        handle_history_nav(Token_t t);  /* non-static: called from ui_input.c */
+void        Calc_HandleHistoryKey(Token_t t);  /* non-static: called from ui_input.c */
 
 /*---------------------------------------------------------------------------
  * History commit helpers
@@ -141,7 +141,7 @@ static void history_load_offset(uint8_t offset)
 {
     const char *e = entry_at(offset);
     ExprEditor_LoadStr(e != NULL ? e : "");
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 /* Evaluate (or run) the current expression on TOKEN_ENTER.
@@ -154,19 +154,19 @@ static void history_enter_evaluate(void)
         CalcHistory_Commit(ebuf, "", false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
-        Update_Calculator_Display();
+        Ui_UpdateCalculatorDisplay();
         if (slot >= 0)
             Prgm_RunStart((uint8_t)slot);
         return;
     }
-    if (try_execute_draw_command()) {
+    if (Draw_TryExecute()) {
         CalcHistory_Commit(ebuf, "Done", false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();
         Platform_LvglLock();
         CalcHistory_UpdateDisplay();
         Platform_LvglUnlock();
-        Update_Calculator_Display();
+        Ui_UpdateCalculatorDisplay();
         return;
     }
     CalcResult_t result = CalcStore_Execute(CalcState_Get(), ebuf);   /* a store too: "2->A" */
@@ -177,13 +177,13 @@ static void history_enter_evaluate(void)
         return;
     }
     char result_str[MAX_RESULT_LEN];
-    format_calc_result(&result, result_str, MAX_RESULT_LEN);
+    UiDisplay_FormatResult(&result, result_str, MAX_RESULT_LEN);
     commit_history_entry(ebuf, result_str, &result);
     ExprEditor_Clear();
     CalcHistory_ResetRecallOffset();
 }
 
-void handle_history_nav(Token_t t)
+void Calc_HandleHistoryKey(Token_t t)
 {
     switch (t) {
 
@@ -195,11 +195,11 @@ void handle_history_nav(Token_t t)
                 uint8_t off = CalcHistory_GetMatrixScrollOffset();
                 if (off > 0) {
                     CalcHistory_SetMatrixScrollOffset(off - 1);
-                    Update_Calculator_Display();
+                    Ui_UpdateCalculatorDisplay();
                 }
             } else if (ExprEditor_GetCursor() > 0) {
                 ExprEditor_Left();
-                Update_Calculator_Display();
+                Ui_UpdateCalculatorDisplay();
             }
         }
         break;
@@ -233,12 +233,12 @@ void handle_history_nav(Token_t t)
                     uint8_t off = CalcHistory_GetMatrixScrollOffset();
                     if ((int)off < max_off) {
                         CalcHistory_SetMatrixScrollOffset(off + 1);
-                        Update_Calculator_Display();
+                        Ui_UpdateCalculatorDisplay();
                     }
                 }
             } else if (ExprEditor_GetCursor() < ExprEditor_GetLen()) {
                 ExprEditor_Right();
-                Update_Calculator_Display();
+                Ui_UpdateCalculatorDisplay();
             }
         }
         break;
@@ -262,7 +262,7 @@ void handle_history_nav(Token_t t)
                 recall = CalcHistory_GetRecallOffset();
                 if (recall == 0) {
                     ExprEditor_Clear();
-                    Update_Calculator_Display();
+                    Ui_UpdateCalculatorDisplay();
                 } else {
                     history_load_offset((uint8_t)recall);
                 }

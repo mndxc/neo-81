@@ -132,16 +132,18 @@ User keypress
 Token_t posted with Platform_PostToken() (keypadQueueHandle on the board)
     │
     ▼
-Execute_Token()  [calculator_core.c]
+Dispatch_Token()  [calculator_core.c]
     │  builds expression[] string character by character
     │
     ▼  (on ENTER)
 Calc_Evaluate(CalcState_Get(), expr)  [calc_engine.c]
     │
-    ├─ Tokenize()        infix string → tokens (variables read from the context)
-    ├─ ImplicitMulPass() implied multiplication
-    ├─ ShuntingYard()    infix → postfix, TI-81 order of evaluation
-    └─ EvaluateRPN()     postfix → CalcResult_t (number or matrix)
+    ├─ CalcParse_ToPostfix()  [calc_parse.c]
+    │    ├─ tokenize()          infix string → tokens (variables read from the context)
+    │    ├─ implicit_mul_pass() implied multiplication
+    │    └─ shunting_yard()     infix → postfix, TI-81 order of evaluation
+    └─ CalcEval_Rpn()         [calc_eval.c, calc_matrix.c]
+         postfix → CalcResult_t (number or matrix)
 ```
 
 ---

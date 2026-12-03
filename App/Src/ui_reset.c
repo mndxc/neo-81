@@ -46,10 +46,10 @@ bool Reset_IsVisible(void)   { return ui_reset_screen != NULL && !lv_obj_has_fla
  * UI Initialisation
  *---------------------------------------------------------------------------*/
 
-void ui_init_reset_screen(void)
+void Reset_Init(void)
 {
     lv_obj_t *scr = lv_scr_act();
-    ui_reset_screen = screen_create(scr);
+    ui_reset_screen = Ui_CreateScreen(scr);
 
     lv_obj_t *title = lv_label_create(ui_reset_screen);
     lv_obj_set_pos(title, 4, 4);
@@ -126,7 +126,7 @@ static void reset_cancel(void)
     Platform_LvglLock();
     Reset_HideScreen();
     Platform_LvglUnlock();
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 static void reset_confirm_and_apply(void)
@@ -150,13 +150,13 @@ static void reset_confirm_and_apply(void)
     Calc_SetReturnMode(MODE_NORMAL);
     Platform_LvglLock();
     Reset_HideScreen();
-    hide_all_screens();
-    ui_update_status_bar();
+    Ui_HideAllScreens();
+    Ui_UpdateStatusBar();
     Platform_LvglUnlock();
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
-bool handle_reset_confirm(Token_t t)
+bool Reset_HandleKey(Token_t t)
 {
     switch (t) {
     case TOKEN_1:

@@ -16,16 +16,16 @@
 #include "lvgl.h"
 #include <stdbool.h>
 
-void ui_init_prgm_mode_screens(lv_obj_t *parent);
+void PrgmMode_Init(lv_obj_t *parent);
 /** Unhide the NUMBER screen, reset navigation, and refresh.  Call under Platform_LvglLock(). */
-void ui_prgm_mode_num_reset_and_show(void);
+void PrgmMode_ShowNumber(void);
 /** Unhide the GRAPH screen, reset navigation, and refresh.  Call under Platform_LvglLock(). */
-void ui_prgm_mode_gph_reset_and_show(void);
+void PrgmMode_ShowGraph(void);
 /** Hide the NUMBER screen.  NULL-safe. */
-void ui_prgm_mode_num_hide(void);
+void PrgmMode_HideNumber(void);
 /** Hide the GRAPH screen.  NULL-safe. */
-void ui_prgm_mode_gph_hide(void);
-bool handle_prgm_mode_number(Token_t t);
-bool handle_prgm_mode_graph(Token_t t);
+void PrgmMode_HideGraph(void);
+bool PrgmMode_HandleNumberKey(Token_t t);
+bool PrgmMode_HandleGraphKey(Token_t t);
 
 #endif /* UI_PRGM_MODE_H */

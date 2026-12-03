@@ -15,7 +15,7 @@ void MenuScreen_Init(MenuScreen_t *ms, const MenuScreenDesc_t *desc,
     memset(ms, 0, sizeof(*ms));
     ms->desc       = desc;
     ms->active_tab = desc->default_tab;
-    ms->screen     = screen_create(parent);
+    ms->screen     = Ui_CreateScreen(parent);
 
     /* Title label (shown when tab_count == 0 and title is set) */
     if (desc->tab_count == 0 && desc->title) {

@@ -6,8 +6,8 @@
  * cursor_timer_cb (which runs inside lv_task_handler — mutex already held).
  *
  * Cross-module calls: zoom_execute_item() calls functions defined in graph_ui.c
- * and declared in graph_ui.h — zoom_enter_zbox() (case 1) and
- * zoom_enter_cursor_pick() (cases 2, 3, 8).
+ * and declared in graph_ui.h — Zoom_EnterBox() (case 1) and
+ * Zoom_EnterCursorPick() (cases 2, 3, 8).
  */
 
 #include "ui_shared.h"
@@ -67,7 +67,7 @@ static void zoom_enter_factors(void)
     Calc_SetMode(MODE_GRAPH_ZOOM_FACTORS);
     Platform_LvglLock();
     lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN);
-    zoom_factors_nav_enter();
+    ZoomFactors_Enter();
     Platform_LvglUnlock();
 }
 
@@ -110,16 +110,16 @@ static void apply_zoom_preset(uint8_t preset)
 
 static void zoom_execute_item(uint8_t item_num)
 {
-    zoom_menu_reset();
+    Zoom_Reset();
     switch (item_num) {
-    case 1: zoom_enter_zbox();                                            break;
-    case 2: zoom_enter_cursor_pick(1);                                    break; /* Zoom In */
-    case 3: zoom_enter_cursor_pick(2);                                    break; /* Zoom Out */
+    case 1: Zoom_EnterBox();                                            break;
+    case 2: Zoom_EnterCursorPick(1);                                    break; /* Zoom In */
+    case 3: Zoom_EnterCursorPick(2);                                    break; /* Zoom Out */
     case 4: zoom_enter_factors();                                         break;
     case 5: apply_zoom_preset(4); zoom_show_graph();                      break;
     case 6: apply_zoom_preset(1); zoom_show_graph();                      break;
     case 7: apply_zoom_preset(2); zoom_show_graph();                      break;
-    case 8: zoom_enter_cursor_pick(3);                                    break; /* Integer */
+    case 8: Zoom_EnterCursorPick(3);                                    break; /* Integer */
     default:
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock(); lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); Platform_LvglUnlock();
@@ -140,15 +140,15 @@ static void zoom_on_select(int idx, lv_obj_t *screen)
 static void zoom_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    zoom_menu_reset();
+    Zoom_Reset();
     Calc_SetMode(MODE_NORMAL);
     Platform_LvglLock();
-    hide_all_screens();
+    Ui_HideAllScreens();
     Platform_LvglUnlock();
 }
 
 /* TOKEN_ZOOM closes without reopening; graph-nav and other menu keys fall
- * through to handle_normal_mode via DefaultExtra. */
+ * through to Input_HandleKey via DefaultExtra. */
 static bool zoom_on_extra(Token_t t, MenuScreen_t *ms)
 {
     if (t == TOKEN_ZOOM) {
@@ -180,7 +180,7 @@ static const MenuScreenDesc_t s_desc = {
  * Initialisation
  *---------------------------------------------------------------------------*/
 
-void ui_init_zoom_screen(lv_obj_t *parent)
+void Zoom_Init(lv_obj_t *parent)
 {
     MenuScreen_Init(&s_zoom_ms, &s_desc, parent);
 }
@@ -189,7 +189,7 @@ void ui_init_zoom_screen(lv_obj_t *parent)
  * Display helper
  *---------------------------------------------------------------------------*/
 
-void ui_update_zoom_display(void)
+void Zoom_UpdateDisplay(void)
 {
     MenuScreen_UpdateDisplay(&s_zoom_ms);
 }
@@ -198,7 +198,7 @@ void ui_update_zoom_display(void)
  * State helper
  *---------------------------------------------------------------------------*/
 
-void zoom_menu_reset(void)
+void Zoom_Reset(void)
 {
     s_zoom_ms.nav.cursor = 0;
     s_zoom_ms.nav.scroll = 0;
@@ -208,4 +208,4 @@ void zoom_menu_reset(void)
  * Token handler
  *---------------------------------------------------------------------------*/
 
-bool handle_zoom_mode(Token_t t) { return MenuScreen_HandleToken(&s_zoom_ms, t); }
+bool Zoom_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_zoom_ms, t); }

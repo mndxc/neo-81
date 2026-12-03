@@ -15,11 +15,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/** The key ID (for Process_Hardware_Key) of the key named @p name, or 0. */
+/** The key ID (for Dispatch_HardwareKey) of the key named @p name, or 0. */
 uint8_t KeyNames_Find(const char *name);
 
 /**
- * Press each space-separated key in @p keys through Process_Hardware_Key(),
+ * Press each space-separated key in @p keys through Dispatch_HardwareKey(),
  * calling @p after (if not NULL) after each one.
  * @return NULL, or the first name that is not a key.
  */

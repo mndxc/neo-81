@@ -2,11 +2,11 @@
  * @file    mode_dispatcher.h
  * @brief   Token dispatch and FreeRTOS task entry point.
  *
- * Execute_Token() is the single entry point for all calculator token processing.
- * Process_Hardware_Key() translates raw key IDs to tokens and posts them to the
+ * Dispatch_Token() is the single entry point for all calculator token processing.
+ * Dispatch_HardwareKey() translates raw key IDs to tokens and posts them to the
  * keypad queue.  StartCalcCoreTask() is the FreeRTOS task body.
  *
- * Navigation helpers (hide_all_screens, menu_open/close, menu_insert_text)
+ * Navigation helpers (Ui_HideAllScreens, Ui_MenuOpen/close, Ui_MenuInsertText)
  * are also here — they are only called from mode handler modules
  * that already depend on this layer.
  */
@@ -22,18 +22,18 @@
  * Primary dispatch entry point — processes one token.
  * Called by StartCalcCoreTask after dequeuing from keypadQueueHandle.
  */
-void Execute_Token(Token_t t);
+void Dispatch_Token(Token_t t);
 
 /*
  * Translates a hardware key ID into a token (applying modifier-mode layer
  * selection) and posts it to keypadQueueHandle.
  * Called from keypadTask (HW/Keypad layer).
  */
-void Process_Hardware_Key(uint8_t key_id);
+void Dispatch_HardwareKey(uint8_t key_id);
 
 /*
  * FreeRTOS calculator core task body.
- * Waits for LVGL init, creates all screens, then loops on Execute_Token.
+ * Waits for LVGL init, creates all screens, then loops on Dispatch_Token.
  */
 /**
  * @brief Create every screen, connect the calculator context to the Y= and
@@ -46,31 +46,31 @@ void App_UiInit(void);
  * Hides every graph editor, menu overlay, and the graph canvas.
  * Must be called inside Platform_LvglLock().
  */
-void hide_all_screens(void);
+void Ui_HideAllScreens(void);
 
 /*
  * Opens a menu (MATH, TEST, MATRIX, PRGM, STAT, DRAW, VARS, Y-VARS).
  * Hides all current screens first.  return_to: mode to restore on close.
  */
-void menu_open(Token_t menu_token, CalcMode_t return_to);
+void Ui_MenuOpen(Token_t menu_token, CalcMode_t return_to);
 
 /*
  * Closes a menu and restores the calling screen.
  * Returns the restored CalcMode_t.
  */
-CalcMode_t menu_close(Token_t menu_token);
+CalcMode_t Ui_MenuClose(Token_t menu_token);
 
 /*
  * Inserts a string into the appropriate context:
  * PRGM editor, Y= editor, or normal expression buffer.
  * Updates *ret_mode to MODE_NORMAL on exit.
  */
-void menu_insert_text(const char *ins, CalcMode_t *ret_mode);
+void Ui_MenuInsertText(const char *ins, CalcMode_t *ret_mode);
 
 /*
  * Validates that every CalcMode_t value is covered by the routing table
  * (test_mode_topology.c). Prints each problem; true when there are none.
  */
-bool calc_mode_topology_validate(void);
+bool ModeTopology_Validate(void);
 
 #endif /* MODE_DISPATCHER_H */

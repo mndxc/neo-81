@@ -1034,7 +1034,7 @@ static void test_tokenizer_coverage(void)
     r = eval_expr("4^-.5", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.5), "4^-.5 = 0.5");
 
-    /* Operator between ( and , in a function call — exercises ShuntingYard
+    /* Operator between ( and , in a function call — exercises shunting_yard
        COMMA handler loop body (pop operator before pushing output for arg 2) */
     r = eval_expr("round(3+0.7,0)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0), "round(3+0.7,0) = 4");

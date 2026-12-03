@@ -103,7 +103,7 @@ static void reset_state(void)
 
 /**
  * Load @p body into slot 0 and run it.  Uses slot name "P" so that
- * prgm_slot_is_used(0) returns true and the slot ID is "1".
+ * PrgmUi_SlotIsUsed(0) returns true and the slot ID is "1".
  */
 static void run_program(const char *body)
 {
@@ -525,7 +525,7 @@ static void test_clrhome(void)
 static void test_subroutine(void)
 {
 
-    /* Set up slot 1 as a subroutine (ID "2" per prgm_slot_id_str) */
+    /* Set up slot 1 as a subroutine (ID "2" per Prgm_SlotId) */
 
     /* 1. Subroutine body executes: sets a variable */
     reset_state();
@@ -684,12 +684,12 @@ static void test_nested_subroutine(void)
         reset_state();
         for (uint8_t slot = 1; slot <= depth; slot++) {
             snprintf(name, sizeof name, "S%u", (unsigned)slot);
-            prgm_slot_id_str((uint8_t)(slot + 1), body + 4);
+            Prgm_SlotId((uint8_t)(slot + 1), body + 4);
             memcpy(body, "prgm", 4);
             Prgm_SetName(slot, name);
             Prgm_SetBody(slot, slot == depth ? "1->E" : body);
         }
-        prgm_slot_id_str(1, body + 4);
+        Prgm_SlotId(1, body + 4);
         run_program(body);                      /* program 1 calls slot 1 */
         if (depth == 10) {
             TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.count, "10 deep: no error");

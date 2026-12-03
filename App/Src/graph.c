@@ -1241,16 +1241,16 @@ int32_t Graph_MathYToPx(double y)
 bool Graph_HandleKey(Token_t t)
 {
     switch (Calc_GetMode()) {
-    case MODE_GRAPH_YEQ:          return handle_yeq_mode(t);
-    case MODE_GRAPH_RANGE:        return handle_range_mode(t);
-    case MODE_GRAPH_ZOOM:         return handle_zoom_mode(t);
-    case MODE_GRAPH_ZOOM_FACTORS: return handle_zoom_factors_mode(t);
-    case MODE_GRAPH_ZBOX:         return handle_zbox_mode(t);
-    case MODE_GRAPH_ZOOM_CURSOR:  return handle_zoom_cursor_mode(t);
-    case MODE_GRAPH_DRAW_CURSOR:  return handle_draw_cursor_mode(t);
-    case MODE_GRAPH_TRACE:        return handle_trace_mode(t);
-    case MODE_GRAPH_FREE_CURSOR:  return handle_free_cursor_mode(t);
-    case MODE_GRAPH_PARAM_YEQ:    return handle_param_yeq_mode(t);
+    case MODE_GRAPH_YEQ:          return Yeq_HandleKey(t);
+    case MODE_GRAPH_RANGE:        return Range_HandleKey(t);
+    case MODE_GRAPH_ZOOM:         return Zoom_HandleKey(t);
+    case MODE_GRAPH_ZOOM_FACTORS: return ZoomFactors_HandleKey(t);
+    case MODE_GRAPH_ZBOX:         return ZBox_HandleKey(t);
+    case MODE_GRAPH_ZOOM_CURSOR:  return ZoomCursor_HandleKey(t);
+    case MODE_GRAPH_DRAW_CURSOR:  return DrawCursor_HandleKey(t);
+    case MODE_GRAPH_TRACE:        return Trace_HandleKey(t);
+    case MODE_GRAPH_FREE_CURSOR:  return FreeCursor_HandleKey(t);
+    case MODE_GRAPH_PARAM_YEQ:    return ParamYeq_HandleKey(t);
     default:                      return false;
     }
 }

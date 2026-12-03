@@ -134,12 +134,12 @@ static void yvars_do_y_insert(uint8_t idx)
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
         CalcHistory_UpdateDisplay();
-        ui_update_status_bar();
+        Ui_UpdateStatusBar();
         Platform_LvglUnlock();
-        Update_Calculator_Display();
+        Ui_UpdateCalculatorDisplay();
     } else {
         s_sto_context = false;
-        menu_insert_text(yvars_y_insert[idx], &s_yvars_ms.nav.return_mode);
+        Ui_MenuInsertText(yvars_y_insert[idx], &s_yvars_ms.nav.return_mode);
     }
 }
 
@@ -169,7 +169,7 @@ static void yvars_do_enable(uint8_t idx, bool enable)
     Calc_SetMode(s_yvars_ms.nav.return_mode);
     s_yvars_ms.nav.return_mode = MODE_NORMAL;
 
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 /*---------------------------------------------------------------------------
@@ -197,8 +197,8 @@ static void yvars_on_on_select(int idx, lv_obj_t *screen)
 static void yvars_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    menu_close(TOKEN_Y_VARS);
-    Update_Calculator_Display();
+    Ui_MenuClose(TOKEN_Y_VARS);
+    Ui_UpdateCalculatorDisplay();
 }
 
 /* TOKEN_Y_VARS closes without reopening (return true); other unrecognised
@@ -243,7 +243,7 @@ void Yvars_HideScreen(void) { lv_obj_add_flag  (s_yvars_ms.screen, LV_OBJ_FLAG_H
  * UI Initialization
  *---------------------------------------------------------------------------*/
 
-void ui_init_yvars_screen(void)
+void Yvars_Init(void)
 {
     MenuScreen_Init(&s_yvars_ms, &s_desc, lv_scr_act());
 }
@@ -252,7 +252,7 @@ void ui_init_yvars_screen(void)
  * Display Update
  *---------------------------------------------------------------------------*/
 
-void ui_update_yvars_display(void)
+void Yvars_UpdateDisplay(void)
 {
     MenuScreen_UpdateDisplay(&s_yvars_ms);
 }
@@ -261,10 +261,10 @@ void ui_update_yvars_display(void)
  * Token Handler
  *---------------------------------------------------------------------------*/
 
-bool handle_yvars_menu(Token_t t) { return MenuScreen_HandleToken(&s_yvars_ms, t); }
+bool Yvars_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_yvars_ms, t); }
 
 /*---------------------------------------------------------------------------
- * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
+ * Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
 void Yvars_OpenForSto(const char *expr_to_store)

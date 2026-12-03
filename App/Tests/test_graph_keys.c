@@ -151,20 +151,20 @@ static void test_range_editor(void)
 static void test_zoom_factors(void)
 {
     setup();
-    graph_ui_set_zoom_facts(4.0, 4.0);
+    ZoomFactors_Set(4.0, 4.0);
     UiTest_Press("ZOOM 4");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_ZOOM_FACTORS, UiTest_Mode());
     UiTest_Press("CLEAR 2 ENTER CLEAR 3 ENTER");
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, graph_ui_get_zoom_x_fact());
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 3.0, graph_ui_get_zoom_y_fact());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, ZoomFactors_GetX());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 3.0, ZoomFactors_GetY());
     UiTest_Press("UP CLEAR . 5 DOWN");             /* below 1: refused */
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, graph_ui_get_zoom_x_fact());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, ZoomFactors_GetX());
     UiTest_Press("CLEAR CLEAR");                   /* empty field, then back to ZOOM */
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_ZOOM, UiTest_Mode());
 
     UiTest_Press("4 RANGE");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_RANGE, UiTest_Mode());
-    graph_ui_set_zoom_facts(4.0, 4.0);
+    ZoomFactors_Set(4.0, 4.0);
 
     setup();                                       /* Y= opens the parametric Y= in Param mode */
     Graph_SetParamMode(true);

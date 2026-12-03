@@ -7,7 +7,7 @@
  * to resolve these symbols unchanged.
  *
  * Implementations live in prgm_editor.c (Prgm_GetLine, Prgm_GetNumLines) and
- * ui_prgm.c (prgm_parse_from_store).
+ * ui_prgm.c (Prgm_ParseFromStore).
  */
 #ifndef PRGM_STORE_ACCESS_H
 #define PRGM_STORE_ACCESS_H
@@ -21,6 +21,6 @@ const char *Prgm_GetLine(uint8_t ln);
 uint8_t Prgm_GetNumLines(void);
 
 /** Load slot @p idx from g_prgm_store into the editor working buffer. */
-void prgm_parse_from_store(uint8_t idx);
+void Prgm_ParseFromStore(uint8_t idx);
 
 #endif /* PRGM_STORE_ACCESS_H */

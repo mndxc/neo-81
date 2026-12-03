@@ -135,7 +135,7 @@ void Prgm_SetBody(uint8_t slot, const char *body)
     g_prgm_store.bodies[slot][PRGM_BODY_LEN - 1] = '\0';
 }
 
-void prgm_slot_id_str(uint8_t slot, char *out)
+void Prgm_SlotId(uint8_t slot, char *out)
 {
     if (slot <= 8)       { out[0] = (char)('1' + slot); out[1] = '\0'; }
     else if (slot == 9)  { out[0] = '0';                out[1] = '\0'; }
@@ -206,7 +206,7 @@ int8_t Prgm_LookupSlot(const char *id)
             return (int8_t)i;
         /* Match by canonical slot ID string */
         char slot_id[3];
-        prgm_slot_id_str(i, slot_id);
+        Prgm_SlotId(i, slot_id);
         if (strcmp(slot_id, id) == 0)
             return (int8_t)i;
     }
@@ -376,7 +376,7 @@ static void cmd_prgm_call(const char *line, uint16_t ln)
     prgm_call_stack[prgm_call_top].num_lines = prgm_run_num_lines;
     prgm_call_top++;
     prgm_run_idx       = (uint8_t)idx;
-    prgm_parse_from_store((uint8_t)idx);
+    Prgm_ParseFromStore((uint8_t)idx);
     prgm_run_num_lines = Prgm_GetNumLines();
     prgm_run_pc        = 0;
 }
@@ -704,7 +704,7 @@ static void prgm_execute_line(uint16_t ln)
 }
 
 /** Main synchronous execution loop.  Runs lines from prgm_run_pc until a
- *  pause point or end of program.  Re-entered via handle_prgm_running on
+ *  pause point or end of program.  Re-entered via PrgmUi_HandleRunningKey on
  *  ENTER after Pause/Input/Prompt. */
 bool Prgm_OnPressed(void)
 {
@@ -768,7 +768,7 @@ restart:
         prgm_run_idx       = prgm_call_stack[prgm_call_top].idx;
         prgm_run_pc        = prgm_call_stack[prgm_call_top].pc;
         prgm_run_num_lines = prgm_call_stack[prgm_call_top].num_lines;
-        prgm_parse_from_store(prgm_run_idx);
+        Prgm_ParseFromStore(prgm_run_idx);
         goto restart;
     }
 
@@ -790,7 +790,7 @@ void Prgm_RunStart(uint8_t idx)
     prgm_error         = CALC_OK;
     prgm_break         = false;
     Calc_ClearExpr();
-    prgm_parse_from_store(idx);
+    Prgm_ParseFromStore(idx);
     prgm_run_num_lines = Prgm_GetNumLines();
     Calc_SetMode(MODE_PRGM_RUNNING);
     if (s_out) s_out->show_home();

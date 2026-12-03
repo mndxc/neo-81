@@ -162,7 +162,7 @@ static const uint8_t ARROW_KEY_IDS[] = {
  * @brief Keypad scan task.
  *
  * Scans the matrix every 20ms. On a new keypress, passes the key ID
- * to the calculator core via Process_Hardware_Key(). Simple debounce
+ * to the calculator core via Dispatch_HardwareKey(). Simple debounce
  * is achieved by requiring the key ID to change between scans.
  *
  * Arrow keys (UP/DOWN/LEFT/RIGHT) additionally auto-repeat when held:
@@ -186,7 +186,7 @@ void StartKeypadTask(void const *argument)
             if (current_key != last_key) {
                 /* New keypress — fire immediately */
                 HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_13);
-                Process_Hardware_Key(current_key);
+                Dispatch_HardwareKey(current_key);
                 hold_ticks = 0;
             } else {
                 /* Same key held — repeat only for arrow keys */
@@ -201,7 +201,7 @@ void StartKeypadTask(void const *argument)
                         (hold_ticks > KEY_REPEAT_DELAY_TICKS &&
                          after % KEY_REPEAT_RATE_TICKS == 0)) {
                         HAL_GPIO_TogglePin(GPIOG, GPIO_PIN_13);
-                        Process_Hardware_Key(current_key);
+                        Dispatch_HardwareKey(current_key);
                     }
                 }
             }

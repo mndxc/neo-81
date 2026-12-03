@@ -2,11 +2,11 @@
  * @file  mode_dispatcher.c
  * @brief Token dispatch table and FreeRTOS calculator core task.
  *
- * Execute_Token() is the single entry point for all calculator token processing.
+ * Dispatch_Token() is the single entry point for all calculator token processing.
  * It walks a static routing table (k_route_table[]) and invokes the first
  * matching handler that returns true.
  *
- * Navigation helpers (hide_all_screens, menu_open/close, menu_insert_text)
+ * Navigation helpers (Ui_HideAllScreens, Ui_MenuOpen/close, Ui_MenuInsertText)
  * live here because they are called only from mode handler modules
  * that already depend on this layer.
  */
@@ -67,7 +67,7 @@ extern const uint32_t TI81_LookupTable_Size;
 
 /* Hides every graph editor, menu overlay, and the graph canvas.
  * Must be called inside Platform_LvglLock(). */
-void hide_all_screens(void)
+void Ui_HideAllScreens(void)
 {
     Graph_HideYeqScreen();
     ParamYeq_HideScreen();
@@ -87,29 +87,29 @@ void hide_all_screens(void)
     Yvars_HideScreen();
     Reset_HideScreen();
     Error_HideScreen();
-    hide_prgm_screens();
+    PrgmUi_HideScreens();
     Graph_SetVisible(false);
 }
 
 /* Opens a menu (MATH, TEST, or MATRIX) from any screen.
  * return_to: the mode to restore when the menu is closed.
  * Hides all screens first so no overlay leaks through. */
-void menu_open(Token_t menu_token, CalcMode_t return_to)
+void Ui_MenuOpen(Token_t menu_token, CalcMode_t return_to)
 {
     Platform_LvglLock();
-    hide_all_screens();
+    Ui_HideAllScreens();
     switch (menu_token) {
     case TOKEN_MATH:
-        math_menu_open(return_to);
+        Math_MenuOpen(return_to);
         break;
     case TOKEN_TEST:
-        test_menu_open(return_to);
+        Test_MenuOpen(return_to);
         break;
     case TOKEN_MATRX:
         Matrix_MenuOpen(return_to);
         break;
     case TOKEN_PRGM:
-        prgm_menu_open(return_to);
+        PrgmUi_MenuOpen(return_to);
         break;
     case TOKEN_STAT:
         Stat_MenuOpen(return_to);
@@ -132,21 +132,21 @@ void menu_open(Token_t menu_token, CalcMode_t return_to)
 /* Closes a menu and restores the calling screen.
  * Returns the restored CalcMode_t (MODE_NORMAL or MODE_GRAPH_YEQ).
  * Does NOT fall through; callers decide whether to return or break. */
-CalcMode_t menu_close(Token_t menu_token)
+CalcMode_t Ui_MenuClose(Token_t menu_token)
 {
     CalcMode_t ret;
     switch (menu_token) {
     case TOKEN_MATH:
-        ret = math_menu_close();
+        ret = Math_MenuClose();
         break;
     case TOKEN_TEST:
-        ret = test_menu_close();
+        ret = Test_MenuClose();
         break;
     case TOKEN_MATRX:
         ret = Matrix_MenuClose();
         break;
     case TOKEN_PRGM:
-        ret = prgm_menu_close();
+        ret = PrgmUi_MenuClose();
         break;
     case TOKEN_STAT:
         ret = Stat_MenuClose();
@@ -175,7 +175,7 @@ CalcMode_t menu_close(Token_t menu_token)
     Draw_HideScreen();
     Vars_HideScreen();
     Yvars_HideScreen();
-    hide_prgm_screens();
+    PrgmUi_HideScreens();
     if (ret == MODE_GRAPH_YEQ)
         Graph_ShowYeqScreen();
     Platform_LvglUnlock();
@@ -187,30 +187,30 @@ CalcMode_t menu_close(Token_t menu_token)
  *        into either the Y= editor or the normal calculator context, then
  *        returns context via pointers.
  */
-void menu_insert_text(const char *ins, CalcMode_t *ret_mode)
+void Ui_MenuInsertText(const char *ins, CalcMode_t *ret_mode)
 {
     if (*ret_mode == MODE_PRGM_EDITOR) {
         PrgmEditor_MenuInsert(ins);
     } else if (*ret_mode == MODE_GRAPH_YEQ) {
         Calc_SetMode(MODE_GRAPH_YEQ);
-        graph_ui_yeq_insert(ins);
+        Yeq_Insert(ins);
     } else {
         Calc_SetMode(MODE_NORMAL);
-        expr_insert_str(ins);
-        Update_Calculator_Display();
+        ExprEditor_Insert(ins);
+        Ui_UpdateCalculatorDisplay();
     }
     *ret_mode = MODE_NORMAL;
 }
 
 /*---------------------------------------------------------------------------
- * Execute_Token dispatch infrastructure
+ * Dispatch_Token dispatch infrastructure
  *---------------------------------------------------------------------------*/
 
 typedef bool (*ModeHandler_fn)(Token_t);
 typedef bool (*ModePredicate_fn)(Token_t);
 
 /**
- * Registers one routing path in Execute_Token's dispatch table.
+ * Registers one routing path in Dispatch_Token's dispatch table.
  * If pred is NULL, the entry fires when current_mode == mode.
  * If pred is non-NULL, pred(t) is called instead of the mode comparison.
  * The final table entry uses pred_always (always returns true) as the fallback.
@@ -224,9 +224,9 @@ typedef struct {
 #define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
 
 /* Thin wrappers for handlers whose signatures differ from ModeHandler_fn. */
-static bool dispatch_matrix_menu(Token_t t) { return handle_matrix_menu(t); }
-static bool dispatch_matrix_edit(Token_t t) { handle_matrix_edit(t); return true; }
-static bool dispatch_stat_menu(Token_t t)   { return handle_stat_menu(t); }
+static bool dispatch_matrix_menu(Token_t t) { return Matrix_HandleKey(t); }
+static bool dispatch_matrix_edit(Token_t t) { Matrix_HandleEditKey(t); return true; }
+static bool dispatch_stat_menu(Token_t t)   { return Stat_HandleKey(t); }
 
 /*---------------------------------------------------------------------------
  * Route handlers
@@ -259,8 +259,8 @@ static bool route_token_on(Token_t t)
     Prgm_ResetExecutionState();
     Platform_LvglLock();
     lv_obj_del(saving_lbl);
-    hide_all_screens();
-    ui_update_status_bar();
+    Ui_HideAllScreens();
+    Ui_UpdateStatusBar();
     Platform_LvglUnlock();
 
     if (power_down) {
@@ -276,29 +276,29 @@ static bool route_token_quit(Token_t t)
     Calc_SetReturnMode(MODE_NORMAL);
     Prgm_ResetExecutionState();
     Platform_LvglLock();
-    hide_all_screens();
-    ui_update_status_bar();
+    Ui_HideAllScreens();
+    Ui_UpdateStatusBar();
     Platform_LvglUnlock();
     return true;
 }
 
-static bool route_token_mode(Token_t t)  { (void)t; ui_mode_open(); return true; }
+static bool route_token_mode(Token_t t)  { (void)t; UiMode_Open(); return true; }
 
 static bool route_token_reset(Token_t t)
 {
     (void)t;
     Platform_LvglLock();
-    hide_all_screens();
+    Ui_HideAllScreens();
     Platform_LvglUnlock();
     Reset_MenuOpen(Calc_GetMode());
     return true;
 }
 
 /* MODE_PRGM_RUNNING always consumes the token regardless of handler return. */
-static bool route_prgm_running(Token_t t) { handle_prgm_running(t); return true; }
+static bool route_prgm_running(Token_t t) { PrgmUi_HandleRunningKey(t); return true; }
 
 /* Normal-mode fallback: always fires last, always consumes the token. */
-static bool route_normal_mode(Token_t t)  { handle_normal_mode(t);  return true; }
+static bool route_normal_mode(Token_t t)  { Input_HandleKey(t);  return true; }
 
 /*---------------------------------------------------------------------------
  * Route predicates
@@ -342,7 +342,7 @@ static bool pred_graph_mode(Token_t t) {
 static bool pred_always     (Token_t t) { (void)t; return true; }
 
 /*---------------------------------------------------------------------------
- * Unified routing table — every Execute_Token path in dispatch order.
+ * Unified routing table — every Dispatch_Token path in dispatch order.
  * If pred is NULL, the entry fires when current_mode == mode.
  * If pred is non-NULL, pred(t) determines whether the entry fires.
  * First matching entry whose handler returns true stops dispatch.
@@ -350,45 +350,45 @@ static bool pred_always     (Token_t t) { (void)t; return true; }
  *---------------------------------------------------------------------------*/
 static const ModeRegistration_t k_route_table[] = {
     /* Global token overrides — highest priority regardless of mode ----------*/
-    { MODE_NORMAL,             pred_token_on,    route_token_on          },
-    { MODE_NORMAL,             pred_token_quit,  route_token_quit        },
-    { MODE_NORMAL,             pred_token_mode,  route_token_mode        },
-    { MODE_NORMAL,             pred_token_reset, route_token_reset       },
+    { MODE_NORMAL,           pred_token_on,      route_token_on           },
+    { MODE_NORMAL,           pred_token_quit,    route_token_quit         },
+    { MODE_NORMAL,           pred_token_mode,    route_token_mode         },
+    { MODE_NORMAL,           pred_token_reset,   route_token_reset        },
     /* Program execution intercept (before per-mode table) ------------------*/
-    { MODE_PRGM_RUNNING,       NULL,             route_prgm_running      },
+    { MODE_PRGM_RUNNING,     NULL,               route_prgm_running       },
     /* Graph sub-modes — single entry; Graph_HandleKey in graph.c dispatches. */
-    { MODE_NORMAL,             pred_graph_mode,  Graph_HandleKey         },
-    { MODE_MODE_SCREEN,        NULL,             handle_mode_screen      },
-    { MODE_MATH_MENU,          NULL,             handle_math_menu        },
-    { MODE_TEST_MENU,          NULL,             handle_test_menu        },
-    { MODE_MATRIX_MENU,        NULL,             dispatch_matrix_menu    },
-    { MODE_MATRIX_EDIT,        NULL,             dispatch_matrix_edit    },
-    { MODE_STAT_MENU,          NULL,             dispatch_stat_menu      },
-    { MODE_STAT_EDIT,          NULL,             handle_stat_edit        },
-    { MODE_STAT_RESULTS,       NULL,             handle_stat_results     },
-    { MODE_DRAW_MENU,          NULL,             handle_draw_menu        },
-    { MODE_VARS_MENU,          NULL,             handle_vars_menu        },
-    { MODE_YVARS_MENU,         NULL,             handle_yvars_menu       },
-    { MODE_PRGM_MENU,          NULL,             handle_prgm_menu        },
-    { MODE_PRGM_CTL_MENU,      NULL,             handle_prgm_ctl_menu    },
-    { MODE_PRGM_IO_MENU,       NULL,             handle_prgm_io_menu     },
-    { MODE_PRGM_EXEC_MENU,     NULL,             handle_prgm_exec_menu   },
-    { MODE_PRGM_MODE_NUMBER,   NULL,             handle_prgm_mode_number },
-    { MODE_PRGM_MODE_GRAPH,    NULL,             handle_prgm_mode_graph  },
-    { MODE_RESET_CONFIRM,      NULL,             handle_reset_confirm    },
-    { MODE_ERROR_SCREEN,       NULL,             handle_error_screen     },
+    { MODE_NORMAL,           pred_graph_mode,    Graph_HandleKey          },
+    { MODE_MODE_SCREEN,      NULL,               UiMode_HandleKey         },
+    { MODE_MATH_MENU,        NULL,               Math_HandleKey           },
+    { MODE_TEST_MENU,        NULL,               Test_HandleKey           },
+    { MODE_MATRIX_MENU,      NULL,               dispatch_matrix_menu     },
+    { MODE_MATRIX_EDIT,      NULL,               dispatch_matrix_edit     },
+    { MODE_STAT_MENU,        NULL,               dispatch_stat_menu       },
+    { MODE_STAT_EDIT,        NULL,               Stat_HandleEditKey       },
+    { MODE_STAT_RESULTS,     NULL,               Stat_HandleResultsKey    },
+    { MODE_DRAW_MENU,        NULL,               Draw_HandleKey           },
+    { MODE_VARS_MENU,        NULL,               Vars_HandleKey           },
+    { MODE_YVARS_MENU,       NULL,               Yvars_HandleKey          },
+    { MODE_PRGM_MENU,        NULL,               PrgmUi_HandleMenuKey     },
+    { MODE_PRGM_CTL_MENU,    NULL,               PrgmCtl_HandleKey        },
+    { MODE_PRGM_IO_MENU,     NULL,               PrgmIo_HandleKey         },
+    { MODE_PRGM_EXEC_MENU,   NULL,               PrgmExecMenu_HandleKey   },
+    { MODE_PRGM_MODE_NUMBER, NULL,               PrgmMode_HandleNumberKey },
+    { MODE_PRGM_MODE_GRAPH,  NULL,               PrgmMode_HandleGraphKey  },
+    { MODE_RESET_CONFIRM,    NULL,               Reset_HandleKey          },
+    { MODE_ERROR_SCREEN,     NULL,               Error_HandleKey          },
     /* ALPHA_LOCK compound conditions (also fire when ALPHA_LOCK+return_mode) */
-    { MODE_PRGM_NEW_NAME,      pred_prgm_new_name, handle_prgm_new_name },
-    { MODE_PRGM_EDITOR,        pred_prgm_editor,   handle_prgm_editor   },
+    { MODE_PRGM_NEW_NAME,    pred_prgm_new_name, PrgmUi_HandleNameKey     },
+    { MODE_PRGM_EDITOR,      pred_prgm_editor,   PrgmUi_HandleEditorKey   },
     /* STO intercept and normal-mode fallback --------------------------------*/
-    { MODE_NORMAL,             pred_always,      route_normal_mode       },
+    { MODE_NORMAL,           pred_always,        route_normal_mode        },
 };
 
 /**
  * @brief Processes a single calculator token from the keypad queue.
  * @param t  Token to execute.
  */
-void Execute_Token(Token_t t)
+void Dispatch_Token(Token_t t)
 {
     for (size_t i = 0; i < ARRAY_SIZE(k_route_table); i++) {
         const ModeRegistration_t *e = &k_route_table[i];
@@ -405,7 +405,7 @@ void Execute_Token(Token_t t)
  * @brief Translates a hardware key ID into a token and posts it to the queue.
  * @param key_id  Raw hardware key identifier from Keypad_Scan().
  */
-void Process_Hardware_Key(uint8_t key_id)
+void Dispatch_HardwareKey(uint8_t key_id)
 {
     if (key_id == 0)
         return;
@@ -422,7 +422,7 @@ void Process_Hardware_Key(uint8_t key_id)
         Calc_SetReturnMode(MODE_NORMAL);
         if (token_to_send == TOKEN_NONE) {
             Platform_LvglLock();
-            ui_update_status_bar();
+            Ui_UpdateStatusBar();
             Platform_LvglUnlock();
             return;
         }
@@ -435,7 +435,7 @@ void Process_Hardware_Key(uint8_t key_id)
             token_to_send = key.normal;
             if (token_to_send == TOKEN_NONE) {
                 Platform_LvglLock();
-                ui_update_status_bar();
+                Ui_UpdateStatusBar();
                 Platform_LvglUnlock();
                 return;
             }
@@ -445,7 +445,7 @@ void Process_Hardware_Key(uint8_t key_id)
             Calc_SetMode(Calc_GetReturnMode());
             Calc_SetReturnMode(MODE_NORMAL);
             Platform_LvglLock();
-            ui_update_status_bar();
+            Ui_UpdateStatusBar();
             Platform_LvglUnlock();
             return;
         }
@@ -474,7 +474,7 @@ void Process_Hardware_Key(uint8_t key_id)
             Calc_SetMode(MODE_2ND);
         }
         Platform_LvglLock();
-        ui_update_status_bar();
+        Ui_UpdateStatusBar();
         Platform_LvglUnlock();
         return;
     }
@@ -487,7 +487,7 @@ void Process_Hardware_Key(uint8_t key_id)
             Calc_SetMode(MODE_ALPHA);
         }
         Platform_LvglLock();
-        ui_update_status_bar();
+        Ui_UpdateStatusBar();
         Platform_LvglUnlock();
         return;
     }
@@ -495,7 +495,7 @@ void Process_Hardware_Key(uint8_t key_id)
         Calc_SetReturnMode(Calc_GetMode());
         Calc_SetMode(MODE_ALPHA_LOCK);
         Platform_LvglLock();
-        ui_update_status_bar();
+        Ui_UpdateStatusBar();
         Platform_LvglUnlock();
         return;
     }
@@ -533,28 +533,28 @@ void App_UiInit(void)
 {
     Platform_LvglLock();
     UiMainDisplay_Init();
-    ui_init_graph_screens();
-    ui_mode_init();
-    ui_init_math_screen();
-    ui_init_test_screen();
-    ui_init_matrix_screen();
-    ui_init_stat_screen();
-    ui_init_stat_edit_screen();
-    ui_init_stat_results_screen();
-    ui_init_draw_screen();
-    ui_init_vars_screen();
-    ui_init_yvars_screen();
-    ui_init_reset_screen();
-    ui_init_error_screen();
-    ui_init_prgm_screens();
-    ui_update_zoom_display();
-    ui_update_mode_display();
-    ui_update_math_display();
-    ui_update_matrix_display();
-    ui_update_matrix_edit_display();
-    ui_update_stat_display();
-    ui_update_vars_display();
-    ui_update_yvars_display();
+    GraphUi_Init();
+    UiMode_Init();
+    Math_Init();
+    Test_Init();
+    Matrix_Init();
+    Stat_Init();
+    Stat_InitEdit();
+    Stat_InitResults();
+    Draw_Init();
+    Vars_Init();
+    Yvars_Init();
+    Reset_Init();
+    Error_Init();
+    PrgmUi_Init();
+    Zoom_UpdateDisplay();
+    UiMode_UpdateDisplay();
+    Math_UpdateDisplay();
+    Matrix_UpdateDisplay();
+    Matrix_UpdateEditDisplay();
+    Stat_UpdateDisplay();
+    Vars_UpdateDisplay();
+    Yvars_UpdateDisplay();
     CalcContext_t *ctx = CalcState_Get();
     ctx->y_equations = Graph_GetState()->equations;
     ctx->y_count     = GRAPH_NUM_EQ;
@@ -564,17 +564,17 @@ void App_UiInit(void)
     ctx->stat_set = calc_stat_set;
     Prgm_Init();
 
-    ui_refresh_display();
+    UiDisplay_Refresh();
 
     {
         const PersistBlock_t *saved = Persist_Load();
         if (saved != NULL) {
             Persist_ApplyBlock(saved);
-            ui_refresh_display();
-            graph_ui_sync_yeq_labels();
-            ui_update_mode_display();
-            ui_update_range_display();
-            ui_update_zoom_factors_display();
+            UiDisplay_Refresh();
+            Yeq_SyncLabels();
+            UiMode_UpdateDisplay();
+            Range_UpdateDisplay();
+            ZoomFactors_UpdateDisplay();
         }
     }
 
@@ -600,12 +600,12 @@ void App_UiInit(void)
  * Adding a 32nd mode without updating either the table or known_special_cases
  * causes this function to return false and print a diagnostic.
  */
-bool calc_mode_topology_validate(void)
+bool ModeTopology_Validate(void)
 {
     static const CalcMode_t known_special_cases[] = {
-        MODE_NORMAL,      /* base mode: no dedicated entry; falls to handle_normal_mode */
-        MODE_2ND,         /* overlay: no dedicated entry; falls to handle_normal_mode */
-        MODE_ALPHA,       /* overlay: no dedicated entry; falls to handle_normal_mode */
+        MODE_NORMAL,      /* base mode: no dedicated entry; falls to Input_HandleKey */
+        MODE_2ND,         /* overlay: no dedicated entry; falls to Input_HandleKey */
+        MODE_ALPHA,       /* overlay: no dedicated entry; falls to Input_HandleKey */
         MODE_ALPHA_LOCK,  /* compound preds (pred_prgm_new_name/pred_prgm_editor) cover
                            * the ALPHA_LOCK+return_mode sub-cases; base case falls through */
     };

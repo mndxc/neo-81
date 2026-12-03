@@ -22,27 +22,27 @@ void Zoom_HideScreen(void);
  *---------------------------------------------------------------------------*/
 
 /** Create all LVGL objects for the ZOOM menu screen.
- *  Called once from ui_init_graph_screens() during startup. */
-void ui_init_zoom_screen(lv_obj_t *parent);
+ *  Called once from GraphUi_Init() during startup. */
+void Zoom_Init(lv_obj_t *parent);
 
 /*---------------------------------------------------------------------------
  * Display helpers
  *---------------------------------------------------------------------------*/
 
 /** Redraw ZOOM item rows. */
-void ui_update_zoom_display(void);
+void Zoom_UpdateDisplay(void);
 
 /*---------------------------------------------------------------------------
  * State helpers
  *---------------------------------------------------------------------------*/
 
 /** Reset ZOOM menu cursor/scroll to zero. Called from graph_ui.c nav helpers. */
-void zoom_menu_reset(void);
+void Zoom_Reset(void);
 
 /*---------------------------------------------------------------------------
- * Token handler (called from Execute_Token dispatcher)
+ * Token handler (called from Dispatch_Token dispatcher)
  *---------------------------------------------------------------------------*/
 
-bool handle_zoom_mode(Token_t t);
+bool Zoom_HandleKey(Token_t t);
 
 #endif /* UI_GRAPH_ZOOM_H */

@@ -17,23 +17,23 @@
  *---------------------------------------------------------------------------*/
 
 /** Creates all LVGL objects for the CTL sub-menu screen (hidden at start). */
-void ui_init_prgm_ctl_screen(lv_obj_t *parent);
+void PrgmCtl_Init(lv_obj_t *parent);
 
 /**
  * @brief Unhide the CTL screen, reset navigation state, and refresh the display.
- *        Called by prgm_submenu_tab_switch() and the TOKEN_PRGM handler in
- *        handle_prgm_editor(), already under Platform_LvglLock().
+ *        Called by PrgmUi_SwitchSubmenuTab() and the TOKEN_PRGM handler in
+ *        PrgmUi_HandleEditorKey(), already under Platform_LvglLock().
  */
-void ui_prgm_ctl_reset_and_show(void);
+void PrgmCtl_Show(void);
 
 /** Hide the CTL screen.  NULL-safe. */
-void ui_prgm_ctl_hide(void);
+void PrgmCtl_Hide(void);
 
 /** Redraws CTL sub-menu labels with current cursor highlight.
  *  Must be called under Platform_LvglLock(). */
-void ui_update_prgm_ctl_display(void);
+void PrgmCtl_UpdateDisplay(void);
 
 /** Token handler for MODE_PRGM_CTL_MENU. Returns true to consume the token. */
-bool handle_prgm_ctl_menu(Token_t t);
+bool PrgmCtl_HandleKey(Token_t t);
 
 #endif /* UI_PRGM_CTL_H */

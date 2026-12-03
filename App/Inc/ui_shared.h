@@ -30,25 +30,25 @@ extern const lv_font_t jetbrains_mono_20;
 /* LVGL mutex wrappers */
 
 /* Screen creation */
-lv_obj_t *screen_create(lv_obj_t *parent);
+lv_obj_t *Ui_CreateScreen(lv_obj_t *parent);
 
 /* Navigation */
-void hide_all_screens(void);
-void nav_to(CalcMode_t target);
+void Ui_HideAllScreens(void);
+void Ui_NavTo(CalcMode_t target);
 
 /* Display refresh */
-void Update_Calculator_Display(void);
-void ui_update_status_bar(void);
+void Ui_UpdateCalculatorDisplay(void);
+void Ui_UpdateStatusBar(void);
 
 /* Menu lifecycle */
-CalcMode_t menu_close(Token_t menu_token);
-void       menu_open(Token_t menu_token, CalcMode_t return_to);
-void       menu_insert_text(const char *ins, CalcMode_t *ret_mode);
+CalcMode_t Ui_MenuClose(Token_t menu_token);
+void       Ui_MenuOpen(Token_t menu_token, CalcMode_t return_to);
+void       Ui_MenuInsertText(const char *ins, CalcMode_t *ret_mode);
 
 /* Cursor rendering — shared across all expression-editor screens */
-void cursor_box_create(lv_obj_t *parent, bool start_hidden,
+void Ui_CreateCursorBox(lv_obj_t *parent, bool start_hidden,
                        lv_obj_t **out_box, lv_obj_t **out_inner);
-void cursor_render(lv_obj_t *box, lv_obj_t *inner, lv_obj_t *parent_label,
+void Ui_RenderCursor(lv_obj_t *box, lv_obj_t *inner, lv_obj_t *parent_label,
                    uint32_t glyph_pos, bool visible, CalcMode_t mode, bool insert);
 
 #endif /* APP_UI_SHARED_H */

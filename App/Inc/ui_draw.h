@@ -27,14 +27,14 @@ void Draw_HideScreen(void);
 /** Initialises DRAW menu state and shows the screen. Called under Platform_LvglLock(). */
 void       Draw_MenuOpen(CalcMode_t return_to);
 
-/** Resets DRAW menu state and returns the saved return mode. Called from menu_close(). */
+/** Resets DRAW menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Draw_MenuClose(void);
 
 /** Creates the DRAW menu screen (hidden at start). */
-void ui_init_draw_screen(void);
+void Draw_Init(void);
 
 /** Token handler for MODE_DRAW_MENU.  Returns true to consume token. */
-bool handle_draw_menu(Token_t t);
+bool Draw_HandleKey(Token_t t);
 
 /**
  * @brief Try to execute a DRAW command from the current expression buffer.
@@ -45,6 +45,6 @@ bool handle_draw_menu(Token_t t);
  * showing "Done" and clearing the expression buffer.
  * Returns false if not a DRAW command (caller falls through to Calc_Evaluate).
  */
-bool try_execute_draw_command(void);
+bool Draw_TryExecute(void);
 
 #endif /* APP_UI_DRAW_H */

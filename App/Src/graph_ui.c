@@ -140,7 +140,7 @@ static void ui_init_yeq_screen(lv_obj_t *parent)
         lv_label_set_text(ui_lbl_yeq_eq[i], "");
     }
 
-    cursor_box_create(ui_graph_yeq_screen, true, &yeq_cursor_box, &yeq_cursor_inner);
+    Ui_CreateCursorBox(ui_graph_yeq_screen, true, &yeq_cursor_box, &yeq_cursor_inner);
 }
 
 
@@ -153,14 +153,14 @@ static void ui_init_yeq_screen(lv_obj_t *parent)
  * @brief Creates the Y=, RANGE, ZOOM, ZOOM FACTORS screens and graph canvas.
  *        Called once from StartCalcCoreTask under Platform_LvglLock().
  */
-void ui_init_graph_screens(void)
+void GraphUi_Init(void)
 {
     lv_obj_t *scr = lv_scr_act();
 
     ui_init_yeq_screen(scr);
-    param_yeq_init_screen(scr);
-    graph_ui_range_init_screens(scr);   /* RANGE + ZOOM FACTORS (graph_ui_range.c) */
-    ui_init_zoom_screen(scr);
+    ParamYeq_Init(scr);
+    Range_Init(scr);   /* RANGE + ZOOM FACTORS (graph_ui_range.c) */
+    Zoom_Init(scr);
 
     /* Init graph canvas */
     Graph_Init(scr);
@@ -175,7 +175,7 @@ void ui_init_graph_screens(void)
  * @brief Reflows Y= row positions after equation text changes.
  *        Must be called under Platform_LvglLock().
  */
-void yeq_reflow_rows(void)
+void Yeq_ReflowRows(void)
 {
     lv_obj_update_layout(ui_graph_yeq_screen);
     int32_t y = 4;
@@ -193,18 +193,18 @@ void yeq_reflow_rows(void)
  * @brief Positions the Y= equation editor cursor.
  *        Called from cursor_timer_cb — must NOT call Platform_LvglLock().
  */
-void yeq_cursor_update(void)
+void Yeq_UpdateCursor(void)
 {
     if (yeq_cursor_box == NULL) return;
     if (s_yeq.on_equal) {
-        cursor_render(yeq_cursor_box, yeq_cursor_inner,
+        Ui_RenderCursor(yeq_cursor_box, yeq_cursor_inner,
                       ui_lbl_yeq_equal[s_yeq.selected], 0,
                       Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
     } else {
         if (ui_lbl_yeq_eq[s_yeq.selected] == NULL) return;
         const char *txt = lv_label_get_text(ui_lbl_yeq_eq[s_yeq.selected]);
         uint32_t glyph_pos = ExprUtil_Utf8ByteToGlyph(txt, s_yeq.cursor_pos);
-        cursor_render(yeq_cursor_box, yeq_cursor_inner,
+        Ui_RenderCursor(yeq_cursor_box, yeq_cursor_inner,
                       ui_lbl_yeq_eq[s_yeq.selected], glyph_pos,
                       Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
     }
@@ -244,8 +244,8 @@ static uint8_t find_first_active_eq(void)
 
 /* Enter ZBox rubber-band selection mode.
  * Kept here (not in ui_graph_zoom.c) because it transitions into MODE_GRAPH_ZBOX,
- * which is owned by handle_zbox_mode in this file. Declared in graph_ui.h. */
-void zoom_enter_zbox(void)
+ * which is owned by ZBox_HandleKey in this file. Declared in graph_ui.h. */
+void Zoom_EnterBox(void)
 {
     Graph_ResetZBox();
     Calc_SetMode(MODE_GRAPH_ZBOX);
@@ -264,8 +264,8 @@ static uint8_t s_zoom_cursor_op = 0;
  * Integer (op=3).  Reuses the ZBox pixel cursor state (px, py) and draw call for
  * the crosshair; corner1_set is always false so no rectangle is drawn.
  * Kept here (not in ui_graph_zoom.c) because it transitions into
- * MODE_GRAPH_ZOOM_CURSOR, which is owned by handle_zoom_cursor_mode below. */
-void zoom_enter_cursor_pick(uint8_t op)
+ * MODE_GRAPH_ZOOM_CURSOR, which is owned by ZoomCursor_HandleKey below. */
+void Zoom_EnterCursorPick(uint8_t op)
 {
     s_zoom_cursor_op = op;
     Graph_ResetZBox();  /* px = GRAPH_W/2, py = GRAPH_H/2, corner1_set = false */
@@ -291,7 +291,7 @@ typedef struct {
 
 static DrawCursorState_t s_draw_cursor;
 
-void draw_enter_cursor_pick(uint8_t op)
+void Draw_EnterCursorPick(uint8_t op)
 {
     s_draw_cursor.op           = op;
     s_draw_cursor.first_picked = false;
@@ -313,7 +313,7 @@ void draw_enter_cursor_pick(uint8_t op)
 
 /** Sync all Y= equation labels from graph_state after a persist load.
  *  Caller must hold Platform_LvglLock(). */
-void graph_ui_sync_yeq_labels(void)
+void Yeq_SyncLabels(void)
 {
     for (int i = 0; i < GRAPH_NUM_EQ; i++)
         lv_label_set_text(ui_lbl_yeq_eq[i], Graph_GetState()->equations[i]);
@@ -322,13 +322,13 @@ void graph_ui_sync_yeq_labels(void)
 
 /**
  * @brief Insert @p ins into the active Y= equation at the cursor, restore
- *        the Y= screen, and update the display.  Called from menu_insert_text,
+ *        the Y= screen, and update the display.  Called from Ui_MenuInsertText,
  *        math_menu_insert, and test_menu_insert in calculator_core.c when the
  *        return mode is MODE_GRAPH_YEQ.
  *
  * Sets current_mode = MODE_GRAPH_YEQ and acquires Platform_LvglLock() internally.
  */
-void graph_ui_yeq_insert(const char *ins)
+void Yeq_Insert(const char *ins)
 {
     Calc_SetMode(MODE_GRAPH_YEQ);
     char *eq = Graph_GetEquationBuf(s_yeq.selected);
@@ -343,13 +343,13 @@ void graph_ui_yeq_insert(const char *ins)
     Platform_LvglLock();
     lv_obj_clear_flag(ui_graph_yeq_screen, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-    yeq_reflow_rows();
-    yeq_cursor_update();
+    Yeq_ReflowRows();
+    Yeq_UpdateCursor();
     Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------
- * nav_to — navigates to a graph-related screen from any current mode
+ * Ui_NavTo — navigates to a graph-related screen from any current mode
  *---------------------------------------------------------------------------*/
 
 /**
@@ -358,10 +358,10 @@ void graph_ui_yeq_insert(const char *ins)
  * Handles all hide/show/state-reset logic in one place.
  * Pass MODE_NORMAL to press GRAPH: renders the graph canvas.
  */
-void nav_to(CalcMode_t target)
+void Ui_NavTo(CalcMode_t target)
 {
     Platform_LvglLock();
-    hide_all_screens();
+    Ui_HideAllScreens();
     Calc_SetMode(target);
 
     switch (target) {
@@ -373,20 +373,20 @@ void nav_to(CalcMode_t target)
         for (int i = 0; i < GRAPH_NUM_EQ; i++)
             lv_label_set_text(ui_lbl_yeq_eq[i], Graph_GetState()->equations[i]);
         yeq_update_highlight();
-        yeq_reflow_rows();
-        yeq_cursor_update();
+        Yeq_ReflowRows();
+        Yeq_UpdateCursor();
         break;
 
     case MODE_GRAPH_RANGE:
         Graph_SetActive(false);
-        range_nav_enter();
+        Range_Enter();
         break;
 
     case MODE_GRAPH_ZOOM:
         Graph_SetActive(false);
-        zoom_menu_reset();
+        Zoom_Reset();
         Zoom_ShowScreen();
-        ui_update_zoom_display();
+        Zoom_UpdateDisplay();
         break;
 
     case MODE_NORMAL:  /* fall-through from sub-modes that don't use free cursor */
@@ -437,7 +437,7 @@ void nav_to(CalcMode_t target)
 
     case MODE_GRAPH_PARAM_YEQ:
         Graph_SetActive(false);
-        param_yeq_nav_enter();
+        ParamYeq_Enter();
         break;
 
     default:
@@ -500,7 +500,7 @@ static bool yeq_cursor_move(Token_t t)
         return false;
     }
     Platform_LvglLock();
-    yeq_cursor_update();
+    Yeq_UpdateCursor();
     Platform_LvglUnlock();
     return true;
 }
@@ -533,8 +533,8 @@ static bool yeq_row_switch(Token_t t)
     }
     Platform_LvglLock();
     yeq_update_highlight();
-    yeq_reflow_rows();
-    yeq_cursor_update();
+    Yeq_ReflowRows();
+    Yeq_UpdateCursor();
     Platform_LvglUnlock();
     return true;
 }
@@ -558,8 +558,8 @@ static void yeq_del_at_cursor(void)
     s_yeq.cursor_pos = prev;
     Platform_LvglLock();
     lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-    yeq_reflow_rows();
-    yeq_cursor_update();
+    Yeq_ReflowRows();
+    Yeq_UpdateCursor();
     Platform_LvglUnlock();
 }
 
@@ -567,19 +567,19 @@ static bool handle_yeq_navigation(Token_t t)
 {
     char *eq = Graph_GetEquationBuf(s_yeq.selected);
     switch (t) {
-    case TOKEN_GRAPH:    nav_to(MODE_GRAPH_FREE_CURSOR);            return true;
-    case TOKEN_RANGE:    nav_to(MODE_GRAPH_RANGE);                 return true;
-    case TOKEN_ZOOM:     zoom_menu_reset(); nav_to(MODE_GRAPH_ZOOM); return true;
-    case TOKEN_TRACE:    nav_to(MODE_GRAPH_TRACE);                 return true;
+    case TOKEN_GRAPH:    Ui_NavTo(MODE_GRAPH_FREE_CURSOR);            return true;
+    case TOKEN_RANGE:    Ui_NavTo(MODE_GRAPH_RANGE);                 return true;
+    case TOKEN_ZOOM:     Zoom_Reset(); Ui_NavTo(MODE_GRAPH_ZOOM); return true;
+    case TOKEN_TRACE:    Ui_NavTo(MODE_GRAPH_TRACE);                 return true;
     case TOKEN_Y_EQUALS:
         Calc_SetMode(MODE_NORMAL);
-        Platform_LvglLock(); hide_all_screens(); Platform_LvglUnlock();
+        Platform_LvglLock(); Ui_HideAllScreens(); Platform_LvglUnlock();
         return true;
     case TOKEN_CLEAR:
         eq[0] = '\0'; s_yeq.cursor_pos = 0;
         Platform_LvglLock();
         lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-        yeq_reflow_rows(); yeq_cursor_update();
+        Yeq_ReflowRows(); Yeq_UpdateCursor();
         Platform_LvglUnlock();
         return true;
     case TOKEN_DEL:      yeq_del_at_cursor();                      return true;
@@ -617,54 +617,54 @@ static bool handle_yeq_insertion(Token_t t)
         }
         Platform_LvglLock();
         lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-        yeq_reflow_rows();
-        yeq_cursor_update();
+        Yeq_ReflowRows();
+        Yeq_UpdateCursor();
         Platform_LvglUnlock();
     }
     return true;
 }
 
-bool handle_yeq_mode(Token_t t)
+bool Yeq_HandleKey(Token_t t)
 {
     if (s_yeq.cursor_pos > (uint8_t)strlen(Graph_GetState()->equations[s_yeq.selected]))
         s_yeq.cursor_pos = (uint8_t)strlen(Graph_GetState()->equations[s_yeq.selected]);
 
     if (handle_yeq_navigation(t)) {
         Platform_LvglLock();
-        ui_update_status_bar();
+        Ui_UpdateStatusBar();
         Platform_LvglUnlock();
         return true;
     }
 
     /* Menu-open tokens handled inline */
     if (t == TOKEN_MATH) {
-        menu_open(TOKEN_MATH, MODE_GRAPH_YEQ);
+        Ui_MenuOpen(TOKEN_MATH, MODE_GRAPH_YEQ);
         return true;
     }
     if (t == TOKEN_TEST) {
-        menu_open(TOKEN_TEST, MODE_GRAPH_YEQ);
+        Ui_MenuOpen(TOKEN_TEST, MODE_GRAPH_YEQ);
         return true;
     }
     if (t == TOKEN_VARS) {
-        menu_open(TOKEN_VARS, MODE_GRAPH_YEQ);
+        Ui_MenuOpen(TOKEN_VARS, MODE_GRAPH_YEQ);
         return true;
     }
     if (t == TOKEN_Y_VARS) {
-        menu_open(TOKEN_Y_VARS, MODE_GRAPH_YEQ);
+        Ui_MenuOpen(TOKEN_Y_VARS, MODE_GRAPH_YEQ);
         return true;
     }
 
     if (handle_yeq_insertion(t)) {
         Platform_LvglLock();
-        ui_update_status_bar();
-        yeq_cursor_update();
+        Ui_UpdateStatusBar();
+        Yeq_UpdateCursor();
         Platform_LvglUnlock();
         return true;
     }
 
     Platform_LvglLock();
-    ui_update_status_bar();
-    yeq_cursor_update();
+    Ui_UpdateStatusBar();
+    Yeq_UpdateCursor();
     Platform_LvglUnlock();
     return true;
 }
@@ -687,7 +687,7 @@ static bool pixel_cursor_arrow(Token_t t)
     return true;
 }
 
-bool handle_zbox_mode(Token_t t)
+bool ZBox_HandleKey(Token_t t)
 {
     if (pixel_cursor_arrow(t)) {
         const ZBoxState_t *zb = Graph_GetZBoxState();
@@ -734,37 +734,37 @@ bool handle_zbox_mode(Token_t t)
         Graph_ClearZBoxCorner1();
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return true;
     case TOKEN_ZOOM:
         Graph_ClearZBoxCorner1();
-        nav_to(MODE_GRAPH_FREE_CURSOR);
+        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
         return true;
     case TOKEN_GRAPH:
         Graph_ClearZBoxCorner1();
-        nav_to(MODE_GRAPH_FREE_CURSOR);
+        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
         return true;
     case TOKEN_Y_EQUALS:
         Graph_ClearZBoxCorner1();
-        nav_to(MODE_GRAPH_YEQ);
+        Ui_NavTo(MODE_GRAPH_YEQ);
         return true;
     case TOKEN_RANGE:
         Graph_ClearZBoxCorner1();
-        nav_to(MODE_GRAPH_RANGE);
+        Ui_NavTo(MODE_GRAPH_RANGE);
         return true;
     case TOKEN_TRACE:
         Graph_ClearZBoxCorner1();
-        nav_to(MODE_GRAPH_TRACE);
+        Ui_NavTo(MODE_GRAPH_TRACE);
         return true;
     default:
         Graph_ClearZBoxCorner1();
-        nav_to(MODE_NORMAL);
+        Ui_NavTo(MODE_NORMAL);
         return false; /* fall through to main switch */
     }
 }
 
-bool handle_zoom_cursor_mode(Token_t t)
+bool ZoomCursor_HandleKey(Token_t t)
 {
     if (pixel_cursor_arrow(t)) {
         const ZBoxState_t *zb = Graph_GetZBoxState();
@@ -784,8 +784,8 @@ bool handle_zoom_cursor_mode(Token_t t)
         double cy = gs->y_max - (double)py / (double)(GRAPH_H - 1) * y_range;
         switch (s_zoom_cursor_op) {
         case 1: { /* Zoom In — shrink window around picked centre */
-            double xf = 1.0 / graph_ui_get_zoom_x_fact();
-            double yf = 1.0 / graph_ui_get_zoom_y_fact();
+            double xf = 1.0 / ZoomFactors_GetX();
+            double yf = 1.0 / ZoomFactors_GetY();
             double xh = x_range * xf / 2.0;
             double yh = y_range * yf / 2.0;
             Graph_SetWindow(cx - xh, cx + xh, cy - yh, cy + yh,
@@ -793,8 +793,8 @@ bool handle_zoom_cursor_mode(Token_t t)
             break;
         }
         case 2: { /* Zoom Out — expand window around picked centre */
-            double xf = graph_ui_get_zoom_x_fact();
-            double yf = graph_ui_get_zoom_y_fact();
+            double xf = ZoomFactors_GetX();
+            double yf = ZoomFactors_GetY();
             double xh = x_range * xf / 2.0;
             double yh = y_range * yf / 2.0;
             Graph_SetWindow(cx - xh, cx + xh, cy - yh, cy + yh,
@@ -822,35 +822,35 @@ bool handle_zoom_cursor_mode(Token_t t)
     case TOKEN_CLEAR:
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return true;
     case TOKEN_ZOOM:
-        zoom_menu_reset();
-        nav_to(MODE_GRAPH_ZOOM);
+        Zoom_Reset();
+        Ui_NavTo(MODE_GRAPH_ZOOM);
         return true;
     case TOKEN_GRAPH:
-        nav_to(MODE_GRAPH_FREE_CURSOR);
+        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
         return true;
     case TOKEN_Y_EQUALS:
-        nav_to(MODE_GRAPH_YEQ);
+        Ui_NavTo(MODE_GRAPH_YEQ);
         return true;
     case TOKEN_RANGE:
-        nav_to(MODE_GRAPH_RANGE);
+        Ui_NavTo(MODE_GRAPH_RANGE);
         return true;
     case TOKEN_TRACE:
-        nav_to(MODE_GRAPH_TRACE);
+        Ui_NavTo(MODE_GRAPH_TRACE);
         return true;
     default:
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return false;
     }
 }
 
-bool handle_draw_cursor_mode(Token_t t)
+bool DrawCursor_HandleKey(Token_t t)
 {
     const uint16_t draw_white = 0xFFFF;
 
@@ -899,34 +899,34 @@ bool handle_draw_cursor_mode(Token_t t)
         return true;
     }
     case TOKEN_GRAPH:
-        nav_to(MODE_GRAPH_FREE_CURSOR);
+        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
         return true;
     case TOKEN_CLEAR:
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return true;
     case TOKEN_ZOOM:
-        zoom_menu_reset();
-        nav_to(MODE_GRAPH_ZOOM);
+        Zoom_Reset();
+        Ui_NavTo(MODE_GRAPH_ZOOM);
         return true;
     case TOKEN_Y_EQUALS:
-        nav_to(MODE_GRAPH_YEQ);
+        Ui_NavTo(MODE_GRAPH_YEQ);
         return true;
     case TOKEN_RANGE:
-        nav_to(MODE_GRAPH_RANGE);
+        Ui_NavTo(MODE_GRAPH_RANGE);
         return true;
     case TOKEN_TRACE:
-        nav_to(MODE_GRAPH_TRACE);
+        Ui_NavTo(MODE_GRAPH_TRACE);
         return true;
     case TOKEN_DRAW:
-        menu_open(TOKEN_DRAW, MODE_GRAPH_FREE_CURSOR);
+        Ui_MenuOpen(TOKEN_DRAW, MODE_GRAPH_FREE_CURSOR);
         return true;
     default:
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return false;
     }

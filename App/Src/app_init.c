@@ -105,7 +105,7 @@ void StartCalcCoreTask(void const *argument)
     Token_t token;
     for (;;) {
         if (xQueueReceive(keypadQueueHandle, &token, portMAX_DELAY) == pdPASS)
-            Execute_Token(token);
+            Dispatch_Token(token);
     }
 }
 
@@ -142,7 +142,7 @@ void EXTI9_5_IRQHandler(void)
  *
  * Two cases:
  *  - Normal (awake): breaks a running program (Prgm_OnPressed), or posts
- *    TOKEN_ON to the keypad queue so Execute_Token handles it on CalcCore.
+ *    TOKEN_ON to the keypad queue so Dispatch_Token handles it on CalcCore.
  *  - Wake from Stop mode (g_sleeping == true): the CPU has already exited
  *    WFI; Power_EnterStop() will continue executing.  Do NOT post TOKEN_ON —
  *    that would trigger a spurious save immediately after wake.
@@ -175,7 +175,7 @@ static void app_pllsai_init(void)
  * @brief  Enters STM32 Stop mode (ultra-low power sleep) and returns after
  *         the ON button (PE6 EXTI) wakes the CPU.
  *
- * Called from Execute_Token() on the CalcCoreTask after 2nd+ON is pressed.
+ * Called from Dispatch_Token() on the CalcCoreTask after 2nd+ON is pressed.
  * The caller must have already saved state via Persist_Save() before calling.
  *
  * Wake sequence (inline after HAL_PWR_EnterSTOPMode returns):
@@ -270,7 +270,7 @@ void Power_EnterStop(void)
  * this function shows a full-screen black LVGL overlay with a dim centred
  * "Powered off" label and blocks until the ON button is pressed again.
  *
- * The call site in Execute_Token is identical to where Power_EnterStop() would
+ * The call site in Dispatch_Token is identical to where Power_EnterStop() would
  * be called, so replacing this with the real implementation on a custom PCB
  * only requires changing this function body.
  */

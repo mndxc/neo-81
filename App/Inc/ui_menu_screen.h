@@ -80,7 +80,7 @@ typedef struct {
     CalcMode_t          left_mode;
     CalcMode_t          right_mode;
 
-    /** Called on CLEAR.  Typically menu_close() + hide screen. */
+    /** Called on CLEAR.  Typically Ui_MenuClose() + hide screen. */
     void (*on_cancel)(lv_obj_t *screen);
 
     /** Called on LEFT / RIGHT when sibling-mode navigation is active. */
@@ -146,7 +146,7 @@ bool MenuScreen_IsMenuOpeningKey(Token_t t);
 /**
  * @brief Default on_extra handler: closes the current menu (via on_cancel)
  *        and returns false for graph-nav keys (Y_EQUALS/RANGE/ZOOM/GRAPH/TRACE)
- *        and menu-opening keys, allowing handle_normal_mode to process them.
+ *        and menu-opening keys, allowing Input_HandleKey to process them.
  *        Returns false for all other tokens (fall-through).
  *
  * Assign to desc->on_extra for any menu that should pass graph-nav and

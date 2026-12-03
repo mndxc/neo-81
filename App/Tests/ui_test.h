@@ -5,7 +5,7 @@
  *
  * Every App/Src module is linked as the firmware builds it; only the
  * platform (platform_test.c) differs. Keys go in through the keypad's own
- * entry point, Process_Hardware_Key(), and every key is followed by an LVGL
+ * entry point, Dispatch_HardwareKey(), and every key is followed by an LVGL
  * refresh, so the drawing code runs too (and under the sanitizers in CI).
  */
 #ifndef UI_TEST_H

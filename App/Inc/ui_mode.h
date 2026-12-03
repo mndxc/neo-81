@@ -50,7 +50,7 @@ void UiMode_SetRow(uint8_t row, uint8_t val);
 
 /**
  * @brief  Hide the MODE overlay screen. Caller holds Platform_LvglLock().
- *         Used by hide_all_screens() in calculator_core.c.
+ *         Used by Ui_HideAllScreens() in calculator_core.c.
  */
 void Mode_HideScreen(void);
 
@@ -58,25 +58,25 @@ void Mode_HideScreen(void);
  * @brief  Create all LVGL objects for the MODE settings screen.
  *         Called once from StartCalcCoreTask while the LVGL mutex is held.
  */
-void ui_mode_init(void);
+void UiMode_Init(void);
 
 /**
  * @brief  Open the MODE screen: sync cursor to committed values, set mode,
  *         hide all overlays, and make the MODE screen visible.
  *         Replaces the inline TOKEN_MODE handler in calculator_core.c.
  */
-void ui_mode_open(void);
+void UiMode_Open(void);
 
 /**
  * @brief  Token handler for MODE_MODE_SCREEN.
  * @return true if the token was consumed; false to fall through to normal mode.
  */
-bool handle_mode_screen(Token_t t);
+bool UiMode_HandleKey(Token_t t);
 
 /**
  * @brief  Redraw all MODE screen option labels with correct highlight colours.
  *         Must be called under Platform_LvglLock().
  */
-void ui_update_mode_display(void);
+void UiMode_UpdateDisplay(void);
 
 #endif /* UI_MODE_H */

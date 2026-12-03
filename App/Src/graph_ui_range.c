@@ -17,7 +17,7 @@
 #include "calculator_core.h"
 #include "calc_engine.h"
 #include "graph.h"
-#include "ui_graph_zoom.h"  /* zoom_menu_reset(), Zoom_ShowScreen(), ui_update_zoom_display() */
+#include "ui_graph_zoom.h"  /* Zoom_Reset(), Zoom_ShowScreen(), Zoom_UpdateDisplay() */
 #include "ui_palette.h"
 #include "lvgl.h"
 #include "ui_error.h"
@@ -166,7 +166,7 @@ static void ui_init_range_screen(lv_obj_t *parent)
                           (i < RANGE_ROW_COUNT_FUNC) ? range_field_names_func[i] : "");
     }
 
-    cursor_box_create(ui_graph_range_screen, true, &range_cursor_box, &range_cursor_inner);
+    Ui_CreateCursorBox(ui_graph_range_screen, true, &range_cursor_box, &range_cursor_inner);
 }
 
 static void ui_init_zoom_factors_screen(lv_obj_t *parent)
@@ -194,11 +194,11 @@ static void ui_init_zoom_factors_screen(lv_obj_t *parent)
         lv_label_set_text(ui_lbl_zoom_factors_rows[i], zoom_factors_names[i]);
     }
 
-    cursor_box_create(ui_graph_zoom_factors_screen, true,
+    Ui_CreateCursorBox(ui_graph_zoom_factors_screen, true,
                       &zoom_factors_cursor_box, &zoom_factors_cursor_inner);
 }
 
-void graph_ui_range_init_screens(lv_obj_t *parent)
+void Range_Init(lv_obj_t *parent)
 {
     ui_init_range_screen(parent);
     ui_init_zoom_factors_screen(parent);
@@ -317,7 +317,7 @@ static void range_update_highlight(void)
  * RANGE display and cursor
  *---------------------------------------------------------------------------*/
 
-void ui_update_range_display(void)
+void Range_UpdateDisplay(void)
 {
     uint8_t count = Graph_GetState()->param_mode ? RANGE_ROW_COUNT_PARAM : RANGE_ROW_COUNT_FUNC;
     char row_buf[32];
@@ -336,12 +336,12 @@ void ui_update_range_display(void)
     }
 }
 
-void range_cursor_update(void)
+void Range_UpdateCursor(void)
 {
     if (range_cursor_box == NULL || ui_lbl_range_rows[s_range.field] == NULL) return;
     uint32_t char_pos = (uint32_t)strlen(range_field_names[s_range.field])
                       + s_range.cursor;
-    cursor_render(range_cursor_box, range_cursor_inner,
+    Ui_RenderCursor(range_cursor_box, range_cursor_inner,
                   ui_lbl_range_rows[s_range.field], char_pos,
                   Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
@@ -350,15 +350,15 @@ void range_cursor_update(void)
  * Nav entry point
  *---------------------------------------------------------------------------*/
 
-void range_nav_enter(void)
+void Range_Enter(void)
 {
     range_sync_names();
     range_field_reset();
     range_load_field();
     lv_obj_clear_flag(ui_graph_range_screen, LV_OBJ_FLAG_HIDDEN);
-    ui_update_range_display();
+    Range_UpdateDisplay();
     range_update_highlight();
-    range_cursor_update();
+    Range_UpdateCursor();
 }
 
 /*---------------------------------------------------------------------------
@@ -405,7 +405,7 @@ static void zoom_factors_update_highlight(void)
  * ZOOM FACTORS display and cursor
  *---------------------------------------------------------------------------*/
 
-void ui_update_zoom_factors_display(void)
+void ZoomFactors_UpdateDisplay(void)
 {
     char buf[32];
     double vals[2] = { s_zf.x_fact, s_zf.y_fact };
@@ -422,13 +422,13 @@ void ui_update_zoom_factors_display(void)
     }
 }
 
-void zoom_factors_cursor_update(void)
+void ZoomFactors_UpdateCursor(void)
 {
     if (zoom_factors_cursor_box == NULL) return;
     if (ui_lbl_zoom_factors_rows[s_zf.field] == NULL) return;
     uint32_t char_pos = (uint32_t)strlen(zoom_factors_names[s_zf.field])
                       + s_zf.cursor;
-    cursor_render(zoom_factors_cursor_box, zoom_factors_cursor_inner,
+    Ui_RenderCursor(zoom_factors_cursor_box, zoom_factors_cursor_inner,
                   ui_lbl_zoom_factors_rows[s_zf.field], char_pos,
                   Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
@@ -437,24 +437,24 @@ void zoom_factors_cursor_update(void)
  * Nav entry point
  *---------------------------------------------------------------------------*/
 
-void zoom_factors_nav_enter(void)
+void ZoomFactors_Enter(void)
 {
     zoom_factors_reset();
     zoom_factors_load_field();
     lv_obj_clear_flag(ui_graph_zoom_factors_screen, LV_OBJ_FLAG_HIDDEN);
-    ui_update_zoom_factors_display();
+    ZoomFactors_UpdateDisplay();
     zoom_factors_update_highlight();
-    zoom_factors_cursor_update();
+    ZoomFactors_UpdateCursor();
 }
 
 /*---------------------------------------------------------------------------
  * Persist accessors
  *---------------------------------------------------------------------------*/
 
-double graph_ui_get_zoom_x_fact(void) { return s_zf.x_fact; }
-double graph_ui_get_zoom_y_fact(void) { return s_zf.y_fact; }
+double ZoomFactors_GetX(void) { return s_zf.x_fact; }
+double ZoomFactors_GetY(void) { return s_zf.y_fact; }
 
-void graph_ui_set_zoom_facts(double x_fact, double y_fact)
+void ZoomFactors_Set(double x_fact, double y_fact)
 {
     s_zf.x_fact = x_fact;
     s_zf.y_fact = y_fact;
@@ -462,7 +462,7 @@ void graph_ui_set_zoom_facts(double x_fact, double y_fact)
 
 /*---------------------------------------------------------------------------
  * Shared field-editor helper
- * Used by handle_range_mode and handle_zoom_factors_mode.
+ * Used by Range_HandleKey and ZoomFactors_HandleKey.
  *---------------------------------------------------------------------------*/
 
 /* Handle character-editing tokens common to all numeric field editors:
@@ -550,11 +550,11 @@ static const FieldEditor_t k_range_editor = {
     .buf = s_range.buf, .cap = sizeof(s_range.buf), .len = &s_range.len,
     .cursor = &s_range.cursor, .field = &s_range.field,
     .last_field = range_last_field, .load = range_load_field,
-    .commit = range_commit_field, .update = ui_update_range_display,
-    .highlight = range_update_highlight, .cursor_fn = range_cursor_update,
+    .commit = range_commit_field, .update = Range_UpdateDisplay,
+    .highlight = range_update_highlight, .cursor_fn = Range_UpdateCursor,
 };
 
-bool handle_range_mode(Token_t t)
+bool Range_HandleKey(Token_t t)
 {
     if (field_editor_handle(t, &k_range_editor)) return true;
 
@@ -570,8 +570,8 @@ bool handle_range_mode(Token_t t)
         }
         s_range.cursor = s_range.len;
         Platform_LvglLock();
-        ui_update_range_display();
-        range_cursor_update();
+        Range_UpdateDisplay();
+        Range_UpdateCursor();
         Platform_LvglUnlock();
         return true;
 
@@ -580,12 +580,12 @@ bool handle_range_mode(Token_t t)
         const GraphState_t *gs = Graph_GetState();
         if (gs->x_min >= gs->x_max || gs->y_min >= gs->y_max) {   /* ERROR 11 RANGE */
             Platform_LvglLock();
-            hide_all_screens();
+            Ui_HideAllScreens();
             Error_Open(CALC_ERR_RANGE, "", 0, false);
             Platform_LvglUnlock();
             return true;
         }
-        nav_to(MODE_GRAPH_FREE_CURSOR);
+        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
         return true;
     }
     case TOKEN_RANGE:
@@ -593,8 +593,8 @@ bool handle_range_mode(Token_t t)
         Calc_SetMode(MODE_NORMAL);
         range_field_reset();
         Platform_LvglLock();
-        hide_all_screens();
-        ui_update_range_display();
+        Ui_HideAllScreens();
+        Range_UpdateDisplay();
         Platform_LvglUnlock();
         return true;
 
@@ -602,16 +602,16 @@ bool handle_range_mode(Token_t t)
     case TOKEN_Y_EQUALS:
     case TOKEN_TRACE:
         range_commit_field();
-        if (t == TOKEN_ZOOM) zoom_menu_reset();
-        nav_to(t == TOKEN_ZOOM  ? MODE_GRAPH_ZOOM
+        if (t == TOKEN_ZOOM) Zoom_Reset();
+        Ui_NavTo(t == TOKEN_ZOOM  ? MODE_GRAPH_ZOOM
              : t == TOKEN_TRACE ? MODE_GRAPH_TRACE
              : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         return true;
 
     default:
         Platform_LvglLock();
-        ui_update_status_bar();
-        range_cursor_update();
+        Ui_UpdateStatusBar();
+        Range_UpdateCursor();
         Platform_LvglUnlock();
         return true;
     }
@@ -623,11 +623,11 @@ static const FieldEditor_t k_zoom_factors_editor = {
     .buf = s_zf.buf, .cap = sizeof(s_zf.buf), .len = &s_zf.len,
     .cursor = &s_zf.cursor, .field = &s_zf.field,
     .last_field = zoom_factors_last_field, .load = zoom_factors_load_field,
-    .commit = zoom_factors_commit_field, .update = ui_update_zoom_factors_display,
-    .highlight = zoom_factors_update_highlight, .cursor_fn = zoom_factors_cursor_update,
+    .commit = zoom_factors_commit_field, .update = ZoomFactors_UpdateDisplay,
+    .highlight = zoom_factors_update_highlight, .cursor_fn = ZoomFactors_UpdateCursor,
 };
 
-bool handle_zoom_factors_mode(Token_t t)
+bool ZoomFactors_HandleKey(Token_t t)
 {
     if (field_editor_handle(t, &k_zoom_factors_editor)) return true;
 
@@ -636,12 +636,12 @@ bool handle_zoom_factors_mode(Token_t t)
     case TOKEN_CLEAR:                   /* CLEAR on an empty field: back to ZOOM */
         if (t == TOKEN_ZOOM) zoom_factors_commit_field();
         zoom_factors_reset();
-        zoom_menu_reset();
+        Zoom_Reset();
         Calc_SetMode(MODE_GRAPH_ZOOM);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Zoom_ShowScreen();
-        ui_update_zoom_display();
+        Zoom_UpdateDisplay();
         Platform_LvglUnlock();
         return true;
 
@@ -651,7 +651,7 @@ bool handle_zoom_factors_mode(Token_t t)
     case TOKEN_TRACE:
         zoom_factors_commit_field();
         zoom_factors_reset();
-        nav_to(t == TOKEN_RANGE ? MODE_GRAPH_RANGE
+        Ui_NavTo(t == TOKEN_RANGE ? MODE_GRAPH_RANGE
              : t == TOKEN_GRAPH ? MODE_GRAPH_FREE_CURSOR
              : t == TOKEN_TRACE ? MODE_GRAPH_TRACE
              : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
@@ -659,7 +659,7 @@ bool handle_zoom_factors_mode(Token_t t)
 
     default:
         Platform_LvglLock();
-        zoom_factors_cursor_update();
+        ZoomFactors_UpdateCursor();
         Platform_LvglUnlock();
         return true;
     }

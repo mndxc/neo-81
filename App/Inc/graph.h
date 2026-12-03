@@ -127,7 +127,7 @@ void Graph_DrawZBox(int32_t px, int32_t py,
 /**
  * @brief Restore the clean frame, draw an optional preview line from (px1,py1)
  *        to (px,py), then draw the cursor crosshair at (px,py).
- *        Used by handle_draw_cursor_mode for Line( second-pick preview.
+ *        Used by DrawCursor_HandleKey for Line( second-pick preview.
  */
 void Graph_DrawLineCursor(int32_t px, int32_t py,
                           bool has_preview, int32_t px1, int32_t py1);
@@ -163,9 +163,9 @@ int32_t Graph_MathYToPx(double y);
 /**
  * @brief Unified graph-mode key dispatcher.
  *
- * Single entry point called by Execute_Token for all graph sub-modes.
+ * Single entry point called by Dispatch_Token for all graph sub-modes.
  * Reads the current CalcMode_t and delegates to the appropriate per-mode
- * handler (handle_yeq_mode, handle_trace_mode, etc.).  Owns the full
+ * handler (Yeq_HandleKey, Trace_HandleKey, etc.).  Owns the full
  * round-trip: mode check → handler → optional re-render.
  */
 bool Graph_HandleKey(Token_t t);

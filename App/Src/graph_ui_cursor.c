@@ -2,8 +2,8 @@
  * @file    graph_ui_cursor.c
  * @brief   Trace and free-cursor mode state machines for the graph canvas.
  *
- * Neither handle_trace_mode() nor
- * handle_free_cursor_mode() shares mutable state with the Y= editor or the
+ * Neither Trace_HandleKey() nor
+ * FreeCursor_HandleKey() shares mutable state with the Y= editor or the
  * other six canvas-mode handlers (ZBox, ZOOM cursor, DRAW cursor).
  *
  * All LVGL calls are made under Platform_LvglLock()/Platform_LvglUnlock() except
@@ -70,11 +70,11 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
 {
     s_prgm_enter_cb = on_enter;
     s_prgm_abort_cb = on_abort;
-    nav_to(MODE_GRAPH_FREE_CURSOR);
+    Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
 }
 
 /*---------------------------------------------------------------------------
- * handle_trace_mode
+ * Trace_HandleKey
  *---------------------------------------------------------------------------*/
 
 /* Graph keys that leave TRACE or the free cursor for another graph screen.
@@ -91,8 +91,8 @@ static bool graph_nav_key(Token_t t, void (*stop)(void))
     default:             return false;
     }
     Platform_LvglLock(); stop(); Platform_LvglUnlock();
-    if (to == MODE_GRAPH_ZOOM) zoom_menu_reset();
-    nav_to(to);
+    if (to == MODE_GRAPH_ZOOM) Zoom_Reset();
+    Ui_NavTo(to);
     return true;
 }
 
@@ -149,7 +149,7 @@ static void trace_draw(double x, uint8_t eq_idx)
     Platform_LvglUnlock();
 }
 
-bool handle_trace_mode(Token_t t)
+bool Trace_HandleKey(Token_t t)
 {
     const GraphState_t *gs = Graph_GetState();
     double step = gs->param_mode ? gs->t_step : (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
@@ -168,14 +168,14 @@ bool handle_trace_mode(Token_t t)
         if (graph_nav_key(t, trace_stop)) return true;
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return false; /* fall through to main switch */
     }
 }
 
 /*---------------------------------------------------------------------------
- * handle_free_cursor_mode
+ * FreeCursor_HandleKey
  *---------------------------------------------------------------------------*/
 
 /* Move the free cursor by (dx, dy), staying inside the window (p. 3-8). */
@@ -194,7 +194,7 @@ static void free_cursor_move(double dx, double dy)
     Platform_LvglUnlock();
 }
 
-bool handle_free_cursor_mode(Token_t t)
+bool FreeCursor_HandleKey(Token_t t)
 {
     const GraphState_t *gs = Graph_GetState();
     double xstep = (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
@@ -213,7 +213,7 @@ bool handle_free_cursor_mode(Token_t t)
         Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
         Graph_SetTraceX(snap_x);
         Graph_SetTraceEqIdx(0);
-        nav_to(MODE_GRAPH_TRACE);
+        Ui_NavTo(MODE_GRAPH_TRACE);
         return true;
     }
     case TOKEN_GRAPH: {   /* re-render and re-centre, as on entering */
@@ -248,7 +248,7 @@ bool handle_free_cursor_mode(Token_t t)
     case TOKEN_CLEAR:
         if (s_prgm_abort_cb) {
             /* Abort program on CLEAR during graph-input (same as CLEAR elsewhere). */
-            Platform_LvglLock(); free_cursor_stop(); hide_all_screens(); Platform_LvglUnlock();
+            Platform_LvglLock(); free_cursor_stop(); Ui_HideAllScreens(); Platform_LvglUnlock();
             GraphFreeCursorAbortCb_t cb = s_prgm_abort_cb;
             s_prgm_enter_cb = NULL;
             s_prgm_abort_cb = NULL;
@@ -262,7 +262,7 @@ bool handle_free_cursor_mode(Token_t t)
         Calc_SetMode(MODE_NORMAL);
         Platform_LvglLock();
         free_cursor_stop();
-        hide_all_screens();
+        Ui_HideAllScreens();
         Platform_LvglUnlock();
         return false; /* fall through to main switch */
     }

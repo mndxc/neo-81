@@ -33,7 +33,7 @@ App/                            ← Custom application code (never touched by Cu
     graph_ui_cursor.c           Trace and free-cursor mode state machines for the graph canvas (extracted from graph_ui.c)
     graph_ui_range.c            RANGE field editor and ZOOM FACTORS editor screens (extracted from graph_ui.c)
     ui_graph_zoom.c             ZOOM menu screen — state, display, preset executor, and token handler (extracted from graph_ui.c)
-    mode_dispatcher.c           Execute_Token() routing table (k_route_table[]) and the FreeRTOS calculator core task
+    mode_dispatcher.c           Dispatch_Token() routing table (k_route_table[]) and the FreeRTOS calculator core task
     ui_main_display.c           Main screen LVGL layout, cursor rendering, and history display (extracted from calculator_core.c)
     ui_cursor.c                 UICursor_t — shared blink-timer cursor lifecycle for UI modules
     persist.c                   FLASH sector 10 erase/write/load for calculator state
@@ -83,20 +83,20 @@ App/                            ← Custom application code (never touched by Cu
     graph_ui_cursor.h           Trace and free-cursor mode API (extracted from graph_ui.h)
     graph_ui_range.h            RANGE and ZOOM FACTORS screen API (screen pointers, nav entry points, handlers)
     ui_graph_zoom.h             ZOOM menu screen API (screen pointer, init, display-update, handler)
-    mode_dispatcher.h           Execute_Token() and calculator core task declarations
+    mode_dispatcher.h           Dispatch_Token() and calculator core task declarations
     ui_main_display.h           Main screen layout, cursor rendering and history display API
     ui_cursor.h                 UICursor_t blink-timer cursor API
     persist.h                   Persistent storage API
     prgm_exec.h                 Program storage/FLASH persistence and execution engine API
     expr_editor.h               Expression editor module API (ExprBuffer_t ownership, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
     key_text.h                  KeyText_Insert(): token → inserted text
-    ui_input.h                  Normal-mode input handler API (expr_insert_str, expr_delete_at_cursor, handle_normal_mode)
+    ui_input.h                  Home-screen key handler (Input_HandleKey)
     ui_math_menu.h              MATH/TEST menu UI interface (screen pointers, open/close/handler protos)
     ui_matrix.h                 Matrix editor UI interface
-    ui_mode.h                   MODE screen state and API (ModeScreenState_t, ui_mode_init, handle_mode_screen)
+    ui_mode.h                   MODE screen state and API (ModeScreenState_t, UiMode_Init, UiMode_HandleKey)
     ui_stat.h                   STAT menu UI interface (StatMenuState_t, handler protos)
     prgm_editor.h               Program line editor module API (PrgmEditor_Open, PrgmEditor_HandleToken, PrgmEditor_InsertStr, PrgmEditor_FlattenToStore, PrgmEditor_RefreshDisplay, PrgmEditor_CursorUpdate, PrgmEditor_MenuInsert, callback setters)
-    prgm_store_access.h         Narrow seam header — Prgm_GetLine, Prgm_GetNumLines, prgm_parse_from_store; lets prgm_exec.c access editor storage without pulling in ui_prgm.h/LVGL
+    prgm_store_access.h         Narrow seam header — Prgm_GetLine, Prgm_GetNumLines, Prgm_ParseFromStore; lets prgm_exec.c access editor storage without pulling in ui_prgm.h/LVGL
     ui_prgm.h                   Program menu UI interface (includes shared helpers used by CTL/IO/EXEC sub-modules)
     ui_prgm_ctl.h               PRGM CTL sub-menu interface (screen pointer, init, reset, display-update, handler)
     ui_prgm_io.h                PRGM I/O sub-menu interface (screen pointer, init, reset, display-update, handler)
@@ -107,9 +107,9 @@ App/                            ← Custom application code (never touched by Cu
     ui_draw.h                   DRAW menu UI interface (DrawMenuState_t, handler protos)
     ui_vars.h                   VARS menu UI interface (MenuState_t, handler protos)
     ui_yvars.h                  Y-VARS menu UI interface (YVarsMenuState_t, handler protos)
-    ui_param_yeq.h              Parametric Y= editor interface (param_yeq_init_screen, handler)
-    ui_reset.h                  RESET screen interface (Reset_MenuOpen, Reset_HideScreen, handle_reset_confirm)
-    ui_error.h                  Error overlay interface (Error_Open, Error_HideScreen, handle_error_screen)
+    ui_param_yeq.h              Parametric Y= editor interface (ParamYeq_Init, handler)
+    ui_reset.h                  RESET screen interface (Reset_MenuOpen, Reset_HideScreen, Reset_HandleKey)
+    ui_error.h                  Error overlay interface (Error_Open, Error_HideScreen, Error_HandleKey)
     ui_shared.h                 Lightweight shared UI constants used by modules outside the calc super-module
     ui_palette.h                Named colour constants (COLOR_BLACK, COLOR_YELLOW, etc.)
   Fonts/
@@ -135,7 +135,7 @@ App/                            ← Custom application code (never touched by Cu
     test_expr_buffer.c          ExprBuffer_t wrapper (Clear, Insert, Delete, Left/Right, overflow)
     test_persist_roundtrip.c    PersistBlock_t checksum and round-trip
     test_prgm_exec.c            Active command handlers, control flow, subroutines
-    test_normal_mode.c          handle_normal_mode dispatch, all 8 sub-handlers
+    test_normal_mode.c          Input_HandleKey dispatch, all 8 sub-handlers
     test_param.c                Parametric equation preparation and evaluation
     test_stat.c                 1-Var, LinReg/LnReg/ExpReg/PwrReg, SortX/Y, Clear
     test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
@@ -181,13 +181,13 @@ every 5ms. Signals `xLVGL_Ready` when initialisation is complete.
 
 **KeypadTask** (2048 word stack)
 Scans the 7×8 key matrix every 20ms. On a new keypress, calls
-`Process_Hardware_Key()` which translates the hardware ID into a token and
+`Dispatch_HardwareKey()` which translates the hardware ID into a token and
 posts it to `keypadQueueHandle`. Arrow keys auto-repeat when held (400ms
 initial delay, 80ms repeat rate).
 
 **CalcCoreTask** (2048 word stack)
 Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
-`keypadQueueHandle` and processes tokens via `Execute_Token()`.
+`keypadQueueHandle` and processes tokens via `Dispatch_Token()`.
 
 ### Synchronisation
 
@@ -199,14 +199,15 @@ Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
 
 ### UI Extensibility Pattern
 
-To avoid monolithic growth in `calculator_core.c`, complex sub-menus and distinct feature screens (e.g., Matrix Editor, Program Editor) should be extracted into their own modules within `App/Src/`.
+Each screen is a `ui_<feature>.c/.h` pair with one prefix (`Matrix_`, `Vars_`, `Stat_`…):
 
-1. **Standalone Modules:** Create isolated `ui_<feature>.c/.h` pairs containing the mode-specific LVGL initialization, display updates, and token handling loops (e.g., `ui_matrix.c`).
-2. **Shared UI Context:** Include `calc_internal.h` in these modules to access global calculator state (`current_mode`, `ans`, `insert_mode`, `cursor_visible`) and cross-module UI functions (`screen_create`, `Platform_LvglLock`, `menu_insert_text`).
-3. **Core Integration:** In `calculator_core.c`, remove mode-specific logic. Initialize the extracted screen once in `StartCalcCoreTask` (e.g., `ui_init_matrix_screen()`), and delegate mode-specific token handling to the public handlers defined in `ui_<feature>.h`.
+1. **The module:** `Feature_Init()` creates its LVGL objects, `Feature_UpdateDisplay()` redraws them, `Feature_HandleKey(Token_t)` handles its keys, and `Feature_MenuOpen()`/`_MenuClose()` (or `_Show`/`_Hide`) switch to and from it. Everything else in the file is `static`.
+2. **What it may use:** calculator state through `CalcState_Get()` and other modules' accessors (never `extern` globals), shared helpers from `ui_shared.h` (`Ui_NavTo`, `Ui_HideAllScreens`, `Ui_MenuInsertText`, `Ui_CreateScreen`), and LVGL only between `Platform_LvglLock()` and `Platform_LvglUnlock()`.
+3. **Wiring it in:** add its mode to `CalcMode_t` and the topology check (`calc_mode_topology.h`), call `Feature_Init()` from `App_UiInit()`, and add one row to `k_route_table[]` in `mode_dispatcher.c` naming `Feature_HandleKey`.
+4. **Testing it:** a `neo81_ui_test` suite presses its keys on the whole calculator (`UiTest_Press("...")`), as `test_graph_keys.c` does.
 
 > [!NOTE]
-> **PRGM Module:** `ui_prgm.c` handles all PRGM UI screens (EXEC, EDIT, NEW, CTL, I/O). The execution engine lives in `prgm_exec.c`. Both are feature-complete as of PERSIST_VERSION 6. Hardware validation (P10) is the only remaining gate — see `docs/hardware_checklist.md`.
+> **PRGM Module:** `ui_prgm.c` handles the PRGM menu and naming, `prgm_editor.c` the editor, and `ui_prgm_ctl/io/exec/mode.c` the editor's sub-menus. The executor is `prgm_exec.c`. Hardware validation status: `docs/hardware_checklist.md`.
 
 ---
 
@@ -216,11 +217,11 @@ To avoid monolithic growth in `calculator_core.c`, complex sub-menus and distinc
 
 - A-lines (columns) are driven HIGH one at a time; B-lines (rows) are read back
 - Key ID = `(row * 7) + col`; range 1–55; `0xFF` = no key pressed
-- `StartKeypadTask` scans every 20 ms; calls `Process_Hardware_Key()` on a new keypress
+- `StartKeypadTask` scans every 20 ms; calls `Dispatch_HardwareKey()` on a new keypress
 - Arrow keys auto-repeat: 400 ms initial delay, 80 ms repeat rate (`KEY_REPEAT_DELAY_TICKS=20`, `KEY_REPEAT_RATE_TICKS=4`)
 - All other keys fire once on initial press only
 
-`Process_Hardware_Key()` in `calculator_core.c`:
+`Dispatch_HardwareKey()` in `calculator_core.c`:
 - Translates raw key ID → `Token_t` using `TI81_LookupTable` in `keypad_map.c`
 - Handles 2ND/ALPHA mode layers and STO pending flag before queuing the token to `keypadQueueHandle`
 - Sticky 2ND/ALPHA: pressing the modifier a second time cancels it; `return_mode` saves the pre-modifier mode to restore after one keypress
@@ -285,13 +286,13 @@ DISP_ROW_H     = 30   // px per row  (8 × 30 = 240 px — fills screen exactly)
 MAX_EXPR_LEN   = 96   // max expression bytes (~4 wrapped rows)
 ```
 
-History entries occupy two rows: expression (left-aligned, grey `0x888888`) on the even row; result (right-aligned, white `0xFFFFFF`) on the odd row. The current expression wraps across multiple rows when it exceeds the line width. `expr_chars_per_row` is measured at init from the glyph width; `ui_refresh_display` slices the expression into segments and renders each onto its own row.
+History entries occupy two rows: expression (left-aligned, grey `0x888888`) on the even row; result (right-aligned, white `0xFFFFFF`) on the odd row. The current expression wraps across multiple rows when it exceeds the line width. `expr_chars_per_row` is measured at init from the glyph width; `UiDisplay_Refresh` slices the expression into segments and renders each onto its own row.
 
 Key display functions:
 
 ```c
-void Update_Calculator_Display(void);  // call after any keypress that changes the expression
-// ui_refresh_display() and ui_update_history() are static — call via Update_Calculator_Display()
+void Ui_UpdateCalculatorDisplay(void);  // call after any keypress that changes the expression
+// UiDisplay_Refresh() and ui_update_history() are static — call via Ui_UpdateCalculatorDisplay()
 ```
 
 ### Font Regeneration
@@ -370,9 +371,9 @@ be typed without pressing ALPHA (guidebook p. 1-20). ENTER then runs the store:
 `calc_store.c` evaluates the value and stores it (A–Z, θ, `[A]`, `[A](r,c)`,
 `{x}(n)`); programs run their store lines through the same function.
 
-### Execute_Token handler order
+### Dispatch_Token handler order
 
-`Execute_Token()` in `calculator_core.c` processes tokens in this fixed order — earlier handlers return before the main switch fires:
+`Dispatch_Token()` in `calculator_core.c` processes tokens in this fixed order — earlier handlers return before the main switch fires:
 
 1. `TOKEN_ON` — always fires first; saves state, handles power-down
 2. `TOKEN_MODE` — always fires second; hides everything, opens MODE screen
@@ -395,10 +396,10 @@ be typed without pressing ALPHA (guidebook p. 1-20). ENTER then runs the store:
 
 Navigation helpers (all static in `calculator_core.c`):
 
-- `hide_all_screens()` — hides all overlays and graph canvas; must be called inside `Platform_LvglLock()`
-- `nav_to(target)` — single entry point for all graph screen transitions; acquires lock internally
-- `menu_open(token, return_to)` — opens MATH/TEST/MATRIX with correct return mode
-- `menu_close(token)` — closes a menu, restores the calling screen, returns the restored mode
+- `Ui_HideAllScreens()` — hides all overlays and graph canvas; must be called inside `Platform_LvglLock()`
+- `Ui_NavTo(target)` — single entry point for all graph screen transitions; acquires lock internally
+- `Ui_MenuOpen(token, return_to)` — opens MATH/TEST/MATRIX with correct return mode
+- `Ui_MenuClose(token)` — closes a menu, restores the calling screen, returns the restored mode
 
 ### Modifier key behaviour
 
@@ -409,7 +410,7 @@ Navigation helpers (all static in `calculator_core.c`):
   - Normal: blinking light-grey block, no inner character
   - 2nd: steady amber block, `^` inside
   - ALPHA / A-LOCK / STO pending: steady green block, `A` inside
-- `ui_lbl_modifier` is an invisible LVGL label that holds the current modifier text/colour; `ui_update_status_bar()` mirrors it to `ui_lbl_yeq_modifier` and `ui_lbl_range_modifier` on graph screens
+- `ui_lbl_modifier` is an invisible LVGL label that holds the current modifier text/colour; `Ui_UpdateStatusBar()` mirrors it to `ui_lbl_yeq_modifier` and `ui_lbl_range_modifier` on graph screens
 
 ### Cursor implementation
 
@@ -441,14 +442,14 @@ Functions are typed the TI-81 way, without a parenthesis: the SIN key inserts
 the engine reads. Consider `"2+sin 3^2"` (Radian mode).
 
 #### Stage 1: Tokenizer
-`Tokenize()` scans the UTF-8 string into `MathToken_t`s; `ImplicitMulPass()`
+`tokenize()` scans the UTF-8 string into `MathToken_t`s; `implicit_mul_pass()`
 then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
 `2(1+2)`).
 
 `2+sin 3^2` → `NUMBER 2`, `ADD`, `FUNC_SIN`, `NUMBER 3`, `POW`, `NUMBER 2`.
 
 #### Stage 2: Shunting-yard
-`ShuntingYard()` converts infix to RPN using the TI-81 order of evaluation
+`shunting_yard()` converts infix to RPN using the TI-81 order of evaluation
 (guidebook p. 1-8), highest first:
 
 | Priority | Operators |
@@ -480,7 +481,7 @@ Unclosed parentheses close at the end (guidebook p. 1-9).
 | *end* | `[]` | **`2 3 2 ^ sin +`** |
 
 #### Stage 3: RPN evaluator
-`EvaluateRPN()` runs the postfix list on a value stack: `3 2 ^` → 9,
+`CalcEval_Rpn()` (calc_eval.c) runs the postfix list on a value stack: `3 2 ^` → 9,
 `sin` → .4121184852, `+` → 2.412118485. After every step the result is range
 checked: ≥ 1E100 is ERROR 01, below 1E-99 becomes 0, NaN is ERROR 04. `sin`,
 `cos` and `tan` are exact at multiples of 90° (`sin π` is 0, `tan 90°` is

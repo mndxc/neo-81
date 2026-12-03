@@ -30,20 +30,20 @@ bool Graph_IsZoomFactorsScreenVisible(void);
  *---------------------------------------------------------------------------*/
 
 /** Create all LVGL objects for the RANGE and ZOOM FACTORS screens.
- *  Called once from ui_init_graph_screens() during startup. */
-void graph_ui_range_init_screens(lv_obj_t *parent);
+ *  Called once from GraphUi_Init() during startup. */
+void Range_Init(lv_obj_t *parent);
 
 /*---------------------------------------------------------------------------
  * Nav entry points — called with Platform_LvglLock() already held
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief Enter the RANGE screen (called from nav_to while Platform_LvglLock held).
+ * @brief Enter the RANGE screen (called from Ui_NavTo while Platform_LvglLock held).
  *
  * Syncs names to param/func mode, resets editor state, loads first field,
  * shows the screen, and positions the cursor.
  */
-void range_nav_enter(void);
+void Range_Enter(void);
 
 /**
  * @brief Enter the ZOOM FACTORS screen (called from zoom_enter_factors
@@ -52,7 +52,7 @@ void range_nav_enter(void);
  * Resets editor state, loads first field, shows the screen, and positions
  * the cursor.
  */
-void zoom_factors_nav_enter(void);
+void ZoomFactors_Enter(void);
 
 /*---------------------------------------------------------------------------
  * Display helpers — called from cursor_timer_cb and calculator_core.c
@@ -60,31 +60,31 @@ void zoom_factors_nav_enter(void);
 
 /** Reposition RANGE cursor box over the active field.
  *  Called by cursor_timer_cb — must NOT call Platform_LvglLock(). */
-void range_cursor_update(void);
+void Range_UpdateCursor(void);
 
 /** Redraw all RANGE field labels from graph_state. */
-void ui_update_range_display(void);
+void Range_UpdateDisplay(void);
 
 /** Reposition ZOOM FACTORS cursor box.
  *  Called by cursor_timer_cb — must NOT call Platform_LvglLock(). */
-void zoom_factors_cursor_update(void);
+void ZoomFactors_UpdateCursor(void);
 
 /** Redraw ZOOM FACTORS labels from state. */
-void ui_update_zoom_factors_display(void);
+void ZoomFactors_UpdateDisplay(void);
 
 /*---------------------------------------------------------------------------
  * Persist accessors — s_zf is private to graph_ui_range.c
  *---------------------------------------------------------------------------*/
 
-double graph_ui_get_zoom_x_fact(void);
-double graph_ui_get_zoom_y_fact(void);
-void  graph_ui_set_zoom_facts(double x_fact, double y_fact);
+double ZoomFactors_GetX(void);
+double ZoomFactors_GetY(void);
+void  ZoomFactors_Set(double x_fact, double y_fact);
 
 /*---------------------------------------------------------------------------
- * Token handlers (called from Execute_Token dispatcher)
+ * Token handlers (called from Dispatch_Token dispatcher)
  *---------------------------------------------------------------------------*/
 
-bool handle_range_mode(Token_t t);
-bool handle_zoom_factors_mode(Token_t t);
+bool Range_HandleKey(Token_t t);
+bool ZoomFactors_HandleKey(Token_t t);
 
 #endif /* APP_GRAPH_UI_RANGE_H */

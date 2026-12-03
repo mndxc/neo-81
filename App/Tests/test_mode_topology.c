@@ -10,7 +10,7 @@
  * Returns 0 on all pass, 1 on any failure.
  *
  * What is tested:
- *   calc_mode_topology_validate() walks every CalcMode_t value [0, MODE_COUNT)
+ *   ModeTopology_Validate() walks every CalcMode_t value [0, MODE_COUNT)
  *   and asserts each appears in exactly one of:
  *   (a) k_route_table[] — a non-fallback predicate fires when current_mode == mode, or
  *   (b) known_special_cases[] — modes intentionally handled outside per-mode dispatch.
@@ -28,7 +28,7 @@
 #include "mode_dispatcher.h"
 
 /* Invariants :
- *   - calc_mode_topology_validate() must return true iff every CalcMode_t value in
+ *   - ModeTopology_Validate() must return true iff every CalcMode_t value in
  *     [0, MODE_COUNT) appears in exactly one of k_route_table[] or known_special_cases[];
  *     adding a new mode without updating either table causes this test to fail.
  *   - CalcMode_IsValidTransition returns false for MODE_COUNT (sentinel) and any
@@ -36,10 +36,10 @@
  *   - The mode set tested is exhaustive for defined values and representative for
  *     out-of-range inputs.
  *   - NOT tested: specific topology edges (valid mode A → valid mode B); those belong
- *     in handle_normal_mode integration tests.                                          */
+ *     in Input_HandleKey integration tests.                                          */
 static void test_mode_topology(void)
 {
-    TEST_ASSERT_TRUE_MESSAGE(calc_mode_topology_validate(),
+    TEST_ASSERT_TRUE_MESSAGE(ModeTopology_Validate(),
           "CalcMode_t — every mode in route table XOR known_special_cases, no stale entries");
 
     /* CalcMode_IsValidTransition: every mode, and nothing past the sentinel */

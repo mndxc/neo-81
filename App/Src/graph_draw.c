@@ -95,8 +95,8 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
 
     /* Convert math-world boundaries to pixel columns */
     if (x_beg > x_end) { double tmp = x_beg; x_beg = x_end; x_end = tmp; }
-    int32_t px_beg = graph_coord_to_px((x_beg - gs->x_min) / x_range * (GRAPH_W - 1));
-    int32_t px_end = graph_coord_to_px((x_end - gs->x_min) / x_range * (GRAPH_W - 1));
+    int32_t px_beg = GraphCoord_ToPx((x_beg - gs->x_min) / x_range * (GRAPH_W - 1));
+    int32_t px_end = GraphCoord_ToPx((x_end - gs->x_min) / x_range * (GRAPH_W - 1));
     if (px_beg < 0) px_beg = 0;
     if (px_end >= GRAPH_W) px_end = GRAPH_W - 1;
 

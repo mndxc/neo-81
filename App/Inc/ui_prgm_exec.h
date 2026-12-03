@@ -21,22 +21,22 @@
  *---------------------------------------------------------------------------*/
 
 /** Creates all LVGL objects for the EXEC sub-menu screen (hidden at start). */
-void ui_init_prgm_exec_screen(lv_obj_t *parent);
+void PrgmExecMenu_Init(lv_obj_t *parent);
 
 /**
  * @brief Unhide the EXEC screen, reset navigation state, and refresh the display.
- *        Called by prgm_submenu_tab_switch(), already under Platform_LvglLock().
+ *        Called by PrgmUi_SwitchSubmenuTab(), already under Platform_LvglLock().
  */
-void ui_prgm_exec_reset_and_show(void);
+void PrgmExecMenu_Show(void);
 
 /** Hide the EXEC screen.  NULL-safe. */
-void ui_prgm_exec_hide(void);
+void PrgmExecMenu_Hide(void);
 
 /** Redraws EXEC sub-menu labels with current cursor highlight and slot names.
  *  Must be called under Platform_LvglLock(). */
-void ui_update_prgm_exec_display(void);
+void PrgmExecMenu_UpdateDisplay(void);
 
 /** Token handler for MODE_PRGM_EXEC_MENU. Returns true to consume the token. */
-bool handle_prgm_exec_menu(Token_t t);
+bool PrgmExecMenu_HandleKey(Token_t t);
 
 #endif /* UI_PRGM_EXEC_H */

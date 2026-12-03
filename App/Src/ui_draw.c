@@ -85,15 +85,15 @@ static void draw_on_select(int idx, lv_obj_t *screen)
         Graph_DrawLayerClear();
         if (Graph_IsVisible())
             Graph_Render();
-        menu_close(TOKEN_DRAW);
-        Update_Calculator_Display();
+        Ui_MenuClose(TOKEN_DRAW);
+        Ui_UpdateCalculatorDisplay();
         return;
     }
 
     /* Items 2–5 (Line(, PT-On(, PT-Off(, PT-Chg(): enter interactive cursor-pick
      * when the menu was opened from a graph canvas mode (guidebook p. 5-2/5-5/5-6). */
     if (idx <= 4 && is_graph_context(s_ms.nav.return_mode)) {
-        draw_enter_cursor_pick((uint8_t)(idx + 1));
+        Draw_EnterCursorPick((uint8_t)(idx + 1));
         return;
     }
 
@@ -101,14 +101,14 @@ static void draw_on_select(int idx, lv_obj_t *screen)
     Platform_LvglLock();
     lv_obj_add_flag(s_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
-    menu_insert_text(draw_item_insert[idx], &s_ms.nav.return_mode);
+    Ui_MenuInsertText(draw_item_insert[idx], &s_ms.nav.return_mode);
 }
 
 static void draw_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    menu_close(TOKEN_DRAW);
-    Update_Calculator_Display();
+    Ui_MenuClose(TOKEN_DRAW);
+    Ui_UpdateCalculatorDisplay();
 }
 
 static const MenuTabDesc_t s_tab = {
@@ -140,7 +140,7 @@ void Draw_HideScreen(void) { lv_obj_add_flag(s_ms.screen,   LV_OBJ_FLAG_HIDDEN);
  * UI Initialization
  *---------------------------------------------------------------------------*/
 
-void ui_init_draw_screen(void)
+void Draw_Init(void)
 {
     MenuScreen_Init(&s_ms, &s_desc, lv_scr_act());
 }
@@ -149,13 +149,13 @@ void ui_init_draw_screen(void)
  * Token Handler
  *---------------------------------------------------------------------------*/
 
-bool handle_draw_menu(Token_t t)
+bool Draw_HandleKey(Token_t t)
 {
     return MenuScreen_HandleToken(&s_ms, t);
 }
 
 /*---------------------------------------------------------------------------
- * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
+ * Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
 void Draw_MenuOpen(CalcMode_t return_to)
@@ -245,7 +245,7 @@ static uint8_t parse_draw_args(const char **p, double *args, uint8_t max_args)
 /* Try to execute a DRAW command in the expression buffer.
  * Returns true if the expression is a recognised DRAW command (caller shows
  * "Done" and clears the expression buffer); false if not a DRAW command. */
-bool try_execute_draw_command(void)
+bool Draw_TryExecute(void)
 {
     const uint16_t draw_white  = 0xFFFF;
     const uint16_t shade_grey  = 0x8410; /* mid-grey 50 % */

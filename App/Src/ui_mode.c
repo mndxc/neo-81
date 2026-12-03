@@ -105,10 +105,10 @@ void Mode_HideScreen(void) { lv_obj_add_flag(ui_mode_screen, LV_OBJ_FLAG_HIDDEN)
  * @brief Create all LVGL objects for the MODE settings screen.
  *        Called once from StartCalcCoreTask while the LVGL mutex is held.
  */
-void ui_mode_init(void)
+void UiMode_Init(void)
 {
     lv_obj_t *scr = lv_scr_act();
-    ui_mode_screen = screen_create(scr);
+    ui_mode_screen = Ui_CreateScreen(scr);
 
     memset(mode_option_labels, 0, sizeof(mode_option_labels));
 
@@ -130,15 +130,15 @@ void ui_mode_init(void)
  *        hide all overlays, and make the MODE screen visible.
  *        Replaces the inline TOKEN_MODE handler from calculator_core.c.
  */
-void ui_mode_open(void)
+void UiMode_Open(void)
 {
     memcpy(s_mode.cursor, s_mode.committed, sizeof(s_mode.cursor));
     s_mode.row_selected = 0;
     Calc_SetMode(MODE_MODE_SCREEN);
     Platform_LvglLock();
-    hide_all_screens();
+    Ui_HideAllScreens();
     lv_obj_clear_flag(ui_mode_screen, LV_OBJ_FLAG_HIDDEN);
-    ui_update_mode_display();
+    UiMode_UpdateDisplay();
     Platform_LvglUnlock();
 }
 
@@ -146,7 +146,7 @@ void ui_mode_open(void)
  * @brief Redraws all MODE screen option labels with correct highlight colours.
  *        Must be called under Platform_LvglLock().
  */
-void ui_update_mode_display(void)
+void UiMode_UpdateDisplay(void)
 {
     for (int r = 0; r < MODE_ROW_COUNT; r++) {
         int n = mode_option_count[r];
@@ -169,26 +169,26 @@ void ui_update_mode_display(void)
  * @brief Token handler for MODE_MODE_SCREEN.
  * @return true if the token was consumed; false to fall through to normal mode.
  */
-bool handle_mode_screen(Token_t t)
+bool UiMode_HandleKey(Token_t t)
 {
     switch (t) {
     case TOKEN_UP:
         if (s_mode.row_selected > 0) s_mode.row_selected--;
-        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
+        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
         return true;
     case TOKEN_DOWN:
         if (s_mode.row_selected < MODE_ROW_COUNT - 1) s_mode.row_selected++;
-        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
+        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
         return true;
     case TOKEN_LEFT:
         if (s_mode.cursor[s_mode.row_selected] > 0)
             s_mode.cursor[s_mode.row_selected]--;
-        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
+        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
         return true;
     case TOKEN_RIGHT:
         if (s_mode.cursor[s_mode.row_selected] < mode_option_count[s_mode.row_selected] - 1)
             s_mode.cursor[s_mode.row_selected]++;
-        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
+        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
         return true;
     case TOKEN_ENTER:
         s_mode.committed[s_mode.row_selected] = s_mode.cursor[s_mode.row_selected];
@@ -214,7 +214,7 @@ bool handle_mode_screen(Token_t t)
             Graph_SetGridOn(s_mode.committed[6] == 1);
         if (s_mode.row_selected == 7)
             Graph_SetPolarDisplay(s_mode.committed[7] == 1);
-        Platform_LvglLock(); ui_update_mode_display(); Platform_LvglUnlock();
+        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
         return true;
     case TOKEN_CLEAR:
     case TOKEN_MODE:

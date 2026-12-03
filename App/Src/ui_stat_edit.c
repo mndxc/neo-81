@@ -125,10 +125,10 @@ static void stat_edit_fix_scroll(void)
  * Screen initialisation
  *---------------------------------------------------------------------------*/
 
-void ui_init_stat_edit_screen(void)
+void Stat_InitEdit(void)
 {
     lv_obj_t *scr = lv_scr_act();
-    ui_stat_edit_screen = screen_create(scr);
+    ui_stat_edit_screen = Ui_CreateScreen(scr);
 
     /* Title row */
     stat_edit_title_lbl = lv_label_create(ui_stat_edit_screen);
@@ -170,7 +170,7 @@ void ui_init_stat_edit_screen(void)
  * Display update
  *---------------------------------------------------------------------------*/
 
-void ui_update_stat_edit_display(void)
+void Stat_UpdateEditDisplay(void)
 {
     const StatData_t *d = Stat_GetData();
     uint8_t total = (d->list_len < STAT_MAX_POINTS)
@@ -233,7 +233,7 @@ void ui_update_stat_edit_display(void)
 }
 
 /*---------------------------------------------------------------------------
- * Open (called from handle_stat_menu DATA→Edit)
+ * Open (called from Stat_HandleKey DATA→Edit)
  *---------------------------------------------------------------------------*/
 
 void Stat_EditOpen(void)
@@ -248,7 +248,7 @@ void Stat_EditOpen(void)
     Platform_LvglLock();
     Stat_HideMenuScreen();
     Stat_ShowEditScreen();
-    ui_update_stat_edit_display();
+    Stat_UpdateEditDisplay();
     Platform_LvglUnlock();
 }
 
@@ -259,7 +259,7 @@ void Stat_EditOpen(void)
 static void stat_edit_refresh(void)
 {
     Platform_LvglLock();
-    ui_update_stat_edit_display();
+    Stat_UpdateEditDisplay();
     Platform_LvglUnlock();
 }
 
@@ -372,7 +372,7 @@ static void handle_stat_edit_up(void)
  * Token handler for MODE_STAT_EDIT
  *---------------------------------------------------------------------------*/
 
-bool handle_stat_edit(Token_t t)
+bool Stat_HandleEditKey(Token_t t)
 {
     const StatData_t *d = Stat_GetData();
     uint8_t total = (d->list_len < STAT_MAX_POINTS)
@@ -471,7 +471,7 @@ bool handle_stat_edit(Token_t t)
             Platform_LvglLock();
             Stat_HideEditScreen();
             Stat_ShowMenuScreen();
-            ui_update_stat_display();
+            Stat_UpdateDisplay();
             Platform_LvglUnlock();
         } else {
             stat_edit_len    = 0;

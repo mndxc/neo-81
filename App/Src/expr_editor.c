@@ -9,7 +9,7 @@
  *   cursor_box / cursor_inner — LVGL objects for the main-screen block cursor
  */
 
-#include "ui_shared.h"   /* cursor_render, cursor_box_create, Platform_LvglLock/unlock */
+#include "ui_shared.h"   /* Ui_RenderCursor, Ui_CreateCursorBox, Platform_LvglLock/unlock */
 #include "expr_util.h"
 #include "expr_editor.h"
 #include <string.h>
@@ -29,7 +29,7 @@ static lv_obj_t    *cursor_inner = NULL;
 
 void ExprEditor_Init(lv_obj_t *parent)
 {
-    cursor_box_create(parent, false, &cursor_box, &cursor_inner);
+    Ui_CreateCursorBox(parent, false, &cursor_box, &cursor_inner);
 }
 
 /*---------------------------------------------------------------------------
@@ -61,7 +61,7 @@ void ExprEditor_SetCursorVisible(bool v)  { cursor_visible = v; }
 void ExprEditor_CursorUpdate(lv_obj_t *row_label, uint32_t char_pos,
                               CalcMode_t mode, bool insert_mode)
 {
-    cursor_render(cursor_box, cursor_inner, row_label, char_pos,
+    Ui_RenderCursor(cursor_box, cursor_inner, row_label, char_pos,
                   cursor_visible, mode, insert_mode);
 }
 

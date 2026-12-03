@@ -40,7 +40,7 @@ No title text. The full screen is filled with option rows; no tab bar.
 - LEFT/RIGHT moves the selection within a row. UP/DOWN changes the active row.
 - ENTER commits the highlighted selection and stays on the MODE screen.
 - Active selections stored in `mode_committed[8]`; wired rows take effect immediately on ENTER.
-- MODE key opens the MODE screen from any screen (handled as an early-return check before all mode handlers in `Execute_Token`).
+- MODE key opens the MODE screen from any screen (handled as an early-return check before all mode handlers in `Dispatch_Token`).
 
 ---
 

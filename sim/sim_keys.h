@@ -8,7 +8,7 @@
 #include <stdbool.h>
 #include <SDL.h>
 
-/** Turn one SDL keyboard or text event into TI-81 key presses (Process_Hardware_Key). */
+/** Turn one SDL keyboard or text event into TI-81 key presses (Dispatch_HardwareKey). */
 void SimKeys_Handle(const SDL_Event *e);
 
 /**

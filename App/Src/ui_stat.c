@@ -97,7 +97,7 @@ static void stat_run_calc(uint8_t item)
     Platform_LvglLock();
     Stat_HideMenuScreen();
     lv_obj_clear_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN);
-    ui_update_stat_results_display();
+    Stat_UpdateResultsDisplay();
     Platform_LvglUnlock();
 }
 
@@ -162,8 +162,8 @@ static void stat_data_on_select(int idx, lv_obj_t *screen)
 static void stat_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    menu_close(TOKEN_STAT);
-    Update_Calculator_Display();
+    Ui_MenuClose(TOKEN_STAT);
+    Ui_UpdateCalculatorDisplay();
 }
 
 static const int s_tab_x[STAT_TAB_COUNT] = {4, 90, 190};
@@ -205,15 +205,15 @@ void Stat_HideResultsScreen(void) { lv_obj_add_flag  (ui_stat_results_screen, LV
  * UI Initialization
  *---------------------------------------------------------------------------*/
 
-void ui_init_stat_screen(void)
+void Stat_Init(void)
 {
     MenuScreen_Init(&s_stat_ms, &s_desc, lv_scr_act());
 }
 
-void ui_init_stat_results_screen(void)
+void Stat_InitResults(void)
 {
     lv_obj_t *scr = lv_scr_act();
-    ui_stat_results_screen = screen_create(scr);
+    ui_stat_results_screen = Ui_CreateScreen(scr);
 
     stat_results_lbl = lv_label_create(ui_stat_results_screen);
     lv_obj_set_pos(stat_results_lbl, 4, 4);
@@ -228,13 +228,13 @@ void ui_init_stat_results_screen(void)
  *---------------------------------------------------------------------------*/
 
 /* Caller must hold Platform_LvglLock(). */
-void ui_update_stat_display(void)
+void Stat_UpdateDisplay(void)
 {
     MenuScreen_UpdateDisplay(&s_stat_ms);
 }
 
 /* Caller must hold Platform_LvglLock(). */
-void ui_update_stat_results_display(void)
+void Stat_UpdateResultsDisplay(void)
 {
     char buf[256];
     int  pos = 0;
@@ -280,17 +280,17 @@ void ui_update_stat_results_display(void)
  * Token Handlers
  *---------------------------------------------------------------------------*/
 
-bool handle_stat_menu(Token_t t)
+bool Stat_HandleKey(Token_t t)
 {
     return MenuScreen_HandleToken(&s_stat_ms, t);
 }
 
-bool handle_stat_results(Token_t t)
+bool Stat_HandleResultsKey(Token_t t)
 {
     switch (t) {
     case TOKEN_CLEAR:
-        menu_close(TOKEN_STAT);
-        Update_Calculator_Display();
+        Ui_MenuClose(TOKEN_STAT);
+        Ui_UpdateCalculatorDisplay();
         return true;
     default:
         /* Any other key returns to menu */
@@ -305,7 +305,7 @@ bool handle_stat_results(Token_t t)
 }
 
 /*---------------------------------------------------------------------------
- * Open / close helpers (called from menu_open / menu_close in calculator_core.c)
+ * Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c)
  *---------------------------------------------------------------------------*/
 
 /* Caller must hold Platform_LvglLock(). */

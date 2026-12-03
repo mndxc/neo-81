@@ -39,16 +39,16 @@ void       Yvars_MenuOpen(CalcMode_t return_to);
  */
 void       Yvars_OpenForSto(const char *expr_to_store);
 
-/** Resets Y-VARS menu state and returns the saved return mode. Called from menu_close(). */
+/** Resets Y-VARS menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Yvars_MenuClose(void);
 
 /** Creates the Y-VARS menu screen (hidden at start). */
-void ui_init_yvars_screen(void);
+void Yvars_Init(void);
 
 /** Redraws the Y-VARS menu display from current state. */
-void ui_update_yvars_display(void);
+void Yvars_UpdateDisplay(void);
 
 /** Token handler for MODE_YVARS_MENU.  Returns true to consume token. */
-bool handle_yvars_menu(Token_t t);
+bool Yvars_HandleKey(Token_t t);
 
 #endif /* APP_UI_YVARS_H */

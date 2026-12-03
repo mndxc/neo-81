@@ -1,6 +1,6 @@
 /**
  * @file    test_normal_mode.c
- * @brief   Host-compiled unit tests for handle_normal_mode() and its
+ * @brief   Host-compiled unit tests for Input_HandleKey() and its
  *          eight static sub-handlers in calculator_core.c.
  *
  * Build and run (no ARM toolchain required):
@@ -11,7 +11,7 @@
  *
  * Testing strategy:
  *   - The whole calculator runs (ui_test.h); each test starts from RESET.
- *   - Call handle_normal_mode(TOKEN_*) directly, or press keys with
+ *   - Call Input_HandleKey(TOKEN_*) directly, or press keys with
  *     UiTest_Press(), and read state through the modules' accessors
  *     (ExprEditor_*, Calc_GetMode, CalcHistory_*, CalcState_Get).
  *
@@ -19,10 +19,10 @@
  *   handle_digit_key        — TOKEN_0..TOKEN_9, TOKEN_DECIMAL
  *   handle_arithmetic_op    — arithmetic/grouping operators
  *   handle_function_insert  — trig, math, alpha letter inserts
- *   handle_history_nav      — UP/DOWN/LEFT/RIGHT/ENTER/ENTRY
+ *   Calc_HandleHistoryKey      — UP/DOWN/LEFT/RIGHT/ENTER/ENTRY
  *   handle_clear_key        — TOKEN_CLEAR
  *   handle_sto_key          — TOKEN_STO
- *   handle_normal_mode      — TOKEN_INS toggle, TOKEN_DEL, dispatch tokens
+ *   Input_HandleKey      — TOKEN_INS toggle, TOKEN_DEL, dispatch tokens
  */
 
 #include "unity.h"
@@ -30,7 +30,7 @@
 #include <math.h>
 #include <string.h>
 #include "ui_test.h"
-#include "ui_input.h"         /* handle_normal_mode */
+#include "ui_input.h"         /* Input_HandleKey */
 #include "calculator_core.h"
 #include "expr_editor.h"
 #include "calc_history.h"
@@ -71,47 +71,47 @@ static void test_digit_key(void)
 
     /* 1. Single digit appended to empty expression */
     reset_state();
-    handle_normal_mode(TOKEN_5);
+    Input_HandleKey(TOKEN_5);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 1 && ExprEditor_GetBuf()[0] == '5', "digit: TOKEN_5 inserts '5'");
 
     /* 2. Multiple digits form a multi-char number */
     reset_state();
-    handle_normal_mode(TOKEN_1);
-    handle_normal_mode(TOKEN_2);
-    handle_normal_mode(TOKEN_3);
+    Input_HandleKey(TOKEN_1);
+    Input_HandleKey(TOKEN_2);
+    Input_HandleKey(TOKEN_3);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "123") == 0, "digit: 1,2,3 → \"123\"");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 3, "digit: cursor at end after three digits");
 
     /* 3. Decimal point inserts '.' */
     reset_state();
-    handle_normal_mode(TOKEN_3);
-    handle_normal_mode(TOKEN_DECIMAL);
-    handle_normal_mode(TOKEN_1);
+    Input_HandleKey(TOKEN_3);
+    Input_HandleKey(TOKEN_DECIMAL);
+    Input_HandleKey(TOKEN_1);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "3.1") == 0, "digit: decimal point inserts '.'");
 
     /* 4. TOKEN_0 inserts '0' */
     reset_state();
-    handle_normal_mode(TOKEN_0);
+    Input_HandleKey(TOKEN_0);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '0', "digit: TOKEN_0 inserts '0'");
 
     /* 5. TOKEN_9 inserts '9' */
     reset_state();
-    handle_normal_mode(TOKEN_9);
+    Input_HandleKey(TOKEN_9);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '9', "digit: TOKEN_9 inserts '9'");
 
     /* 6. All ten digit tokens produce correct characters */
     reset_state();
-    handle_normal_mode(TOKEN_0); handle_normal_mode(TOKEN_1);
-    handle_normal_mode(TOKEN_2); handle_normal_mode(TOKEN_3);
-    handle_normal_mode(TOKEN_4); handle_normal_mode(TOKEN_5);
-    handle_normal_mode(TOKEN_6); handle_normal_mode(TOKEN_7);
-    handle_normal_mode(TOKEN_8); handle_normal_mode(TOKEN_9);
+    Input_HandleKey(TOKEN_0); Input_HandleKey(TOKEN_1);
+    Input_HandleKey(TOKEN_2); Input_HandleKey(TOKEN_3);
+    Input_HandleKey(TOKEN_4); Input_HandleKey(TOKEN_5);
+    Input_HandleKey(TOKEN_6); Input_HandleKey(TOKEN_7);
+    Input_HandleKey(TOKEN_8); Input_HandleKey(TOKEN_9);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "0123456789") == 0, "digit: all ten tokens correct");
 
     /* 7. Digit does not auto-prepend ANS on empty expression */
     reset_state();
     CalcState_Get()->ans = 42.0;
-    handle_normal_mode(TOKEN_7);
+    Input_HandleKey(TOKEN_7);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "7") == 0, "digit: no ANS prepend on digit");
 }
 
@@ -131,73 +131,73 @@ static void test_arithmetic_op(void)
     /* 1. ADD on empty expression prepends ANS */
     reset_state();
     CalcState_Get()->ans = 5.0;
-    handle_normal_mode(TOKEN_ADD);
+    Input_HandleKey(TOKEN_ADD);
     TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "arith: ADD on empty prepends ANS");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '+',               "arith: ADD inserts '+' after ANS");
 
     /* 2. SUB on empty expression prepends ANS */
     reset_state();
     CalcState_Get()->ans = 3.0;
-    handle_normal_mode(TOKEN_SUB);
+    Input_HandleKey(TOKEN_SUB);
     TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "arith: SUB on empty prepends ANS");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '-',               "arith: SUB inserts '-' after ANS");
 
     /* 3. ADD on non-empty expression appends without prepending ANS */
     reset_state();
     load_expr("2");
-    handle_normal_mode(TOKEN_ADD);
+    Input_HandleKey(TOKEN_ADD);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "2+") == 0, "arith: ADD appends '+' to existing expr");
 
     /* 4. MULT on empty prepends ANS */
     reset_state();
-    handle_normal_mode(TOKEN_MULT);
+    Input_HandleKey(TOKEN_MULT);
     TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "arith: MULT prepends ANS");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '*',               "arith: MULT inserts '*'");
 
     /* 5. DIV on empty prepends ANS */
     reset_state();
-    handle_normal_mode(TOKEN_DIV);
+    Input_HandleKey(TOKEN_DIV);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '/', "arith: DIV inserts '/'");
 
     /* 6. POWER on empty prepends ANS */
     reset_state();
-    handle_normal_mode(TOKEN_POWER);
+    Input_HandleKey(TOKEN_POWER);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '^', "arith: POWER inserts '^'");
 
     /* 7. SQUARE inserts "^2" */
     reset_state();
     load_expr("X");
-    handle_normal_mode(TOKEN_SQUARE);
+    Input_HandleKey(TOKEN_SQUARE);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "X^2") == 0, "arith: SQUARE appends '^2'");
 
     /* 8. X_INV inserts "^-1" */
     reset_state();
     load_expr("X");
-    handle_normal_mode(TOKEN_X_INV);
+    Input_HandleKey(TOKEN_X_INV);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "X^-1") == 0, "arith: X_INV appends '^-1'");
 
     /* 9. L_PAR inserts '(' — no ANS prepend */
     reset_state();
-    handle_normal_mode(TOKEN_L_PAR);
+    Input_HandleKey(TOKEN_L_PAR);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '(' && strncmp(ExprEditor_GetBuf(), "ANS", 3) != 0,
           "arith: L_PAR no ANS prepend");
 
     /* 10. R_PAR inserts ')' — no ANS prepend */
     reset_state();
     load_expr("(2");
-    handle_normal_mode(TOKEN_R_PAR);
+    Input_HandleKey(TOKEN_R_PAR);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "(2)") == 0, "arith: R_PAR inserts ')'");
 
     /* 11. NEG inserts '-' without ANS prepend */
     reset_state();
-    handle_normal_mode(TOKEN_NEG);
+    Input_HandleKey(TOKEN_NEG);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '-' && strncmp(ExprEditor_GetBuf(), "ANS", 3) != 0,
           "arith: NEG inserts '-' without ANS");
 
     /* 12. Cursor advances correctly after operator insert */
     reset_state();
     load_expr("3");
-    handle_normal_mode(TOKEN_ADD);
+    Input_HandleKey(TOKEN_ADD);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 2, "arith: cursor at 2 after '3+'");
 }
 
@@ -223,46 +223,46 @@ static void test_function_insert(void)
     };
     for (size_t k = 0; k < sizeof(k_inserts) / sizeof(k_inserts[0]); k++) {
         reset_state();
-        handle_normal_mode(k_inserts[k].t);
+        Input_HandleKey(k_inserts[k].t);
         TEST_ASSERT_EQUAL_STRING(k_inserts[k].text, ExprEditor_GetBuf());
         TEST_ASSERT_EQUAL_INT(ExprEditor_GetLen(), ExprEditor_GetCursor());
     }
 
     /* 11. EE inserts "*10^" */
     reset_state();
-    handle_normal_mode(TOKEN_EE);
+    Input_HandleKey(TOKEN_EE);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "*10^") == 0, "func: TOKEN_EE → \"*10^\"");
 
     /* 12. PI inserts the UTF-8 π character (2 bytes) */
     reset_state();
-    handle_normal_mode(TOKEN_PI);
+    Input_HandleKey(TOKEN_PI);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 2, "func: TOKEN_PI inserts 2-byte UTF-8 π");
     TEST_ASSERT_TRUE_MESSAGE((uint8_t)ExprEditor_GetBuf()[0] == 0xCF && (uint8_t)ExprEditor_GetBuf()[1] == 0x80,
           "func: TOKEN_PI UTF-8 bytes correct");
 
     /* 13. Alpha token TOKEN_A inserts 'A' */
     reset_state();
-    handle_normal_mode(TOKEN_A);
+    Input_HandleKey(TOKEN_A);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == 'A' && ExprEditor_GetLen() == 1, "func: TOKEN_A → 'A'");
 
     /* 14. Alpha token TOKEN_Z inserts 'Z' */
     reset_state();
-    handle_normal_mode(TOKEN_Z);
+    Input_HandleKey(TOKEN_Z);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == 'Z' && ExprEditor_GetLen() == 1, "func: TOKEN_Z → 'Z'");
 
     /* 15. TOKEN_MTRX_A inserts "[A]" */
     reset_state();
-    handle_normal_mode(TOKEN_MTRX_A);
+    Input_HandleKey(TOKEN_MTRX_A);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "[A]") == 0, "func: TOKEN_MTRX_A → \"[A]\"");
 
     /* 16. Function insert advances cursor to end */
     reset_state();
-    handle_normal_mode(TOKEN_SIN);
+    Input_HandleKey(TOKEN_SIN);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == ExprEditor_GetLen(), "func: cursor at end after insert");
 }
 
 /* -------------------------------------------------------------------------
- * Group 4: handle_history_nav — UP/DOWN/ENTER/ENTRY/LEFT/RIGHT (13 tests)
+ * Group 4: Calc_HandleHistoryKey — UP/DOWN/ENTER/ENTRY/LEFT/RIGHT (13 tests)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
@@ -277,7 +277,7 @@ static void test_history_nav(void)
     /* 1. ENTER on non-empty expression evaluates it and commits to history */
     reset_state();
     load_expr("2+3");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1,                                  "nav: ENTER increments history_count");
     TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "2+3") == 0,      "nav: ENTER stores expression");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 5.0),                                              "nav: ENTER evaluates 2+3=5");
@@ -287,8 +287,8 @@ static void test_history_nav(void)
     /* 2. ENTER on empty with history re-evaluates last entry */
     reset_state();
     load_expr("4*4");
-    handle_normal_mode(TOKEN_ENTER);
-    handle_normal_mode(TOKEN_ENTER);   /* empty expr, re-evaluate "4*4" */
+    Input_HandleKey(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);   /* empty expr, re-evaluate "4*4" */
     TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry((uint8_t)((CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT))->expression, "4*4") == 0,
                              "nav: ENTER empty re-eval commits 4*4 again");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 16.0),      "nav: ENTER empty re-eval result correct");
@@ -296,8 +296,8 @@ static void test_history_nav(void)
     /* 3. UP recalls last history entry */
     reset_state();
     load_expr("7");
-    handle_normal_mode(TOKEN_ENTER);
-    handle_normal_mode(TOKEN_UP);
+    Input_HandleKey(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_UP);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "7") == 0,        "nav: UP loads last history expression");
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetRecallOffset() == 1,  "nav: UP sets recall offset to 1");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == ExprEditor_GetLen(),              "nav: UP cursor at end of recalled expression");
@@ -305,69 +305,69 @@ static void test_history_nav(void)
     /* 4. DOWN after UP clears expression and resets offset */
     reset_state();
     load_expr("9");
-    handle_normal_mode(TOKEN_ENTER);
-    handle_normal_mode(TOKEN_UP);
-    handle_normal_mode(TOKEN_DOWN);
+    Input_HandleKey(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_UP);
+    Input_HandleKey(TOKEN_DOWN);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0,               "nav: DOWN clears expression after UP");
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetRecallOffset() == 0,  "nav: DOWN resets recall offset to 0");
 
     /* 5. UP on empty with no history is a no-op */
     reset_state();
-    handle_normal_mode(TOKEN_UP);
+    Input_HandleKey(TOKEN_UP);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0,             "nav: UP with no history is no-op");
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetRecallOffset() == 0, "nav: UP with no history leaves offset 0");
 
     /* 6. ENTRY loads the last history entry */
     reset_state();
     load_expr("10");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     ExprEditor_Clear();
-    handle_normal_mode(TOKEN_ENTRY);
+    Input_HandleKey(TOKEN_ENTRY);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "10") == 0,  "nav: ENTRY loads last expression");
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetRecallOffset() == 1,     "nav: ENTRY sets recall offset to 1");
 
     /* 7. LEFT moves cursor back one position */
     reset_state();
     load_expr("AB");
-    handle_normal_mode(TOKEN_LEFT);
+    Input_HandleKey(TOKEN_LEFT);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 1, "nav: LEFT moves cursor back by 1");
 
     /* 8. LEFT at position 0 is a no-op */
     reset_state();
     load_expr("X");
     ExprEditor_SetCursor(0);
-    handle_normal_mode(TOKEN_LEFT);
+    Input_HandleKey(TOKEN_LEFT);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 0, "nav: LEFT at 0 is no-op");
 
     /* 9. RIGHT moves cursor forward */
     reset_state();
     load_expr("AB");
     ExprEditor_SetCursor(0);
-    handle_normal_mode(TOKEN_RIGHT);
+    Input_HandleKey(TOKEN_RIGHT);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 1, "nav: RIGHT moves cursor forward by 1");
 
     /* 10. RIGHT at end is a no-op */
     reset_state();
     load_expr("X");
-    handle_normal_mode(TOKEN_RIGHT);
+    Input_HandleKey(TOKEN_RIGHT);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 1, "nav: RIGHT at end is no-op");
 
     /* 11. ENTER evaluates a simple expression correctly */
     reset_state();
     load_expr("3*3");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 9.0), "nav: ENTER evaluates 3*3=9");
 
     /* 12. ANS is updated after ENTER */
     reset_state();
     load_expr("6+6");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 12.0), "nav: ans updated after ENTER 6+6=12");
 
     /* 13. History expression matches what was typed */
     reset_state();
     load_expr("1+1");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "1+1") == 0, "nav: history expression stored verbatim");
 }
 
@@ -386,22 +386,22 @@ static void test_clear_key(void)
     /* 1. CLEAR resets expression, expr_len, and cursor_pos */
     reset_state();
     load_expr("123+456");
-    handle_normal_mode(TOKEN_CLEAR);
+    Input_HandleKey(TOKEN_CLEAR);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0,    "clear: expr_len reset to 0");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 0,  "clear: cursor_pos reset to 0");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '\0', "clear: expression string empty");
 
     /* 2. CLEAR on already-empty expression is a no-op (no crash) */
     reset_state();
-    handle_normal_mode(TOKEN_CLEAR);
+    Input_HandleKey(TOKEN_CLEAR);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0, "clear: no-op on empty expression");
 
     /* 3. CLEAR does not affect history */
     reset_state();
     load_expr("5");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     load_expr("99");
-    handle_normal_mode(TOKEN_CLEAR);
+    Input_HandleKey(TOKEN_CLEAR);
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1, "clear: history unchanged after CLEAR");
     TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "5") == 0, "clear: history entry intact");
 }
@@ -417,12 +417,12 @@ static void test_sto_key(void)
 {
     reset_state();
     load_expr("42");
-    handle_normal_mode(TOKEN_STO);
+    Input_HandleKey(TOKEN_STO);
     TEST_ASSERT_EQUAL_STRING("42->", ExprEditor_GetBuf());
     TEST_ASSERT_EQUAL_INT(MODE_ALPHA, Calc_GetMode());
 
     reset_state();
-    handle_normal_mode(TOKEN_STO);
+    Input_HandleKey(TOKEN_STO);
     TEST_ASSERT_EQUAL_STRING("ANS->", ExprEditor_GetBuf());
 }
 
@@ -441,38 +441,38 @@ static void test_ins_del(void)
     /* 1. TOKEN_INS toggles insert_mode from false to true */
     reset_state();
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetInsertMode() == false, "ins: insert_mode initially false");
-    handle_normal_mode(TOKEN_INS);
+    Input_HandleKey(TOKEN_INS);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetInsertMode() == true, "ins: TOKEN_INS enables insert_mode");
 
     /* 2. TOKEN_INS again reverts insert_mode */
-    handle_normal_mode(TOKEN_INS);
+    Input_HandleKey(TOKEN_INS);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetInsertMode() == false, "ins: second TOKEN_INS disables insert_mode");
 
     /* 3. TOKEN_DEL removes the character before cursor */
     reset_state();
     load_expr("AB");
-    handle_normal_mode(TOKEN_DEL);
+    Input_HandleKey(TOKEN_DEL);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 1,         "del: DEL reduces expr_len by 1");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == 'A',  "del: DEL removes last char leaving 'A'");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 1,       "del: cursor_pos after DEL");
 
     /* 4. TOKEN_DEL on empty expression is a no-op */
     reset_state();
-    handle_normal_mode(TOKEN_DEL);
+    Input_HandleKey(TOKEN_DEL);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0, "del: DEL on empty is no-op");
 
     /* 5. TOKEN_DEL with cursor in middle removes the right character */
     reset_state();
     load_expr("ABC");
     ExprEditor_SetCursor(2);
-    handle_normal_mode(TOKEN_DEL);
+    Input_HandleKey(TOKEN_DEL);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 2,            "del: mid-cursor DEL reduces len by 1");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == 'A',     "del: mid-cursor DEL: first char intact");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[1] == 'C',     "del: mid-cursor DEL: third char shifts down");
 }
 
 /* -------------------------------------------------------------------------
- * Group 8: dispatch — handle_normal_mode routes tokens to correct mode (7 tests)
+ * Group 8: dispatch — Input_HandleKey routes tokens to correct mode (7 tests)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
@@ -485,37 +485,37 @@ static void test_dispatch(void)
 
     /* 1. TOKEN_MATH opens MATH menu (current_mode → MODE_MATH_MENU) */
     reset_state();
-    handle_normal_mode(TOKEN_MATH);
+    Input_HandleKey(TOKEN_MATH);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_MATH_MENU, "dispatch: TOKEN_MATH → MODE_MATH_MENU");
 
     /* 2. TOKEN_TEST opens TEST menu */
     reset_state();
-    handle_normal_mode(TOKEN_TEST);
+    Input_HandleKey(TOKEN_TEST);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_TEST_MENU, "dispatch: TOKEN_TEST → MODE_TEST_MENU");
 
     /* 3. TOKEN_MATRX opens MATRIX menu */
     reset_state();
-    handle_normal_mode(TOKEN_MATRX);
+    Input_HandleKey(TOKEN_MATRX);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_MATRIX_MENU, "dispatch: TOKEN_MATRX → MODE_MATRIX_MENU");
 
     /* 4. TOKEN_PRGM opens PRGM menu */
     reset_state();
-    handle_normal_mode(TOKEN_PRGM);
+    Input_HandleKey(TOKEN_PRGM);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_MENU, "dispatch: TOKEN_PRGM → MODE_PRGM_MENU");
 
     /* 5. TOKEN_MODE switches to MODE_MODE_SCREEN */
     reset_state();
-    handle_normal_mode(TOKEN_MODE);
+    Input_HandleKey(TOKEN_MODE);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_MODE_SCREEN, "dispatch: TOKEN_MODE → MODE_MODE_SCREEN");
 
     /* 6. TOKEN_GRAPH navigates to MODE_GRAPH_FREE_CURSOR */
     reset_state();
-    handle_normal_mode(TOKEN_GRAPH);
+    Input_HandleKey(TOKEN_GRAPH);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_GRAPH_FREE_CURSOR, "dispatch: TOKEN_GRAPH → MODE_GRAPH_FREE_CURSOR");
 
     /* 7. TOKEN_TRACE navigates to MODE_GRAPH_TRACE */
     reset_state();
-    handle_normal_mode(TOKEN_TRACE);
+    Input_HandleKey(TOKEN_TRACE);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_GRAPH_TRACE, "dispatch: TOKEN_TRACE → MODE_GRAPH_TRACE");
 }
 
@@ -526,7 +526,7 @@ static void test_dispatch(void)
 /* Invariants:
  *   - Chained keystrokes build a valid expression; ENTER evaluates and stores to ans.
  *   - ANS auto-prepend on a binary operator after ENTER enables arithmetic continuation.
- *   - handle_sto_pending is dispatched from Execute_Token, not handle_normal_mode; the
+ *   - handle_sto_pending is dispatched from Dispatch_Token, not Input_HandleKey; the
  *     test manually resets sto_pending to avoid invoking that path.
  *   - NOT tested: expression building in overlay editors (Y=, RANGE, matrix — own handlers). */
 static void test_expr_building(void)
@@ -534,28 +534,28 @@ static void test_expr_building(void)
 
     /* 1. Digit + operator + digit = evaluable expression */
     reset_state();
-    handle_normal_mode(TOKEN_4);
-    handle_normal_mode(TOKEN_ADD);
-    handle_normal_mode(TOKEN_5);
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_4);
+    Input_HandleKey(TOKEN_ADD);
+    Input_HandleKey(TOKEN_5);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 9.0), "build: 4+5 evaluates to 9");
 
     /* 2. sin(0) = 0 (radian mode from reset_state) */
     reset_state();
     CalcState_Get()->degrees = false;
-    handle_normal_mode(TOKEN_SIN);
-    handle_normal_mode(TOKEN_0);
-    handle_normal_mode(TOKEN_R_PAR);
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_SIN);
+    Input_HandleKey(TOKEN_0);
+    Input_HandleKey(TOKEN_R_PAR);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 0.0), "build: sin(0)=0");
 
     /* 3. ANS is used in subsequent expression */
     reset_state();
     load_expr("10");
-    handle_normal_mode(TOKEN_ENTER);
-    handle_normal_mode(TOKEN_ADD);   /* empty expr → ANS prepended */
-    handle_normal_mode(TOKEN_5);
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ADD);   /* empty expr → ANS prepended */
+    Input_HandleKey(TOKEN_5);
+    Input_HandleKey(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 15.0), "build: ANS+5=15 (ANS=10)");
 
     /* 4. STO, a letter and ENTER store the value (keys, as on the calculator) */
@@ -566,9 +566,9 @@ static void test_expr_building(void)
     /* 5. ENTRY immediately after an ENTER recalls correctly */
     reset_state();
     load_expr("2*6");
-    handle_normal_mode(TOKEN_ENTER);
+    Input_HandleKey(TOKEN_ENTER);
     ExprEditor_Clear();
-    handle_normal_mode(TOKEN_ENTRY);
+    Input_HandleKey(TOKEN_ENTRY);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "2*6") == 0, "build: ENTRY recalls last expression");
 }
 
@@ -586,34 +586,34 @@ static void test_edge_cases(void)
 
     /* 1. TOKEN_COMMA inserts ',' */
     reset_state();
-    handle_normal_mode(TOKEN_COMMA);
+    Input_HandleKey(TOKEN_COMMA);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == ',', "edge: TOKEN_COMMA inserts ','");
 
     /* 2. TOKEN_SPACE inserts ' ' */
     reset_state();
-    handle_normal_mode(TOKEN_SPACE);
+    Input_HandleKey(TOKEN_SPACE);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == ' ', "edge: TOKEN_SPACE inserts ' '");
 
     /* 3. Long expression does not overflow — fill to near capacity */
     reset_state();
     for (int i = 0; i < MAX_EXPR_LEN - 2; i++)
-        handle_normal_mode(TOKEN_1);
+        Input_HandleKey(TOKEN_1);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() < MAX_EXPR_LEN, "edge: expression does not overflow MAX_EXPR_LEN");
 
     /* 4. Evaluating an error expression does not crash */
     reset_state();
     load_expr("1/0");
-    handle_normal_mode(TOKEN_ENTER);  /* division by zero — expect no crash */
+    Input_HandleKey(TOKEN_ENTER);  /* division by zero — expect no crash */
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1, "edge: 1/0 completes without crash");
 
     /* 5. TOKEN_Y_EQUALS navigates to MODE_GRAPH_YEQ */
     reset_state();
-    handle_normal_mode(TOKEN_Y_EQUALS);
+    Input_HandleKey(TOKEN_Y_EQUALS);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_GRAPH_YEQ, "edge: TOKEN_Y_EQUALS → MODE_GRAPH_YEQ");
 
     /* 6. TOKEN_RANGE navigates to MODE_GRAPH_RANGE */
     reset_state();
-    handle_normal_mode(TOKEN_RANGE);
+    Input_HandleKey(TOKEN_RANGE);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_GRAPH_RANGE, "edge: TOKEN_RANGE → MODE_GRAPH_RANGE");
 }
 
@@ -718,7 +718,7 @@ static void test_sto_matrix_yvars(void)
 /* -------------------------------------------------------------------------
  * Group 13: menu-to-menu return chain (Follow-up #1) (8 tests)
  *
- * When handle_normal_mode is reached via a menu passthrough (on_cancel already
+ * When Input_HandleKey is reached via a menu passthrough (on_cancel already
  * restored current_mode to the origin), the new menu must receive that origin
  * as return_to, not the hardcoded MODE_NORMAL.  The stubs discard return_to so
  * the observable here is that the correct menu mode is set; the return_to value
@@ -734,55 +734,55 @@ static void test_menu_return_chain(void)
 {
 
     /* Simulate the post-cancel state: on_cancel ran and restored current_mode
-     * to MODE_GRAPH_YEQ before handle_normal_mode was called.  Each menu key
+     * to MODE_GRAPH_YEQ before Input_HandleKey was called.  Each menu key
      * must still open the correct menu (return_to = MODE_GRAPH_YEQ is passed). */
 
     /* 1. MATH from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_MATH);
+    Input_HandleKey(TOKEN_MATH);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_MATH_MENU, "chain: MATH opens from YEQ context");
 
     /* 2. TEST from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_TEST);
+    Input_HandleKey(TOKEN_TEST);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_TEST_MENU, "chain: TEST opens from YEQ context");
 
     /* 3. MATRX from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_MATRX);
+    Input_HandleKey(TOKEN_MATRX);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_MATRIX_MENU, "chain: MATRX opens from YEQ context");
 
     /* 4. STAT from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_STAT);
+    Input_HandleKey(TOKEN_STAT);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_STAT_MENU, "chain: STAT opens from YEQ context");
 
     /* 5. DRAW from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_DRAW);
+    Input_HandleKey(TOKEN_DRAW);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_DRAW_MENU, "chain: DRAW opens from YEQ context");
 
     /* 6. VARS from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_VARS);
+    Input_HandleKey(TOKEN_VARS);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_VARS_MENU, "chain: VARS opens from YEQ context");
 
     /* 7. Y_VARS from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_Y_VARS);
+    Input_HandleKey(TOKEN_Y_VARS);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_YVARS_MENU, "chain: Y_VARS opens from YEQ context");
 
     /* 8. PRGM from YEQ context */
     reset_state();
     Calc_SetMode(MODE_GRAPH_YEQ);
-    handle_normal_mode(TOKEN_PRGM);
+    Input_HandleKey(TOKEN_PRGM);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_MENU, "chain: PRGM opens from YEQ context");
 }
 

@@ -3,10 +3,10 @@
  * @brief   ui_main_display.c: matrix ring writes, display accessors, and
  *          the top-level init call.
  *
- * Functions already declared in ui_shared.h (cursor_box_create, cursor_render,
- * screen_create, Update_Calculator_Display, ui_update_status_bar,
- * hide_all_screens, Platform_LvglLock, Platform_LvglUnlock, etc.) and in calculator_core.h
- * (ui_refresh_display, ui_output_row, format_calc_result) are NOT re-declared
+ * Functions already declared in ui_shared.h (Ui_CreateCursorBox, Ui_RenderCursor,
+ * Ui_CreateScreen, Ui_UpdateCalculatorDisplay, Ui_UpdateStatusBar,
+ * Ui_HideAllScreens, Platform_LvglLock, Platform_LvglUnlock, etc.) and in calculator_core.h
+ * (UiDisplay_Refresh, UiDisplay_OutputRow, UiDisplay_FormatResult) are NOT re-declared
  * here — include ui_shared.h or calculator_core.h as appropriate.
  */
 
@@ -34,13 +34,13 @@ void UiDisplay_PushMatrixToRing(uint8_t mat_idx,
 
 /*
  * Returns the number of monospace characters that fit on one display row.
- * Used by handle_history_nav (calculator_core.c) to bound matrix scroll offsets.
+ * Used by Calc_HandleHistoryKey (calculator_core.c) to bound matrix scroll offsets.
  */
 uint8_t UiDisplay_GetExprCharsPerRow(void);
 
 /*
  * Returns the CalcMatrix_t for history entry e, or NULL if evicted from the ring.
- * Called by render_result_row (ui_main_display.c) and handle_history_nav
+ * Called by render_result_row (ui_main_display.c) and Calc_HandleHistoryKey
  * (calculator_core.c) to determine matrix scroll extents.
  */
 const CalcMatrix_t *UiDisplay_GetHistoryMatrix(const HistoryEntry_t *e);

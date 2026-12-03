@@ -139,7 +139,7 @@ typedef enum {
     MATH_FUNC_NDERIV,       /* nDeriv( — 3 args: expr (pre-compiled), var, val → numeric derivative */
     MATH_FUNC_LIST_X,       /* {x}(n) — nth stat x data point (1-based) */
     MATH_FUNC_LIST_Y,       /* {y}(n) — nth stat y data point (1-based) */
-    MATH_COMMA,             /* , — argument separator (consumed by ShuntingYard, never in RPN) */
+    MATH_COMMA,             /* , — argument separator (consumed by shunting_yard, never in RPN) */
     /* Implied multiplication (guidebook p. 1-8). Inserted by the parser, emitted
      * to RPN as MATH_OP_MUL; the two kinds differ only in priority. */
     MATH_OP_IMUL_TIGHT,     /* second factor a number, variable or matrix: 2π, 4B (above functions) */

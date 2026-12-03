@@ -26,7 +26,7 @@ void Error_ShowScreen(void);
 void Error_HideScreen(void);
 bool Error_IsVisible(void);
 
-void ui_init_error_screen(void);
+void Error_Init(void);
 
 /**
  * @brief Opens the error overlay for a fault that originated from an expression.
@@ -47,6 +47,6 @@ void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_got
 void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line);
 
 /** Token handler for MODE_ERROR_SCREEN.  Returns true to consume the token. */
-bool handle_error_screen(Token_t t);
+bool Error_HandleKey(Token_t t);
 
 #endif /* UI_ERROR_H */

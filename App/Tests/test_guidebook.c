@@ -4,7 +4,7 @@
  *
  * Each case is a key sequence exactly as the guidebook prints it and the
  * result the guidebook shows. The whole calculator runs (ui_test.h): keys go
- * through Process_Hardware_Key(), menus open and draw, and the check is the
+ * through Dispatch_HardwareKey(), menus open and draw, and the check is the
  * result line on the home screen.
  */
 

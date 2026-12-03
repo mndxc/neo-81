@@ -17,7 +17,7 @@
 #include "app_common.h"
 #include "lvgl.h"
 #include "prgm_exec.h"
-#include "prgm_store_access.h"  /* Prgm_GetLine, Prgm_GetNumLines, prgm_parse_from_store */
+#include "prgm_store_access.h"  /* Prgm_GetLine, Prgm_GetNumLines, Prgm_ParseFromStore */
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -25,34 +25,34 @@ bool Prgm_IsEditorScreenVisible(void);
 bool Prgm_IsNewScreenVisible(void);
 
 /* Helpers used by the slot browser, sub-menus, and execution engine */
-bool prgm_slot_is_used(uint8_t slot);
+bool PrgmUi_SlotIsUsed(uint8_t slot);
 
 /* Thin wrapper — delegates to PrgmEditor_FlattenToStore().
  * Kept for sub-menu files that include ui_prgm.h but have not yet been
  * migrated to include prgm_editor.h directly. */
-void prgm_flatten_to_store(void);
+void PrgmUi_FlattenToStore(void);
 
-void ui_init_prgm_screens(void);
-void hide_prgm_screens(void);
-void ui_prgm_menu_show(const char *title, const char texts[][PRGM_MAX_LINE_LEN],
+void PrgmUi_Init(void);
+void PrgmUi_HideScreens(void);
+void PrgmUi_ShowMenu(const char *title, const char texts[][PRGM_MAX_LINE_LEN],
                         uint8_t count, uint8_t cursor, uint8_t scroll);
-void ui_prgm_menu_hide(void);
-void prgm_reset_state(CalcMode_t target_mode);
+void PrgmUi_HideMenu(void);
+void PrgmUi_Reset(CalcMode_t target_mode);
 
-bool handle_prgm_menu(Token_t t);
-bool handle_prgm_new_name(Token_t t);
-bool handle_prgm_editor(Token_t t);
-bool handle_prgm_running(Token_t t);
+bool PrgmUi_HandleMenuKey(Token_t t);
+bool PrgmUi_HandleNameKey(Token_t t);
+bool PrgmUi_HandleEditorKey(Token_t t);
+bool PrgmUi_HandleRunningKey(Token_t t);
 
 /* Sub-menu shared helpers — called by ui_prgm_ctl.c, ui_prgm_io.c,
  * ui_prgm_exec.c, ui_prgm_mode.c.  Defined in ui_prgm.c. */
-void prgm_submenu_return_to_editor(lv_obj_t *hide_screen);
-void prgm_submenu_tab_switch(lv_obj_t *hide_screen, CalcMode_t to_mode);
+void PrgmUi_ReturnToEditor(lv_obj_t *hide_screen);
+void PrgmUi_SwitchSubmenuTab(lv_obj_t *hide_screen, CalcMode_t to_mode);
 
-void prgm_menu_open(CalcMode_t return_to);
-CalcMode_t prgm_menu_close(void);
-void prgm_new_cursor_update(void);
-void ui_update_prgm_display(void);
-void ui_update_prgm_new_display(void);
+void PrgmUi_MenuOpen(CalcMode_t return_to);
+CalcMode_t PrgmUi_MenuClose(void);
+void PrgmUi_UpdateNameCursor(void);
+void PrgmUi_UpdateDisplay(void);
+void PrgmUi_UpdateNameDisplay(void);
 
 #endif

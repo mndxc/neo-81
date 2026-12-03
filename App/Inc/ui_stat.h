@@ -47,22 +47,22 @@ void Stat_HideResultsScreen(void);
  *---------------------------------------------------------------------------*/
 
 /** Creates the STAT tab-menu screen (hidden at start). */
-void ui_init_stat_screen(void);
+void Stat_Init(void);
 
 /** Creates the DATA list-editor screen (hidden at start). */
-void ui_init_stat_edit_screen(void);
+void Stat_InitEdit(void);
 
 /** Creates the results readout screen (hidden at start). */
-void ui_init_stat_results_screen(void);
+void Stat_InitResults(void);
 
 /** Redraws the STAT tab-menu display from current state. */
-void ui_update_stat_display(void);
+void Stat_UpdateDisplay(void);
 
 /** Redraws the DATA editor display from current state. */
-void ui_update_stat_edit_display(void);
+void Stat_UpdateEditDisplay(void);
 
 /** Redraws the results display from stat_results. */
-void ui_update_stat_results_display(void);
+void Stat_UpdateResultsDisplay(void);
 
 /** Resets DATA editor state and transitions to MODE_STAT_EDIT. */
 void Stat_EditOpen(void);
@@ -70,26 +70,26 @@ void Stat_EditOpen(void);
 /** Initialises STAT menu state and shows the screen. Called under Platform_LvglLock(). */
 void       Stat_MenuOpen(CalcMode_t return_to);
 
-/** Resets STAT menu state and returns the saved return mode. Called from menu_close(). */
+/** Resets STAT menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Stat_MenuClose(void);
 
 /** Token handler for MODE_STAT_MENU.
  *  Consumes: TOKEN_UP/DOWN (tab navigation), TOKEN_ENTER (open selected item),
  *  TOKEN_CLEAR / TOKEN_2ND_QUIT (close menu, return to return_mode).
  *  Returns true to consume token, false to let the caller handle it. */
-bool handle_stat_menu(Token_t t);
+bool Stat_HandleKey(Token_t t);
 
 /** Token handler for MODE_STAT_EDIT (DATA list editor).
  *  Consumes: TOKEN_UP/DOWN (row navigation), TOKEN_LEFT/RIGHT (x/y column),
  *  digit/decimal keys (cell entry), TOKEN_ENTER (commit cell), TOKEN_DEL (backspace),
  *  TOKEN_CLEAR / TOKEN_2ND_QUIT (exit editor).
  *  Returns true to consume token. */
-bool handle_stat_edit(Token_t t);
+bool Stat_HandleEditKey(Token_t t);
 
 /** Token handler for MODE_STAT_RESULTS.
  *  Consumes: TOKEN_CLEAR / TOKEN_2ND_QUIT (return to STAT menu).
  *  All other tokens return false (not consumed).
  *  Returns true to consume token. */
-bool handle_stat_results(Token_t t);
+bool Stat_HandleResultsKey(Token_t t);
 
 #endif /* APP_UI_STAT_H */

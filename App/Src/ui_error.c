@@ -51,10 +51,10 @@ bool Error_IsVisible(void)   { return ui_error_screen != NULL && !lv_obj_has_fla
  * UI Initialisation
  *---------------------------------------------------------------------------*/
 
-void ui_init_error_screen(void)
+void Error_Init(void)
 {
     lv_obj_t *scr = lv_scr_act();
-    ui_error_screen = screen_create(scr);
+    ui_error_screen = Ui_CreateScreen(scr);
 
     s_lbl_title = lv_label_create(ui_error_screen);
     lv_obj_set_pos(s_lbl_title, 4, 4);
@@ -131,7 +131,7 @@ static void error_goto(void)
     Platform_LvglLock();
     Error_HideScreen();
     Platform_LvglUnlock();
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 static void error_quit(void)
@@ -141,10 +141,10 @@ static void error_quit(void)
     Platform_LvglLock();
     Error_HideScreen();
     Platform_LvglUnlock();
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
-bool handle_error_screen(Token_t t)
+bool Error_HandleKey(Token_t t)
 {
     switch (t) {
     case TOKEN_1:

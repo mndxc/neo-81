@@ -17,22 +17,22 @@
  *---------------------------------------------------------------------------*/
 
 /** Creates all LVGL objects for the I/O sub-menu screen (hidden at start). */
-void ui_init_prgm_io_screen(lv_obj_t *parent);
+void PrgmIo_Init(lv_obj_t *parent);
 
 /**
  * @brief Unhide the I/O screen, reset navigation state, and refresh the display.
- *        Called by prgm_submenu_tab_switch(), already under Platform_LvglLock().
+ *        Called by PrgmUi_SwitchSubmenuTab(), already under Platform_LvglLock().
  */
-void ui_prgm_io_reset_and_show(void);
+void PrgmIo_Show(void);
 
 /** Hide the I/O screen.  NULL-safe. */
-void ui_prgm_io_hide(void);
+void PrgmIo_Hide(void);
 
 /** Redraws I/O sub-menu labels with current cursor highlight.
  *  Must be called under Platform_LvglLock(). */
-void ui_update_prgm_io_display(void);
+void PrgmIo_UpdateDisplay(void);
 
 /** Token handler for MODE_PRGM_IO_MENU. Returns true to consume the token. */
-bool handle_prgm_io_menu(Token_t t);
+bool PrgmIo_HandleKey(Token_t t);
 
 #endif /* UI_PRGM_IO_H */

@@ -1,8 +1,8 @@
 /**
  * @file    calc_parse.c
  * @brief   The maths engine, stage 1: an expression string to postfix tokens.
- *          Tokenize() splits it, ImplicitMulPass() inserts the multiplication
- *          the TI-81 implies ("2X", "3(4)"), ShuntingYard() orders it by the
+ *          tokenize() splits it, implicit_mul_pass() inserts the multiplication
+ *          the TI-81 implies ("2X", "3(4)"), shunting_yard() orders it by the
  *          TI-81 order of evaluation (guidebook p. 1-12).
  */
 
@@ -306,7 +306,7 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
  * Stage 1 — Tokenizer
  *--------------------------------------------------------------------------*/
 
-static CalcError_t Tokenize(const CalcContext_t *ctx, const char *expr,
+static CalcError_t tokenize(const CalcContext_t *ctx, const char *expr,
                              bool param_mode, TokenList_t *out,
                              GraphEquation_t *nderiv_out,
                              uint16_t *err_offset_out)
@@ -354,7 +354,7 @@ static CalcError_t Tokenize(const CalcContext_t *ctx, const char *expr,
  *       right token is NUMBER, '(', or any function.
  *---------------------------------------------------------------------------*/
 
-static CalcError_t ImplicitMulPass(TokenList_t *list)
+static CalcError_t implicit_mul_pass(TokenList_t *list)
 {
     for (int i = 0; i < (int)list->count - 1; i++) {
         MathTokenType_t cur  = list->tokens[i].type;
@@ -470,7 +470,7 @@ static CalcError_t sy_drain_stack(MathToken_t *op_stack, int *op_top,
  * Stage 2 — Shunting-yard (infix -> postfix)
  *--------------------------------------------------------------------------*/
 
-static CalcError_t ShuntingYard(const TokenList_t *in, TokenList_t *out)
+static CalcError_t shunting_yard(const TokenList_t *in, TokenList_t *out)
 {
     MathToken_t op_stack[CALC_MAX_STACK];
     int         op_top = -1;
@@ -504,7 +504,7 @@ static CalcError_t ShuntingYard(const TokenList_t *in, TokenList_t *out)
     return sy_drain_stack(op_stack, &op_top, out);
 }
 
-/* Tokenize, insert implied multiplication and convert to postfix: the
+/* tokenize, insert implied multiplication and convert to postfix: the
  * whole parse, shared by every entry point. */
 CalcError_t CalcParse_ToPostfix(const CalcContext_t *ctx, const char *expr,
                                     bool param_mode, GraphEquation_t *out,
@@ -512,8 +512,8 @@ CalcError_t CalcParse_ToPostfix(const CalcContext_t *ctx, const char *expr,
 {
     if (expr == NULL || expr[0] == '\0') return CALC_ERR_SYNTAX;
     TokenList_t infix = { .count = 0 };
-    CalcError_t err = Tokenize(ctx, expr, param_mode, &infix, nderiv_out, err_offset);
-    if (err == CALC_OK) err = ImplicitMulPass(&infix);
-    if (err == CALC_OK) err = ShuntingYard(&infix, (TokenList_t *)out);
+    CalcError_t err = tokenize(ctx, expr, param_mode, &infix, nderiv_out, err_offset);
+    if (err == CALC_OK) err = implicit_mul_pass(&infix);
+    if (err == CALC_OK) err = shunting_yard(&infix, (TokenList_t *)out);
     return err;
 }

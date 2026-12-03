@@ -38,7 +38,7 @@ static void io_on_select(int idx, lv_obj_t *screen)
 {
     PrgmEditor_InsertStr(prgm_io_insert[idx]);
     PrgmEditor_FlattenToStore();
-    prgm_submenu_return_to_editor(screen);
+    PrgmUi_ReturnToEditor(screen);
 }
 
 /* tabs[3]: index 1 = I/O items; indices 0 and 2 are empty placeholders
@@ -58,8 +58,8 @@ static const MenuScreenDesc_t s_io_desc = {
     .tabs           = s_io_tabs,
     .left_mode      = MODE_PRGM_CTL_MENU,
     .right_mode     = MODE_PRGM_EXEC_MENU,
-    .on_cancel      = prgm_submenu_return_to_editor,
-    .on_tab_switch  = prgm_submenu_tab_switch,
+    .on_cancel      = PrgmUi_ReturnToEditor,
+    .on_tab_switch  = PrgmUi_SwitchSubmenuTab,
     .on_extra       = NULL,
 };
 
@@ -70,17 +70,17 @@ static const MenuScreenDesc_t s_io_desc = {
 static MenuScreen_t s_io;
 static lv_obj_t *ui_prgm_io_screen = NULL;
 
-void ui_init_prgm_io_screen(lv_obj_t *parent)
+void PrgmIo_Init(lv_obj_t *parent)
 {
     MenuScreen_Init(&s_io, &s_io_desc, parent);
     ui_prgm_io_screen = s_io.screen;
 }
 
-void ui_prgm_io_reset_and_show(void)
+void PrgmIo_Show(void)
 {
     lv_obj_clear_flag(ui_prgm_io_screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_io);
 }
-void ui_prgm_io_hide(void)            { if (ui_prgm_io_screen) lv_obj_add_flag(ui_prgm_io_screen, LV_OBJ_FLAG_HIDDEN); }
-void ui_update_prgm_io_display(void)  { MenuScreen_UpdateDisplay(&s_io); }
-bool handle_prgm_io_menu(Token_t t)   { return MenuScreen_HandleToken(&s_io, t); }
+void PrgmIo_Hide(void) { if (ui_prgm_io_screen) lv_obj_add_flag(ui_prgm_io_screen, LV_OBJ_FLAG_HIDDEN); }
+void PrgmIo_UpdateDisplay(void)  { MenuScreen_UpdateDisplay(&s_io); }
+bool PrgmIo_HandleKey(Token_t t)   { return MenuScreen_HandleToken(&s_io, t); }

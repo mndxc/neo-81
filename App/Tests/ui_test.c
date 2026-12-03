@@ -39,7 +39,7 @@ static void boot(void)
 static void after_key(void)
 {
     Token_t t;
-    while (PlatformTest_PopToken(&t)) Execute_Token(t);
+    while (PlatformTest_PopToken(&t)) Dispatch_Token(t);
     s_now_ms += 50;
     lv_timer_handler();
 }

@@ -1,6 +1,6 @@
 /**
  * @file    ui_input.c
- * @brief   Home-screen key handling: typing an expression (handle_normal_mode).
+ * @brief   Home-screen key handling: typing an expression (Input_HandleKey).
  *
  * Part of the UI super-module.
  *
@@ -8,8 +8,8 @@
  * ENTER runs it (calc_store.c), as on the TI-81 (guidebook p. 1-20).
  *
  * Stays in calculator_core.c (uses private statics):
- *   handle_history_nav, commit_history_entry, history_enter_evaluate,
- *   history_load_offset, try_execute_draw_command.
+ *   Calc_HandleHistoryKey, commit_history_entry, history_enter_evaluate,
+ *   history_load_offset, Draw_TryExecute.
  */
 
 #include "ui_shared.h"
@@ -35,7 +35,6 @@
 
 static void expr_prepend_ans_if_empty(void);
 static void expr_insert_char(char c);
-void expr_insert_str(const char *s);
 static void handle_digit_key(Token_t t);
 static void handle_arithmetic_op(Token_t t);
 static void handle_function_insert(Token_t t);
@@ -64,31 +63,13 @@ static void expr_insert_char(char c)
     ExprEditor_InsertChar(c, Calc_GetInsertMode());
 }
 
-/**
- * @brief Inserts a string at cursor and advances the cursor by its length.
- *        Thin wrapper kept for callers in calculator_core.c and other UI files.
- */
-void expr_insert_str(const char *s)
-{
-    ExprEditor_Insert(s);
-}
-
 /* Key text: a single character follows the insert/overwrite mode like a
  * typed digit; longer text (function names) is always inserted. */
 static void expr_insert_key_text(const char *text)
 {
     if (text == NULL) return;
     if (text[0] != '\0' && text[1] == '\0') expr_insert_char(text[0]);
-    else                                     expr_insert_str(text);
-}
-
-/**
- * @brief Deletes the character immediately before cursor (backspace).
- *        Thin wrapper kept for callers in ui_prgm.c and prgm_editor.c.
- */
-void expr_delete_at_cursor(void)
-{
-    ExprEditor_Delete();
+    else                                     ExprEditor_Insert(text);
 }
 
 /*---------------------------------------------------------------------------
@@ -102,7 +83,7 @@ static void handle_digit_key(Token_t t)
     } else {
         expr_insert_char((char)((t - TOKEN_0) + '0'));
     }
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 static void handle_arithmetic_op(Token_t t)
@@ -116,7 +97,7 @@ static void handle_arithmetic_op(Token_t t)
     default: break;
     }
     expr_insert_key_text(KeyText_Insert(t));
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 /*---------------------------------------------------------------------------
@@ -126,7 +107,7 @@ static void handle_arithmetic_op(Token_t t)
 static void handle_function_insert(Token_t t)
 {
     expr_insert_key_text(KeyText_Insert(t));
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 static void handle_clear_key(void)
@@ -140,7 +121,7 @@ static void handle_clear_key(void)
     /* CLEAR on the Home screen clears everything on it (guidebook p. 1-24). */
     ExprEditor_Clear();
     CalcHistory_ClearScreen();
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
 }
 
 /* STO copies the arrow into the expression ("ANS->" on a blank line) and
@@ -148,12 +129,12 @@ static void handle_clear_key(void)
 static void handle_sto_key(void)
 {
     expr_prepend_ans_if_empty();
-    expr_insert_str(CALC_STORE_ARROW);
+    ExprEditor_Insert(CALC_STORE_ARROW);
     Calc_SetReturnMode(Calc_GetMode());
     Calc_SetMode(MODE_ALPHA);
-    Update_Calculator_Display();
+    Ui_UpdateCalculatorDisplay();
     Platform_LvglLock();
-    ui_update_status_bar();
+    Ui_UpdateStatusBar();
     Platform_LvglUnlock();
 }
 
@@ -172,19 +153,19 @@ static void handle_yvars_key(void)
         Platform_LvglUnlock();
         return;
     }
-    menu_open(TOKEN_Y_VARS, Calc_GetMode());
+    Ui_MenuOpen(TOKEN_Y_VARS, Calc_GetMode());
 }
 
 static void handle_normal_graph_nav(Token_t t)
 {
     switch (t) {
     case TOKEN_Y_EQUALS:
-        nav_to(Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
+        Ui_NavTo(Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         break;
-    case TOKEN_RANGE: nav_to(MODE_GRAPH_RANGE); break;
-    case TOKEN_ZOOM:  nav_to(MODE_GRAPH_ZOOM);  break;
-    case TOKEN_GRAPH: nav_to(MODE_GRAPH_FREE_CURSOR); break;
-    case TOKEN_TRACE: nav_to(MODE_GRAPH_TRACE); break;
+    case TOKEN_RANGE: Ui_NavTo(MODE_GRAPH_RANGE); break;
+    case TOKEN_ZOOM:  Ui_NavTo(MODE_GRAPH_ZOOM);  break;
+    case TOKEN_GRAPH: Ui_NavTo(MODE_GRAPH_FREE_CURSOR); break;
+    case TOKEN_TRACE: Ui_NavTo(MODE_GRAPH_TRACE); break;
     default:          break;
     }
 }
@@ -193,7 +174,7 @@ static void handle_normal_graph_nav(Token_t t)
  * Normal-mode main dispatcher
  *---------------------------------------------------------------------------*/
 
-void handle_normal_mode(Token_t t)
+void Input_HandleKey(Token_t t)
 {
     switch (t) {
     case TOKEN_0 ... TOKEN_9:
@@ -206,20 +187,20 @@ void handle_normal_mode(Token_t t)
     case TOKEN_LEFT: case TOKEN_RIGHT:
     case TOKEN_UP:   case TOKEN_DOWN:
     case TOKEN_ENTER: case TOKEN_ENTRY:
-        handle_history_nav(t);      break;
+        Calc_HandleHistoryKey(t);      break;
     case TOKEN_CLEAR:               handle_clear_key();          break;
-    case TOKEN_DEL:                 expr_delete_at_cursor();
-                                    Update_Calculator_Display(); break;
+    case TOKEN_DEL:                 ExprEditor_Delete();
+                                    Ui_UpdateCalculatorDisplay(); break;
     case TOKEN_INS:                 Calc_SetInsertMode(!Calc_GetInsertMode());
-                                    Update_Calculator_Display(); break;
-    case TOKEN_MODE:                ui_mode_open();              break;
-    case TOKEN_MATH:                menu_open(TOKEN_MATH,  Calc_GetMode()); break;
-    case TOKEN_TEST:                menu_open(TOKEN_TEST,  Calc_GetMode()); break;
-    case TOKEN_MATRX:               menu_open(TOKEN_MATRX, Calc_GetMode()); break;
-    case TOKEN_PRGM:                menu_open(TOKEN_PRGM,  Calc_GetMode()); break;
-    case TOKEN_STAT:                menu_open(TOKEN_STAT,  Calc_GetMode()); break;
-    case TOKEN_DRAW:                menu_open(TOKEN_DRAW,  Calc_GetMode()); break;
-    case TOKEN_VARS:                menu_open(TOKEN_VARS,   Calc_GetMode()); break;
+                                    Ui_UpdateCalculatorDisplay(); break;
+    case TOKEN_MODE:                UiMode_Open();              break;
+    case TOKEN_MATH:                Ui_MenuOpen(TOKEN_MATH,  Calc_GetMode()); break;
+    case TOKEN_TEST:                Ui_MenuOpen(TOKEN_TEST,  Calc_GetMode()); break;
+    case TOKEN_MATRX:               Ui_MenuOpen(TOKEN_MATRX, Calc_GetMode()); break;
+    case TOKEN_PRGM:                Ui_MenuOpen(TOKEN_PRGM,  Calc_GetMode()); break;
+    case TOKEN_STAT:                Ui_MenuOpen(TOKEN_STAT,  Calc_GetMode()); break;
+    case TOKEN_DRAW:                Ui_MenuOpen(TOKEN_DRAW,  Calc_GetMode()); break;
+    case TOKEN_VARS:                Ui_MenuOpen(TOKEN_VARS,   Calc_GetMode()); break;
     case TOKEN_Y_VARS:              handle_yvars_key();          break;
     case TOKEN_MTRX_A: case TOKEN_MTRX_B: case TOKEN_MTRX_C:
     case TOKEN_LIST_X: case TOKEN_LIST_Y:

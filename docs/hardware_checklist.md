@@ -11,7 +11,7 @@ Features still waiting for a test on the device (moved here from `CLAUDE.md` on 
 
 | Item | Feature | Relevant files |
 |---|---|---|
-| P28 | cursor_render() refactor | App/Src/calculator_core.c, App/Src/ui_input.c |
+| P28 | Ui_RenderCursor() refactor | App/Src/calculator_core.c, App/Src/ui_input.c |
 | P10 | PRGM execution | this checklist, App/Src/ui_prgm.c, App/Src/prgm_exec.c |
 | — | Free-cursor + TRACE toggle | App/Src/graph_ui_cursor.c, App/Src/graph.c |
 | — | `Input` no-arg graph exploration | App/Src/prgm_exec.c, App/Src/graph_ui_cursor.c, App/Src/ui_prgm.c |
