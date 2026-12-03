@@ -20,7 +20,6 @@
  * CalcContext_t: see calc_state.h. */
 
 /** Clear the expression being edited on the home screen. */
-void Calc_ClearExpr(void);
 
 /*
  * Mode getter/setter API.

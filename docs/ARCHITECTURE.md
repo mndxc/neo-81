@@ -100,12 +100,12 @@ graph TD
     GUI --> CS
     PE -- "platform.h" --> PF
     PRE -- "platform.h" --> PF
-    PRE -- "Calc_SetMode, Calc_ClearExpr" --> CC
+    PRE -- "PrgmOutput_t (ui_prgm.c adapter)" --> CC
 ```
 
 `Core/` (CubeMX-generated) is a dependency of everything but is never modified by hand.
 
-**The core is a build boundary.** The host build compiles the core (`calc_*.c`, `expr_*.c`, `menu_state.c`, `crc32.c`, `key_text.c`) as the `neo81_core` library with no LVGL and no platform on its include path, so a core file that reaches for the UI fails to compile. `prgm_exec.c` talks to the screen through its `PrgmOutput_t` callbacks, but still includes `graph.h` and `calculator_core.h` for the MODE settings and the UI mode, so it is not in `neo81_core` yet ([ROADMAP](../ROADMAP.md#4-code-health)). The UI layer is tested on the host too: `App/Tests/ui_test.h` links every portable module with the real LVGL on a headless display ([TESTING.md](TESTING.md#the-whole-calculator-on-the-host)).
+**The core is a build boundary.** The host build compiles the core (`calc_*.c`, `expr_*.c`, `menu_state.c`, `crc32.c`, `key_text.c`, `prgm_exec.c`) as the `neo81_core` library with no LVGL on its include path, so a core file that reaches for the UI fails to compile; it may call the platform interface (`platform.h`), and each executable links one platform. The program executor reaches the UI only through its `PrgmOutput_t` callbacks (the screen, the UI mode through `running`, the MODE graph rows through `graph_mode`), keeps its own running flag for the ON interrupt (`Prgm_IsRunning`) and its own copy of the running program's lines; its tests link the core alone. The UI layer is tested on the host too: `App/Tests/ui_test.h` links every portable module with the real LVGL on a headless display ([TESTING.md](TESTING.md#the-whole-calculator-on-the-host)).
 
 ---
 

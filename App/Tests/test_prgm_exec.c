@@ -11,13 +11,16 @@
  * Testing strategy:
  *   - Programs are loaded into slot 0 (ID "1") via Prgm_SetName/Prgm_SetBody.
  *   - Prgm_RunStart(0) runs the program synchronously.
- *   - Observables: Calc_GetMode(), CalcState_Get()->vars[], CalcState_Get()->ans,
- *     and s_disp, the lines the program displayed (its PrgmOutput_t).
- *   - MODE_NORMAL after run = program completed.
- *   - MODE_PRGM_RUNNING after run = program paused (Pause/Input/Prompt).
+ *   - Observables: Prgm_IsRunning(), CalcState_Get()->vars[], CalcState_Get()->ans,
+ *     s_disp, the lines the program displayed, and s_graph, the MODE graph
+ *     settings it sent (its PrgmOutput_t).
+ *   - Not running after the run = the program completed.
+ *   - Still running = it is waiting (Pause/Input/Prompt).
+ *   - Built against the core library only, no LVGL: the executor cannot
+ *     reach the UI.
  *
  * Coverage gaps (intentional): Prgm_ContinueAfterInput / Prgm_ResumeAfterPause flows
- * (require simulating UI-side input entry after MODE_PRGM_RUNNING); DispGraph/ClrDraw
+ * (require simulating UI-side input entry while the program waits); DispGraph/ClrDraw
  * pixel verification (no canvas in host tests — callback is wired but not verifiable);
  * graph-exploration Input (input_graph stub is a no-op in test builds).
  */
@@ -29,7 +32,6 @@
 #include "prgm_exec.h"          /* ProgramStore_t, Prgm_RunStart, etc. */
 #include "calc_history.h"
 #include "calc_state.h"
-#include "calculator_core.h"
 #include "calc_test_ctx.h"
 
 /* -------------------------------------------------------------------------
@@ -74,6 +76,11 @@ static void test_error(CalcError_t err, uint8_t slot, uint16_t line)
 
 static void test_none(void) {}
 
+/* The MODE graph settings the program sent, -1 = never sent. */
+static int s_graph[PRGM_GRAPH_POLAR + 1];
+
+static void test_graph_mode(PrgmGraphSetting_t setting, bool on) { s_graph[setting] = on ? 1 : 0; }
+
 static const PrgmOutput_t k_test_output = {
     .disp_text   = test_disp_text,
     .prog_done   = test_none,
@@ -83,6 +90,7 @@ static const PrgmOutput_t k_test_output = {
     .input_ready = test_none,
     .input_graph = test_none,
     .error       = test_error,
+    .graph_mode  = test_graph_mode,
 };
 
 #define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)
@@ -99,11 +107,10 @@ static void reset_state(void)
     CalcState_Get()->ans           = 0.0;
     CalcState_Get()->ans_is_matrix = false;
     CalcState_Get()->degrees       = false;
-    Calc_SetMode(MODE_NORMAL);
     CalcHistory_Init();
-    Calc_ClearExpr();
     memset(&s_disp, 0, sizeof(s_disp));
     memset(&s_error, 0, sizeof(s_error));
+    memset(s_graph, 0xff, sizeof(s_graph));
     s_break_after = 0;
     for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++)
         Prgm_ClearSlot(s);
@@ -136,7 +143,7 @@ static void test_goto_lbl(void)
     /* 1. Goto jumps past lines to Lbl */
     reset_state();
     run_program("Goto A\n99->B\nLbl A\n5->C");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "goto: program completes");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "goto: program completes");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 5.0), "goto: C=5 after label");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "goto: B skipped");
 
@@ -202,7 +209,7 @@ static void test_if_single(void)
     /* 5. If at end of program (no next line — no crash) */
     reset_state();
     run_program("1->A\nIf A");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "if-single: at end of program no crash");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "if-single: at end of program no crash");
 }
 
 /* -------------------------------------------------------------------------
@@ -279,13 +286,13 @@ static void test_stop_pause_return(void)
     /* 1. Stop halts program — following lines do not run */
     reset_state();
     run_program("5->A\nStop\n9->A");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "stop: program completes");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "stop: program completes");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 5.0), "stop: A=5 before stop");
 
     /* 2. Pause suspends execution (MODE_PRGM_RUNNING) */
     reset_state();
     run_program("3->A\nPause\n9->A");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_RUNNING, "pause: mode is RUNNING");
+    TEST_ASSERT_TRUE_MESSAGE(Prgm_IsRunning(), "pause: mode is RUNNING");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "pause: A=3 before pause");
 
     /* 3. Stop after some computation */
@@ -298,7 +305,7 @@ static void test_stop_pause_return(void)
     /* 5. Program ends normally without explicit Stop */
     reset_state();
     run_program("1->A\n2->B");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "normal end: mode NORMAL");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "normal end: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "normal end: A=1");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "normal end: B=2");
 }
@@ -345,7 +352,7 @@ static void test_sto(void)
     /* 6. STO does not run on syntax error (no crash) */
     reset_state();
     run_program("(->A");   /* malformed — STO arrow found but expr error */
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "sto: syntax error no crash");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "sto: syntax error no crash");
     /* A remains 0 since evaluation failed */
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 0.0), "sto: A unchanged on error");
 
@@ -397,7 +404,7 @@ static void test_general_expr(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.slot, "expr: in program 1");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "expr: A=1 before error");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "expr: stopped, B not set");
-    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, Calc_GetMode());
+    TEST_ASSERT_FALSE(Prgm_IsRunning());
 
     /* 5. Errors in If, IS>(, Disp and a store stop it too */
     static const struct {
@@ -471,7 +478,7 @@ static void test_disp(void)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
- *   - Input suspends execution (Calc_GetMode()=PRGM_RUNNING) and creates a prompt history entry.
+ *   - Input suspends execution (Prgm_IsRunning()) and creates a prompt history entry.
  *   - The history entry makes the variable name visible on screen while waiting.
  *   - NOT tested: resume path (Prgm_ContinueAfterInput), Input with a string prompt argument. */
 static void test_input_prompt(void)
@@ -479,7 +486,7 @@ static void test_input_prompt(void)
     /* 1. Input suspends execution */
     reset_state();
     run_program("Input A");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_RUNNING, "input: suspends (RUNNING)");
+    TEST_ASSERT_TRUE_MESSAGE(Prgm_IsRunning(), "input: suspends (RUNNING)");
 
     /* 2. Input adds a prompt history entry */
     reset_state();
@@ -594,13 +601,13 @@ static void test_empty_body(void)
     /* 1. Completely empty body — program completes, mode NORMAL, no history */
     reset_state();
     run_program("");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "empty: mode NORMAL");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "empty: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 0, "empty: no history");
 
     /* 2. Newline-only body (blank lines) — same as empty */
     reset_state();
     run_program("\n\n");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "empty-nl: mode NORMAL");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "empty-nl: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 0, "empty-nl: no history");
 
     /* 3. Slot with body but no user name still executes via Prgm_RunStart */
@@ -712,7 +719,7 @@ static void test_break(void)
     run_program("Lbl A\nDisp 1\nGoto A");
     TEST_ASSERT_EQUAL_INT(CALC_ERR_BREAK, s_error.err);
     TEST_ASSERT_EQUAL_INT(3, s_disp.count);
-    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, Calc_GetMode());
+    TEST_ASSERT_FALSE(Prgm_IsRunning());
 
     /* Waiting at Pause */
     reset_state();
@@ -744,13 +751,13 @@ static void test_end_command(void)
     /* 1. End in top-level terminates (like Stop) */
     reset_state();
     run_program("5->A\nEnd\n9->A");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "end-top: mode NORMAL");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "end-top: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 5.0), "end-top: lines after End not run");
 
     /* 2. End at very end of top-level program — normal completion */
     reset_state();
     run_program("3->A\nEnd");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "end-top-last: mode NORMAL");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "end-top-last: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "end-top-last: A=3");
 
     /* 3. End in subroutine returns control to caller — caller resumes */
@@ -796,7 +803,7 @@ static void test_end_command(void)
  *   - Norm/Sci/Eng/Float/Fix N set notation and decimal modes; changes persist to subsequent lines.
  *   - Rad/Deg set CalcState_Get()->degrees; this affects trig evaluation in subsequent expression lines.
  *   - Fix with a non-digit argument is a no-op (mode unchanged).
- *   - NOT tested: graph mode commands (Connected/Dot, Sequential/Simul) — no graph module here. */
+ *   - The GRAPH tab commands are in test_prgm_graph_mode_cmds. */
 static void test_prgm_mode_cmds(void)
 {
     /* 1. Norm sets notation mode to 0 */
@@ -804,7 +811,7 @@ static void test_prgm_mode_cmds(void)
     (CalcState_Get()->notation = (uint8_t)(2)); /* start with Eng */
     run_program("Norm");
     TEST_ASSERT_TRUE_MESSAGE(CalcState_Get()->notation == 0, "Norm: notation mode = 0");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "Norm: program completes");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "Norm: program completes");
 
     /* 2. Sci sets notation mode to 1 */
     reset_state();
@@ -863,6 +870,38 @@ void setUp(void)
 
 void tearDown(void) {}
 
+/* PRGM MODE, GRAPH tab (guidebook p. 8-18): each command sends its setting
+ * out through graph_mode, and touches nothing else. */
+static void test_prgm_graph_mode_cmds(void)
+{
+    static const struct {
+        const char        *line;
+        PrgmGraphSetting_t setting;
+        int                on;
+    } cases[] = {
+        {"Function", PRGM_GRAPH_PARAM, 0},
+        {"Param", PRGM_GRAPH_PARAM, 1},
+        {"Connected", PRGM_GRAPH_CONNECTED, 1},
+        {"Dot", PRGM_GRAPH_CONNECTED, 0},
+        {"Sequence", PRGM_GRAPH_SEQUENTIAL, 1},
+        {"Simul", PRGM_GRAPH_SEQUENTIAL, 0},
+        {"Grid Off", PRGM_GRAPH_GRID, 0},
+        {"Grid On", PRGM_GRAPH_GRID, 1},
+        {"Rect", PRGM_GRAPH_POLAR, 0},
+        {"Polar", PRGM_GRAPH_POLAR, 1},
+    };
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        reset_state();
+        run_program(cases[i].line);
+        for (int g = 0; g <= PRGM_GRAPH_POLAR; g++) {
+            int expect = (g == (int)cases[i].setting) ? cases[i].on : -1;
+            TEST_ASSERT_EQUAL_INT_MESSAGE(expect, s_graph[g], cases[i].line);
+        }
+        TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), cases[i].line);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.count, cases[i].line);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -883,5 +922,6 @@ int main(void)
     RUN_TEST(test_end_command);
     RUN_TEST(test_break);
     RUN_TEST(test_prgm_mode_cmds);
+    RUN_TEST(test_prgm_graph_mode_cmds);
     return UNITY_END();
 }

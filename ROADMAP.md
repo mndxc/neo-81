@@ -11,7 +11,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 | **Done** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | All eight steps finished 2026-12-03 |
 | **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
 | **After the port** | [Validate features on the rev 1 board](#3-feature-validation-on-the-rev-1-board) | A dozen features are written and tested on the host and in the simulator, but not yet tried on real hardware |
-| **Ongoing** | [Code health](#4-code-health) | Move the program executor into the core library; fold or retire the bring-up firmware at the port |
+| **Ongoing** | [Code health](#4-code-health) | Fold or retire the bring-up firmware at the port |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
 
 The calculator itself covers about 95% of the TI-81 Guidebook. What it does differently on purpose is listed in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
@@ -163,7 +163,6 @@ These features are written and pass the host tests and the simulator, but haven'
 
 The project keeps a rule that complexity is paid down as fast as it is added (see [CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
-- **`prgm_exec.c` is not in the core library yet.** It sets the MODE settings through `graph.h` (which includes `lvgl.h`) and the UI mode through `calculator_core.h` (`Calc_SetMode`, `Calc_ClearExpr`). Fix: move the graph settings (Param, Connected, Grid, Polar, Sequence) into `CalcContext_t` or a `graph_settings.h` with no LVGL, and the mode changes into `PrgmOutput_t` callbacks; then add it to `CORE_SOURCES` in `App/Tests/CMakeLists.txt`.
 - **`bringup/` is a second firmware next to the calculator** (added 2026-12-02, ≈ 3 k lines plus vendored CMSIS and TinyUSB). At the start of the H743 port, decide for each bring-up driver whether the port reuses it (the pure `*_logic.c` / `*_regs.c` / `*_seq.c` files and their tests are written to be lifted as they are) or replaces it. Once bring-up is done and the port covers every program, retire `bringup/`, so two copies of the same hardware rules don't drift.
 
 ---

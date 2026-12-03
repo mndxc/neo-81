@@ -103,11 +103,12 @@ function(neo81_fuzz name)
 endfunction()
 
 # The core: the maths engine, variables, history, statistics, the expression
-# buffer. It is compiled with no LVGL and no platform on its include path,
-# so a core file that reaches for the UI or the hardware fails to build.
+# buffer, the program executor. It is compiled with no LVGL on its include
+# path, so a core file that reaches for the UI fails to build. It may call
+# the platform interface (platform.h); each executable links one platform.
 set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_parse.c ${SRC}/calc_eval.c ${SRC}/calc_matrix.c ${SRC}/calc_format.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
 set(CORE_SOURCES ${ENGINE} ${SRC}/calc_stat.c ${SRC}/calc_history.c ${SRC}/expr_util.c
-    ${SRC}/expr_buffer.c ${SRC}/menu_state.c ${SRC}/crc32.c ${SRC}/key_text.c)
+    ${SRC}/expr_buffer.c ${SRC}/menu_state.c ${SRC}/crc32.c ${SRC}/key_text.c ${SRC}/prgm_exec.c)
 add_library(neo81_core STATIC ${CORE_SOURCES})
 target_include_directories(neo81_core PUBLIC ${APP}/Inc ${APP}/HW/Keypad)
 target_compile_options(neo81_core PRIVATE ${NEO81_WARNINGS})
@@ -164,7 +165,7 @@ neo81_test(calc_history   CORE)
 
 # --- Persistence and programs -----------------------------------------------
 neo81_ui_test(persist_roundtrip)
-neo81_ui_test(prgm_exec)
+neo81_test(prgm_exec      CORE SOURCES ${PLATFORM})
 neo81_ui_test(prgm_cmd_table)
 
 # --- Menus, key handling, rendering -----------------------------------------
@@ -178,5 +179,5 @@ neo81_ui_test(graph_keys)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})
-neo81_fuzz(prgm         APP)
+neo81_fuzz(prgm                   SOURCES ${CORE_SOURCES} ${PLATFORM})
 neo81_fuzz(persist      APP)

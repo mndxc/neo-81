@@ -17,7 +17,6 @@
 #include "app_common.h"
 #include "lvgl.h"
 #include "prgm_exec.h"
-#include "prgm_store_access.h"  /* Prgm_GetLine, Prgm_GetNumLines, Prgm_ParseFromStore */
 #include <stdint.h>
 #include <stdbool.h>
 

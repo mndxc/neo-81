@@ -87,7 +87,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_main_display.h           Main screen layout, cursor rendering and history display API
     ui_cursor.h                 UICursor_t blink-timer cursor API
     persist.h                   Persistent storage API
-    prgm_exec.h                 Program storage/FLASH persistence and execution engine API
+    prgm_exec.h                 Program storage, persistence and execution API; PrgmOutput_t (the executor's only way to the UI), Prgm_SplitLines
     expr_editor.h               Expression editor module API (ExprBuffer_t ownership, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
     key_text.h                  KeyText_Insert(): token → inserted text
     ui_input.h                  Home-screen key handler (Input_HandleKey)
@@ -96,7 +96,6 @@ App/                            ← Custom application code (never touched by Cu
     ui_mode.h                   MODE screen state and API (ModeScreenState_t, UiMode_Init, UiMode_HandleKey)
     ui_stat.h                   STAT menu UI interface (StatMenuState_t, handler protos)
     prgm_editor.h               Program line editor module API (PrgmEditor_Open, PrgmEditor_HandleToken, PrgmEditor_InsertStr, PrgmEditor_FlattenToStore, PrgmEditor_RefreshDisplay, PrgmEditor_CursorUpdate, PrgmEditor_MenuInsert, callback setters)
-    prgm_store_access.h         Narrow seam header — Prgm_GetLine, Prgm_GetNumLines, Prgm_ParseFromStore; lets prgm_exec.c access editor storage without pulling in ui_prgm.h/LVGL
     ui_prgm.h                   Program menu UI interface (includes shared helpers used by CTL/IO/EXEC sub-modules)
     ui_prgm_ctl.h               PRGM CTL sub-menu interface (screen pointer, init, reset, display-update, handler)
     ui_prgm_io.h                PRGM I/O sub-menu interface (screen pointer, init, reset, display-update, handler)

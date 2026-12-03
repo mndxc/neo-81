@@ -82,7 +82,6 @@ CalcMode_t  Calc_GetMode(void) { return current_mode; }
 CalcMode_t  Calc_GetReturnMode(void) { return return_mode; }
 const char *Calc_GetExprBuf(void) { return ExprEditor_GetBuf(); }
 void        Calc_ResetInputState(void) { ExprEditor_Reset(); }
-void        Calc_ClearExpr(void) { ExprEditor_Clear(); }
 
 /*---------------------------------------------------------------------------
  * Expression editor state getter/setter API (declared in calculator_core.h)

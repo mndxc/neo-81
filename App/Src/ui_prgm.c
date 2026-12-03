@@ -696,7 +696,27 @@ static void hw_show_home(void)
 
 static void hw_input_ready(void)
 {
+    ExprEditor_Clear();
     Ui_UpdateCalculatorDisplay();
+}
+
+static void hw_running(bool on)
+{
+    if (on) ExprEditor_Clear();
+    Calc_SetMode(on ? MODE_PRGM_RUNNING : MODE_NORMAL);
+}
+
+/* Function/Param, Connected/Dot… from a program: the same setters as the
+ * MODE screen (ui_mode.c). */
+static void hw_graph_mode(PrgmGraphSetting_t setting, bool on)
+{
+    switch (setting) {
+    case PRGM_GRAPH_PARAM: Graph_SetParamMode(on); break;
+    case PRGM_GRAPH_CONNECTED: Graph_SetConnectedMode(on); break;
+    case PRGM_GRAPH_SEQUENTIAL: Graph_SetSequentialMode(on); break;
+    case PRGM_GRAPH_GRID: Graph_SetGridOn(on); break;
+    case PRGM_GRAPH_POLAR: Graph_SetPolarDisplay(on); break;
+    }
 }
 
 /* Called when the user presses ENTER after exploring the graph via a no-arg
@@ -750,6 +770,8 @@ static const PrgmOutput_t k_hw_output = {
     .input_ready = hw_input_ready,
     .input_graph = hw_input_graph,
     .error       = hw_error,
+    .running     = hw_running,
+    .graph_mode  = hw_graph_mode,
 };
 
 void PrgmUi_Init(void)
@@ -810,8 +832,7 @@ void PrgmUi_Reset(CalcMode_t target_mode)
         Platform_LvglUnlock();
     } else if (target_mode == MODE_PRGM_RUNNING) {
         s_prgm_ms.nav.return_mode = Calc_GetMode();
-        Calc_SetMode(MODE_PRGM_RUNNING);
-        Prgm_RunStart(PrgmEditor_GetSlot());
+        Prgm_RunStart(PrgmEditor_GetSlot());   /* sets MODE_PRGM_RUNNING (hw_running) */
     }
 }
 

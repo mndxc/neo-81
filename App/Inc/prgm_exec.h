@@ -78,53 +78,59 @@ _Static_assert(sizeof(ProgramStore_t) % 4 == 0,
 /*---------------------------------------------------------------------------
  * Output callback interface
  *
- * All I/O that the executor produces goes through a PrgmOutput_t instance.
- * Hardware builds register k_hw_output (defined in prgm_exec.c) at Prgm_Init
- * time.  Host-test builds call Prgm_SetOutput() with a buffer-backed struct
- * so tests can assert on actual output without LVGL or RTOS stubs.
+ * All I/O that the executor produces goes through a PrgmOutput_t instance,
+ * so the executor sees neither the UI nor the graph: the firmware registers
+ * ui_prgm.c's adapter (PrgmUi_Init), the tests and fuzzers their own.
  *---------------------------------------------------------------------------*/
 
+/** The MODE screen's graph rows a program can set (guidebook p. 8-18). */
+typedef enum {
+    PRGM_GRAPH_PARAM,      /**< Param (on) / Function (off) */
+    PRGM_GRAPH_CONNECTED,  /**< Connected (on) / Dot (off) */
+    PRGM_GRAPH_SEQUENTIAL, /**< Sequence (on) / Simul (off) */
+    PRGM_GRAPH_GRID,       /**< Grid On / Grid Off */
+    PRGM_GRAPH_POLAR,      /**< Polar (on) / Rect (off) */
+} PrgmGraphSetting_t;
+
 /**
- * @brief  Output callbacks injected into the executor.
- *
- * Every function pointer must be non-NULL when registered via Prgm_SetOutput().
- *
- *  disp_text   — Disp "<str>", Disp <expr>, Input prompt: commits one
- *                expression/result pair and refreshes the history display.
- *  prog_done   — End of program (normal or Stop): shows "Done" and refreshes.
- *  clr_home    — ClrHome display refresh (CalcHistory_ClearScreen() is still called
- *                unconditionally by cmd_clrhome; this fires afterward).
- *  disp_graph  — DispGraph: switches to the graph screen and renders.
- *  show_home   — DispHome and program start: switches to the home screen.
- *  input_ready — Input <var>: refreshes the expression-buffer display after
- *                the "?" prompt has been committed.
- *  input_graph — Input (no arg): activates the graph free-moving cursor;
- *                suspends execution until ENTER stores X/Y and resumes
- *                (guidebook p. 8-13).  May be NULL in host-test builds.
+ * @brief  Output callbacks injected into the executor (Prgm_SetOutput).
+ *         Members marked "may be NULL" are skipped when NULL; the others
+ *         must be set.
  */
 typedef struct {
-    void (*disp_text)(const char *expr, const char *result); /**< Disp/Output: expr=raw token string (may be ""),
-                                                               *   result=formatted numeric/matrix string (may be ""). */
-    void (*prog_done)(void);   /**< Stop or fall-off-end: show "Done" and refresh display. */
-    void (*clr_home)(void);    /**< After CalcHistory_ClearScreen(); triggers display refresh. */
-    void (*disp_graph)(void);  /**< DispGraph: switch to graph screen and render. */
-    void (*show_home)(void);   /**< DispHome / program start: switch to home screen. */
-    void (*input_ready)(void); /**< After "?" prompt committed; refresh expression-buffer display. */
-    void (*input_graph)(void); /**< Input (no arg): activate graph free-cursor; suspend execution
-                                 *   until ENTER stores X/Y and resumes (guidebook p. 8-13).
-                                 *   May be NULL in host-test builds.                            */
+    /** Disp, Disp <expr>, the Input prompt: commit one history pair
+     *  (expr: the raw text, may be ""; result: formatted, may be "") and
+     *  refresh the home screen. */
+    void (*disp_text)(const char *expr, const char *result);
+    /** Stop or the end of the program: show "Done". */
+    void (*prog_done)(void);
+    /** ClrHome, after CalcHistory_ClearScreen(): refresh the home screen. */
+    void (*clr_home)(void);
+    /** DispGraph: show the graph screen and draw it. */
+    void (*disp_graph)(void);
+    /** DispHome and the program's start: show the home screen. */
+    void (*show_home)(void);
+    /** Input <var>, after the "?" prompt: clear the entry line and show it. */
+    void (*input_ready)(void);
+    /** Input with no argument: the graph's free cursor; ENTER stores X and
+     *  Y and resumes the program (guidebook p. 8-13). May be NULL. */
+    void (*input_graph)(void);
+    /** The program stopped with an error (or ON: ERROR 13) at @p line of
+     *  program @p slot: the error screen, whose Goto opens the editor
+     *  there (guidebook p. 8-7). May be NULL. */
     void (*error)(CalcError_t err, uint8_t slot, uint16_t line);
-    /**< The program stopped with an error (or ON: ERROR 13) at
-                                 *   @p line of program @p slot: show the error screen, whose
-                                 *   Goto opens the editor there (guidebook p. 8-7). May be NULL. */
+    /** on: a program starts (clear the entry line, keys go to the program).
+     *  off: it has ended, called before prog_done or error. May be NULL. */
+    void (*running)(bool on);
+    /** A MODE graph command (Param, Dot, Grid On…). May be NULL. */
+    void (*graph_mode)(PrgmGraphSetting_t setting, bool on);
 } PrgmOutput_t;
 
 /**
  * @brief  Register the active output callbacks.
  *
- * Must be called before Prgm_RunStart().  In embedded builds, Prgm_Init()
- * calls this internally with the hardware callback table; host-test builds
- * call it directly with a test-owned struct.
+ * Must be called before Prgm_RunStart(). The firmware and the simulator
+ * register ui_prgm.c's adapter (PrgmUi_Init); tests and fuzzers their own.
  */
 void Prgm_SetOutput(const PrgmOutput_t *out);
 
@@ -172,6 +178,14 @@ void Prgm_SetBody(uint8_t slot, const char *body);
 
 /** @brief Zero both the name and body of @p slot. */
 void Prgm_ClearSlot(uint8_t slot);
+
+/**
+ * @brief  Split a program body into lines at '\n': at most PRGM_MAX_LINES,
+ *         each cut to PRGM_MAX_LINE_LEN - 1 characters. Used by the
+ *         executor and the editor, each on its own buffer.
+ * @return The line count, at least 1 (an empty body is one empty line).
+ */
+uint8_t Prgm_SplitLines(const char *body, char lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN]);
 
 /**
  * @brief  Zero g_prgm_store then load the saved programs, if valid.
@@ -233,6 +247,13 @@ int8_t Prgm_LookupSlot(const char *id);
  *         it is waiting at Pause or Input and needs the token to wake.
  */
 bool Prgm_OnPressed(void);
+
+/**
+ * @brief  True from Prgm_RunStart() until the program ends, stops with an
+ *         error or is reset (Prgm_ResetExecutionState), including while it
+ *         waits at Pause or Input.
+ */
+bool Prgm_IsRunning(void);
 
 /**
  * @brief  Break a program that is waiting (Pause, Input): ERROR 13 now.

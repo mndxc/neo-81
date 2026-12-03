@@ -57,38 +57,6 @@ static void (*s_nav_up_cb)(void)         = NULL;
 static void (*s_return_to_menu_cb)(void) = NULL;
 
 /*===========================================================================
- * Public accessors used by prgm_exec.c (declared in ui_prgm.h for compat)
- *===========================================================================*/
-
-const char *Prgm_GetLine(uint8_t ln) { return s_edit_lines[ln]; }
-uint8_t     Prgm_GetNumLines(void) { return s_edit_num_lines; }
-
-/* Parses program body from FLASH store into s_edit_lines working buffer. */
-void Prgm_ParseFromStore(uint8_t idx)
-{
-    s_edit_num_lines = 0;
-    memset(s_edit_lines, 0, sizeof(s_edit_lines));
-    const char *body = Prgm_GetBody(idx);
-    if (body[0] == '\0') {
-        s_edit_num_lines = 1;
-        return;
-    }
-    const char *p = body;
-    while (*p && s_edit_num_lines < PRGM_MAX_LINES) {
-        const char *nl  = strchr(p, '\n');
-        size_t      len = nl ? (size_t)(nl - p) : strlen(p);
-        if (len >= PRGM_MAX_LINE_LEN) len = PRGM_MAX_LINE_LEN - 1;
-        memcpy(s_edit_lines[s_edit_num_lines], p, len);
-        s_edit_lines[s_edit_num_lines][len] = '\0';
-        s_edit_num_lines++;
-        if (!nl) break;
-        p = nl + 1;
-    }
-    if (s_edit_num_lines == 0)
-        s_edit_num_lines = 1;
-}
-
-/*===========================================================================
  * Private helpers
  *===========================================================================*/
 
@@ -395,12 +363,12 @@ void PrgmEditor_OpenAt(uint8_t slot, uint16_t line)
 
 void PrgmEditor_Open(uint8_t slot, bool from_new)
 {
-    s_edit_idx    = slot;
-    s_edit_line   = 0;
-    s_edit_scroll = 0;
-    s_edit_col    = 0;
-    s_from_new    = from_new;
-    Prgm_ParseFromStore(slot);
+    s_edit_idx       = slot;
+    s_edit_line      = 0;
+    s_edit_scroll    = 0;
+    s_edit_col       = 0;
+    s_from_new       = from_new;
+    s_edit_num_lines = Prgm_SplitLines(Prgm_GetBody(slot), s_edit_lines);
     Calc_SetInsertMode(false);  /* the editor always opens in overwrite mode */
     Calc_SetMode(MODE_PRGM_EDITOR);
     Platform_LvglLock();

@@ -15,9 +15,6 @@
 #include "crc32.h"
 #include "platform.h"
 #include "calc_history.h"
-#include "calculator_core.h"
-#include "prgm_store_access.h"
-#include "graph.h"
 #include "calc_engine.h"
 #include "calc_state.h"
 #include "calc_store.h"
@@ -27,8 +24,8 @@
 #include <stdlib.h>
 
 /*---------------------------------------------------------------------------
- * Output callback table — set once by Prgm_Init (embedded) or
- * Prgm_SetOutput (host tests).  All executor I/O goes through s_out.
+ * Output callback table, set by Prgm_SetOutput: the firmware's comes from
+ * ui_prgm.c. All executor I/O goes through s_out.
  *---------------------------------------------------------------------------*/
 static const PrgmOutput_t *s_out = NULL;
 
@@ -169,19 +166,21 @@ void Prgm_ClearSlot(uint8_t slot)
 typedef struct {
     uint8_t  idx;       /**< caller program index in g_prgm_store */
     uint16_t pc;        /**< return address (line after the prgm call) */
-    uint8_t  num_lines; /**< caller's total line count */
 } CallFrame_t;
 
 /* Execution-exclusive state variables */
-static CallFrame_t   prgm_call_stack[PRGM_CALL_DEPTH];
-static uint8_t       prgm_call_top      = 0;
-static uint8_t       prgm_run_idx       = 0;   /* program index being executed */
-static uint16_t      prgm_run_pc        = 0;   /* current line 0-based */
-static uint8_t       prgm_run_num_lines = 0;   /* total lines in running program */
+static CallFrame_t prgm_call_stack[PRGM_CALL_DEPTH];
+static uint8_t     prgm_call_top      = 0;
+static uint8_t     prgm_run_idx       = 0;   /* program index being executed */
+static uint16_t    prgm_run_pc        = 0;   /* current line 0-based */
+static uint8_t     prgm_run_num_lines = 0;   /* total lines in running program */
+/* The running program's lines: its own copy, not the editor's. */
+static char          s_run_lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN] PLATFORM_FAST_RAM;
 static bool          prgm_run_active    = false;
 static bool          prgm_waiting_input = false; /* true when paused at Pause/Input/Prompt */
 static char          prgm_input_var     = 0;    /* 'A'–'Z' for Input/Prompt, 0 for Pause */
 static uint16_t      prgm_run_line      = 0;    /* the line being executed, for errors */
+static volatile bool prgm_running       = false; /* RunStart until the end; read by the ON ISR */
 static volatile bool prgm_break         = false; /* ON pressed: set by the keypad task */
 
 /* Errors stop the program and show the error screen (guidebook p. 1-26):
@@ -193,6 +192,28 @@ static void prgm_fail(CalcError_t err)
     if (prgm_error == CALC_OK) prgm_error = err;
     prgm_run_active    = false;
     prgm_waiting_input = false;
+}
+
+uint8_t Prgm_SplitLines(const char *body, char lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN])
+{
+    memset(lines, 0, sizeof(char[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN]));
+    uint8_t     n = 0;
+    const char *p = body;
+    while (*p && n < PRGM_MAX_LINES) {
+        const char *nl  = strchr(p, '\n');
+        size_t      len = nl ? (size_t)(nl - p) : strlen(p);
+        if (len >= PRGM_MAX_LINE_LEN) len = PRGM_MAX_LINE_LEN - 1;
+        memcpy(lines[n], p, len);
+        n++;
+        if (!nl) break;
+        p = nl + 1;
+    }
+    return n > 0 ? n : 1;   /* an empty program is one empty line */
+}
+
+static void load_program(uint8_t idx)
+{
+    prgm_run_num_lines = Prgm_SplitLines(Prgm_GetBody(idx), s_run_lines);
 }
 
 
@@ -267,8 +288,8 @@ static void cmd_goto(const char *line, uint16_t ln)
         return;
     }
     for (uint16_t i = 0; i < (uint16_t)prgm_run_num_lines; i++) {
-        if (strncmp(Prgm_GetLine(i), "Lbl ", 4) == 0 &&
-            Prgm_GetLine(i)[4] == lbl) {
+        if (strncmp(s_run_lines[i], "Lbl ", 4) == 0 &&
+            s_run_lines[i][4] == lbl) {
             prgm_run_pc = i + 1;
             return;
         }
@@ -409,14 +430,12 @@ static void cmd_prgm_call(const char *line, uint16_t ln)
         prgm_fail(CALC_ERR_PRGM_NESTING);
         return;
     }
-    prgm_call_stack[prgm_call_top].idx       = prgm_run_idx;
-    prgm_call_stack[prgm_call_top].pc        = prgm_run_pc;
-    prgm_call_stack[prgm_call_top].num_lines = prgm_run_num_lines;
+    prgm_call_stack[prgm_call_top].idx = prgm_run_idx;
+    prgm_call_stack[prgm_call_top].pc  = prgm_run_pc;
     prgm_call_top++;
     prgm_run_idx = (uint8_t)idx;
-    Prgm_ParseFromStore((uint8_t)idx);
-    prgm_run_num_lines = Prgm_GetNumLines();
-    prgm_run_pc        = 0;
+    load_program((uint8_t)idx);
+    prgm_run_pc = 0;
 }
 
 /* CMD: ClrHome
@@ -508,7 +527,6 @@ static void cmd_input(const char *line, uint16_t ln)
     char prompt[4];
     snprintf(prompt, sizeof(prompt), "?");
     if (s_out) s_out->disp_text(prompt, "");
-    Calc_ClearExpr();
     prgm_waiting_input = true;
     if (s_out) s_out->input_ready();
 }
@@ -592,9 +610,14 @@ static void cmd_deg(const char *line, uint16_t ln)
 }
 
 /*---------------------------------------------------------------------------
- * PRGM MODE — GRAPH tab handlers
- * Each calls the same Graph_Set* accessor used by ui_mode.c.
+ * PRGM MODE — GRAPH tab handlers (guidebook p. 8-18)
+ * The graph settings belong to the UI: each goes out through graph_mode.
  *---------------------------------------------------------------------------*/
+
+static void set_graph(PrgmGraphSetting_t setting, bool on)
+{
+    if (s_out && s_out->graph_mode) s_out->graph_mode(setting, on);
+}
 
 /* CMD: Function
  * Syntax: Function
@@ -603,7 +626,7 @@ static void cmd_function(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetParamMode(false);
+    set_graph(PRGM_GRAPH_PARAM, false);
 }
 
 /* CMD: Param
@@ -613,7 +636,7 @@ static void cmd_param(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetParamMode(true);
+    set_graph(PRGM_GRAPH_PARAM, true);
 }
 
 /* CMD: Connected
@@ -623,7 +646,7 @@ static void cmd_connected(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetConnectedMode(true);
+    set_graph(PRGM_GRAPH_CONNECTED, true);
 }
 
 /* CMD: Dot
@@ -633,7 +656,7 @@ static void cmd_dot(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetConnectedMode(false);
+    set_graph(PRGM_GRAPH_CONNECTED, false);
 }
 
 /* CMD: Sequence
@@ -643,7 +666,7 @@ static void cmd_sequence(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetSequentialMode(true);
+    set_graph(PRGM_GRAPH_SEQUENTIAL, true);
 }
 
 /* CMD: Simul
@@ -653,7 +676,7 @@ static void cmd_simul(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetSequentialMode(false);
+    set_graph(PRGM_GRAPH_SEQUENTIAL, false);
 }
 
 /* CMD: Grid Off
@@ -663,7 +686,7 @@ static void cmd_grid_off(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetGridOn(false);
+    set_graph(PRGM_GRAPH_GRID, false);
 }
 
 /* CMD: Grid On
@@ -673,7 +696,7 @@ static void cmd_grid_on(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetGridOn(true);
+    set_graph(PRGM_GRAPH_GRID, true);
 }
 
 /* CMD: Rect
@@ -683,7 +706,7 @@ static void cmd_rect(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetPolarDisplay(false);
+    set_graph(PRGM_GRAPH_POLAR, false);
 }
 
 /* CMD: Polar
@@ -693,7 +716,7 @@ static void cmd_polar(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    Graph_SetPolarDisplay(true);
+    set_graph(PRGM_GRAPH_POLAR, true);
 }
 
 /*---------------------------------------------------------------------------
@@ -741,7 +764,7 @@ static const CmdEntry_t cmd_table[] = {
 /** Execute the program line at index @p ln. prgm_run_pc is already ln+1. */
 static void prgm_execute_line(uint16_t ln)
 {
-    const char *line = Prgm_GetLine(ln);
+    const char *line = s_run_lines[ln];
     if (line[0] == '\0') return;   /* a blank line (":" in the editor) does nothing */
 
     for (size_t i = 0; i < sizeof(cmd_table) / sizeof(cmd_table[0]); i++) {
@@ -763,12 +786,19 @@ static void prgm_execute_line(uint16_t ln)
     }
 }
 
+/* The program starts or ends: the flag for the ON ISR, then the UI. */
+static void set_running(bool on)
+{
+    prgm_running = on;
+    if (s_out && s_out->running) s_out->running(on);
+}
+
 /** Main synchronous execution loop.  Runs lines from prgm_run_pc until a
  *  pause point or end of program.  Re-entered via PrgmUi_HandleRunningKey on
  *  ENTER after Pause/Input/Prompt. */
 bool Prgm_OnPressed(void)
 {
-    if (Calc_GetMode() != MODE_PRGM_RUNNING) return true;
+    if (!prgm_running) return true;
     prgm_break = true;
     return prgm_waiting_input;
 }
@@ -787,7 +817,7 @@ static void report_error(void)
     prgm_error      = CALC_OK;
     prgm_break      = false;
     prgm_call_top   = 0;
-    Calc_SetMode(MODE_NORMAL);
+    set_running(false);
     if (s_out && s_out->error) s_out->error(err, prgm_run_idx, prgm_run_line);
 }
 
@@ -816,11 +846,11 @@ restart:
     }
 
     if (prgm_waiting_input)
-        return;  /* Pause/Input/Prompt: stay in MODE_PRGM_RUNNING, wait for user */
+        return;  /* Pause/Input/Prompt: still running, wait for the user */
 
     if (!prgm_run_active) {
         /* Stop/Return/Goto-abort: program ended before last line */
-        Calc_SetMode(MODE_NORMAL);
+        set_running(false);
         if (s_out) s_out->prog_done();
         return;
     }
@@ -828,16 +858,15 @@ restart:
     /* End of lines — implicit return from subroutine if call stack not empty */
     if (prgm_call_top > 0) {
         prgm_call_top--;
-        prgm_run_idx       = prgm_call_stack[prgm_call_top].idx;
-        prgm_run_pc        = prgm_call_stack[prgm_call_top].pc;
-        prgm_run_num_lines = prgm_call_stack[prgm_call_top].num_lines;
-        Prgm_ParseFromStore(prgm_run_idx);
+        prgm_run_idx = prgm_call_stack[prgm_call_top].idx;
+        prgm_run_pc  = prgm_call_stack[prgm_call_top].pc;
+        load_program(prgm_run_idx);
         goto restart;
     }
 
     /* Program done */
     prgm_run_active = false;
-    Calc_SetMode(MODE_NORMAL);
+    set_running(false);
     if (s_out) s_out->prog_done();
 }
 
@@ -852,10 +881,8 @@ void Prgm_RunStart(uint8_t idx)
     prgm_input_var     = 0;
     prgm_error         = CALC_OK;
     prgm_break         = false;
-    Calc_ClearExpr();
-    Prgm_ParseFromStore(idx);
-    prgm_run_num_lines = Prgm_GetNumLines();
-    Calc_SetMode(MODE_PRGM_RUNNING);
+    load_program(idx);
+    set_running(true);
     if (s_out) s_out->show_home();
     Prgm_RunLoop();
 }
@@ -869,8 +896,10 @@ void Prgm_ResetExecutionState(void)
     prgm_waiting_input = false;
     prgm_input_var     = 0;
     prgm_call_top      = 0;
+    prgm_running       = false;
 }
 
+bool Prgm_IsRunning(void) { return prgm_running; }
 bool Prgm_IsWaitingInput(void) { return prgm_waiting_input; }
 char Prgm_GetInputVar(void) { return prgm_input_var; }
 void Prgm_ClearInputWait(void)
