@@ -12,6 +12,7 @@
 #include "graph_ui.h"
 #include "graph_ui_cursor.h"
 #include "graph_ui_range.h"
+#include "key_text.h"
 #include "ui_param_yeq.h"
 #include "ui_graph_zoom.h"
 #include "ui_draw.h"
@@ -620,59 +621,10 @@ static bool handle_yeq_insertion(Token_t t)
 {
     char *eq     = Graph_GetEquationBuf(s_yeq.selected);
     uint8_t eq_len = (uint8_t)strlen(eq);
-    const char *append = NULL;
-    char num_buf[2] = {0, 0};
-
-    switch (t) {
-    case TOKEN_X_T:   append = "x";     break;
-    case TOKEN_0 ... TOKEN_9:
-        num_buf[0] = (char)((t - TOKEN_0) + '0');
-        append = num_buf;
-        break;
-    case TOKEN_DECIMAL: append = ".";     break;
-    case TOKEN_EE:      append = "*10^";  break;
-    case TOKEN_E_X:     append = "exp(";  break;
-    case TOKEN_TEN_X:   append = "10^(";  break;
-    case TOKEN_ADD:     append = "+";     break;
-    case TOKEN_SUB:     append = "-";     break;
-    case TOKEN_MULT:    append = "*";     break;
-    case TOKEN_DIV:     append = "/";     break;
-    case TOKEN_POWER:   append = "^";     break;
-    case TOKEN_L_PAR:   append = "(";     break;
-    case TOKEN_R_PAR:   append = ")";     break;
-    case TOKEN_SIN:     append = "sin(";  break;
-    case TOKEN_COS:     append = "cos(";  break;
-    case TOKEN_TAN:     append = "tan(";  break;
-    case TOKEN_ASIN:    append = "sin\xEE\x80\x81("; break;   /* sin⁻¹( */
-    case TOKEN_ACOS:    append = "cos\xEE\x80\x81("; break;   /* cos⁻¹( */
-    case TOKEN_ATAN:    append = "tan\xEE\x80\x81("; break;   /* tan⁻¹( */
-    case TOKEN_LN:      append = "ln(";   break;
-    case TOKEN_LOG:     append = "log(";  break;
-    case TOKEN_SQRT:    append = "\xE2\x88\x9A("; break;
-    case TOKEN_ABS:     append = "abs(";  break;
-    case TOKEN_SQUARE:  append = "^2";    break;
-    case TOKEN_PI:      append = "π";     break;
-    case TOKEN_NEG:     append = "-";     break;
-    case TOKEN_X_INV:   append = "\xEE\x80\x81";   break;  /* ⁻¹ U+E001 */
-    case TOKEN_ANS:     append = "ANS";   break;
-    case TOKEN_MATRX:
-    case TOKEN_MTRX_A:
-    case TOKEN_MTRX_B:
-    case TOKEN_MTRX_C:
-        return true;
-    case TOKEN_A: case TOKEN_B: case TOKEN_C: case TOKEN_D: case TOKEN_E:
-    case TOKEN_F: case TOKEN_G: case TOKEN_H: case TOKEN_I: case TOKEN_J:
-    case TOKEN_K: case TOKEN_L: case TOKEN_M: case TOKEN_N: case TOKEN_O:
-    case TOKEN_P: case TOKEN_Q: case TOKEN_R: case TOKEN_S: case TOKEN_T:
-    case TOKEN_U: case TOKEN_V: case TOKEN_W: case TOKEN_X: case TOKEN_Y:
-    case TOKEN_Z: {
-        static const char alpha_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        num_buf[0] = alpha_chars[t - TOKEN_A];
-        append = num_buf;
-        break;
-    }
-    default: return false;
-    }
+    if (t == TOKEN_MATRX || t == TOKEN_MTRX_A || t == TOKEN_MTRX_B || t == TOKEN_MTRX_C)
+        return true;   /* matrices are not allowed in Y= */
+    const char *append = (t == TOKEN_X_T) ? "X" : KeyText_Insert(t);
+    if (append == NULL) return false;
 
     if (append != NULL && !s_yeq.on_equal) {
         size_t slen = strlen(append);

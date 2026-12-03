@@ -19,26 +19,11 @@
  * Returns 0 on all pass, 1 on any failure.
  */
 
+#include "unity.h"
 #include <stdio.h>
 #include <math.h>
 #include <string.h>
 #include "calc_engine.h"
-
-/* -------------------------------------------------------------------------
- * Test infrastructure
- * ---------------------------------------------------------------------- */
-
-static int g_passed = 0;
-static int g_failed = 0;
-
-#define CHECK(cond, name) do {                                          \
-    if (cond) {                                                         \
-        g_passed++;                                                     \
-    } else {                                                            \
-        g_failed++;                                                     \
-        printf("  FAIL [line %d]: %s\n", __LINE__, (name));            \
-    }                                                                   \
-} while (0)
 
 #define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
 
@@ -61,22 +46,21 @@ static void reset_eqs(void)
  * ====================================================================== */
 static void test_unregistered(void)
 {
-    printf("[1]  Y₁–Y₄ unregistered (no equations set) → 0\n");
     Calc_RegisterYEquations(NULL, 0);
 
     CalcResult_t r;
 
     r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1 unregistered = 0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1 unregistered = 0");
 
     r = Calc_Evaluate("Y\xE2\x82\x82", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y2 unregistered = 0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y2 unregistered = 0");
 
     r = Calc_Evaluate("Y\xE2\x82\x83", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y3 unregistered = 0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y3 unregistered = 0");
 
     r = Calc_Evaluate("Y\xE2\x82\x84", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y4 unregistered = 0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y4 unregistered = 0");
 }
 
 /* =========================================================================
@@ -84,7 +68,6 @@ static void test_unregistered(void)
  * ====================================================================== */
 static void test_constant_eq(void)
 {
-    printf("[2]  Y₁=5 registered constant equation\n");
     reset_eqs();
     strncpy(s_eqs[0], "5", 63);
     Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
@@ -92,13 +75,13 @@ static void test_constant_eq(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1 = 5");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1 = 5");
 
     r = Calc_Evaluate("Y\xE2\x82\x81+1", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 6.0), "Y1+1 = 6");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 6.0), "Y1+1 = 6");
 
     r = Calc_Evaluate("2*Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0), "2*Y1 = 10");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 10.0), "2*Y1 = 10");
 }
 
 /* =========================================================================
@@ -106,7 +89,6 @@ static void test_constant_eq(void)
  * ====================================================================== */
 static void test_x_substitution(void)
 {
-    printf("[3]  Y₁=X: evaluates at stored X variable\n");
     reset_eqs();
     strncpy(s_eqs[0], "X", 63);
     Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
@@ -114,15 +96,15 @@ static void test_x_substitution(void)
     /* Store X=3, then evaluate Y₁ — should give 3 */
     calc_variables['X' - 'A'] = 3.0;
     CalcResult_t r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0), "Y1=X, X=3 → 3");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "Y1=X, X=3 → 3");
 
     /* Y₁+2 = 5 */
     r = Calc_Evaluate("Y\xE2\x82\x81+2", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1+2 = 5 when X=3");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1+2 = 5 when X=3");
 
     /* Calc_EvaluateAt overrides X: Y₁ at X=7 should give 7 */
     r = Calc_EvaluateAt("Y\xE2\x82\x81", 7.0, 0, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=X via EvaluateAt(7) → 7");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=X via EvaluateAt(7) → 7");
 }
 
 /* =========================================================================
@@ -130,7 +112,6 @@ static void test_x_substitution(void)
  * ====================================================================== */
 static void test_multiple_slots(void)
 {
-    printf("[4]  Multiple equation slots\n");
     reset_eqs();
     strncpy(s_eqs[0], "2",     63);   /* Y1=2 */
     strncpy(s_eqs[1], "3",     63);   /* Y2=3 */
@@ -141,20 +122,20 @@ static void test_multiple_slots(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 2.0), "Y1=2");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 2.0), "Y1=2");
 
     r = Calc_Evaluate("Y\xE2\x82\x82", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0), "Y2=3");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "Y2=3");
 
     r = Calc_Evaluate("Y\xE2\x82\x83", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0), "Y3=4");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0), "Y3=4");
 
     r = Calc_Evaluate("Y\xE2\x82\x84", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0), "Y4=5");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "Y4=5");
 
     r = Calc_Evaluate("Y\xE2\x82\x81+Y\xE2\x82\x82+Y\xE2\x82\x83+Y\xE2\x82\x84",
                       0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 14.0), "Y1+Y2+Y3+Y4 = 14");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 14.0), "Y1+Y2+Y3+Y4 = 14");
 }
 
 /* =========================================================================
@@ -162,7 +143,6 @@ static void test_multiple_slots(void)
  * ====================================================================== */
 static void test_empty_slot(void)
 {
-    printf("[5]  Empty equation slot evaluates to 0\n");
     reset_eqs();
     strncpy(s_eqs[0], "7", 63);   /* Y1=7 */
     /* s_eqs[1] left empty */
@@ -171,10 +151,10 @@ static void test_empty_slot(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=7 (non-empty)");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=7 (non-empty)");
 
     r = Calc_Evaluate("Y\xE2\x82\x82", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y2=empty → 0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y2=empty → 0");
 }
 
 /* =========================================================================
@@ -182,7 +162,6 @@ static void test_empty_slot(void)
  * ====================================================================== */
 static void test_reentrancy_guard(void)
 {
-    printf("[6]  Reentrancy guard: Y₁=Y₁ inner reference returns 0\n");
     reset_eqs();
     /* Y₁ equation itself references Y₁ — inner call must not loop */
     strncpy(s_eqs[0], "Y\xE2\x82\x81+1", 63);   /* Y1 = Y1 + 1 */
@@ -191,7 +170,7 @@ static void test_reentrancy_guard(void)
     /* Outer Y₁ calls EvaluateAt("Y₁+1", ...). Inner Y₁ hits depth guard,
      * evaluates to 0. So result should be 0+1 = 1. */
     CalcResult_t r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0),
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0),
           "Y1=Y1+1: inner Y1→0, outer→0+1=1");
 }
 
@@ -200,35 +179,37 @@ static void test_reentrancy_guard(void)
  * ====================================================================== */
 static void test_trig_equation(void)
 {
-    printf("[7]  Y₁=sin(X) via EvaluateAt\n");
     reset_eqs();
     strncpy(s_eqs[0], "sin(X)", 63);
     Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
 
     /* sin(0) = 0 */
     CalcResult_t r = Calc_EvaluateAt("Y\xE2\x82\x81", 0.0, 0, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1=sin(0)=0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1=sin(0)=0");
 
     /* sin(π/2) = 1 (radians) */
     r = Calc_EvaluateAt("Y\xE2\x82\x81", 3.14159265 / 2.0, 0, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "Y1=sin(pi/2)=1");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0), "Y1=sin(pi/2)=1");
 }
 
 /* =========================================================================
  * main
  * ====================================================================== */
+void setUp(void)
+{
+}
+
+void tearDown(void) {}
+
 int main(void)
 {
-    printf("=== test_yvars ===\n");
-
-    test_unregistered();
-    test_constant_eq();
-    test_x_substitution();
-    test_multiple_slots();
-    test_empty_slot();
-    test_reentrancy_guard();
-    test_trig_equation();
-
-    printf("\n%d passed, %d failed\n", g_passed, g_failed);
-    return g_failed > 0 ? 1 : 0;
+    UNITY_BEGIN();
+    RUN_TEST(test_unregistered);
+    RUN_TEST(test_constant_eq);
+    RUN_TEST(test_x_substitution);
+    RUN_TEST(test_multiple_slots);
+    RUN_TEST(test_empty_slot);
+    RUN_TEST(test_reentrancy_guard);
+    RUN_TEST(test_trig_equation);
+    return UNITY_END();
 }

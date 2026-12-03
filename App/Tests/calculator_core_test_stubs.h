@@ -134,7 +134,10 @@ typedef void *osMessageQId;
 #define pdPASS                  ((int)1)
 static inline int xSemaphoreTake(SemaphoreHandle_t m, uint32_t t) { (void)m; (void)t; return pdPASS; }
 static inline int xSemaphoreGive(SemaphoreHandle_t m) { (void)m; return pdPASS; }
-static inline int xQueueSend(osMessageQId q, const void *v, uint32_t t) { (void)q; (void)v; (void)t; return pdPASS; }
+/* The keypad queue is a real FIFO on the host (host_key_queue.c), so tests can
+ * press physical keys through Process_Hardware_Key() and drain the tokens. */
+bool HostKeyQueue_Push(const void *token);
+static inline int xQueueSend(osMessageQId q, const void *v, uint32_t t) { (void)q; (void)t; return HostKeyQueue_Push(v) ? pdPASS : 0; }
 static inline int xQueueReceive(osMessageQId q, void *v, uint32_t t) { (void)q; (void)v; (void)t; return 0; }
 #define osDelay(ms)             ((void)(ms))
 #define vTaskDelete(h)          ((void)(h))

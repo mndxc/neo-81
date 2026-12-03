@@ -97,6 +97,7 @@ typedef enum {
     MATH_FUNC_LN,
     MATH_FUNC_LOG,
     MATH_FUNC_SQRT,
+    MATH_FUNC_CBRT,         /* ³√ — cube root */
     MATH_FUNC_ABS,
     MATH_FUNC_EXP,          /* e^x */
     MATH_FUNC_ROUND,        /* round( — round to nearest integer */
@@ -139,6 +140,10 @@ typedef enum {
     MATH_FUNC_LIST_X,       /* {x}(n) — nth stat x data point (1-based) */
     MATH_FUNC_LIST_Y,       /* {y}(n) — nth stat y data point (1-based) */
     MATH_COMMA,             /* , — argument separator (consumed by ShuntingYard, never in RPN) */
+    /* Implied multiplication (guidebook p. 1-8). Inserted by the parser, emitted
+     * to RPN as MATH_OP_MUL; the two kinds differ only in priority. */
+    MATH_OP_IMUL_TIGHT,     /* second factor a number, variable or matrix: 2π, 4B (above functions) */
+    MATH_OP_IMUL_LOOSE,     /* second factor a function or '(': 3log 4, 2(1+2) (below functions) */
     /* No MATH_TOKEN_COUNT sentinel — this enum is never iterated; values appear only in
      * switch() dispatch tables. Adding a count would require updating every switch() default. */
 } MathTokenType_t;

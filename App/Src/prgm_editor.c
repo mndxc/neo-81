@@ -16,6 +16,7 @@
  */
 #include "prgm_editor.h"
 #include "prgm_exec.h"
+#include "key_text.h"
 #include "ui_shared.h"
 #include "ui_palette.h"
 #include "calculator_core.h"
@@ -179,51 +180,13 @@ static void update_display_locked(void)
                   Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
-/* Token-to-string lookup table for editor insertions. */
-static const struct { Token_t tok; const char *str; } k_prgm_tok_strs[] = {
-    { TOKEN_ADD,     "+"                  },
-    { TOKEN_SUB,     "-"                  },
-    { TOKEN_MULT,    "*"                  },
-    { TOKEN_DIV,     "/"                  },
-    { TOKEN_POWER,   "^"                  },
-    { TOKEN_L_PAR,   "("                  },
-    { TOKEN_R_PAR,   ")"                  },
-    { TOKEN_DECIMAL, "."                  },
-    { TOKEN_NEG,     "(-"                 },
-    { TOKEN_STO,     "->"                 },
-    { TOKEN_SPACE,   " "                  },
-    { TOKEN_QUOTES,  "\""                 },
-    { TOKEN_COMMA,   ","                  },
-    { TOKEN_QSTN_M,  "?"                  },
-    { TOKEN_ANS,     "ANS"                },
-    { TOKEN_SIN,     "sin("               },
-    { TOKEN_COS,     "cos("               },
-    { TOKEN_TAN,     "tan("               },
-    { TOKEN_ASIN,    "sin\xEE\x80\x81("  }, /* sin⁻¹( */
-    { TOKEN_ACOS,    "cos\xEE\x80\x81("  }, /* cos⁻¹( */
-    { TOKEN_ATAN,    "tan\xEE\x80\x81("  }, /* tan⁻¹( */
-    { TOKEN_ABS,     "abs("               },
-    { TOKEN_LN,      "ln("                },
-    { TOKEN_LOG,     "log("               },
-    { TOKEN_SQRT,    "sqrt("              },
-    { TOKEN_EE,      "*10^"               },
-    { TOKEN_E_X,     "exp("               },
-    { TOKEN_TEN_X,   "10^("               },
-    { TOKEN_SQUARE,  "^2"                 },
-    { TOKEN_X_INV,   "\xEE\x80\x81"      }, /* ⁻¹ U+E001 */
-    { TOKEN_MTRX_A,  "[A]"                },
-    { TOKEN_MTRX_B,  "[B]"                },
-    { TOKEN_MTRX_C,  "[C]"                },
-    { TOKEN_X_T,     "X"                  },
-    { TOKEN_PI,      "pi"                 },
-};
-
+/* Text a key inserts into a program line. STO and X,T differ from the
+ * home screen: the executor parses "->" as store, and X is the variable. */
 static const char *prgm_token_to_str(Token_t t)
 {
-    for (size_t i = 0; i < sizeof(k_prgm_tok_strs) / sizeof(k_prgm_tok_strs[0]); i++) {
-        if (k_prgm_tok_strs[i].tok == t) return k_prgm_tok_strs[i].str;
-    }
-    return NULL;
+    if (t == TOKEN_STO) return "->";
+    if (t == TOKEN_X_T) return "X";
+    return KeyText_Insert(t);
 }
 
 /*===========================================================================

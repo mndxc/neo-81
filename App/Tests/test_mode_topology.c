@@ -20,6 +20,7 @@
  *   intent) causes this test to fail — forcing the developer to declare intent.
  */
 
+#include "unity.h"
 #include <stdio.h>
 #include <string.h>
 #include "prgm_exec.h"
@@ -32,57 +33,8 @@
  * Mirror test_normal_mode.c exactly so the same set of linked .c files works.
  * ---------------------------------------------------------------------- */
 
-lv_obj_t *ui_matrix_screen             = NULL;
-lv_obj_t *ui_matrix_edit_screen        = NULL;
-lv_obj_t *ui_graph_yeq_screen          = NULL;
-lv_obj_t *ui_param_yeq_screen          = NULL;
-lv_obj_t *ui_graph_range_screen        = NULL;
-lv_obj_t *ui_graph_zoom_factors_screen = NULL;
 
-const lv_font_t jetbrains_mono_24 = {0};
-const lv_font_t jetbrains_mono_20 = {0};
-
-SemaphoreHandle_t xLVGL_Mutex    = NULL;
-SemaphoreHandle_t xLVGL_Ready    = NULL;
-osMessageQId      keypadQueueHandle = NULL;
-
-lv_obj_t *ui_stat_edit_screen    = NULL;
-lv_obj_t *ui_stat_results_screen = NULL;
-
-ProgramStore_t g_prgm_store;
-char    prgm_edit_lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN];
-uint8_t prgm_edit_num_lines = 0;
-
-HistoryEntry_t history[HISTORY_LINE_COUNT];
-uint8_t        history_count        = 0;
-int8_t         history_recall_offset = 0;
-
-bool Persist_Save(PersistBlock_t *b)       { (void)b; return true; }
-const PersistBlock_t *Persist_Load(void)             { return NULL; }
-void Persist_BuildBlock(PersistBlock_t *b)          { memset(b, 0, sizeof(*b)); }
-void Persist_ApplyBlock(const PersistBlock_t *b) { (void)b; }
-bool Prgm_Save(void)                             { return false; }
-void Prgm_Init(void)                             {}
-bool Prgm_Load(void)                             { return false; }
-void Power_DisplayBlankAndMessage(void)          {}
-
-/* -------------------------------------------------------------------------
- * Test infrastructure
- * ---------------------------------------------------------------------- */
-
-static int g_passed = 0;
-static int g_failed = 0;
-
-#define CHECK(cond, name) do {                                       \
-    if (cond) {                                                      \
-        g_passed++;                                                  \
-    } else {                                                         \
-        g_failed++;                                                  \
-        printf("  FAIL [line %d]: %s\n", __LINE__, (name));         \
-    }                                                                \
-} while (0)
-
-/* Invariants (all tests are in main — no separate test_* functions):
+/* Invariants :
  *   - calc_mode_topology_validate() must return true iff every CalcMode_t value in
  *     [0, MODE_COUNT) appears in exactly one of k_route_table[] or known_special_cases[];
  *     adding a new mode without updating either table causes this test to fail.
@@ -92,31 +44,35 @@ static int g_failed = 0;
  *     out-of-range inputs.
  *   - NOT tested: specific topology edges (valid mode A → valid mode B); those belong
  *     in handle_normal_mode integration tests.                                          */
-int main(void)
+static void test_mode_topology(void)
 {
-    printf("=== test_mode_topology ===\n");
-
-    CHECK(calc_mode_topology_validate(),
+    TEST_ASSERT_TRUE_MESSAGE(calc_mode_topology_validate(),
           "CalcMode_t — every mode in route table XOR known_special_cases, no stale entries");
 
     /* CalcMode_IsValidTransition: MODE_STO and MODE_COUNT are not settable */
-    CHECK(!CalcMode_IsValidTransition(MODE_STO),
+    TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition(MODE_STO),
           "MODE_STO is not a valid transition target");
-    CHECK(!CalcMode_IsValidTransition(MODE_COUNT),
+    TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition(MODE_COUNT),
           "MODE_COUNT sentinel is not a valid transition target");
-    CHECK(!CalcMode_IsValidTransition((CalcMode_t)(MODE_COUNT + 1)),
+    TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition((CalcMode_t)(MODE_COUNT + 1)),
           "out-of-range value is not a valid transition target");
 
     /* All real modes (excluding synthetic/sentinel) are valid targets */
     bool all_real_modes_valid = true;
     for (int m = 0; m < (int)MODE_STO; m++) {
         if (!CalcMode_IsValidTransition((CalcMode_t)m)) {
-            printf("  FAIL: mode %d should be a valid transition target\n", m);
             all_real_modes_valid = false;
         }
     }
-    CHECK(all_real_modes_valid, "all non-synthetic modes are valid transition targets");
+    TEST_ASSERT_TRUE_MESSAGE(all_real_modes_valid, "all non-synthetic modes are valid transition targets");
+}
 
-    printf("\n%d passed, %d failed\n", g_passed, g_failed);
-    return g_failed > 0 ? 1 : 0;
+void setUp(void) {}
+void tearDown(void) {}
+
+int main(void)
+{
+    UNITY_BEGIN();
+    RUN_TEST(test_mode_topology);
+    return UNITY_END();
 }

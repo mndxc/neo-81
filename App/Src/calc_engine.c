@@ -101,7 +101,8 @@ static bool is_operator(MathTokenType_t t)
             t == MATH_OP_EQ  || t == MATH_OP_NEQ ||
             t == MATH_OP_GT  || t == MATH_OP_GTE ||
             t == MATH_OP_LT  || t == MATH_OP_LTE ||
-            t == MATH_OP_NPR || t == MATH_OP_NCR);
+            t == MATH_OP_NPR || t == MATH_OP_NCR ||
+            t == MATH_OP_IMUL_TIGHT || t == MATH_OP_IMUL_LOOSE);
     /* Note: MATH_OP_FACT is postfix unary — handled separately, not here */
 }
 
@@ -114,7 +115,8 @@ static bool is_function(MathTokenType_t t)
             t == MATH_FUNC_TANH    || t == MATH_FUNC_ASINH   ||
             t == MATH_FUNC_ACOSH   || t == MATH_FUNC_ATANH   ||
             t == MATH_FUNC_LN      || t == MATH_FUNC_LOG     ||
-            t == MATH_FUNC_SQRT    || t == MATH_FUNC_ABS     ||
+            t == MATH_FUNC_SQRT    || t == MATH_FUNC_CBRT    ||
+            t == MATH_FUNC_ABS     ||
             t == MATH_FUNC_EXP     || t == MATH_FUNC_ROUND   ||
             t == MATH_FUNC_IPART   || t == MATH_FUNC_FPART   ||
             t == MATH_FUNC_INT     ||
@@ -127,31 +129,56 @@ static bool is_function(MathTokenType_t t)
             t == MATH_FUNC_LIST_X  || t == MATH_FUNC_LIST_Y);
 }
 
+/* Functions whose '(' is part of their name and that take an argument list:
+ * round(, R>P(, nDeriv(, rowSwap(... Every other function is a prefix
+ * function, like negation: "sin 45", "√5", "det [A]". */
+static bool is_call_function(MathTokenType_t t)
+{
+    return (t == MATH_FUNC_ROUND   || t == MATH_FUNC_R_TO_P  || t == MATH_FUNC_P_TO_R ||
+            t == MATH_FUNC_NDERIV  || t == MATH_FUNC_ROWSWAP || t == MATH_FUNC_ROWPLUS ||
+            t == MATH_FUNC_MROW    || t == MATH_FUNC_MROWPLUS ||
+            t == MATH_FUNC_LIST_X  || t == MATH_FUNC_LIST_Y);
+}
+
+static bool is_prefix(MathTokenType_t t)
+{
+    return t == MATH_OP_NEG || (is_function(t) && !is_call_function(t));
+}
+
+/* Priority, higher binds tighter. The TI-81's order of evaluation
+ * (guidebook p. 1-8), after postfix operators (x², !, °), which the parser
+ * applies at once:
+ *   7  ^
+ *   6  implied multiplication before a number, variable or matrix (2π, 4B)
+ *   5  prefix functions and negation (sin, √, log, -)
+ *   4  other implied multiplication (3log 4, 2(1+2))
+ *   3  nPr, nCr
+ *   2  *, /
+ *   1  +, -
+ *   0  relations (=, ≠, <, ...) */
 static int precedence(MathTokenType_t t)
 {
+    if (is_prefix(t)) return 5;
     switch (t) {
-    case MATH_OP_EQ:
-    case MATH_OP_NEQ:
-    case MATH_OP_GT:
-    case MATH_OP_GTE:
-    case MATH_OP_LT:
-    case MATH_OP_LTE: return 0; /* lowest — arithmetic fully evaluated first */
-    case MATH_OP_ADD:
-    case MATH_OP_SUB: return 1;
-    case MATH_OP_MUL:
-    case MATH_OP_DIV:
+    case MATH_OP_POW:        return 7;
+    case MATH_OP_IMUL_TIGHT: return 6;
+    case MATH_OP_IMUL_LOOSE: return 4;
     case MATH_OP_NPR:
-    case MATH_OP_NCR: return 2;
-    case MATH_OP_NEG: return 3;
-    case MATH_OP_POW: return 4;
-    default:          return -1;
+    case MATH_OP_NCR:        return 3;
+    case MATH_OP_MUL:
+    case MATH_OP_DIV:        return 2;
+    case MATH_OP_ADD:
+    case MATH_OP_SUB:        return 1;
+    case MATH_OP_EQ:  case MATH_OP_NEQ:
+    case MATH_OP_GT:  case MATH_OP_GTE:
+    case MATH_OP_LT:  case MATH_OP_LTE: return 0;
+    default:                 return -1;
     }
 }
 
 static bool is_right_assoc(MathTokenType_t t)
 {
-    /* Power and unary negation are right associative */
-    return (t == MATH_OP_POW || t == MATH_OP_NEG);
+    return t == MATH_OP_POW;
 }
 
 /*---------------------------------------------------------------------------
@@ -433,6 +460,7 @@ static CalcError_t try_tokenize_identifier(const char **p, TokenList_t *out,
         { "ln",      MATH_FUNC_LN       },
         { "log",     MATH_FUNC_LOG      },
         { "\xE2\x88\x9A", MATH_FUNC_SQRT },
+        { "\xC2\xB3\xE2\x88\x9A", MATH_FUNC_CBRT },   /* ³√ */
         { "abs",     MATH_FUNC_ABS      },
         { "exp",     MATH_FUNC_EXP      },
         { "round",   MATH_FUNC_ROUND    },
@@ -579,10 +607,13 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
     case '>': op_type = MATH_OP_GT;       break;
     case '<': op_type = MATH_OP_LT;       break;
     case '-':
-        /* Unary negation if at start or after operator/left paren */
+        /* Unary negation at the start, or after an operator, a left paren,
+         * a comma or a prefix function ("abs -1.2", guidebook p. 2-2) */
         if (out->count == 0 ||
             is_operator(out->tokens[out->count - 1].type) ||
-            out->tokens[out->count - 1].type == MATH_PAREN_LEFT) {
+            is_function(out->tokens[out->count - 1].type) ||
+            out->tokens[out->count - 1].type == MATH_PAREN_LEFT ||
+            out->tokens[out->count - 1].type == MATH_COMMA) {
             op_type = MATH_OP_NEG;
         } else {
             op_type = MATH_OP_SUB;
@@ -682,7 +713,8 @@ static CalcError_t ImplicitMulPass(TokenList_t *list)
             /* Shift everything from i+1 onwards one position right */
             for (int j = (int)list->count; j > i + 1; j--)
                 list->tokens[j] = list->tokens[j - 1];
-            list->tokens[i + 1].type  = MATH_OP_MUL;
+            bool loose = (next == MATH_PAREN_LEFT || is_function(next));
+            list->tokens[i + 1].type  = loose ? MATH_OP_IMUL_LOOSE : MATH_OP_IMUL_TIGHT;
             list->tokens[i + 1].value = 0.0;
             list->count++;
             i++; /* skip the inserted '*' on the next iteration */
@@ -695,53 +727,78 @@ static CalcError_t ImplicitMulPass(TokenList_t *list)
  * Stage 2 — Shunting-yard helpers
  *--------------------------------------------------------------------------*/
 
-/* Push a function token onto the operator stack. */
-static CalcError_t sy_push_function(const MathToken_t *tok,
-                                    MathToken_t *op_stack, int *op_top)
+/* Append a token to the RPN output; implied multiplication becomes '*'. */
+static CalcError_t sy_emit(TokenList_t *out, MathToken_t tok)
+{
+    if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
+    if (tok.type == MATH_OP_IMUL_TIGHT || tok.type == MATH_OP_IMUL_LOOSE)
+        tok.type = MATH_OP_MUL;
+    out->tokens[out->count++] = tok;
+    return CALC_OK;
+}
+
+static CalcError_t sy_push(const MathToken_t *tok, MathToken_t *op_stack, int *op_top)
 {
     if (*op_top >= CALC_MAX_STACK - 1) return CALC_ERR_OVERFLOW;
     op_stack[++(*op_top)] = *tok;
     return CALC_OK;
 }
 
-/* Pop higher-precedence operators from op_stack to out according to
- * precedence and associativity rules, then push the current operator. */
+/* An infix operator first moves to the output every stacked operator or
+ * prefix function that binds tighter (or as tight, when left-associative).
+ * A prefix operator has nothing to its left yet, so it is only pushed. */
 static CalcError_t sy_handle_operator(const MathToken_t *tok,
                                       MathToken_t *op_stack, int *op_top,
                                       TokenList_t *out)
 {
-    while (*op_top >= 0 &&
-           (is_function(op_stack[*op_top].type) ||
-            (is_operator(op_stack[*op_top].type) &&
-             (precedence(op_stack[*op_top].type) > precedence(tok->type) ||
-              (precedence(op_stack[*op_top].type) == precedence(tok->type) &&
-               !is_right_assoc(tok->type))) &&
-             op_stack[*op_top].type != MATH_PAREN_LEFT))) {
-        if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-        out->tokens[out->count++] = op_stack[(*op_top)--];
+    if (!is_prefix(tok->type)) {
+        int prec = precedence(tok->type);
+        while (*op_top >= 0) {
+            MathTokenType_t top = op_stack[*op_top].type;
+            if (!is_operator(top) && !is_prefix(top)) break;   /* '(' or a call function */
+            int top_prec = precedence(top);
+            if (top_prec < prec || (top_prec == prec && is_right_assoc(tok->type))) break;
+            CalcError_t err = sy_emit(out, op_stack[(*op_top)--]);
+            if (err != CALC_OK) return err;
+        }
     }
-    if (*op_top >= CALC_MAX_STACK - 1) return CALC_ERR_OVERFLOW;
-    op_stack[++(*op_top)] = *tok;
+    return sy_push(tok, op_stack, op_top);
+}
+
+/* Move stacked operators to the output down to the nearest '(' (not popped). */
+static CalcError_t sy_pop_to_paren(MathToken_t *op_stack, int *op_top, TokenList_t *out)
+{
+    while (*op_top >= 0 && op_stack[*op_top].type != MATH_PAREN_LEFT) {
+        CalcError_t err = sy_emit(out, op_stack[(*op_top)--]);
+        if (err != CALC_OK) return err;
+    }
     return CALC_OK;
 }
 
-/* Pop all remaining operators from op_stack to out at the end of the token
- * stream.  Unmatched '(' are treated as implicit ')' per TI-81 guidebook
- * p. 1-9: "You may omit any right parenthesis at the end of an expression." */
+/* Close a parenthesis: the '(' goes, and a call function that owned it is
+ * complete. A prefix function before '(' stays: in "sin (2)^2" the
+ * parentheses only group, and ^ still applies first (sin 4). */
+static CalcError_t sy_close_paren(MathToken_t *op_stack, int *op_top, TokenList_t *out)
+{
+    CalcError_t err = sy_pop_to_paren(op_stack, op_top, out);
+    if (err != CALC_OK) return err;
+    if (*op_top < 0) return CALC_ERR_SYNTAX;   /* ')' without '(' */
+    (*op_top)--;
+    if (*op_top >= 0 && is_call_function(op_stack[*op_top].type))
+        return sy_emit(out, op_stack[(*op_top)--]);
+    return CALC_OK;
+}
+
+/* End of input: unmatched '(' close implicitly (guidebook p. 1-9: "You may
+ * omit any right parenthesis at the end of an expression"). */
 static CalcError_t sy_drain_stack(MathToken_t *op_stack, int *op_top,
                                   TokenList_t *out)
 {
     while (*op_top >= 0) {
-        if (op_stack[*op_top].type == MATH_PAREN_LEFT) {
-            (*op_top)--; /* discard implicit ')' */
-            if (*op_top >= 0 && is_function(op_stack[*op_top].type)) {
-                if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-                out->tokens[out->count++] = op_stack[(*op_top)--];
-            }
-            continue;
-        }
-        if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-        out->tokens[out->count++] = op_stack[(*op_top)--];
+        CalcError_t err = (op_stack[*op_top].type == MATH_PAREN_LEFT)
+                          ? sy_close_paren(op_stack, op_top, out)
+                          : sy_emit(out, op_stack[(*op_top)--]);
+        if (err != CALC_OK) return err;
     }
     return CALC_OK;
 }
@@ -757,58 +814,28 @@ static CalcError_t ShuntingYard(const TokenList_t *in, TokenList_t *out)
     out->count = 0;
 
     for (int i = 0; i < in->count; i++) {
-        MathToken_t tok = in->tokens[i];
-        CalcError_t err;
+        MathToken_t     tok = in->tokens[i];
+        MathTokenType_t tt  = tok.type;
+        CalcError_t     err = CALC_OK;
 
-        if (tok.type == MATH_NUMBER || tok.type == MATH_VAR_X ||
-            tok.type == MATH_VAR_T  || tok.type == MATH_MATRIX_VAL ||
-            (tok.type >= MATH_VAR_Y1 && tok.type <= MATH_VAR_Y4)) {
-            if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-            out->tokens[out->count++] = tok;
-        }
-        else if (is_function(tok.type)) {
-            err = sy_push_function(&tok, op_stack, &op_top);
-            if (err != CALC_OK) return err;
-        }
-        else if (tok.type == MATH_OP_FACT    || tok.type == MATH_OP_TRANSPOSE ||
-                 tok.type == MATH_OP_DEGREE  || tok.type == MATH_OP_RADIAN) {
-            /* Postfix unary: output immediately — applies to whatever is on top */
-            if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-            out->tokens[out->count++] = tok;
-        }
-        else if (tok.type == MATH_COMMA) {
-            /* Function argument separator: pop operators until '(' is found.
-               The '(' stays on the op stack; comma is discarded (never in RPN). */
-            while (op_top >= 0 &&
-                   op_stack[op_top].type != MATH_PAREN_LEFT) {
-                if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-                out->tokens[out->count++] = op_stack[op_top--];
-            }
-            if (op_top < 0) return CALC_ERR_SYNTAX; /* Comma outside function call */
-        }
-        else if (is_operator(tok.type)) {
+        if (tt == MATH_NUMBER || tt == MATH_VAR_X || tt == MATH_VAR_T ||
+            tt == MATH_MATRIX_VAL || (tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y4) ||
+            /* postfix operators apply at once to the value just output */
+            tt == MATH_OP_FACT || tt == MATH_OP_TRANSPOSE ||
+            tt == MATH_OP_DEGREE || tt == MATH_OP_RADIAN) {
+            err = sy_emit(out, tok);
+        } else if (is_call_function(tt) || tt == MATH_PAREN_LEFT) {
+            err = sy_push(&tok, op_stack, &op_top);
+        } else if (is_operator(tt) || is_prefix(tt)) {
             err = sy_handle_operator(&tok, op_stack, &op_top, out);
-            if (err != CALC_OK) return err;
+        } else if (tt == MATH_COMMA) {
+            /* Argument separator: finish the current argument; the '(' stays */
+            err = sy_pop_to_paren(op_stack, &op_top, out);
+            if (err == CALC_OK && op_top < 0) err = CALC_ERR_SYNTAX;   /* comma outside a call */
+        } else if (tt == MATH_PAREN_RIGHT) {
+            err = sy_close_paren(op_stack, &op_top, out);
         }
-        else if (tok.type == MATH_PAREN_LEFT) {
-            if (op_top >= CALC_MAX_STACK - 1) return CALC_ERR_OVERFLOW;
-            op_stack[++op_top] = tok;
-        }
-        else if (tok.type == MATH_PAREN_RIGHT) {
-            while (op_top >= 0 &&
-                   op_stack[op_top].type != MATH_PAREN_LEFT) {
-                if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-                out->tokens[out->count++] = op_stack[op_top--];
-            }
-            if (op_top < 0) return CALC_ERR_SYNTAX; /* Mismatched parentheses */
-            op_top--; /* Pop left paren */
-
-            /* If top of stack is a function, pop it too */
-            if (op_top >= 0 && is_function(op_stack[op_top].type)) {
-                if (out->count >= CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-                out->tokens[out->count++] = op_stack[op_top--];
-            }
-        }
+        if (err != CALC_OK) return err;
     }
 
     return sy_drain_stack(op_stack, &op_top, out);
@@ -1286,6 +1313,27 @@ static bool eval_matrix_func(MathTokenType_t type,
     return eval_mat_arith(type, stack, is_matrix, top, res);
 }
 
+/* sin, cos, tan of x radians. At a multiple of π/2 (to 12 digits) the
+ * result is exact, as on the TI-81: sin π = 0, not 1.2E-16, and tan 90° is a
+ * domain error rather than 1.6E16. Returns false only for that tan case. */
+static bool eval_trig(MathTokenType_t type, double x, double *out)
+{
+    double q = x / (CALC_PI_VALUE / 2.0);
+    double k = round(q);
+    if (fabs(q - k) <= 1e-12 * fmax(1.0, fabs(q)) && fabs(k) < 1e15) {
+        int quarter = (int)fmod(fmod(k, 4.0) + 4.0, 4.0);   /* 0..3 */
+        static const double sin_q[4] = { 0.0, 1.0, 0.0, -1.0 };
+        static const double cos_q[4] = { 1.0, 0.0, -1.0, 0.0 };
+        if (type == MATH_FUNC_SIN) { *out = sin_q[quarter]; return true; }
+        if (type == MATH_FUNC_COS) { *out = cos_q[quarter]; return true; }
+        if (quarter % 2 == 1) return false;                   /* tan of an odd multiple of 90° */
+        *out = 0.0;
+        return true;
+    }
+    *out = (type == MATH_FUNC_SIN) ? sin(x) : (type == MATH_FUNC_COS) ? cos(x) : tan(x);
+    return true;
+}
+
 /* Scalar unary operators and single-argument math functions. */
 static bool eval_unary_func(MathTokenType_t type,
                              double *stack, bool *is_matrix, int *top,
@@ -1314,9 +1362,11 @@ static bool eval_unary_func(MathTokenType_t type,
     case MATH_OP_RADIAN:
         stack[*top] = a / deg_factor;
         break;
-    case MATH_FUNC_SIN:    stack[*top] = sin(a * deg_factor);    break;
-    case MATH_FUNC_COS:    stack[*top] = cos(a * deg_factor);    break;
-    case MATH_FUNC_TAN:    stack[*top] = tan(a * deg_factor);    break;
+    case MATH_FUNC_SIN:
+    case MATH_FUNC_COS:
+    case MATH_FUNC_TAN:
+        if (!eval_trig(type, a * deg_factor, &stack[*top])) MERR(CALC_ERR_DOMAIN, "Domain error: tan");
+        break;
     case MATH_FUNC_ASIN:
         if (a < -1.0 || a > 1.0) MERR(CALC_ERR_DOMAIN, "Domain error: asin");
         stack[*top] = asin(a) / deg_factor;
@@ -1346,8 +1396,9 @@ static bool eval_unary_func(MathTokenType_t type,
         if (a <= 0.0) MERR(CALC_ERR_DOMAIN, "Domain error: log");
         stack[*top] = log10(a);
         break;
+    case MATH_FUNC_CBRT:   stack[*top] = cbrt(a);               break;
     case MATH_FUNC_SQRT:
-        if (a < 0.0) MERR(CALC_ERR_DOMAIN, "Domain error: sqrt");
+        if (a < 0.0) MERR(CALC_ERR_IMAGINARY, "Imaginary result");   /* ERROR 03 */
         stack[*top] = sqrt(a);
         break;
     case MATH_FUNC_ABS:    stack[*top] = fabs(a);               break;
@@ -1416,7 +1467,13 @@ static bool eval_binary_op(MathTokenType_t type,
         if (b == 0.0) MERR(CALC_ERR_DIV_ZERO, "Division by zero");
         stack[*top] = a / b;
         break;
-    case MATH_OP_POW:  stack[*top] = pow(a, b); break;
+    case MATH_OP_POW:
+        /* A negative base needs an integer exponent: (-8)^.5 is a root with an
+         * imaginary result, ERROR 03 */
+        if (a < 0.0 && b != floor(b)) MERR(CALC_ERR_IMAGINARY, "Imaginary result");
+        if (a == 0.0 && b < 0.0) MERR(CALC_ERR_DIV_ZERO, "Division by zero");   /* 0^-1 */
+        stack[*top] = pow(a, b);
+        break;
     case MATH_OP_NPR: {
         if (!is_count(a, 1e9) || !is_count(b, 1e9)) MERR(CALC_ERR_DOMAIN, "Domain error: nPr");
         double v = calc_npr((int)a, (int)b);

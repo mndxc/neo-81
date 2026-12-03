@@ -18,6 +18,7 @@
  *   cmd_table[j].prefix.
  */
 
+#include "unity.h"
 #include <stdio.h>
 #include <string.h>
 #include "prgm_exec.h"
@@ -44,30 +45,19 @@ uint8_t prgm_edit_num_lines = 0;
 
 ProgramStore_t g_prgm_store;
 
-/* -------------------------------------------------------------------------
- * Test infrastructure
- * ---------------------------------------------------------------------- */
+static void test_cmd_table_prefix_order(void)
+{
+    /* T1-A: no non-exact prefix in cmd_table[] may shadow a later entry */
+    TEST_ASSERT_TRUE_MESSAGE(Prgm_CmdTableValidate(),
+          "cmd_table[] — no non-exact prefix shadows a later entry");
+}
 
-static int g_passed = 0;
-static int g_failed = 0;
-
-#define CHECK(cond, name) do {                                       \
-    if (cond) {                                                      \
-        g_passed++;                                                  \
-    } else {                                                         \
-        g_failed++;                                                  \
-        printf("  FAIL [line %d]: %s\n", __LINE__, (name));         \
-    }                                                                \
-} while (0)
+void setUp(void) {}
+void tearDown(void) {}
 
 int main(void)
 {
-    printf("=== test_prgm_cmd_table ===\n");
-
-    /* T1-A: no non-exact prefix in cmd_table[] may shadow a later entry */
-    CHECK(Prgm_CmdTableValidate(),
-          "cmd_table[] — no non-exact prefix shadows a later entry");
-
-    printf("\n%d passed, %d failed\n", g_passed, g_failed);
-    return g_failed > 0 ? 1 : 0;
+    UNITY_BEGIN();
+    RUN_TEST(test_cmd_table_prefix_order);
+    return UNITY_END();
 }

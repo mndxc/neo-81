@@ -52,7 +52,7 @@ C on FreeRTOS, with LVGL for the display and CMake with GCC for the build. About
 
 - **Three tasks:** one scans the keypad, one runs the calculator, one draws the screen. Key presses reach the calculator as tokens over a queue, and every drawing call goes through one lock.
 - **A math engine with no hardware in it.** Expressions are tokenised, converted to postfix and evaluated. Errors come back as values, never crashes.
-- **Tested on a PC.** 16 host test suites (1,112 assertions) cover the math engine, persistence, the program executor and the menus, including property checks such as sin² + cos² = 1 over a thousand random angles. CI runs them, and builds the firmware with `-Werror`, on every push.
+- **Tested on a PC.** Host test suites (Unity) cover the math engine, persistence, the program executor and the menus, and replay the TI-81 Guidebook's worked examples key by key. CI runs them under GCC, Clang and ASan/UBSan, measures coverage, runs cppcheck and builds both firmware images with `-Werror`, on every push.
 
 The five-minute tour is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

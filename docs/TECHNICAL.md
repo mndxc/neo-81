@@ -32,6 +32,7 @@ App/                            ← Custom application code (never touched by Cu
     prgm_exec.c                 Program storage (FLASH sector 11 erase/write/load) and execution engine
     expr_editor.c               Expression editor module — owns ExprBuffer_t expr, sto_pending, cursor_visible, LVGL cursor objects; STO synthesis rule consolidated in ExprEditor_CursorUpdate() (extracted from calculator_core.c)
     ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c; STO state machine in ui_sto.c)
+    key_text.c                  Text each key inserts into an editor (one table for home, Y=, program editor)
     ui_sto.c                    STO→variable, STO→matrix, and STO→Y= state machine (extracted from ui_input.c)
     ui_math_menu.c              MATH/NUM/HYP/PRB and TEST menu UI — state, LVGL init, display, and token handlers (extracted module)
     ui_matrix.c                 Matrix cell editor UI (extracted module)
@@ -76,6 +77,7 @@ App/                            ← Custom application code (never touched by Cu
     persist.h                   Persistent storage API
     prgm_exec.h                 Program storage/FLASH persistence and execution engine API
     expr_editor.h               Expression editor module API (ExprBuffer_t ownership, sto_pending, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
+    key_text.h                  KeyText_Insert(): token → inserted text
     ui_input.h                  Normal-mode input handler API (expr_insert_str, expr_delete_at_cursor, handle_normal_mode; includes ui_sto.h)
     ui_sto.h                    STO state machine API (handle_sto_pending)
     ui_math_menu.h              MATH/TEST menu UI interface (screen pointers, open/close/handler protos)
@@ -419,47 +421,55 @@ Expression string → Tokenizer → Shunting-yard → RPN Evaluator → Result
 
 ### Expression Pipeline Walkthrough
 
-To illustrate the pipeline, consider the evaluation of the expression `"2 + sin(45)"` (in Degrees mode).
+Functions are typed the TI-81 way, without a parenthesis: the SIN key inserts
+`sin `, so the guidebook's `sin 45` and `√5` are what the user sees and what
+the engine reads. Consider `"2+sin 3^2"` (Radian mode).
 
 #### Stage 1: Tokenizer
-The `Tokenize()` function (and the subsequent `ImplicitMulPass()`) converts the raw UTF-8 string into a list of `MathToken_t` structures.
+`Tokenize()` scans the UTF-8 string into `MathToken_t`s; `ImplicitMulPass()`
+then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
+`2(1+2)`).
 
-1.  **Raw String**: `"2 + sin(45)"`
-2.  **Linear Scan**: The tokenizer identifies numeric literals, named functions, and operator symbols.
-3.  **Infix Token List**:
-    - `MATH_NUMBER` (value: 2.0)
-    - `MATH_OP_ADD`
-    - `MATH_FUNC_SIN`
-    - `MATH_PAREN_LEFT`
-    - `MATH_NUMBER` (value: 45.0)
-    - `MATH_PAREN_RIGHT`
+`2+sin 3^2` → `NUMBER 2`, `ADD`, `FUNC_SIN`, `NUMBER 3`, `POW`, `NUMBER 2`.
 
-*Note: If the expression was `2sin(45)`, the `ImplicitMulPass` would detect the `NUMBER` followed by a `FUNCTION` and insert a `MATH_OP_MUL` token between them.*
+#### Stage 2: Shunting-yard
+`ShuntingYard()` converts infix to RPN using the TI-81 order of evaluation
+(guidebook p. 1-8), highest first:
 
-#### Stage 2: Shunting-Yard
-The `ShuntingYard()` function implements Dijkstra's Shunting-yard algorithm to convert the infix token list into a postfix (Reverse Polish Notation) list. It uses an internal **operator stack** to manage precedence.
+| Priority | Operators |
+|---|---|
+| — | postfix `x²` `x⁻¹` `!` `°` `r` `T`: applied at once to the value before them |
+| 7 | `^` (right to left) |
+| 6 | implied multiplication before a number, variable or matrix: `2π`, `4B` |
+| 5 | prefix functions and negation: `sin`, `√`, `log`, `abs`, `det`, `-` (right to left) |
+| 4 | other implied multiplication: `3log 4`, `2(1+2)` |
+| 3 | `nPr` `nCr` |
+| 2 | `*` `/` |
+| 1 | `+` `-` |
+| 0 | `=` `≠` `>` `≥` `<` `≤` |
 
-| Input Token | Operator Stack | Output (Postfix List) | Rationale |
-| :--- | :--- | :--- | :--- |
-| `2` | `[]` | `2` | Numbers go straight to output. |
-| `+` | `[+]` | `2` | Push `+` to stack. |
-| `sin` | `[+, sin]` | `2` | Push function to stack. |
-| `(` | `[+, sin, (]` | `2` | Push `(` to stack. |
-| `45` | `[+, sin, (]` | `2, 45` | Numbers go straight to output. |
-| `)` | `[+]` | `2, 45, sin` | Pop until `(`; then pop `sin` function to output. |
-| *end* | `[]` | **`2, 45, sin, +`** | Pop remaining operators to output. |
+A prefix function is pushed like negation, so `sin 3^2` is `sin(9)`: `^` binds
+tighter. Parentheses after a prefix function only group (`sin (3)^2` is also
+`sin 9`). Functions whose `(` is part of their name and take an argument list
+(`round(`, `R>P(`, `nDeriv(`, `rowSwap(`…) are popped when their `)` closes.
+Unclosed parentheses close at the end (guidebook p. 1-9).
 
-#### Stage 3: RPN Evaluator
-The `EvaluateRPN()` function processes the postfix list using a **value stack**.
+| Input | Operator stack | Output |
+| :--- | :--- | :--- |
+| `2` | `[]` | `2` |
+| `+` | `[+]` | `2` |
+| `sin` | `[+, sin]` | `2` |
+| `3` | `[+, sin]` | `2 3` |
+| `^` | `[+, sin, ^]` | `2 3` (sin binds looser than ^: stays) |
+| `2` | `[+, sin, ^]` | `2 3 2` |
+| *end* | `[]` | **`2 3 2 ^ sin +`** |
 
-1.  **Input**: `2`, `45`, `sin`, `+`
-2.  **Process `2`**: Push `2.0` to stack. Stack: `[2.0]`
-3.  **Process `45`**: Push `45.0` to stack. Stack: `[2.0, 45.0]`
-4.  **Process `sin`**: Pop `45.0`, calculate `sin(45.0)` (≈ 0.7071), push result. Stack: `[2.0, 0.7071]`
-5.  **Process `+`**: Pop `0.7071`, pop `2.0`, calculate `2.0 + 0.7071`, push result. Stack: `[2.7071]`
-6.  **Final Result**: The single value remaining on the stack is moved into a `CalcResult_t`.
-
-**Result**: `2.7071` (CALC_OK)
+#### Stage 3: RPN evaluator
+`EvaluateRPN()` runs the postfix list on a value stack: `3 2 ^` → 9,
+`sin` → .4121184852, `+` → 2.412118485. After every step the result is range
+checked: ≥ 1E100 is ERROR 01, below 1E-99 becomes 0, NaN is ERROR 04. `sin`,
+`cos` and `tan` are exact at multiples of 90° (`sin π` is 0, `tan 90°` is
+ERROR 04), and a root of a negative number is ERROR 03.
 
 ### Supported Functions
 

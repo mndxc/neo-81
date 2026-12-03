@@ -49,26 +49,26 @@ static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
         {"R>P(",    "R>P("},
         {"P>R(",    "P>R("},
         {"\xC2\xB3",                    "^3"},       /* ³  U+00B3  — display only; engine reads ^3 */
-        {"\xC2\xB3\xE2\x88\x9A(",      "^(1/3)"},   /* ³√( U+00B3+U+221A — display only */
+        {"\xC2\xB3\xE2\x88\x9A(",      "\xC2\xB3\xE2\x88\x9A("},   /* ³√( cube root */
         {"!",       "!"},
         {"deg",     "\xC2\xB0"},
         {"rad",     "r"},
         {"nDeriv(", "nDeriv("},
     },
     { /* NUM tab */
-        {"Round(",  "round("},
-        {"IPart(",  "iPart("},
-        {"FPart(",  "fPart("},
-        {"Int(",    "int("},
+        {"Round(",  "round("},   /* takes an argument list: Round(x,digits) */
+        {"IPart",   "iPart "},   /* prefix functions: no '(' (guidebook p. 2-6) */
+        {"FPart",   "fPart "},
+        {"Int",     "int "},
         {NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL},
     },
     { /* HYP tab */
-        {"sinh(",   "sinh("},
-        {"cosh(",   "cosh("},
-        {"tanh(",   "tanh("},
-        {"sinh\xEE\x80\x81(",  "asinh("},   /* sinh⁻¹( — display; engine reads asinh( */
-        {"cosh\xEE\x80\x81(",  "acosh("},   /* cosh⁻¹( — display; engine reads acosh( */
-        {"tanh\xEE\x80\x81(",  "atanh("},   /* tanh⁻¹( — display; engine reads atanh( */
+        {"sinh",    "sinh "},    /* prefix functions: no '(' (guidebook p. 2-7) */
+        {"cosh",    "cosh "},
+        {"tanh",    "tanh "},
+        {"sinh\xEE\x80\x81",  "asinh "},   /* sinh⁻¹ — display; engine reads asinh */
+        {"cosh\xEE\x80\x81",  "acosh "},
+        {"tanh\xEE\x80\x81",  "atanh "},
         {NULL, NULL}, {NULL, NULL},
     },
     { /* PRB tab */

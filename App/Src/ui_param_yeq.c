@@ -11,6 +11,7 @@
 #include "ui_shared.h"
 #include "calculator_core.h"
 #include "calc_engine.h"
+#include "key_text.h"
 #include "graph.h"
 #include "graph_ui.h"       /* nav_to, ui_update_status_bar */
 #include "expr_util.h"
@@ -277,40 +278,9 @@ bool handle_param_yeq_mode(Token_t t)
         break;
     }
 
-    /* Character insertion */
-    const char *append = NULL;
-    char num_buf[2] = {0, 0};
-
-    switch (t) {
-    case TOKEN_X_T:   append = "T";      break;  /* T is the parametric free variable */
-    case TOKEN_0 ... TOKEN_9:
-        num_buf[0] = (char)((t - TOKEN_0) + '0');
-        append = num_buf;
-        break;
-    case TOKEN_DECIMAL: append = ".";     break;
-    case TOKEN_NEG:     append = "-";     break;
-    case TOKEN_ADD:     append = "+";     break;
-    case TOKEN_SUB:     append = "-";     break;
-    case TOKEN_MULT:    append = "*";     break;
-    case TOKEN_DIV:     append = "/";     break;
-    case TOKEN_POWER:   append = "^";     break;
-    case TOKEN_L_PAR:   append = "(";     break;
-    case TOKEN_R_PAR:   append = ")";     break;
-    case TOKEN_PI:      append = "\xCF\x80"; break;  /* π UTF-8 */
-    case TOKEN_SIN:     append = "sin(";  break;
-    case TOKEN_COS:     append = "cos(";  break;
-    case TOKEN_TAN:     append = "tan(";  break;
-    case TOKEN_ASIN:    append = "sin\xEE\x80\x81("; break;
-    case TOKEN_ACOS:    append = "cos\xEE\x80\x81("; break;
-    case TOKEN_ATAN:    append = "tan\xEE\x80\x81("; break;
-    case TOKEN_LN:      append = "ln(";   break;
-    case TOKEN_LOG:     append = "log(";  break;
-    case TOKEN_SQRT:    append = "\xE2\x88\x9A("; break;
-    case TOKEN_ABS:     append = "abs(";  break;
-    case TOKEN_E_X:     append = "exp(";  break;
-    case TOKEN_EE:      append = "*10^";  break;
-    case TOKEN_ANS:     append = "ANS";   break;
-    default:
+    /* Character insertion. T is the parametric free variable. */
+    const char *append = (t == TOKEN_X_T) ? "T" : KeyText_Insert(t);
+    if (append == NULL) {
         lvgl_lock(); ui_update_status_bar(); param_yeq_cursor_update(); lvgl_unlock();
         return true;
     }

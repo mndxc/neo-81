@@ -24,6 +24,12 @@ set(NEO81_WARNINGS -Wall -Wextra -Wshadow -Wundef -Wstrict-prototypes -Wfloat-co
 
 enable_testing()
 
+# Unity test framework (vendored, MIT): third_party/unity
+set(UNITY_DIR ${APP}/../third_party/unity)
+add_library(unity STATIC ${UNITY_DIR}/unity.c)
+target_include_directories(unity PUBLIC ${UNITY_DIR})
+target_compile_definitions(unity PUBLIC UNITY_INCLUDE_DOUBLE)
+
 # neo81_test(<name> [HOST_TEST] SOURCES <files...>)
 #   Builds test_<name> from test_<name>.c plus the listed sources and registers
 #   it with CTest. HOST_TEST compiles with -DHOST_TEST=1 for modules that swap
@@ -35,7 +41,7 @@ function(neo81_test name)
     target_include_directories(${target} PRIVATE
         ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_options(${target} PRIVATE ${NEO81_WARNINGS})
-    target_link_libraries(${target} PRIVATE m)
+    target_link_libraries(${target} PRIVATE unity m)
     if(T_HOST_TEST)
         target_compile_definitions(${target} PRIVATE HOST_TEST=1)
     endif()
@@ -49,6 +55,8 @@ function(neo81_test name)
         target_link_options(${target} PRIVATE ${san})
     endif()
     add_test(NAME ${name} COMMAND ${target})
+    # A hang is a failure: every suite finishes in well under a second.
+    set_tests_properties(${name} PROPERTIES TIMEOUT 30)
 endfunction()
 
 # Groups of sources that travel together.
@@ -57,8 +65,10 @@ set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
 set(PRGM        ${SRC}/prgm_exec.c ${ENGINE} ${EXPR})
 set(CORE_UI
     ${SRC}/calc_history.c ${SRC}/calculator_core.c ${SRC}/ui_main_display.c
-    ${SRC}/mode_dispatcher.c ${SRC}/ui_mode.c ${SRC}/ui_input.c ${SRC}/ui_sto.c
-    ${SRC}/expr_editor.c ${PRGM} ${APP}/HW/Keypad/keypad_map.c)
+    ${SRC}/mode_dispatcher.c ${SRC}/ui_mode.c ${SRC}/ui_input.c ${SRC}/key_text.c ${SRC}/ui_sto.c
+    ${SRC}/expr_editor.c ${PRGM} ${APP}/HW/Keypad/keypad_map.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/host_key_queue.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/core_ui_test_globals.c)
 
 # --- Maths engine -----------------------------------------------------------
 neo81_test(calc_engine    SOURCES ${ENGINE})
@@ -83,3 +93,4 @@ neo81_test(ui_menu_screen HOST_TEST SOURCES ${SRC}/ui_menu_screen.c ${SRC}/menu_
 neo81_test(normal_mode    HOST_TEST SOURCES ${CORE_UI})
 neo81_test(mode_topology  HOST_TEST SOURCES ${CORE_UI})
 neo81_test(graph_render   HOST_TEST SOURCES ${SRC}/graph.c ${SRC}/graph_draw.c ${ENGINE})
+neo81_test(guidebook      HOST_TEST SOURCES ${CORE_UI})

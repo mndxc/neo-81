@@ -20,6 +20,7 @@
 #define HOST_TEST 1  /* CMake passes -DHOST_TEST=1; repeated here for IDEs */
 #endif
 
+#include "unity.h"
 #include "../Inc/persist.h"
 #include "../Inc/calc_engine.h"
 #include <stdio.h>
@@ -27,22 +28,6 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include <stddef.h>
-
-/* -------------------------------------------------------------------------- */
-/* Minimal test framework                                                       */
-/* -------------------------------------------------------------------------- */
-
-static int g_pass = 0;
-static int g_fail = 0;
-
-#define EXPECT_EQ(a, b, msg) do { \
-    if ((a) == (b)) { g_pass++; } \
-    else { g_fail++; printf("FAIL [%s:%d] %s: got %d, expected %d\n", \
-                            __FILE__, __LINE__, (msg), (int)(a), (int)(b)); } \
-} while (0)
-
-#define EXPECT_TRUE(expr, msg)  EXPECT_EQ(!!(expr), 1, msg)
-#define EXPECT_FALSE(expr, msg) EXPECT_EQ(!!(expr), 0, msg)
 
 /* -------------------------------------------------------------------------- */
 /* Helper: fill a PersistBlock_t with known non-zero values.                   */
@@ -110,19 +95,18 @@ static void fill_block(PersistBlock_t *b)
 
 static void test_checksum_stability(void)
 {
-    printf("Group 1: Checksum stability\n");
 
     PersistBlock_t b;
     fill_block(&b);
     uint32_t c1 = Persist_Checksum(&b);
     uint32_t c2 = Persist_Checksum(&b);
-    EXPECT_EQ(c1, c2, "checksum is deterministic");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(c2, c1, "checksum is deterministic");
 
     /* Changing one field changes the checksum */
     double old = b.ans;
     b.ans = old + 1.0;
     uint32_t c3 = Persist_Checksum(&b);
-    EXPECT_FALSE(c3 == c1, "checksum changes when ans changes");
+    TEST_ASSERT_FALSE_MESSAGE(c3 == c1, "checksum changes when ans changes");
     b.ans = old;  /* restore */
 }
 
@@ -132,16 +116,15 @@ static void test_checksum_stability(void)
 
 static void test_validate_valid(void)
 {
-    printf("Group 2: Persist_Validate (valid block)\n");
 
     PersistBlock_t b;
     fill_block(&b);
-    EXPECT_TRUE(Persist_Validate(&b), "valid block passes");
+    TEST_ASSERT_TRUE_MESSAGE(Persist_Validate(&b), "valid block passes");
 
     /* Re-validate after reading back via a memcpy (simulates load) */
     PersistBlock_t copy;
     memcpy(&copy, &b, sizeof(b));
-    EXPECT_TRUE(Persist_Validate(&copy), "memcpy'd block passes");
+    TEST_ASSERT_TRUE_MESSAGE(Persist_Validate(&copy), "memcpy'd block passes");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -150,37 +133,36 @@ static void test_validate_valid(void)
 
 static void test_validate_invalid(void)
 {
-    printf("Group 3: Persist_Validate (invalid blocks)\n");
 
     PersistBlock_t b;
 
     /* Wrong magic */
     fill_block(&b);
     b.magic = 0xDEADBEEFU;
-    EXPECT_FALSE(Persist_Validate(&b), "wrong magic fails");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "wrong magic fails");
 
     /* Wrong version */
     fill_block(&b);
     b.version = PERSIST_VERSION + 1;
-    EXPECT_FALSE(Persist_Validate(&b), "wrong version fails");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "wrong version fails");
 
     /* Corrupt one variable byte (flip low bit of calc_variables[0]) */
     fill_block(&b);
     ((uint8_t *)&b.calc_variables[0])[0] ^= 0x01;
-    EXPECT_FALSE(Persist_Validate(&b), "corrupted variable fails checksum");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "corrupted variable fails checksum");
 
     /* Corrupt equation string */
     fill_block(&b);
     b.graph.equations[0][0] ^= 0x01;
-    EXPECT_FALSE(Persist_Validate(&b), "corrupted equation fails checksum");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "corrupted equation fails checksum");
 
     /* All-zeros block (blank FLASH simulation) */
     memset(&b, 0, sizeof(b));
-    EXPECT_FALSE(Persist_Validate(&b), "blank block fails");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "blank block fails");
 
     /* All-0xFF block (erased FLASH) */
     memset(&b, 0xFF, sizeof(b));
-    EXPECT_FALSE(Persist_Validate(&b), "erased FLASH block fails");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "erased FLASH block fails");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -189,47 +171,46 @@ static void test_validate_invalid(void)
 
 static void test_field_roundtrip(void)
 {
-    printf("Group 4: Field round-trip\n");
 
     PersistBlock_t b;
     fill_block(&b);
-    EXPECT_TRUE(Persist_Validate(&b), "block validates before field checks");
+    TEST_ASSERT_TRUE_MESSAGE(Persist_Validate(&b), "block validates before field checks");
 
     /* Variables */
     for (int i = 0; i < 26; i++) {
         /* Compare as bit patterns to avoid double == warning */
-        EXPECT_TRUE(b.calc_variables[i] == (double)(i + 1), "variable round-trip");
+        TEST_ASSERT_TRUE_MESSAGE(b.calc_variables[i] == (double)(i + 1), "variable round-trip");
     }
 
     /* ANS */
     {
-        EXPECT_TRUE(b.ans == 42.5, "ans round-trip");
+        TEST_ASSERT_TRUE_MESSAGE(b.ans == 42.5, "ans round-trip");
     }
 
     /* MODE section */
-    EXPECT_EQ(b.mode.committed[2], 1, "mode.committed[2] (Degree)");
-    EXPECT_EQ(b.mode.committed[6], 1, "mode.committed[6] (Grid on)");
-    EXPECT_EQ(b.mode.grid_on, 1, "mode.grid_on");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.mode.committed[2], "mode.committed[2] (Degree)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.mode.committed[6], "mode.committed[6] (Grid on)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.mode.grid_on, "mode.grid_on");
 
     /* Graph section */
-    EXPECT_EQ(strcmp(b.graph.equations[0], "sin(X)"), 0, "graph.equations[0]");
-    EXPECT_EQ(strcmp(b.graph.equations[1], "cos(X)"), 0, "graph.equations[1]");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, strcmp(b.graph.equations[0], "sin(X)"), "graph.equations[0]");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, strcmp(b.graph.equations[1], "cos(X)"), "graph.equations[1]");
 
     /* Matrix section */
-    EXPECT_EQ(b.matrix.rows[0], 2, "matrix.rows[0]");
-    EXPECT_EQ(b.matrix.cols[0], 2, "matrix.cols[0]");
-    EXPECT_EQ(b.matrix.rows[1], 3, "matrix.rows[1]");
-    EXPECT_EQ(b.matrix.rows[2], 1, "matrix.rows[2]");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.matrix.rows[0], "matrix.rows[0]");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.matrix.cols[0], "matrix.cols[0]");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(3, b.matrix.rows[1], "matrix.rows[1]");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.matrix.rows[2], "matrix.rows[2]");
 
     /* Matrix [A] identity values */
     {
         double v;
         memcpy(&v, &b.matrix.data[0][0], sizeof v);
-        EXPECT_EQ((int)v, 1, "matrix.data[0][0][0] = 1 (identity)");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)v, "matrix.data[0][0][0] = 1 (identity)");
         memcpy(&v, &b.matrix.data[0][3], sizeof v);
-        EXPECT_EQ((int)v, 1, "matrix.data[0][1][1] = 1 (identity)");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, (int)v, "matrix.data[0][1][1] = 1 (identity)");
         memcpy(&v, &b.matrix.data[0][1], sizeof v);
-        EXPECT_EQ((int)v, 0, "matrix.data[0][0][1] = 0 (identity)");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(0, (int)v, "matrix.data[0][0][1] = 0 (identity)");
     }
 }
 
@@ -239,22 +220,20 @@ static void test_field_roundtrip(void)
 
 static void test_block_properties(void)
 {
-    printf("Group 5: Block size and CRC\n");
 
-    EXPECT_EQ(sizeof(PersistBlock_t) % 8, 0, "PersistBlock_t size multiple of 8");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, sizeof(PersistBlock_t) % 8, "PersistBlock_t size multiple of 8");
     /* Saved with a static buffer, but keep it well inside one 16 KB sector
      * so the H743 port has room to choose. */
-    EXPECT_TRUE(sizeof(PersistBlock_t) <= 8192, "PersistBlock_t fits in 8 KB");
+    TEST_ASSERT_TRUE_MESSAGE(sizeof(PersistBlock_t) <= 8192, "PersistBlock_t fits in 8 KB");
 
     /* Standard CRC-32 check value */
-    EXPECT_TRUE(Persist_Crc32("123456789", 9) == 0xCBF43926u, "CRC-32 check value");
+    TEST_ASSERT_TRUE_MESSAGE(Persist_Crc32("123456789", 9) == 0xCBF43926u, "CRC-32 check value");
 }
 
 /* Every single-bit flip anywhere in the checked bytes must fail validation.
  * (The old XOR checksum missed two flips of the same bit in different words.) */
 static void test_every_bit_flip_detected(void)
 {
-    printf("Group 6: Every single-bit flip is detected\n");
 
     static PersistBlock_t b;
     fill_block(&b);
@@ -267,26 +246,31 @@ static void test_every_bit_flip_detected(void)
         if (Persist_Validate(&b)) missed++;
         bytes[i] ^= bit;
     }
-    EXPECT_EQ(missed, 0, "no undetected single-bit flips");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, missed, "no undetected single-bit flips");
 
     /* Two flips of the same bit, 4 bytes apart: invisible to an XOR of words */
     bytes[100] ^= 0x01; bytes[104] ^= 0x01;
-    EXPECT_FALSE(Persist_Validate(&b), "paired same-bit flips detected");
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "paired same-bit flips detected");
 }
 
 /* -------------------------------------------------------------------------- */
 /* main                                                                         */
 /* -------------------------------------------------------------------------- */
 
+void setUp(void)
+{
+}
+
+void tearDown(void) {}
+
 int main(void)
 {
-    test_checksum_stability();
-    test_validate_valid();
-    test_validate_invalid();
-    test_field_roundtrip();
-    test_block_properties();
-    test_every_bit_flip_detected();
-
-    printf("\nResults: %d passed, %d failed\n", g_pass, g_fail);
-    return g_fail == 0 ? 0 : 1;
+    UNITY_BEGIN();
+    RUN_TEST(test_checksum_stability);
+    RUN_TEST(test_validate_valid);
+    RUN_TEST(test_validate_invalid);
+    RUN_TEST(test_field_roundtrip);
+    RUN_TEST(test_block_properties);
+    RUN_TEST(test_every_bit_flip_detected);
+    return UNITY_END();
 }

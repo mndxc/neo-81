@@ -35,6 +35,7 @@
 #  include "graph.h"
 #endif
 #include "expr_util.h"
+#include "key_text.h"
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
@@ -84,6 +85,15 @@ void expr_insert_str(const char *s)
     ExprEditor_Insert(s);
 }
 
+/* Key text: a single character follows the insert/overwrite mode like a
+ * typed digit; longer text (function names) is always inserted. */
+static void expr_insert_key_text(const char *text)
+{
+    if (text == NULL) return;
+    if (text[0] != '\0' && text[1] == '\0') expr_insert_char(text[0]);
+    else                                     expr_insert_str(text);
+}
+
 /**
  * @brief Deletes the character immediately before cursor (backspace).
  *        Thin wrapper kept for callers in ui_prgm.c and prgm_editor.c.
@@ -110,18 +120,14 @@ static void handle_digit_key(Token_t t)
 static void handle_arithmetic_op(Token_t t)
 {
     switch (t) {
-    case TOKEN_ADD:    expr_prepend_ans_if_empty(); expr_insert_char('+');  break;
-    case TOKEN_SUB:    expr_prepend_ans_if_empty(); expr_insert_char('-');  break;
-    case TOKEN_MULT:   expr_prepend_ans_if_empty(); expr_insert_char('*');  break;
-    case TOKEN_DIV:    expr_prepend_ans_if_empty(); expr_insert_char('/');  break;
-    case TOKEN_SQUARE: expr_prepend_ans_if_empty(); expr_insert_str("^2"); break;
-    case TOKEN_X_INV:  expr_prepend_ans_if_empty(); expr_insert_str("^-1");break;
-    case TOKEN_POWER:  expr_prepend_ans_if_empty(); expr_insert_char('^'); break;
-    case TOKEN_L_PAR:  expr_insert_char('(');                              break;
-    case TOKEN_R_PAR:  expr_insert_char(')');                              break;
-    case TOKEN_NEG:    expr_insert_char('-');                              break;
+    /* Operators that need a left operand start from ANS on an empty line */
+    case TOKEN_ADD: case TOKEN_SUB: case TOKEN_MULT: case TOKEN_DIV:
+    case TOKEN_SQUARE: case TOKEN_X_INV: case TOKEN_POWER:
+        expr_prepend_ans_if_empty();
+        break;
     default: break;
     }
+    expr_insert_key_text(KeyText_Insert(t));
     Update_Calculator_Display();
 }
 
@@ -131,48 +137,7 @@ static void handle_arithmetic_op(Token_t t)
 
 static void handle_function_insert(Token_t t)
 {
-    switch (t) {
-    case TOKEN_MTRX_A: expr_insert_str("[A]");  break;
-    case TOKEN_MTRX_B: expr_insert_str("[B]");  break;
-    case TOKEN_MTRX_C: expr_insert_str("[C]");  break;
-    case TOKEN_LIST_X: expr_insert_str("{x}("); break;
-    case TOKEN_LIST_Y: expr_insert_str("{y}("); break;
-
-    case TOKEN_SIN:   expr_insert_str("sin(");  break;
-    case TOKEN_COS:   expr_insert_str("cos(");  break;
-    case TOKEN_TAN:   expr_insert_str("tan(");  break;
-    case TOKEN_ASIN:  expr_insert_str("sin\xEE\x80\x81("); break;   /* sin⁻¹( */
-    case TOKEN_ACOS:  expr_insert_str("cos\xEE\x80\x81("); break;   /* cos⁻¹( */
-    case TOKEN_ATAN:  expr_insert_str("tan\xEE\x80\x81("); break;   /* tan⁻¹( */
-    case TOKEN_ABS:   expr_insert_str("abs(");  break;
-    case TOKEN_LN:    expr_insert_str("ln(");   break;
-    case TOKEN_LOG:   expr_insert_str("log(");  break;
-    case TOKEN_SQRT:  expr_insert_str("\xE2\x88\x9A("); break;
-    case TOKEN_EE:    expr_insert_str("*10^");  break;
-    case TOKEN_E_X:   expr_insert_str("exp(");  break;
-    case TOKEN_TEN_X: expr_insert_str("10^(");  break;
-    case TOKEN_PI:    expr_insert_str("π");     break;
-    case TOKEN_ANS:   expr_insert_str("ANS");   break;
-    case TOKEN_THETA: expr_insert_str("θ");     break;
-    case TOKEN_SPACE: expr_insert_char(' ');    break;
-    case TOKEN_COMMA: expr_insert_char(',');    break;
-    case TOKEN_QUOTES: expr_insert_char('"');   break;
-    case TOKEN_QSTN_M: expr_insert_char('?');   break;
-
-    case TOKEN_A: case TOKEN_B: case TOKEN_C: case TOKEN_D: case TOKEN_E:
-    case TOKEN_F: case TOKEN_G: case TOKEN_H: case TOKEN_I: case TOKEN_J:
-    case TOKEN_K: case TOKEN_L: case TOKEN_M: case TOKEN_N: case TOKEN_O:
-    case TOKEN_P: case TOKEN_Q: case TOKEN_R: case TOKEN_S: case TOKEN_T:
-    case TOKEN_U: case TOKEN_V: case TOKEN_W: case TOKEN_X: case TOKEN_Y:
-    case TOKEN_Z: {
-        static const char alpha_chars[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        char ch[2] = { alpha_chars[t - TOKEN_A], '\0' };
-        expr_insert_str(ch);
-        break;
-    }
-
-    default: break;
-    }
+    expr_insert_key_text(KeyText_Insert(t));
     Update_Calculator_Display();
 }
 

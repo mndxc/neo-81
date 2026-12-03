@@ -13,10 +13,7 @@
 #   2. Every App/Inc/*.h file is listed in docs/TECHNICAL.md
 #   3. Every file linked from README.md exists in docs/
 #   4. Every module listed in docs/ARCHITECTURE.md exists in App/Src/ or App/Inc/
-#   5. PersistBlock_t assertion value in test file matches persist.h comment
-#   6. PERSIST_VERSION in persist.h matches version referenced in test file
-#   7. docs/TESTING.md total count line is present (can't auto-validate count without building)
-#   8. Every command listed in docs/PRGM_COMMANDS.md has a handler in prgm_exec.c
+#   5. Every command listed in docs/PRGM_COMMANDS.md has a handler in prgm_exec.c
 
 set -u
 
@@ -75,44 +72,7 @@ while IFS= read -r name; do
     fi
 done < <(grep -oE '[a-zA-Z_]+\.(c|h)' "$REPO_ROOT/docs/ARCHITECTURE.md" | sort -u || true)
 
-# ── Check 5: PersistBlock_t size assertion matches header comment ─────────────
-head "PersistBlock_t size consistency"
-# Extract the numeric argument from: EXPECT_EQ((int)sizeof(PersistBlock_t), NNNN, ...)
-test_size=$(grep 'EXPECT_EQ.*sizeof.*PersistBlock_t' "$REPO_ROOT/App/Tests/test_persist_roundtrip.c" \
-    | grep -oE ', [0-9]+,' | grep -oE '[0-9]+' | head -1)
-# Extract the number from: } PersistBlock_t;  /* Total: NNNN B */
-header_size=$(grep 'PersistBlock_t.*Total:' "$REPO_ROOT/App/Inc/persist.h" \
-    | grep -oE 'Total: [0-9]+' | grep -oE '[0-9]+' | head -1)
-
-if [ -z "$test_size" ] || [ -z "$header_size" ]; then
-    fail "Could not extract PersistBlock_t size (test='$test_size', header='$header_size')"
-elif [ "$test_size" = "$header_size" ]; then
-    ok "PersistBlock_t: test=$test_size B, header comment=$header_size B — match"
-else
-    fail "PersistBlock_t MISMATCH: test asserts $test_size B, header comment says $header_size B"
-fi
-
-# ── Check 6: PERSIST_VERSION used in test matches header ─────────────────────
-head "PERSIST_VERSION consistency"
-header_ver=$(grep -oE '#define PERSIST_VERSION[[:space:]]+[0-9]+' "$REPO_ROOT/App/Inc/persist.h" | grep -oE '[0-9]+$')
-test_ver=$(grep -oE 'PERSIST_VERSION[[:space:]]*[0-9]+|version.*=.*[0-9]+' "$REPO_ROOT/App/Tests/test_persist_roundtrip.c" | grep -oE '[0-9]+' | head -1)
-# Simpler: just confirm PERSIST_VERSION macro is referenced in the test
-if grep -q "PERSIST_VERSION" "$REPO_ROOT/App/Tests/test_persist_roundtrip.c"; then
-    ok "PERSIST_VERSION ($header_ver) is referenced in test_persist_roundtrip.c"
-else
-    fail "PERSIST_VERSION not referenced in test_persist_roundtrip.c — test may not validate version"
-fi
-
-# ── Check 7: TESTING.md has an assertion total line ──────────────────────────
-head "TESTING.md has total count"
-total=$(grep -oE "[0-9]+ assertions total" "$REPO_ROOT/docs/TESTING.md" | head -1 || true)
-if [ -n "$total" ]; then
-    ok "TESTING.md reports: $total"
-else
-    fail "TESTING.md missing total assertion count line — run scripts/update_test_counts.sh"
-fi
-
-# ── Check 8: active PRGM commands have handlers in prgm_exec.c ───────────────
+# ── Check 5: active PRGM commands have handlers in prgm_exec.c ───────────────
 head "PRGM_COMMANDS.md active commands in prgm_exec.c dispatch table"
 # Extract prefix strings directly from prgm_exec.c cmd_table entries
 # Format: { "Token", len, exact, handler }
