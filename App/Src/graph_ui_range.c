@@ -44,12 +44,18 @@ typedef struct {
     uint8_t  cursor;
 } ZoomFactorsState_t;
 
+/* A screen of numeric fields edited in place (RANGE, ZOOM FACTORS). */
 typedef struct {
     char    *buf;
-    uint8_t  cap;        /* sizeof(buf) */
+    uint8_t  cap;                /* sizeof(buf) */
     uint8_t *len;
     uint8_t *cursor;
+    uint8_t *field;              /* the field being edited */
+    uint8_t (*last_field)(void);
+    void   (*load)(void);        /* buf <- the field's value */
+    void   (*commit)(void);      /* the field's value <- buf, if valid */
     void   (*update)(void);      /* refresh display labels */
+    void   (*highlight)(void);   /* mark the current field */
     void   (*cursor_fn)(void);   /* reposition cursor widget */
 } FieldEditor_t;
 
@@ -468,57 +474,63 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
     char    *buf    = fe->buf;
     uint8_t *len    = fe->len;
     uint8_t *cursor = fe->cursor;
-    bool display_dirty = false;
+    bool display_dirty = true;
+    char ch = 0;
 
     switch (t) {
-    case TOKEN_0 ... TOKEN_9: {
-        char ch = (char)((t - TOKEN_0) + '0');
-        if (!Calc_GetInsertMode() && *cursor < *len) {
-            buf[(*cursor)++] = ch;
-        } else if (*len < fe->cap - 1) {
-            memmove(&buf[*cursor + 1], &buf[*cursor], *len - *cursor + 1);
-            buf[(*cursor)++] = ch;
-            (*len)++;
-        }
-        display_dirty = true;
-        break;
-    }
-    case TOKEN_DECIMAL:
-        if (strchr(buf, '.') == NULL) {
-            char ch = '.';
-            if (!Calc_GetInsertMode() && *cursor < *len) {
-                buf[(*cursor)++] = ch;
-            } else if (*len < fe->cap - 1) {
-                memmove(&buf[*cursor + 1], &buf[*cursor], *len - *cursor + 1);
-                buf[(*cursor)++] = ch;
-                (*len)++;
-            }
-            display_dirty = true;
-        }
-        break;
+    case TOKEN_0 ... TOKEN_9: ch = (char)('0' + (t - TOKEN_0)); break;
+    case TOKEN_DECIMAL:       if (strchr(buf, '.') == NULL) ch = '.'; break;
     case TOKEN_DEL:
-        if (*cursor > 0) {
-            memmove(&buf[*cursor - 1], &buf[*cursor], *len - *cursor + 1);
-            (*len)--;
-            (*cursor)--;
-            display_dirty = true;
-        } else {
-            return true; /* consumed but nothing to update */
-        }
+        if (*cursor == 0) return true;
+        memmove(&buf[*cursor - 1], &buf[*cursor], *len - *cursor + 1u);
+        (*len)--;
+        (*cursor)--;
         break;
     case TOKEN_LEFT:
         if (*cursor == 0) return true;
         (*cursor)--;
+        display_dirty = false;
         break;
     case TOKEN_RIGHT:
         if (*cursor >= *len) return true;
         (*cursor)++;
+        display_dirty = false;
         break;
     case TOKEN_INS:
         Calc_SetInsertMode(!Calc_GetInsertMode());
+        display_dirty = false;
         break;
+    case TOKEN_CLEAR:                   /* empties the field; on an empty field the screen decides */
+        if (*len == 0) return false;
+        *len = 0; *cursor = 0; buf[0] = '\0';
+        break;
+    case TOKEN_UP:
+    case TOKEN_DOWN:
+    case TOKEN_ENTER:                   /* keep the value, move to the next field */
+        fe->commit();
+        if (t == TOKEN_UP ? *fe->field > 0 : *fe->field < fe->last_field())
+            *fe->field = (uint8_t)(*fe->field + (t == TOKEN_UP ? -1 : 1));
+        fe->load();
+        Platform_LvglLock();
+        fe->update();
+        fe->highlight();
+        fe->cursor_fn();
+        Platform_LvglUnlock();
+        return true;
     default:
         return false;
+    }
+
+    if (ch != 0) {                      /* overwrite, or insert in INS mode / at the end */
+        if (!Calc_GetInsertMode() && *cursor < *len) {
+            buf[(*cursor)++] = ch;
+        } else if (*len < fe->cap - 1) {
+            memmove(&buf[*cursor + 1], &buf[*cursor], *len - *cursor + 1u);
+            buf[(*cursor)++] = ch;
+            (*len)++;
+        }
+    } else if (t == TOKEN_DECIMAL) {
+        return true;                    /* a second '.' is ignored */
     }
 
     Platform_LvglLock();
@@ -532,25 +544,27 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
  * Token handlers
  *---------------------------------------------------------------------------*/
 
+static uint8_t range_last_field(void) { return range_field_max(); }
+
+static const FieldEditor_t k_range_editor = {
+    .buf = s_range.buf, .cap = sizeof(s_range.buf), .len = &s_range.len,
+    .cursor = &s_range.cursor, .field = &s_range.field,
+    .last_field = range_last_field, .load = range_load_field,
+    .commit = range_commit_field, .update = ui_update_range_display,
+    .highlight = range_update_highlight, .cursor_fn = range_cursor_update,
+};
+
 bool handle_range_mode(Token_t t)
 {
-    FieldEditor_t fe = {
-        .buf       = s_range.buf,
-        .cap       = sizeof(s_range.buf),
-        .len       = &s_range.len,
-        .cursor    = &s_range.cursor,
-        .update    = ui_update_range_display,
-        .cursor_fn = range_cursor_update,
-    };
-    if (field_editor_handle(t, &fe)) return true;
+    if (field_editor_handle(t, &k_range_editor)) return true;
 
     switch (t) {
-    case TOKEN_NEG:
+    case TOKEN_NEG:                     /* (-) toggles the sign */
         if (s_range.len > 0 && s_range.buf[0] == '-') {
             memmove(s_range.buf, s_range.buf + 1, s_range.len);
             s_range.len--;
         } else if (s_range.len < sizeof(s_range.buf) - 1) {
-            memmove(s_range.buf + 1, s_range.buf, s_range.len + 1);
+            memmove(s_range.buf + 1, s_range.buf, s_range.len + 1u);
             s_range.buf[0] = '-';
             s_range.len++;
         }
@@ -561,52 +575,21 @@ bool handle_range_mode(Token_t t)
         Platform_LvglUnlock();
         return true;
 
-    case TOKEN_ENTER:
-    case TOKEN_DOWN:
+    case TOKEN_GRAPH: {
         range_commit_field();
-        if (s_range.field < range_field_max()) s_range.field++;
-        range_load_field();
-        Platform_LvglLock();
-        ui_update_range_display();
-        range_update_highlight();
-        range_cursor_update();
-        Platform_LvglUnlock();
-        return true;
-
-    case TOKEN_UP:
-        range_commit_field();
-        if (s_range.field > 0) s_range.field--;
-        range_load_field();
-        Platform_LvglLock();
-        ui_update_range_display();
-        range_update_highlight();
-        range_cursor_update();
-        Platform_LvglUnlock();
-        return true;
-
-    case TOKEN_ZOOM:
-        range_commit_field();
-        zoom_menu_reset();
-        nav_to(MODE_GRAPH_ZOOM);
-        return true;
-
-    case TOKEN_GRAPH:
-        range_commit_field();
-        /* Guidebook: Xmin >= Xmax or Ymin >= Ymax fires ERROR 11 RANGE at [GRAPH]. */
-        {
-            const GraphState_t *gs = Graph_GetState();
-            if (gs->x_min >= gs->x_max || gs->y_min >= gs->y_max) {
-                Platform_LvglLock();
-                hide_all_screens();
-                Error_Open(CALC_ERR_RANGE, "", 0, false);
-                Platform_LvglUnlock();
-                return true;
-            }
+        const GraphState_t *gs = Graph_GetState();
+        if (gs->x_min >= gs->x_max || gs->y_min >= gs->y_max) {   /* ERROR 11 RANGE */
+            Platform_LvglLock();
+            hide_all_screens();
+            Error_Open(CALC_ERR_RANGE, "", 0, false);
+            Platform_LvglUnlock();
+            return true;
         }
         nav_to(MODE_GRAPH_FREE_CURSOR);
         return true;
-
+    }
     case TOKEN_RANGE:
+    case TOKEN_CLEAR:                   /* CLEAR on an empty field: leave */
         Calc_SetMode(MODE_NORMAL);
         range_field_reset();
         Platform_LvglLock();
@@ -615,33 +598,14 @@ bool handle_range_mode(Token_t t)
         Platform_LvglUnlock();
         return true;
 
-    case TOKEN_CLEAR:
-        if (s_range.len > 0) {
-            s_range.len    = 0;
-            s_range.buf[0] = '\0';
-            s_range.cursor = 0;
-            Platform_LvglLock();
-            ui_update_range_display();
-            range_cursor_update();
-            Platform_LvglUnlock();
-        } else {
-            Calc_SetMode(MODE_NORMAL);
-            range_field_reset();
-            Platform_LvglLock();
-            ui_update_range_display();
-            lv_obj_add_flag(ui_graph_range_screen, LV_OBJ_FLAG_HIDDEN);
-            Platform_LvglUnlock();
-        }
-        return true;
-
+    case TOKEN_ZOOM:
     case TOKEN_Y_EQUALS:
-        range_commit_field();
-        nav_to(Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
-        return true;
-
     case TOKEN_TRACE:
         range_commit_field();
-        nav_to(MODE_GRAPH_TRACE);
+        if (t == TOKEN_ZOOM) zoom_menu_reset();
+        nav_to(t == TOKEN_ZOOM  ? MODE_GRAPH_ZOOM
+             : t == TOKEN_TRACE ? MODE_GRAPH_TRACE
+             : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         return true;
 
     default:
@@ -653,44 +617,24 @@ bool handle_range_mode(Token_t t)
     }
 }
 
+static uint8_t zoom_factors_last_field(void) { return 1; }
+
+static const FieldEditor_t k_zoom_factors_editor = {
+    .buf = s_zf.buf, .cap = sizeof(s_zf.buf), .len = &s_zf.len,
+    .cursor = &s_zf.cursor, .field = &s_zf.field,
+    .last_field = zoom_factors_last_field, .load = zoom_factors_load_field,
+    .commit = zoom_factors_commit_field, .update = ui_update_zoom_factors_display,
+    .highlight = zoom_factors_update_highlight, .cursor_fn = zoom_factors_cursor_update,
+};
+
 bool handle_zoom_factors_mode(Token_t t)
 {
-    FieldEditor_t fe = {
-        .buf       = s_zf.buf,
-        .cap       = sizeof(s_zf.buf),
-        .len       = &s_zf.len,
-        .cursor    = &s_zf.cursor,
-        .update    = ui_update_zoom_factors_display,
-        .cursor_fn = zoom_factors_cursor_update,
-    };
-    if (field_editor_handle(t, &fe)) return true;
+    if (field_editor_handle(t, &k_zoom_factors_editor)) return true;
 
     switch (t) {
-    case TOKEN_ENTER:
-    case TOKEN_DOWN:
-        zoom_factors_commit_field();
-        if (s_zf.field < 1) s_zf.field++;
-        zoom_factors_load_field();
-        Platform_LvglLock();
-        ui_update_zoom_factors_display();
-        zoom_factors_update_highlight();
-        zoom_factors_cursor_update();
-        Platform_LvglUnlock();
-        return true;
-
-    case TOKEN_UP:
-        zoom_factors_commit_field();
-        if (s_zf.field > 0) s_zf.field--;
-        zoom_factors_load_field();
-        Platform_LvglLock();
-        ui_update_zoom_factors_display();
-        zoom_factors_update_highlight();
-        zoom_factors_cursor_update();
-        Platform_LvglUnlock();
-        return true;
-
     case TOKEN_ZOOM:
-        zoom_factors_commit_field();
+    case TOKEN_CLEAR:                   /* CLEAR on an empty field: back to ZOOM */
+        if (t == TOKEN_ZOOM) zoom_factors_commit_field();
         zoom_factors_reset();
         zoom_menu_reset();
         Calc_SetMode(MODE_GRAPH_ZOOM);
@@ -701,49 +645,16 @@ bool handle_zoom_factors_mode(Token_t t)
         Platform_LvglUnlock();
         return true;
 
-    case TOKEN_CLEAR:
-        if (s_zf.len > 0) {
-            s_zf.len    = 0;
-            s_zf.buf[0] = '\0';
-            s_zf.cursor = 0;
-            Platform_LvglLock();
-            ui_update_zoom_factors_display();
-            zoom_factors_cursor_update();
-            Platform_LvglUnlock();
-        } else {
-            zoom_factors_reset();
-            Calc_SetMode(MODE_GRAPH_ZOOM);
-            zoom_menu_reset();
-            Platform_LvglLock();
-            Graph_HideZoomFactorsScreen();
-            Zoom_ShowScreen();
-            ui_update_zoom_display();
-            Platform_LvglUnlock();
-        }
-        return true;
-
     case TOKEN_Y_EQUALS:
-        zoom_factors_commit_field();
-        zoom_factors_reset();
-        nav_to(MODE_GRAPH_YEQ);
-        return true;
-
     case TOKEN_RANGE:
-        zoom_factors_commit_field();
-        zoom_factors_reset();
-        nav_to(MODE_GRAPH_RANGE);
-        return true;
-
     case TOKEN_GRAPH:
-        zoom_factors_commit_field();
-        zoom_factors_reset();
-        nav_to(MODE_GRAPH_FREE_CURSOR);
-        return true;
-
     case TOKEN_TRACE:
         zoom_factors_commit_field();
         zoom_factors_reset();
-        nav_to(MODE_GRAPH_TRACE);
+        nav_to(t == TOKEN_RANGE ? MODE_GRAPH_RANGE
+             : t == TOKEN_GRAPH ? MODE_GRAPH_FREE_CURSOR
+             : t == TOKEN_TRACE ? MODE_GRAPH_TRACE
+             : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         return true;
 
     default:

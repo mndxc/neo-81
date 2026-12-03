@@ -8,6 +8,7 @@
 #include <string.h>
 #include "ui_test.h"
 #include "graph.h"
+#include "graph_ui_range.h"
 
 #define STEP_X  (20.0 / (GRAPH_W - 1))   /* one pixel in the standard window */
 #define STEP_Y  (20.0 / (GRAPH_H - 1))
@@ -121,6 +122,57 @@ static void test_zoom_cursors(void)
     TEST_ASSERT_EQUAL_INT(GRAPH_H - 2, Graph_GetZBoxState()->py);
 }
 
+/* RANGE (p. 3-6): each value is edited in place; ENTER or DOWN keeps it
+ * and moves down, UP moves up; CLEAR empties the field, and on an empty
+ * field leaves; GRAPH with Xmin >= Xmax is ERROR 11. */
+static void test_range_editor(void)
+{
+    setup();
+    UiTest_Press("RANGE");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_RANGE, UiTest_Mode());
+    UiTest_Press("CLEAR (-) 5 ENTER");            /* Xmin = -5 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -5.0, Graph_GetState()->x_min);
+    UiTest_Press("CLEAR 4 . 5 DOWN");              /* Xmax = 4.5 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 4.5, Graph_GetState()->x_max);
+    UiTest_Press("UP UP CLEAR 9 UP");              /* UP keeps it too: Xmin = 9 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 9.0, Graph_GetState()->x_min);
+    UiTest_Press("DOWN DOWN CLEAR 0 ENTER");       /* Xscl 0 is refused */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 1.0, Graph_GetState()->x_scl);
+    UiTest_Press("GRAPH");                         /* Xmin 9 >= Xmax 4.5 */
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+
+    setup();
+    UiTest_Press("RANGE CLEAR CLEAR");             /* empty the field, then leave */
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -10.0, Graph_GetState()->x_min);
+}
+
+/* ZOOM 4:Set Factors (p. 3-16): XFact and YFact, each at least 1. */
+static void test_zoom_factors(void)
+{
+    setup();
+    graph_ui_set_zoom_facts(4.0, 4.0);
+    UiTest_Press("ZOOM 4");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_ZOOM_FACTORS, UiTest_Mode());
+    UiTest_Press("CLEAR 2 ENTER CLEAR 3 ENTER");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, graph_ui_get_zoom_x_fact());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 3.0, graph_ui_get_zoom_y_fact());
+    UiTest_Press("UP CLEAR . 5 DOWN");             /* below 1: refused */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, graph_ui_get_zoom_x_fact());
+    UiTest_Press("CLEAR CLEAR");                   /* empty field, then back to ZOOM */
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_ZOOM, UiTest_Mode());
+
+    UiTest_Press("4 RANGE");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_RANGE, UiTest_Mode());
+    graph_ui_set_zoom_facts(4.0, 4.0);
+
+    setup();                                       /* Y= opens the parametric Y= in Param mode */
+    Graph_SetParamMode(true);
+    UiTest_Press("ZOOM 4 Y=");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_PARAM_YEQ, UiTest_Mode());
+    Graph_SetParamMode(false);
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -130,5 +182,7 @@ int main(void)
     RUN_TEST(test_free_cursor);
     RUN_TEST(test_trace);
     RUN_TEST(test_zoom_cursors);
+    RUN_TEST(test_range_editor);
+    RUN_TEST(test_zoom_factors);
     return UNITY_END();
 }

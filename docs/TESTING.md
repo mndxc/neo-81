@@ -36,7 +36,7 @@ infinite loop is a failure, not a hung CI job.
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
 | `persist_roundtrip` | Saved data: CRC-32, every single-bit corruption detected, every save cut off by power loss rejected; the whole calculator's state through a save and a power cycle; RESET's defaults |
 | `graph_render` | Function plotting on the real LVGL canvas, pixel by pixel |
-| `graph_keys` | The graph screen's keys: the free cursor and TRACE (stepping, changing function, panning at the edge) |
+| `graph_keys` | The graph screens' keys: the free cursor, TRACE (stepping, changing function, panning at the edge), the zoom cursors, RANGE and ZOOM FACTORS editing |
 
 ### Guidebook examples
 
