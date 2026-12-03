@@ -1,0 +1,256 @@
+# CubeMX configuration for the main board's STM32H743VGTx (rev 1).
+#
+# Run by h743/generate.sh, which strips the comments, adds the project and
+# save commands and drives STM32CubeMX 6.19 headless. Pins follow
+# hardware/h7b0-board/PIN_PLAN.md; settings follow hardware/h7b0-board/IC_GUIDE.md
+# (section cited per block). h743/check_pins.py checks the result against PIN_PLAN.
+#
+# Two settings this CLI cannot make (see h743/README.md, "GUI step"):
+#   FreeRTOS CMSIS_V1, and MPU region 1 (the FMC bank as Device memory).
+# Left to firmware on purpose: LSE and its drive level (per silicon revision),
+# the CRS sync source, the REV_ID check, FMCEN, D-cache, the two-bank linker
+# script, and USART2 (PA2/PA3 stay analog until the Pi is powered).
+#
+# ---- Device ---------------------------------------------------------------
+load STM32H743VGTx mpu-cache-preconfig=true
+set ip parameters RCC ProductRev revY
+set ip parameters RCC SupplySource PWR_LDO_SUPPLY
+set ip parameters RCC PWR_Regulator_Voltage_Scale PWR_REGULATOR_VOLTAGE_SCALE1
+set mode SYS TIM6
+set mode DEBUG Trace_Asynchronous_SW
+set mode RCC HSE-External-Oscillator
+# ---- Display: FMC bank 1, 8080 16-bit (PIN_PLAN "Display", IC_GUIDE s8) ---
+set pin PD14 FMC_D0
+set pin PD15 FMC_D1
+set pin PD0 FMC_D2
+set pin PD1 FMC_D3
+set pin PE7 FMC_D4
+set pin PE8 FMC_D5
+set pin PE9 FMC_D6
+set pin PE10 FMC_D7
+set pin PE11 FMC_D8
+set pin PE12 FMC_D9
+set pin PE13 FMC_D10
+set pin PE14 FMC_D11
+set pin PE15 FMC_D12
+set pin PD8 FMC_D13
+set pin PD9 FMC_D14
+set pin PD10 FMC_D15
+set pin PD7 FMC_NE1
+set pin PD11 FMC_A16
+set pin PD5 FMC_NWE
+set pin PD4 FMC_NOE
+set mode FMC NorPsramChipSelect1_1
+set mode FMC Lcd1
+set mode FMC A16_1
+set mode FMC 16b-d1
+set ip parameters FMC ExtendedMode1 FMC_EXTENDED_MODE_ENABLE
+set ip parameters FMC WriteOperation1 FMC_WRITE_OPERATION_ENABLE
+set ip parameters FMC WriteFifo1 FMC_WRITE_FIFO_ENABLE
+set ip parameters FMC AccessMode1 FMC_ACCESS_MODE_A
+set ip parameters FMC AddressSetupTime1 8
+set ip parameters FMC DataSetupTime1 29
+set ip parameters FMC BusTurnAroundDuration1 0
+set ip parameters FMC ExtendedAccessMode1 FMC_ACCESS_MODE_A
+set ip parameters FMC ExtendedAddressSetupTime1 2
+set ip parameters FMC ExtendedDataSetupTime1 3
+set ip parameters FMC ExtendedBusTurnAroundDuration1 0
+set pin PD13 GPIO_Output
+set pin PD6 GPIO_EXTI6
+set pin PD12 GPIO_Output
+# ---- External flash: QUADSPI bank 1 (PIN_PLAN, IC_GUIDE s5) ---------------
+set pin PB2 QUADSPI_CLK
+set pin PB6 QUADSPI_BK1_NCS
+set pin PC9 QUADSPI_BK1_IO0
+set pin PC10 QUADSPI_BK1_IO1
+set pin PE2 QUADSPI_BK1_IO2
+set pin PA1 QUADSPI_BK1_IO3
+set mode QUADSPI "Single Bank 1"
+set ip parameters QUADSPI ClockPrescaler 3
+set ip parameters QUADSPI FifoThreshold 1
+set ip parameters QUADSPI SampleShifting QSPI_SAMPLE_SHIFTING_NONE
+set ip parameters QUADSPI FlashSize 23
+set ip parameters QUADSPI ChipSelectHighTime QSPI_CS_HIGH_TIME_5_CYCLE
+set ip parameters QUADSPI ClockMode QSPI_CLOCK_MODE_0
+# ---- Keypad: rows open-drain, columns EXTI with pull-up -------------------
+set pin PE0 GPIO_Output
+set pin PE1 GPIO_Output
+set pin PE3 GPIO_Output
+set pin PE4 GPIO_Output
+set pin PE5 GPIO_Output
+set pin PE6 GPIO_Output
+set pin PC1 GPIO_Output
+set pin PC6 GPIO_Output
+set pin PC7 GPIO_Output
+set pin PC8 GPIO_Output
+set pin PB10 GPIO_EXTI10
+set pin PB11 GPIO_EXTI11
+set pin PB12 GPIO_EXTI12
+set pin PB13 GPIO_EXTI13
+set pin PB14 GPIO_EXTI14
+set pin PA0 GPIO_EXTI0
+# ---- Power, charger, USB, Pi, debug ---------------------------------------
+set pin PA11 USB_OTG_FS_DM
+set pin PA12 USB_OTG_FS_DP
+set mode USB_OTG_FS Device_Only
+set ip parameters USB_OTG_FS vbus_sensing_enable DISABLE
+set ip parameters USB_OTG_FS battery_charging_enable DISABLE
+set pin PB8 I2C1_SCL
+set pin PB9 I2C1_SDA
+set mode I2C1 I2C
+set ip parameters I2C1 I2C_Speed_Mode I2C_Standard
+set ip parameters I2C1 Speed 100
+set pin PB5 GPIO_EXTI5
+set pin PB7 GPIO_Output
+set pin PB0 GPIO_Input
+set pin PA9 USART1_TX
+set pin PA10 USART1_RX
+set mode USART1 Asynchronous
+set ip parameters USART1 BaudRate 115200
+set pin PC4 ADC1_INP4
+set pin PC5 ADC1_INP8
+set pin PC0 ADC1_INP10
+set mode ADC1 IN4-Single-Ended
+set mode ADC1 IN8-Single-Ended
+set mode ADC1 IN10-Single-Ended
+set pin PA13 DEBUG_JTMS-SWDIO
+set pin PA14 DEBUG_JTCK-SWCLK
+set pin PB3 DEBUG_JTDO-SWO
+# ---- Unused pins and the Pi UART: analog (PIN_PLAN "Spare GPIO") ----------
+set pin PA2 GPIO_Analog
+set pin PA3 GPIO_Analog
+set pin PA4 GPIO_Analog
+set pin PA5 GPIO_Analog
+set pin PA6 GPIO_Analog
+set pin PA7 GPIO_Analog
+set pin PA8 GPIO_Analog
+set pin PA15 GPIO_Analog
+set pin PB1 GPIO_Analog
+set pin PB4 GPIO_Analog
+set pin PB15 GPIO_Analog
+set pin PC11 GPIO_Analog
+set pin PC12 GPIO_Analog
+set pin PC13 GPIO_Analog
+set pin PD2 GPIO_Analog
+set pin PD3 GPIO_Analog
+# ---- Clocks (IC_GUIDE s1 rule 1; same plan as bringup/src/clock.c) --------
+clock set HSE_VALUE 8
+clock set PLLSource HSE
+clock set DIVM1 2
+clock set DIVN1 200
+clock set DIVP1 2
+clock set DIVQ1 10
+clock set DIVR1 2
+set ip parameters RCC PLL1_VCI_Range RCC_PLL1VCIRANGE_2
+set ip parameters RCC PLL1_VCO_SEL RCC_PLL1VCOWIDE
+clock set SysClkSource PLL1CLK
+clock set D1CPRE RCC_SYSCLK_DIV1
+clock set HPRE RCC_HCLK_DIV2
+clock set D1PPRE RCC_APB3_DIV2
+clock set D2PPRE1 RCC_APB1_DIV2
+clock set D2PPRE2 RCC_APB2_DIV2
+clock set D3PPRE RCC_APB4_DIV2
+clock set FMCMult PLL1QCLK
+clock set QSPIMult HCLK3
+clock set USBMult RC48CLK
+clock set I2C123Mult D2PPRE1CLK
+clock set USART16Mult D2PPRE2CLK
+clock set CKPERSource HSIDivClk
+clock set ADCMult CKPERClk
+clock resolution
+# ---- Cortex-M7: I-cache on. D-cache and MPU region 1: see the header ----
+set ip parameters CORTEX_M7 CPU_ICache Enabled
+# ---- GPIO details: labels, levels, pulls, speeds, edges -------------------
+set gpio parameters PD13 GPIO_Label LCD_RESX
+set gpio parameters PD13 PinState GPIO_PIN_RESET
+set gpio parameters PD6 GPIO_Label LCD_TE
+set gpio parameters PD6 GPIO_PuPd GPIO_PULLDOWN
+set gpio parameters PD6 GPIO_ModeDefaultEXTI GPIO_MODE_IT_RISING
+set gpio parameters PD12 GPIO_Label BL_EN
+set gpio parameters PD12 PinState GPIO_PIN_RESET
+set gpio parameters PD0 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD1 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD4 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD5 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD7 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD8 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD9 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD10 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD11 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD14 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PD15 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE7 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE8 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE9 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE10 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE11 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE12 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE13 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE14 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE15 GPIO_Speed_High_Default GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PB2 GPIO_Speed GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PB6 GPIO_Speed GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PC9 GPIO_Speed GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PC10 GPIO_Speed GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE2 GPIO_Speed GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PA1 GPIO_Speed GPIO_SPEED_FREQ_MEDIUM
+set gpio parameters PE0 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PE1 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PE3 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PE4 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PE5 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PE6 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PC1 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PC6 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PC7 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PC8 GPIO_ModeDefaultOutputPP GPIO_MODE_OUTPUT_OD
+set gpio parameters PE0 PinState GPIO_PIN_SET
+set gpio parameters PE1 PinState GPIO_PIN_SET
+set gpio parameters PE3 PinState GPIO_PIN_SET
+set gpio parameters PE4 PinState GPIO_PIN_SET
+set gpio parameters PE5 PinState GPIO_PIN_SET
+set gpio parameters PE6 PinState GPIO_PIN_SET
+set gpio parameters PC1 PinState GPIO_PIN_SET
+set gpio parameters PC6 PinState GPIO_PIN_SET
+set gpio parameters PC7 PinState GPIO_PIN_SET
+set gpio parameters PC8 PinState GPIO_PIN_SET
+set gpio parameters PE0 GPIO_Label KEY_ROW1
+set gpio parameters PE1 GPIO_Label KEY_ROW2
+set gpio parameters PE3 GPIO_Label KEY_ROW3
+set gpio parameters PE4 GPIO_Label KEY_ROW4
+set gpio parameters PE5 GPIO_Label KEY_ROW5
+set gpio parameters PE6 GPIO_Label KEY_ROW6
+set gpio parameters PC1 GPIO_Label KEY_ROW7
+set gpio parameters PC6 GPIO_Label KEY_ROW8
+set gpio parameters PC7 GPIO_Label KEY_ROW9
+set gpio parameters PC8 GPIO_Label KEY_ROW10
+set gpio parameters PB10 GPIO_PuPd GPIO_PULLUP
+set gpio parameters PB11 GPIO_PuPd GPIO_PULLUP
+set gpio parameters PB12 GPIO_PuPd GPIO_PULLUP
+set gpio parameters PB13 GPIO_PuPd GPIO_PULLUP
+set gpio parameters PB14 GPIO_PuPd GPIO_PULLUP
+set gpio parameters PB10 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB11 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB12 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB13 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB14 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB10 GPIO_Label KEY_COL1
+set gpio parameters PB11 GPIO_Label KEY_COL2
+set gpio parameters PB12 GPIO_Label KEY_COL3
+set gpio parameters PB13 GPIO_Label KEY_COL4
+set gpio parameters PB14 GPIO_Label KEY_COL5
+set gpio parameters PA0 GPIO_Label KEY_POWER
+set gpio parameters PA0 GPIO_PuPd GPIO_PULLUP
+set gpio parameters PA0 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB5 GPIO_Label CHG_INT
+set gpio parameters PB5 GPIO_ModeDefaultEXTI GPIO_MODE_IT_FALLING
+set gpio parameters PB7 GPIO_Label CHG_OTG
+set gpio parameters PB7 PinState GPIO_PIN_RESET
+set gpio parameters PB0 GPIO_Label PI_EN
+set gpio parameters PA2 GPIO_Label PI_TXD
+set gpio parameters PA3 GPIO_Label PI_RXD
+set gpio parameters PC4 GPIO_Label CC1_SENSE
+set gpio parameters PC5 GPIO_Label CC2_SENSE
+set gpio parameters PC0 GPIO_Label VBAT_SENSE
+set gpio parameters PA9 GPIO_Label DBG_TX
+set gpio parameters PA10 GPIO_Label DBG_RX
