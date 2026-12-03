@@ -80,6 +80,24 @@ With the module centred instead, the route needed 22.9 mm (3.8 spare). The windo
 
 A carrier rev B could move J1 and the slot 2.65 mm toward the FPC end and get the slack back (in the carrier's Rev B parking lot).
 
+### Lip trim: top and bottom edges of the window (2026-12-02)
+
+The window is 41.96 mm [cal] top to bottom, but the active area is 43.20 mm, so **0.62 mm of the picture is hidden behind each long edge** (about 3–4 pixel rows top and bottom at 0.18 mm pitch). Left to right is fine: 64.93 against 57.60. The window and the panel are both centred at 25.10 mm from the bay's top wall, so the trim is the same on both edges. Distances are from the **inside face of the top wall**, measured in the lip's own (6° tilted) plane:
+
+| Edge | Now | Picture edge (AA) | **Cut to** (AA + 0.4 mm) | Do not go past (VA) |
+|---|---|---|---|---|
+| Top edge (display end) | 4.12 | 3.50 | **3.10 (remove 1.02)** | 2.70 |
+| Bottom edge (keypad end) | 46.08 | 46.70 | **47.10 (remove 1.02)** | 47.50 |
+| Window height | 41.96 | 43.20 | **44.00** | 44.80 |
+
+- **Minimum:** remove 0.62 mm per edge. That leaves no margin for the panel's position tolerance or for viewing at an angle.
+- **Recommended:** remove 1.0 mm per edge.
+- **Most:** remove 1.4 mm per edge. Past that you see the edge of the visual area (VA) instead of more picture.
+- The window's width is unchanged.
+- The left/right margin around the picture is already 3.7 mm, so the long edges will still frame it more tightly.
+- **Check before cutting:** the 4.12 mm is derived, not measured ((50.20 − 41.96) / 2 in `CASE_MEASUREMENTS.md`, assuming the window is centred on the panel). Caliper the top wall → top edge and top wall → bottom edge. If they are not 4.12 and 46.08, cut each edge to the **Cut to** column, not by a fixed 1.02 mm. Easiest: lay the real panel in, lit, and trim until the outer pixel rows show.
+- If the lip is thick, a small chamfer on the outside edge stops it shading the first rows when you look at the screen at an angle.
+
 ## Battery space without the headers (2026-12-02, `battery_space.py`)
 
 0.8 mm kept over the cell for the insulating sheet and swelling. The depth (10.5 mm floor to board) is a caliper value; the side walls (2.0) and bottom bosses are photo guesses. The FFC and J4 are what limit the cell above 6 mm.
