@@ -43,14 +43,27 @@ static struct {
     char result[MAX_RESULT_LEN];   /* ... or a value (right)             */
 } s_disp;
 
+/* Press ON after this many Disp lines (0: never): a break mid-program. */
+static int s_break_after;
+
 static void test_disp_text(const char *line, const char *result)
 {
     s_disp.count++;
+    if (s_break_after > 0 && s_disp.count == s_break_after) (void)Prgm_OnPressed();
     snprintf(s_disp.text,   sizeof(s_disp.text),   "%s", line);
     snprintf(s_disp.result, sizeof(s_disp.result), "%s", result);
 }
 
 static void test_clr_home(void) { memset(&s_disp, 0, sizeof(s_disp)); }
+
+/* The error that stopped the program, and where (guidebook p. 8-7). */
+static struct { CalcError_t err; uint8_t slot; uint16_t line; int count; } s_error;
+
+static void test_error(CalcError_t err, uint8_t slot, uint16_t line)
+{
+    s_error.err = err; s_error.slot = slot; s_error.line = line; s_error.count++;
+}
+
 static void test_none(void)     {}
 
 static const PrgmOutput_t k_test_output = {
@@ -61,6 +74,7 @@ static const PrgmOutput_t k_test_output = {
     .show_home   = test_none,
     .input_ready = test_none,
     .input_graph = test_none,
+    .error       = test_error,
 };
 
 #define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
@@ -80,6 +94,8 @@ static void reset_state(void)
     CalcHistory_Init();
     Calc_ClearExpr();
     memset(&s_disp, 0, sizeof(s_disp));
+    memset(&s_error, 0, sizeof(s_error));
+    s_break_after = 0;
     for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++) Prgm_ClearSlot(s);
     Prgm_ResetExecutionState();
     Prgm_SetOutput(&k_test_output);
@@ -127,11 +143,12 @@ static void test_goto_lbl(void)
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "lbl: A=3 sequential");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 4.0), "lbl: B=4 sequential");
 
-    /* 4. Goto non-existent label aborts program */
+    /* 4. Goto an undefined label: ERROR 14 at the Goto (guidebook p. B-5) */
     reset_state();
-    run_program("Goto Z\n5->A");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "goto: unknown label aborts cleanly");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "goto: A not set after abort");
+    run_program("1->B\nGoto Z\n5->A");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_PRGM_NO_LABEL, s_error.err, "goto: ERROR 14");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_error.line, "goto: error at line 2");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "goto: program stopped");
 
     /* 5. Goto forward to end of program */
     reset_state();
@@ -368,12 +385,37 @@ static void test_general_expr(void)
     run_program("5->A\nA+3");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 8.0), "expr: A+3 after sto");
 
-    /* 4. Evaluation error in expression is non-fatal */
+    /* 4. An error stops the program at that line (guidebook p. 1-26) */
     reset_state();
     run_program("1->A\n(+)\n2->B");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "expr: error non-fatal");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, s_error.err, "expr: ERROR 06");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_error.line, "expr: at line 2");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.slot, "expr: in program 1");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "expr: A=1 before error");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "expr: B=2 after error");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "expr: stopped, B not set");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, Calc_GetMode());
+
+    /* 5. Errors in If, IS>(, Disp and a store stop it too */
+    static const struct { const char *body; CalcError_t err; } k_errors[] = {
+        { "If 1/0\n1->A",        CALC_ERR_DIV_ZERO },
+        { "IS>(A,ln 0)\n1->A",   CALC_ERR_DOMAIN },
+        { "Disp \xE2\x88\x9A(-1)", CALC_ERR_IMAGINARY },
+        { "5->[A](9,9)",         CALC_ERR_INVALID },
+        { "IS>(A)",              CALC_ERR_SYNTAX },
+    };
+    for (size_t i = 0; i < sizeof k_errors / sizeof k_errors[0]; i++) {
+        reset_state();
+        run_program(k_errors[i].body);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(k_errors[i].err, s_error.err, k_errors[i].body);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_error.count, k_errors[i].body);
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars[0], 0.0), k_errors[i].body);
+    }
+
+    /* 6. A blank line does nothing */
+    reset_state();
+    run_program("1->A\n\n2->B");
+    TEST_ASSERT_EQUAL_INT(0, s_error.count);
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0));
 }
 
 /* -------------------------------------------------------------------------
@@ -500,11 +542,11 @@ static void test_subroutine(void)
     run_program("5->A\nprgm2\nA+B->C");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 6.0), "call: A+B=6 after sub");
 
-    /* 3. Call to non-existent ID is a no-op (continues) */
+    /* 3. Calling an empty slot runs an empty program, then continues */
     reset_state();
     run_program("1->A\nprgmZ\n2->B");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "call: unknown id no crash");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "call: continues after unknown id");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.count, "call: empty slot is no error");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "call: continues after empty program");
 
     /* 4. Subroutine with computation */
     reset_state();
@@ -620,8 +662,7 @@ static void test_lookup_slot(void)
 
 /* Invariants:
  *   - Two-level chains execute depth-first: innermost runs first, then mid, then main.
- *   - Call stack overflow at depth 5 is silently ignored — the call is skipped, no crash.
- *   - NOT tested: 3- and 4-level chains (only 2-level clean and 5-deep overflow are verified). */
+ *   - Calls nest 10 deep; the 11th is ERROR 15 (guidebook p. B-5).            */
 static void test_nested_subroutine(void)
 {
 
@@ -636,23 +677,61 @@ static void test_nested_subroutine(void)
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "2-deep: B=2 from mid");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 3.0), "2-deep: C=3 from main");
 
-    /* 2. Call stack overflow (>4 levels deep) is silently ignored — no crash.
-     * Chain: 0->1->2->3->4 (slot 4 tries to call slot 5 at depth=4, no-op).
-     * Slot 5 body ("99->E") must NOT run. */
+    /* 2. Ten nested calls run; an eleventh is ERROR 15. Program n+1 (slot n)
+     * calls program n+2, down to slot 10, which stores 1 to E. */
+    char body[16], name[4];
+    for (uint8_t depth = 10; depth <= 11; depth++) {
+        reset_state();
+        for (uint8_t slot = 1; slot <= depth; slot++) {
+            snprintf(name, sizeof name, "S%u", (unsigned)slot);
+            prgm_slot_id_str((uint8_t)(slot + 1), body + 4);
+            memcpy(body, "prgm", 4);
+            Prgm_SetName(slot, name);
+            Prgm_SetBody(slot, slot == depth ? "1->E" : body);
+        }
+        prgm_slot_id_str(1, body + 4);
+        run_program(body);                      /* program 1 calls slot 1 */
+        if (depth == 10) {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.count, "10 deep: no error");
+            TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E'-'A'], 1.0), "10 deep: innermost ran");
+        } else {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_PRGM_NESTING, s_error.err, "11 deep: ERROR 15");
+            TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E'-'A'], 0.0), "11 deep: innermost not run");
+        }
+    }
+}
+
+/* -------------------------------------------------------------------------
+ * ON: a break (guidebook p. 8-7)
+ * ---------------------------------------------------------------------- */
+
+/* Invariants:
+ *   - ON during a running program stops it before its next line: ERROR 13.
+ *   - ON while it waits at Pause stops it the same way.                     */
+static void test_break(void)
+{
+    /* An endless loop, broken after its third Disp */
     reset_state();
-    Prgm_SetName(1, "S2");
-    Prgm_SetName(2, "S3");
-    Prgm_SetName(3, "S4");
-    Prgm_SetName(4, "S5");
-    Prgm_SetName(5, "S6");
-    Prgm_SetBody(1, "prgm3");
-    Prgm_SetBody(2, "prgm4");
-    Prgm_SetBody(3, "prgm5");
-    Prgm_SetBody(4, "prgm6");
-    Prgm_SetBody(5, "99->E");
-    run_program("prgm2");
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "overflow: no crash on 5-deep call");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E'-'A'], 0.0), "overflow: slot-6 body not executed");
+    s_break_after = 3;
+    run_program("Lbl A\nDisp 1\nGoto A");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_BREAK, s_error.err);
+    TEST_ASSERT_EQUAL_INT(3, s_disp.count);
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, Calc_GetMode());
+
+    /* Waiting at Pause */
+    reset_state();
+    run_program("Pause\n1->A");
+    TEST_ASSERT_TRUE(Prgm_IsWaitingInput());
+    Prgm_Break();
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_BREAK, s_error.err);
+    TEST_ASSERT_FALSE(Prgm_IsWaitingInput());
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars[0], 0.0));
+
+    /* The next run starts clean */
+    reset_state();
+    run_program("2->A");
+    TEST_ASSERT_EQUAL_INT(0, s_error.count);
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars[0], 2.0));
 }
 
 /* -------------------------------------------------------------------------
@@ -808,6 +887,7 @@ int main(void)
     RUN_TEST(test_lookup_slot);
     RUN_TEST(test_nested_subroutine);
     RUN_TEST(test_end_command);
+    RUN_TEST(test_break);
     RUN_TEST(test_prgm_mode_cmds);
     return UNITY_END();
 }

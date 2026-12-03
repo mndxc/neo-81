@@ -469,8 +469,8 @@ _Host test: test_prgm_exec If group; TEST menu access from editor requires hardw
 Open PRGM EXEC tab. Press `1` without UP/DOWN. Verify menu closes and `prgm1` (or `prgmNAME` if named) appears in expression buffer — same as navigating to slot 1 and pressing ENTER.
 RESULT: PASS
 
-### T24 — CLEAR aborts execution
-Run an infinite loop: `Lbl A` / `Disp "X"` / `Goto A`. While `X` rows appear, press CLEAR. Verify execution stops, home screen returns, no lockup. A few `X` rows before CLEAR registers is acceptable.
+### T24 — ON breaks execution (guidebook p. 8-7)
+Run an infinite loop: `Lbl A` / `Disp "X"` / `Goto A`. While `X` rows appear, press ON. Verify execution stops on `ERR:BREAK` (ERROR 13) with `1:Goto Error` and `2:Quit`; 1 opens the program editor on the `Goto A` or `Disp` line, 2 the home screen. No lockup; a few `X` rows before ON registers is acceptable. CLEAR during the loop does nothing.
 RESULT:
 
 ---

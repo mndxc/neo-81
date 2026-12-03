@@ -235,6 +235,10 @@ static bool dispatch_stat_menu(Token_t t)   { return handle_stat_menu(t); }
 static bool route_token_on(Token_t t)
 {
     (void)t;
+    if (Calc_GetMode() == MODE_PRGM_RUNNING) {   /* waiting at Pause/Input: ERROR 13 */
+        Prgm_Break();
+        return true;
+    }
     bool power_down = (Calc_GetMode() == MODE_2ND);
 
     Platform_LvglLock();
@@ -486,12 +490,13 @@ void Process_Hardware_Key(uint8_t key_id)
     }
 
     if (token_to_send != TOKEN_NONE) {
-        /* F1: on CLEAR, abort any running program immediately from keypadTask so
-         * Prgm_RunLoop() (on CalcCoreTask) exits on its next iteration check. */
-        if (token_to_send == TOKEN_CLEAR)
-            Prgm_RequestAbort();
         (void)Platform_PostToken(token_to_send);   /* a full queue drops the key */
     }
+}
+
+void Calc_PressOn(void)
+{
+    if (Prgm_OnPressed()) (void)Platform_PostToken(TOKEN_ON);
 }
 
 /*---------------------------------------------------------------------------

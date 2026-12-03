@@ -362,6 +362,17 @@ void PrgmEditor_InitScreen(lv_obj_t *parent_scr)
     cursor_box_create(s_editor_screen, true, &s_cursor_box, &s_cursor_inner);
 }
 
+void PrgmEditor_OpenAt(uint8_t slot, uint16_t line)
+{
+    PrgmEditor_Open(slot, false);
+    if (s_edit_num_lines == 0) return;
+    s_edit_line = (uint8_t)(line < s_edit_num_lines ? line : s_edit_num_lines - 1u);
+    scroll_to_line();
+    Platform_LvglLock();
+    update_display_locked();
+    Platform_LvglUnlock();
+}
+
 void PrgmEditor_Open(uint8_t slot, bool from_new)
 {
     s_edit_idx    = slot;

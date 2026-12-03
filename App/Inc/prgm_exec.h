@@ -17,6 +17,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "calc_engine.h"   /* CalcError_t */
 
 /*---------------------------------------------------------------------------
  * Limits and layout
@@ -112,6 +113,10 @@ typedef struct {
     void (*input_graph)(void); /**< Input (no arg): activate graph free-cursor; suspend execution
                                  *   until ENTER stores X/Y and resumes (guidebook p. 8-13).
                                  *   May be NULL in host-test builds.                            */
+    void (*error)(CalcError_t err, uint8_t slot, uint16_t line);
+                               /**< The program stopped with an error (or ON: ERROR 13) at
+                                 *   @p line of program @p slot: show the error screen, whose
+                                 *   Goto opens the editor there (guidebook p. 8-7). May be NULL. */
 } PrgmOutput_t;
 
 /**
@@ -221,12 +226,19 @@ void Prgm_ResetExecutionState(void);
 int8_t Prgm_LookupSlot(const char *id);
 
 /**
- * @brief  Abort a running program immediately.
- *         Safe to call from any task (e.g. keypadTask) while Prgm_RunLoop()
- *         is executing on CalcCoreTask.  Sets prgm_run_active = false so the
- *         run loop exits on the next iteration.  No-op if not running.
+ * @brief  The ON key was pressed. A running program breaks before its next
+ *         line with ERROR 13 (guidebook p. 8-7). Safe from an interrupt or
+ *         another task while Prgm_RunLoop() runs on CalcCoreTask.
+ * @return true if TOKEN_ON should still be sent: no program is running, or
+ *         it is waiting at Pause or Input and needs the token to wake.
  */
-void Prgm_RequestAbort(void);
+bool Prgm_OnPressed(void);
+
+/**
+ * @brief  Break a program that is waiting (Pause, Input): ERROR 13 now.
+ *         Call on CalcCoreTask.
+ */
+void Prgm_Break(void);
 
 /**
  * @brief  Returns true when the executor is paused waiting for user input

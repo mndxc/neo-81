@@ -16,6 +16,7 @@
 #include "mode_dispatcher.h"
 #include "ui_palette.h"
 #include "keypad.h"
+#include "prgm_exec.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "lvgl.h"
@@ -140,8 +141,8 @@ void EXTI9_5_IRQHandler(void)
  * @brief  EXTI callback — fires on PE6 falling edge (ON button pressed).
  *
  * Two cases:
- *  - Normal (awake): posts TOKEN_ON to the keypad queue so Execute_Token
- *    handles the save on the CalcCore task.
+ *  - Normal (awake): breaks a running program (Prgm_OnPressed), or posts
+ *    TOKEN_ON to the keypad queue so Execute_Token handles it on CalcCore.
  *  - Wake from Stop mode (g_sleeping == true): the CPU has already exited
  *    WFI; Power_EnterStop() will continue executing.  Do NOT post TOKEN_ON —
  *    that would trigger a spurious save immediately after wake.
@@ -151,6 +152,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     if (GPIO_Pin != KEYPAD_ON_PIN) { return; }
     if (g_sleeping) { return; }          /* waking from Stop — nothing to queue */
     if (keypadQueueHandle == NULL) { return; }
+    if (!Prgm_OnPressed()) { return; }   /* breaks a running program (p. 8-7) */
 
     Token_t token = TOKEN_ON;
     BaseType_t woken = pdFALSE;

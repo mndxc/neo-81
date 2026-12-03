@@ -242,6 +242,10 @@ typedef struct {
 /** Translates a raw hardware key ID into a token and posts it to the queue */
 void Process_Hardware_Key(uint8_t key_id);
 
+/** The ON key (not part of the key matrix): breaks a running program, or
+ *  sends TOKEN_ON. The firmware's ON interrupt does the same in ISR form. */
+void Calc_PressOn(void);
+
 /** Processes a single token — updates internal calculator state */
 void Execute_Token(Token_t t);
 

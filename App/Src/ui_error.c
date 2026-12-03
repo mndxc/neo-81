@@ -19,6 +19,7 @@
 #include "expr_editor.h"
 #include "calc_history.h"
 #include "expr_util.h"
+#include "prgm_editor.h"
 #include <string.h>
 #include <stdio.h>
 
@@ -34,6 +35,9 @@ static lv_obj_t  *s_lbl_goto     = NULL;
 static char      s_saved_expr[MAX_EXPR_LEN];
 static uint16_t  s_saved_offset;
 static bool      s_can_goto;
+static bool      s_in_program;     /* Goto opens the program editor, not the home line */
+static uint8_t   s_prgm_slot;
+static uint16_t  s_prgm_line;
 
 /*---------------------------------------------------------------------------
  * Show / hide
@@ -75,8 +79,18 @@ void ui_init_error_screen(void)
  * Open helper
  *---------------------------------------------------------------------------*/
 
+void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line)
+{
+    /* RANGE and ZOOM errors have no Goto (guidebook p. B-5) */
+    Error_Open(err, "", 0, err != CALC_ERR_RANGE && err != CALC_ERR_ZOOM);
+    s_in_program = true;
+    s_prgm_slot  = slot;
+    s_prgm_line  = line;
+}
+
 void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_goto)
 {
+    s_in_program   = false;
     s_saved_offset = offset;
     s_can_goto     = can_goto;
     strncpy(s_saved_expr, expr ? expr : "", MAX_EXPR_LEN - 1);
@@ -99,6 +113,14 @@ void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_got
 
 static void error_goto(void)
 {
+    if (s_in_program) {
+        Calc_SetReturnMode(MODE_NORMAL);
+        Platform_LvglLock();
+        Error_HideScreen();
+        Platform_LvglUnlock();
+        PrgmEditor_OpenAt(s_prgm_slot, s_prgm_line);
+        return;
+    }
     ExprEditor_LoadStr(s_saved_expr);
     int len = ExprEditor_GetLen();
     ExprEditor_SetCursor((s_saved_offset <= (uint16_t)len) ? (int)s_saved_offset : len);

@@ -28,6 +28,7 @@ cmake -S sim -B build-sim && cmake --build build-sim
 | arrows | arrows |
 | F1–F5 | Y= RANGE ZOOM TRACE GRAPH |
 | F6–F10 | MATH MATRX PRGM VARS MODE |
+| F12 | ON (breaks a running program: ERROR 13) |
 | Ctrl + s c t l n q i e x r m | SIN COS TAN LOG LN x² x⁻¹ EE X\|T STO (−) |
 
 The start-up message in the terminal repeats this list.

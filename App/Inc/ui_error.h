@@ -39,6 +39,13 @@ void ui_init_error_screen(void);
  */
 void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_goto);
 
+/**
+ * @brief Opens the error overlay for a program stopped by an error, or by ON
+ *        (ERROR 13). "1:Goto Error" opens the program editor at @p line of
+ *        program @p slot (guidebook p. 8-7).
+ */
+void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line);
+
 /** Token handler for MODE_ERROR_SCREEN.  Returns true to consume the token. */
 bool handle_error_screen(Token_t t);
 

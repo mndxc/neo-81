@@ -7,7 +7,7 @@
 #include <string.h>
 #include "key_names.h"
 #include "keypad_map.h"
-#include "app_common.h"   /* Process_Hardware_Key */
+#include "app_common.h"   /* Process_Hardware_Key, Calc_PressOn */
 
 static const struct { const char *name; Token_t token; } k_names[] = {
     { "0", TOKEN_0 }, { "1", TOKEN_1 }, { "2", TOKEN_2 }, { "3", TOKEN_3 },
@@ -47,6 +47,12 @@ const char *KeyNames_PressAll(const char *keys, void (*after)(void))
         if (n == 0) break;
         char name[16];
         snprintf(name, sizeof(name), "%.*s", (int)n, p);
+        p += n;
+        if (strcmp(name, "ON") == 0) {             /* not in the key matrix */
+            Calc_PressOn();
+            if (after != NULL) after();
+            continue;
+        }
         uint8_t id = KeyNames_Find(name);
         if (id == 0) {
             snprintf(bad, sizeof(bad), "%s", name);
@@ -54,7 +60,6 @@ const char *KeyNames_PressAll(const char *keys, void (*after)(void))
         }
         Process_Hardware_Key(id);
         if (after != NULL) after();
-        p += n;
     }
     return NULL;
 }

@@ -6,6 +6,15 @@ or typed directly using the keypad.
 
 ---
 
+## Errors and breaking a program
+
+An error in any line (an expression, a store, `If`, `IS>(`, `DS<(`, `Disp`) stops
+the program on the ERROR screen, as on the home screen (guidebook p. 1-26).
+`1:Goto Error` opens the program in the editor at that line; `2:Quit` goes to the
+home screen. Pressing ON while a program runs, or while it waits at `Pause` or
+`Input`, stops it the same way with ERROR 13 BREAK (guidebook p. 8-7). A wrong
+entry at `Input` stops it with that entry's error. Blank lines do nothing.
+
 ## Control Flow (CTL menu)
 
 ### `If <expr>`
@@ -23,7 +32,7 @@ Block `If` (with `Then`/`Else`/`End`) is not supported.
 ### `Goto <lbl>`
 
 Unconditional jump to the line immediately after `Lbl <lbl>`. If no matching label is
-found, the program halts silently.
+found, the program stops with ERROR 14 PRGM.
 
 ```
 Goto A
@@ -95,7 +104,8 @@ Calls another program as a subroutine. `<name>` is the program's name or slot
 identifier (1–9, 0, A–Z). Execution transfers to the first line of that program;
 when it ends, execution resumes at the line after the `prgm` call.
 
-Call stack depth is 4 (maximum 4 nested subroutine calls).
+Calls nest up to 10 deep; an 11th is ERROR 15 PRGM. An empty slot is an empty
+program: the call returns at once.
 
 ```
 prgmA          ← calls the program named A (or in slot A)
@@ -267,7 +277,7 @@ I*J->[A](I,J)
 
 Any line that does not match a keyword is treated as an expression. It is evaluated using
 the same engine as the main calculator. The result is stored in ANS but is **not** displayed
-unless followed by `Disp ANS`. Errors are silently ignored and ANS is unchanged.
+unless followed by `Disp ANS`. An error stops the program (below).
 
 ```
 A+B*C           ← result stored in ANS, not shown

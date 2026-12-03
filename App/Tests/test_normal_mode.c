@@ -787,6 +787,57 @@ static void test_menu_return_chain(void)
 }
 
 /* -------------------------------------------------------------------------
+ * Program errors and ON, through the real screens (guidebook p. 8-7)
+ * ---------------------------------------------------------------------- */
+
+static void run_program_1(const char *body)
+{
+    Prgm_ClearSlot(0);
+    Prgm_SetName(0, "T");
+    Prgm_SetBody(0, body);
+    Prgm_RunStart(0);
+}
+
+static void test_program_errors(void)
+{
+    /* An error stops the program on the ERROR screen; 1 (Goto) opens the editor */
+    reset_state();
+    run_program_1("1->A\n(+)\n2->B");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0));
+    UiTest_Press("1");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_EDITOR, UiTest_Mode());
+
+    /* ON at Pause: ERROR 13; 2 (Quit) goes to the home screen */
+    reset_state();
+    run_program_1("Pause\n1->A");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_RUNNING, UiTest_Mode());
+    UiTest_Press("ON");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    UiTest_Press("2");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars[0], 0.0));
+
+    /* CLEAR is not a break: the program goes on after ENTER */
+    reset_state();
+    run_program_1("Pause\n1->A");
+    UiTest_Press("CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_RUNNING, UiTest_Mode());
+    UiTest_Press("ENTER");
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars[0], 1.0));
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+
+    /* A bad entry at Input stops the program on the ERROR screen */
+    reset_state();
+    run_program_1("Input A\n1->B");
+    UiTest_Press("( + ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    UiTest_Press("2");
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0));
+}
+
+
+/* -------------------------------------------------------------------------
  * Last Entry (guidebook p. 1-23), through real key presses
  * ---------------------------------------------------------------------- */
 
@@ -838,5 +889,6 @@ int main(void)
     RUN_TEST(test_sto_matrix_yvars);
     RUN_TEST(test_menu_return_chain);
     RUN_TEST(test_last_entry_keys);
+    RUN_TEST(test_program_errors);
     return UNITY_END();
 }

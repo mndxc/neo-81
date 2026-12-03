@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "sim_keys.h"
-#include "app_common.h"     /* Process_Hardware_Key */
+#include "app_common.h"     /* Process_Hardware_Key, Calc_PressOn */
 #include "keypad_map.h"
 #include "key_names.h"
 
@@ -108,12 +108,14 @@ void SimKeys_Handle(const SDL_Event *e)
             if (key == (SDL_Keycode)k_ctrl[i].letter) { press(k_ctrl[i].token); return; }
         return;
     }
+    if (key == SDLK_F12) { Calc_PressOn(); return; }
     for (size_t i = 0; i < sizeof(k_keys) / sizeof(k_keys[0]); i++)
         if (k_keys[i].key == key) { press(k_keys[i].token); return; }
 }
 
 bool SimKeys_PressNamed(const char *name)
 {
+    if (strcmp(name, "ON") == 0) { Calc_PressOn(); return true; }
     uint8_t id = KeyNames_Find(name);
     if (id != 0) { Process_Hardware_Key(id); return true; }
     if (name[0] != '\0' && name[1] == '\0') { handle_char(name[0]); return true; }
@@ -128,5 +130,6 @@ void SimKeys_PrintHelp(void)
     for (size_t i = 0; i < sizeof(k_keys) / sizeof(k_keys[0]); i++)
         if (k_keys[i].help != NULL) printf("  %s\n", k_keys[i].help);
     printf("  Ctrl+     s SIN  c COS  t TAN  l LOG  n LN  q x\xC2\xB2  i x\xE2\x81\xBB\xC2\xB9"
-           "  e EE  x X|T  r STO  m (-)\n");
+           "  e EE  x X|T  r STO  m (-)\n"
+           "  F12       ON (breaks a running program)\n");
 }

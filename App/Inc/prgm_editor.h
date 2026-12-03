@@ -29,6 +29,10 @@ void PrgmEditor_InitScreen(lv_obj_t *parent_scr);
  */
 void PrgmEditor_Open(uint8_t slot, bool from_new);
 
+/** Open program @p slot in the editor with the cursor on @p line (0-based;
+ *  clamped to the last line): the error screen's Goto (guidebook p. 8-7). */
+void PrgmEditor_OpenAt(uint8_t slot, uint16_t line);
+
 /* Token handler — registered in the CalcMode_t dispatch table */
 bool PrgmEditor_HandleToken(Token_t t);
 

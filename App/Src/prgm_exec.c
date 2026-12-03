@@ -154,7 +154,7 @@ void Prgm_ClearSlot(uint8_t slot)
  *---------------------------------------------------------------------------*/
 
 /* Executor-private limits and types */
-#define PRGM_CALL_DEPTH  4
+#define PRGM_CALL_DEPTH  10   /* nested prgm calls; the 11th is ERROR 15 (guidebook p. B-5) */
 
 typedef struct {
     uint8_t  idx;       /**< caller program index in g_prgm_store */
@@ -171,6 +171,19 @@ static uint8_t     prgm_run_num_lines = 0;   /* total lines in running program *
 static bool        prgm_run_active    = false;
 static bool        prgm_waiting_input = false; /* true when paused at Pause/Input/Prompt */
 static char        prgm_input_var     = 0;    /* 'A'–'Z' for Input/Prompt, 0 for Pause */
+static uint16_t    prgm_run_line      = 0;    /* the line being executed, for errors */
+static volatile bool prgm_break        = false; /* ON pressed: set by the keypad task */
+
+/* Errors stop the program and show the error screen (guidebook p. 1-26):
+ * "Calculations stop and an error message with a menu displays immediately." */
+static CalcError_t prgm_error = CALC_OK;
+
+static void prgm_fail(CalcError_t err)
+{
+    if (prgm_error == CALC_OK) prgm_error = err;
+    prgm_run_active    = false;
+    prgm_waiting_input = false;
+}
 
 
 
@@ -240,7 +253,7 @@ static void cmd_goto(const char *line, uint16_t ln)
 {
     (void)ln;
     char lbl = line[5]; /* single-character label only */
-    if (lbl == '\0') { prgm_run_active = false; return; }
+    if (lbl == '\0') { prgm_fail(CALC_ERR_SYNTAX); return; }
     for (uint16_t i = 0; i < (uint16_t)prgm_run_num_lines; i++) {
         if (strncmp(Prgm_GetLine(i), "Lbl ", 4) == 0 &&
             Prgm_GetLine(i)[4] == lbl) {
@@ -248,19 +261,20 @@ static void cmd_goto(const char *line, uint16_t ln)
             return;
         }
     }
-    prgm_run_active = false; /* label not found */
+    prgm_fail(CALC_ERR_PRGM_NO_LABEL);   /* ERROR 14 */
 }
 
 /* CMD: If
  * Syntax: If <expr>
- * Effect: Evaluates <expr>; if zero or error, skips the immediately following
+ * Effect: Evaluates <expr>; if zero, skips the immediately following
  *         line (single-line If — no Then/Else/End block). */
 static void cmd_if(const char *line, uint16_t ln)
 {
     (void)ln;
     CalcResult_t r = Calc_Evaluate(CalcState_Get(), line + 3);
-    bool cond = (r.error == CALC_OK && !r.has_matrix && r.value != 0.0);
-    if (!cond)
+    if (r.error != CALC_OK)  { prgm_fail(r.error); return; }
+    if (r.has_matrix)        { prgm_fail(CALC_ERR_MATRIX_OP); return; }
+    if (r.value == 0.0)
         prgm_run_pc++; /* single-line If: skip one statement */
 }
 
@@ -286,33 +300,30 @@ static bool parse_incdec_args(const char *line, int prefix_len,
     return j > 0;
 }
 
+/* IS>( and DS<(: step <var> by @p step, then skip the next line when it has
+ * passed <expr> (above it for IS>, below it for DS<). */
+static void incdec_skip(const char *line, uint16_t ln, double step)
+{
+    char var, val_buf[MAX_EXPR_LEN];
+    if (!parse_incdec_args(line, 4, &var, val_buf)) { prgm_fail(CALC_ERR_SYNTAX); return; }
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), val_buf);
+    if (r.error != CALC_OK) { prgm_fail(r.error); return; }
+    if (r.has_matrix)       { prgm_fail(CALC_ERR_MATRIX_OP); return; }
+    double *v = &CalcState_Get()->vars[var - 'A'];
+    *v += step;
+    if (step > 0 ? *v > r.value : *v < r.value)
+        prgm_run_pc = ln + 2; /* skip next line */
+}
+
 /* CMD: IS>(
  * Syntax: IS>(<var>,<expr>)
  * Effect: Increments <var> by 1; if the new value > <expr>, skips the next line. */
-static void cmd_is_gt(const char *line, uint16_t ln)
-{
-    char var, val_buf[MAX_EXPR_LEN];
-    if (!parse_incdec_args(line, 4, &var, val_buf)) return;
-    CalcResult_t r = Calc_Evaluate(CalcState_Get(), val_buf);
-    if (r.error != CALC_OK || r.has_matrix) return;
-    CalcState_Get()->vars[var - 'A'] += 1.0;
-    if (CalcState_Get()->vars[var - 'A'] > r.value)
-        prgm_run_pc = ln + 2; /* skip next line */
-}
+static void cmd_is_gt(const char *line, uint16_t ln) { incdec_skip(line, ln, +1.0); }
 
 /* CMD: DS<(
  * Syntax: DS<(<var>,<expr>)
  * Effect: Decrements <var> by 1; if the new value < <expr>, skips the next line. */
-static void cmd_ds_lt(const char *line, uint16_t ln)
-{
-    char var, val_buf[MAX_EXPR_LEN];
-    if (!parse_incdec_args(line, 4, &var, val_buf)) return;
-    CalcResult_t r = Calc_Evaluate(CalcState_Get(), val_buf);
-    if (r.error != CALC_OK || r.has_matrix) return;
-    CalcState_Get()->vars[var - 'A'] -= 1.0;
-    if (CalcState_Get()->vars[var - 'A'] < r.value)
-        prgm_run_pc = ln + 2; /* skip next line */
-}
+static void cmd_ds_lt(const char *line, uint16_t ln) { incdec_skip(line, ln, -1.0); }
 
 
 /* CMD: End
@@ -351,24 +362,23 @@ static void cmd_stop(const char *line, uint16_t ln)
 
 /* CMD: prgm
  * Syntax: prgm<NAME>
- * Effect: Pushes current PC/index onto call stack (depth 4) and begins
- *         executing the named program. Returns here on Stop or end-of-program.
- *         Silently continues (no error) if the named program is not found. */
+ * Effect: Pushes current PC/index onto the call stack and begins executing
+ *         the named program; returns here at its end (guidebook p. 8-14).
+ *         An 11th nested call is ERROR 15. An empty slot is an empty program. */
 static void cmd_prgm_call(const char *line, uint16_t ln)
 {
     (void)ln;
     int8_t idx = Prgm_LookupSlot(line + 4);
-    if (idx < 0) return; /* program not found — continue */
-    if (prgm_call_top < PRGM_CALL_DEPTH) {
-        prgm_call_stack[prgm_call_top].idx       = prgm_run_idx;
-        prgm_call_stack[prgm_call_top].pc        = prgm_run_pc;
-        prgm_call_stack[prgm_call_top].num_lines = prgm_run_num_lines;
-        prgm_call_top++;
-        prgm_run_idx       = (uint8_t)idx;
-        prgm_parse_from_store((uint8_t)idx);
-        prgm_run_num_lines = Prgm_GetNumLines();
-        prgm_run_pc        = 0;
-    }
+    if (idx < 0) { prgm_fail(CALC_ERR_SYNTAX); return; }   /* not a program name */
+    if (prgm_call_top >= PRGM_CALL_DEPTH) { prgm_fail(CALC_ERR_PRGM_NESTING); return; }
+    prgm_call_stack[prgm_call_top].idx       = prgm_run_idx;
+    prgm_call_stack[prgm_call_top].pc        = prgm_run_pc;
+    prgm_call_stack[prgm_call_top].num_lines = prgm_run_num_lines;
+    prgm_call_top++;
+    prgm_run_idx       = (uint8_t)idx;
+    prgm_parse_from_store((uint8_t)idx);
+    prgm_run_num_lines = Prgm_GetNumLines();
+    prgm_run_pc        = 0;
 }
 
 /* CMD: ClrHome
@@ -424,6 +434,7 @@ static void cmd_disp(const char *line, uint16_t ln)
         /* Variable or expression: right-aligned in result row */
         char disp_buf[MAX_RESULT_LEN];
         CalcResult_t r = Calc_Evaluate(CalcState_Get(), arg);
+        if (r.error != CALC_OK) { prgm_fail(r.error); return; }
         Calc_FormatResultStr(CalcState_Get(), &r, disp_buf, MAX_RESULT_LEN);
         if (s_out) s_out->disp_text("", disp_buf);
     }
@@ -671,6 +682,7 @@ static const CmdEntry_t cmd_table[] = {
 static void prgm_execute_line(uint16_t ln)
 {
     const char *line = Prgm_GetLine(ln);
+    if (line[0] == '\0') return;   /* a blank line (":" in the editor) does nothing */
 
     for (size_t i = 0; i < sizeof(cmd_table) / sizeof(cmd_table[0]); i++) {
         const CmdEntry_t *e = &cmd_table[i];
@@ -685,37 +697,59 @@ static void prgm_execute_line(uint16_t ln)
     /* An expression or a store ("expr->dest", calc_store.c): evaluate, update ANS. */
     {
         CalcResult_t r = CalcStore_Execute(CalcState_Get(), line);
-        if (r.error == CALC_OK) {
-            if (!r.has_matrix)
-                CalcState_SetAnsValue(r.value);
-            else
-                CalcState_SetAnsMatrix((uint8_t)r.matrix_idx);
-        }
+        if (r.error != CALC_OK)  prgm_fail(r.error);
+        else if (!r.has_matrix)  CalcState_SetAnsValue(r.value);
+        else                     CalcState_SetAnsMatrix((uint8_t)r.matrix_idx);
     }
 }
 
 /** Main synchronous execution loop.  Runs lines from prgm_run_pc until a
  *  pause point or end of program.  Re-entered via handle_prgm_running on
  *  ENTER after Pause/Input/Prompt. */
-void Prgm_RequestAbort(void)
+bool Prgm_OnPressed(void)
 {
-    prgm_run_active    = false;
-    prgm_waiting_input = false;
-    prgm_call_top      = 0;
+    if (Calc_GetMode() != MODE_PRGM_RUNNING) return true;
+    prgm_break = true;
+    return prgm_waiting_input;
+}
+
+void Prgm_Break(void)
+{
+    prgm_break = false;
+    prgm_fail(CALC_ERR_BREAK);
+    Prgm_RunLoop();   /* reports the error */
+}
+
+/* The program stopped with an error: show it, with the line for Goto. */
+static void report_error(void)
+{
+    CalcError_t err = prgm_error;
+    prgm_error    = CALC_OK;
+    prgm_break    = false;
+    prgm_call_top = 0;
+    Calc_SetMode(MODE_NORMAL);
+    if (s_out && s_out->error) s_out->error(err, prgm_run_idx, prgm_run_line);
 }
 
 void Prgm_RunLoop(void)
 {
-    prgm_run_active = true;
+    if (prgm_error == CALC_OK) prgm_run_active = true;
 
 restart:
     while (prgm_run_pc < (uint16_t)prgm_run_num_lines
            && prgm_run_active && !prgm_waiting_input) {
+        if (prgm_break) { prgm_break = false; prgm_fail(CALC_ERR_BREAK); break; }
         uint16_t ln = prgm_run_pc++;
+        prgm_run_line = ln;
         prgm_execute_line(ln);
-        /* Yield so the keypad can abort on CLEAR and the display can show
-         * Disp output: an endless program must not starve either. */
+        /* Yield so the keypad task can send ON (a break) and the display can
+         * show Disp output: an endless program must not starve either. */
         Platform_Delay(0);
+    }
+
+    if (prgm_error != CALC_OK) {
+        report_error();
+        return;
     }
 
     if (prgm_waiting_input)
@@ -753,6 +787,8 @@ void Prgm_RunStart(uint8_t idx)
     prgm_run_active    = false;
     prgm_waiting_input = false;
     prgm_input_var     = 0;
+    prgm_error         = CALC_OK;
+    prgm_break         = false;
     Calc_ClearExpr();
     prgm_parse_from_store(idx);
     prgm_run_num_lines = Prgm_GetNumLines();
@@ -765,6 +801,8 @@ void Prgm_RunStart(uint8_t idx)
 
 void Prgm_ResetExecutionState(void)
 {
+    prgm_error         = CALC_OK;
+    prgm_break         = false;
     prgm_run_active    = false;
     prgm_waiting_input = false;
     prgm_input_var     = 0;

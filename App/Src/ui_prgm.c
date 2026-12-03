@@ -12,6 +12,7 @@
  * Remaining: hardware validation (P10). Command reference: docs/PRGM_COMMANDS.md
  */
 #include "ui_prgm.h"
+#include "ui_error.h"
 #include "prgm_editor.h"
 #include "ui_prgm_ctl.h"
 #include "ui_prgm_io.h"
@@ -744,6 +745,14 @@ static void hw_input_graph(void)
 {
     Graph_StartPrgmInput(prgm_graph_resume, prgm_graph_abort);
 }
+static void hw_error(CalcError_t err, uint8_t slot, uint16_t line)
+{
+    ExprEditor_Clear();
+    Platform_LvglLock();
+    hide_all_screens();
+    Platform_LvglUnlock();
+    Error_OpenProgram(err, slot, line);
+}
 
 static const PrgmOutput_t k_hw_output = {
     .disp_text   = hw_disp_text,
@@ -753,6 +762,7 @@ static const PrgmOutput_t k_hw_output = {
     .show_home   = hw_show_home,
     .input_ready = hw_input_ready,
     .input_graph = hw_input_graph,
+    .error       = hw_error,
 };
 
 void ui_init_prgm_screens(void)
@@ -839,8 +849,8 @@ CalcMode_t prgm_menu_close(void) {
  * @brief Token handler for MODE_PRGM_RUNNING.
  *
  * Intercepts tokens while a program is executing (waiting at Pause/Input/
- * Prompt).  CLEAR aborts; ENTER resumes; other tokens feed the expression
- * input buffer while waiting for Input/Prompt.
+ * Prompt).  ENTER resumes; other tokens feed the expression input buffer
+ * while waiting for Input/Prompt. ON breaks (route_token_on, ERROR 13).
  *
  * Moved here from prgm_exec.c: declared in ui_prgm.h; belongs in the UI
  * super-module where handle_normal_mode() and the shared expression state
@@ -855,6 +865,11 @@ bool handle_prgm_running(Token_t t)
                 /* Evaluate and store to the target variable */
                 const char *ebuf = ExprEditor_GetBuf();
                 CalcResult_t r = Calc_Evaluate(CalcState_Get(), ebuf);
+                if (r.error != CALC_OK) {      /* the entry is wrong: stop, as on the home screen */
+                    Prgm_ResetExecutionState();
+                    Error_Open(r.error, ebuf, r.error_offset, true);
+                    return true;
+                }
                 char res_buf[MAX_RESULT_LEN];
                 format_calc_result(&r, res_buf, MAX_RESULT_LEN);
                 if (r.error == CALC_OK && !r.has_matrix) {
@@ -876,15 +891,8 @@ bool handle_prgm_running(Token_t t)
             return true;
         }
         if (t == TOKEN_CLEAR) {
-            if (ExprEditor_GetLen() > 0) {
-                ExprEditor_Clear();
-                Update_Calculator_Display();
-            } else {
-                /* Abort on CLEAR with empty expression */
-                Prgm_ResetExecutionState();
-                Calc_SetMode(MODE_NORMAL);
-                Platform_LvglLock(); ui_refresh_display(); Platform_LvglUnlock();
-            }
+            ExprEditor_Clear();
+            Update_Calculator_Display();
             return true;
         }
         /* Block keys that would navigate away or change mode */
@@ -910,13 +918,5 @@ bool handle_prgm_running(Token_t t)
         }
     }
 
-    /* Not waiting for input — abort on CLEAR, consume everything else */
-    if (t == TOKEN_CLEAR) {
-        Prgm_ResetExecutionState();
-        ExprEditor_Clear();
-        Calc_SetMode(MODE_NORMAL);
-        Platform_LvglLock(); ui_refresh_display(); Platform_LvglUnlock();
-        return true;
-    }
     return true; /* consume all tokens while running */
 }
