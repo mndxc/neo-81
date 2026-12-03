@@ -67,7 +67,7 @@ graph TD
     end
 
     subgraph "Application Core (Host-Testable)"
-        CE["calc_engine.c (Math Engine, stateless)"]
+        CE["calc_engine.c + calc_parse / calc_eval / calc_matrix / calc_format (Math Engine, stateless)"]
         CST["calc_state.c (the CalcContext_t: variables, matrices, ANS, MODE)"]
         STO["calc_store.c (STO: value->dest, home screen and programs)"]
         CS["calc_stat.c (Statistical Math)"]

@@ -1,0 +1,660 @@
+/**
+ * @file    calc_eval.c
+ * @brief   The maths engine, stage 2: evaluates postfix tokens on a stack,
+ *          with the TI-81's range and domain rules (guidebook p. B-3).
+ */
+
+#include "calc_engine_internal.h"
+#include <string.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <math.h>
+
+/*---------------------------------------------------------------------------
+ * Stage 2b — PRB math helpers
+ *--------------------------------------------------------------------------*/
+
+/* Round a user-supplied value to int without undefined behaviour: values far
+ * outside int range clamp to a large out-of-range index that callers reject. */
+static int round_to_int(double v)
+{
+    if (!(v > -1e9)) return -1000000000;   /* also catches NaN */
+    if (v > 1e9) return 1000000000;
+    return (int)round(v);
+}
+
+/* Round to the 13 significant digits the TI-81 stores (guidebook B-3). */
+static double round_to_stored_digits(double v)
+{
+    char tmp[32];
+    snprintf(tmp, sizeof(tmp), "%.*e", CALC_STORED_DIGITS - 1, v);
+    return strtod(tmp, NULL);
+}
+
+/* True if v is a whole number in [0, max]; the TI-81's rule for n!, nPr, nCr. */
+static bool is_count(double v, double max)
+{
+    return v >= 0.0 && v <= max && v == floor(v);
+}
+
+/* n! for 0 <= n <= 69 (70! is past 1E100). */
+static double calc_factorial(int n)
+{
+    if (n < 0)  return (double)NAN;
+    if (n == 0) return 1.0;
+    double r = 1.0;
+    for (int i = 2; i <= n; i++)
+        r *= (double)i;
+    return r;
+}
+
+/* P(n, r) = n * (n-1) * ... * (n-r+1) */
+static double calc_npr(int n, int r)
+{
+    if (n < 0 || r < 0 || r > n) return (double)NAN;
+    double result = 1.0;
+    for (int i = n; i > n - r && result < CALC_RESULT_MAX; i--)   /* stop early: big n would hang */
+        result *= (double)i;
+    return result;
+}
+
+/* C(n, r) = P(n, r) / r! */
+static double calc_ncr(int n, int r)
+{
+    if (n < 0 || r < 0 || r > n) return (double)NAN;
+    if (r > n - r) r = n - r;  /* use smaller side */
+    double result = 1.0;
+    for (int i = 0; i < r && result < CALC_RESULT_MAX; i++)   /* grows monotonically up to r = n/2 */
+        result = result * (double)(n - i) / (double)(i + 1);
+    return result;
+}
+
+/*---------------------------------------------------------------------------
+ * Stage 3 — RPN evaluator dispatch helpers
+ *--------------------------------------------------------------------------*/
+
+void CalcEval_SetError(CalcResult_t *res, CalcError_t code, const char *msg)
+{
+    res->error = code;
+    strncpy(res->error_msg, msg, sizeof(res->error_msg) - 1);
+    res->error_msg[sizeof(res->error_msg) - 1] = '\0';
+}
+
+/* TI-81 number range (guidebook B-3): |x| >= 1E100 is ERROR 01, |x| < 1E-99
+ * underflows to 0. NaN only arises from an operation outside its domain. */
+static bool rpn_check_range(double *v, CalcResult_t *res)
+{
+    if (isnan(*v)) {
+        CalcEval_SetError(res, CALC_ERR_DOMAIN, "Domain error");
+        return false;
+    }
+    if (fabs(*v) >= CALC_RESULT_MAX) {
+        CalcEval_SetError(res, CALC_ERR_RESULT_OVERFLOW, "Overflow");
+        return false;
+    }
+    if (fabs(*v) < CALC_RESULT_MIN) *v = 0.0;
+    return true;
+}
+
+static inline bool rpn_push(double *stack, bool *is_matrix, int *top,
+                             double val, bool mat, CalcResult_t *res)
+{
+    if (*top >= CALC_MAX_STACK - 1) {
+        CalcEval_SetError(res, CALC_ERR_OVERFLOW, "Stack overflow");
+        return false;
+    }
+    stack[++(*top)] = val;
+    is_matrix[*top] = mat;
+    return true;
+}
+
+/* Matrix-specific operations: transpose, det, row ops, round, matrix arithmetic. */
+
+#define MAT_ERR(res, code, msg) do { CalcEval_SetError((res), (code), (msg)); return false; } while(0)
+
+static bool eval_mat_transpose(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 0 || !is_matrix[*top]) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int idx = round_to_int(stack[*top]);
+    if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    CalcMatrix_Transpose(&mats[idx], &mats[3]);
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+static bool eval_mat_det(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 0 || !is_matrix[*top]) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int idx = round_to_int(stack[*top]);
+    if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    const CalcMatrix_t *dm = &mats[idx];
+    if (dm->rows != dm->cols) MAT_ERR(res, CALC_ERR_DOMAIN, "det: need square");
+    stack[*top] = CalcMatrix_Det(dm); is_matrix[*top] = false;
+    return true;
+}
+
+static bool eval_mat_rowswap(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 2) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int r2 = round_to_int(stack[(*top)--]) - 1; /* 1-based → 0-based */
+    int r1 = round_to_int(stack[(*top)--]) - 1;
+    int idx = round_to_int(stack[*top]);
+    if (!is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
+        r1 < 0 || r1 >= mats[idx].rows ||
+        r2 < 0 || r2 >= mats[idx].rows)
+        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
+    CalcMatrix_RowSwap(&mats[idx], r1, r2, &mats[3]);
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+static bool eval_mat_rowplus(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 2) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int r2 = round_to_int(stack[(*top)--]) - 1;
+    int r1 = round_to_int(stack[(*top)--]) - 1;
+    int idx = round_to_int(stack[*top]);
+    if (!is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
+        r1 < 0 || r1 >= mats[idx].rows ||
+        r2 < 0 || r2 >= mats[idx].rows)
+        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
+    CalcMatrix_RowPlus(&mats[idx], r1, r2, &mats[3]);
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+static bool eval_mat_mrow(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 2) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int   r   = round_to_int(stack[(*top)--]) - 1;
+    int   idx = round_to_int(stack[(*top)--]);
+    double k   = stack[*top];
+    if (is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
+        r < 0 || r >= mats[idx].rows)
+        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
+    CalcMatrix_MRow(k, &mats[idx], r, &mats[3]);
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+static bool eval_mat_mrowplus(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 3) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int   r2  = round_to_int(stack[(*top)--]) - 1;
+    int   r1  = round_to_int(stack[(*top)--]) - 1;
+    int   idx = round_to_int(stack[(*top)--]);
+    double k   = stack[*top];
+    if (is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
+        r1 < 0 || r1 >= mats[idx].rows ||
+        r2 < 0 || r2 >= mats[idx].rows)
+        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
+    CalcMatrix_MRowPlus(k, &mats[idx], r1, r2, &mats[3]);
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+static bool eval_mat_round(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    double decimals = stack[(*top)--];
+    double factor   = pow(10.0, decimals);
+    if (is_matrix[*top]) {
+        int idx = round_to_int(stack[*top]);
+        if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+        const CalcMatrix_t *src = &mats[idx];
+        CalcMatrix_t       *dst = &mats[3];
+        dst->rows = src->rows; dst->cols = src->cols;
+        for (int r = 0; r < src->rows; r++)
+            for (int c = 0; c < src->cols; c++)
+                dst->data[r][c] = round(src->data[r][c] * factor) / factor;
+        stack[*top] = 3.0; /* is_matrix[*top] stays true */
+    } else {
+        stack[*top] = round(stack[*top] * factor) / factor;
+        is_matrix[*top] = false;
+    }
+    return true;
+}
+
+static bool eval_mat_arith(CalcMatrix_t *mats, MathTokenType_t type, double *stack, bool *is_matrix, int *top,
+                            CalcResult_t *res)
+{
+    if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    bool  b_mat = is_matrix[*top];
+    bool  a_mat = is_matrix[*top - 1];
+    double bv = stack[(*top)--];
+    double av = stack[*top];
+    CalcMatrix_t *dst = &mats[3];
+    if (a_mat && b_mat) {
+        int ia = round_to_int(av), ib = round_to_int(bv);
+        if (ia < 0 || ia >= CALC_MATRIX_COUNT || ib < 0 || ib >= CALC_MATRIX_COUNT)
+            MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+        bool ok = (type == MATH_OP_ADD) ? CalcMatrix_Add(&mats[ia], &mats[ib], dst)
+                : (type == MATH_OP_SUB) ? CalcMatrix_Sub(&mats[ia], &mats[ib], dst)
+                :                         CalcMatrix_Mul(&mats[ia], &mats[ib], dst);
+        if (!ok) MAT_ERR(res, CALC_ERR_DOMAIN, "Dimension mismatch");
+    } else if (type == MATH_OP_MUL) {
+        double k   = a_mat ? bv : av;
+        int   idx = round_to_int(a_mat ? av : bv);
+        if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+        CalcMatrix_Scale(k, &mats[idx], dst);
+    } else {
+        MAT_ERR(res, CALC_ERR_DOMAIN, "Matrix op error");
+    }
+    stack[*top] = 3.0;
+    is_matrix[*top] = true;
+    return true;
+}
+
+#undef MAT_ERR
+
+#define MAT_ERR(res, code, msg) do { CalcEval_SetError((res), (code), (msg)); return false; } while(0)
+
+static bool eval_mat_negate(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 0 || !is_matrix[*top]) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int idx = round_to_int(stack[*top]);
+    if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    CalcMatrix_Negate(&mats[idx], &mats[3]);
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+static bool eval_mat_pow(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    double exp_val = stack[(*top)--];
+    int   idx     = round_to_int(stack[*top]);
+    if (!is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT)
+        MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    const CalcMatrix_t *src = &mats[idx];
+    if (src->rows != src->cols) MAT_ERR(res, CALC_ERR_DOMAIN, "Matrix must be square");
+    int exp_int = round_to_int(exp_val);
+    if (exp_int == -1) {
+        if (!CalcMatrix_Invert(src, &mats[3])) MAT_ERR(res, CALC_ERR_DOMAIN, "Singular matrix");
+    } else if (exp_int == 2) {
+        if (!CalcMatrix_Mul(src, src, &mats[3])) MAT_ERR(res, CALC_ERR_DOMAIN, "Dimension mismatch");
+    } else {
+        MAT_ERR(res, CALC_ERR_DOMAIN, "Matrix exponent not supported");
+    }
+    stack[*top] = 3.0; is_matrix[*top] = true;
+    return true;
+}
+
+#undef MAT_ERR
+
+static bool eval_matrix_func(CalcMatrix_t *mats, MathTokenType_t type,
+                              double *stack, bool *is_matrix, int *top,
+                              CalcResult_t *res)
+{
+    if (type == MATH_OP_TRANSPOSE)  return eval_mat_transpose(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_DET)      return eval_mat_det(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_ROWSWAP)  return eval_mat_rowswap(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_ROWPLUS)  return eval_mat_rowplus(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_MROW)     return eval_mat_mrow(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_MROWPLUS) return eval_mat_mrowplus(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_ROUND)    return eval_mat_round(mats, stack, is_matrix, top, res);
+    return eval_mat_arith(mats, type, stack, is_matrix, top, res);
+}
+
+/* sin, cos, tan of x radians. At a multiple of π/2 (to 12 digits) the
+ * result is exact, as on the TI-81: sin π = 0, not 1.2E-16, and tan 90° is a
+ * domain error rather than 1.6E16. Returns false only for that tan case. */
+static bool eval_trig(MathTokenType_t type, double x, double *out)
+{
+    double q = x / (CALC_PI_VALUE / 2.0);
+    double k = round(q);
+    if (fabs(q - k) <= 1e-12 * fmax(1.0, fabs(q)) && fabs(k) < 1e15) {
+        int quarter = (int)fmod(fmod(k, 4.0) + 4.0, 4.0);   /* 0..3 */
+        static const double sin_q[4] = { 0.0, 1.0, 0.0, -1.0 };
+        static const double cos_q[4] = { 1.0, 0.0, -1.0, 0.0 };
+        if (type == MATH_FUNC_SIN) { *out = sin_q[quarter]; return true; }
+        if (type == MATH_FUNC_COS) { *out = cos_q[quarter]; return true; }
+        if (quarter % 2 == 1) return false;                   /* tan of an odd multiple of 90° */
+        *out = 0.0;
+        return true;
+    }
+    *out = (type == MATH_FUNC_SIN) ? sin(x) : (type == MATH_FUNC_COS) ? cos(x) : tan(x);
+    return true;
+}
+
+/* Scalar unary operators and single-argument math functions. */
+static bool eval_unary_func(const CalcContext_t *ctx, MathTokenType_t type,
+                             double *stack, bool *is_matrix, int *top,
+                             double deg_factor, CalcResult_t *res)
+{
+#define MERR(code, msg) do { CalcEval_SetError(res, (code), (msg)); return false; } while(0)
+    if (*top < 0) MERR(CALC_ERR_SYNTAX, "Syntax error");
+    double a = stack[*top];
+    switch (type) {
+    case MATH_OP_NEG:      stack[*top] = -a;                      break;
+    case MATH_OP_FACT:
+        if (!is_count(a, CALC_RESULT_MAX)) MERR(CALC_ERR_DOMAIN, "Domain error: n!");
+        if (a > 69.0) MERR(CALC_ERR_RESULT_OVERFLOW, "Overflow");   /* 70! >= 1E100 */
+        stack[*top] = calc_factorial((int)a);
+        break;
+    /* Angle-override postfix operators (guidebook p. 2-3/2-5).
+     * Normalise the value so trig functions (which multiply by deg_factor) see
+     * the correct result regardless of the current angle mode:
+     *   °  in RAD mode: convert degrees→radians (x * π/180)
+     *   °  in DEG mode: no-op (value is already in degrees)
+     *   r  in RAD mode: no-op (value is already in radians)
+     *   r  in DEG mode: convert radians→degrees (x * 180/π) so trig's deg_factor cancels */
+    case MATH_OP_DEGREE:
+        stack[*top] = a * (CALC_PI_VALUE / 180.0) / deg_factor;
+        break;
+    case MATH_OP_RADIAN:
+        stack[*top] = a / deg_factor;
+        break;
+    case MATH_FUNC_SIN:
+    case MATH_FUNC_COS:
+    case MATH_FUNC_TAN:
+        if (!eval_trig(type, a * deg_factor, &stack[*top])) MERR(CALC_ERR_DOMAIN, "Domain error: tan");
+        break;
+    case MATH_FUNC_ASIN:
+        if (a < -1.0 || a > 1.0) MERR(CALC_ERR_DOMAIN, "Domain error: asin");
+        stack[*top] = asin(a) / deg_factor;
+        break;
+    case MATH_FUNC_ACOS:
+        if (a < -1.0 || a > 1.0) MERR(CALC_ERR_DOMAIN, "Domain error: acos");
+        stack[*top] = acos(a) / deg_factor;
+        break;
+    case MATH_FUNC_ATAN:   stack[*top] = atan(a) / deg_factor;  break;
+    case MATH_FUNC_SINH:   stack[*top] = sinh(a);               break;
+    case MATH_FUNC_COSH:   stack[*top] = cosh(a);               break;
+    case MATH_FUNC_TANH:   stack[*top] = tanh(a);               break;
+    case MATH_FUNC_ASINH:  stack[*top] = asinh(a);              break;
+    case MATH_FUNC_ACOSH:
+        if (a < 1.0) MERR(CALC_ERR_DOMAIN, "Domain error: acosh");
+        stack[*top] = acosh(a);
+        break;
+    case MATH_FUNC_ATANH:
+        if (a <= -1.0 || a >= 1.0) MERR(CALC_ERR_DOMAIN, "Domain error: atanh");
+        stack[*top] = atanh(a);
+        break;
+    case MATH_FUNC_LN:
+        if (a <= 0.0) MERR(CALC_ERR_DOMAIN, "Domain error: ln");
+        stack[*top] = log(a);
+        break;
+    case MATH_FUNC_LOG:
+        if (a <= 0.0) MERR(CALC_ERR_DOMAIN, "Domain error: log");
+        stack[*top] = log10(a);
+        break;
+    case MATH_FUNC_CBRT:   stack[*top] = cbrt(a);               break;
+    case MATH_FUNC_SQRT:
+        if (a < 0.0) MERR(CALC_ERR_IMAGINARY, "Imaginary result");   /* ERROR 03 */
+        stack[*top] = sqrt(a);
+        break;
+    case MATH_FUNC_ABS:    stack[*top] = fabs(a);               break;
+    case MATH_FUNC_EXP:    stack[*top] = exp(a);                break;
+    case MATH_FUNC_IPART:  stack[*top] = trunc(a);              break;
+    case MATH_FUNC_FPART:  stack[*top] = a - trunc(a);          break;
+    case MATH_FUNC_INT:    stack[*top] = floor(a);              break;
+    case MATH_FUNC_LIST_X: {
+        if (!ctx->stat_x || !ctx->stat_len) MERR(CALC_ERR_DOMAIN, "Domain error: {x}");
+        int n = round_to_int(a);
+        if (n < 1 || n > ctx->stat_len()) MERR(CALC_ERR_DOMAIN, "Domain error: {x}");
+        stack[*top] = ctx->stat_x(n);
+        break;
+    }
+    case MATH_FUNC_LIST_Y: {
+        if (!ctx->stat_y || !ctx->stat_len) MERR(CALC_ERR_DOMAIN, "Domain error: {y}");
+        int n = round_to_int(a);
+        if (n < 1 || n > ctx->stat_len()) MERR(CALC_ERR_DOMAIN, "Domain error: {y}");
+        stack[*top] = ctx->stat_y(n);
+        break;
+    }
+    default:               break;
+    }
+#undef MERR
+    is_matrix[*top] = false;
+    return true;
+}
+
+/* Comparison operators: =, ≠, >, ≥, <, ≤ — always return 0.0 or 1.0. */
+static bool eval_comparison(MathTokenType_t type,
+                             double *stack, bool *is_matrix, int *top,
+                             CalcResult_t *res)
+{
+    if (*top < 1) { CalcEval_SetError(res, CALC_ERR_SYNTAX, "Syntax error"); return false; }
+    /* Compare at the TI-81's 13 stored digits, so .1+.2=.3 is true as on the
+     * original, not false as raw binary doubles would say. */
+    double b = round_to_stored_digits(stack[(*top)--]);
+    double a = round_to_stored_digits(stack[*top]);
+    switch (type) {
+    case MATH_OP_EQ:  stack[*top] = (a == b) ? 1.0 : 0.0; break;
+    case MATH_OP_NEQ: stack[*top] = (a != b) ? 1.0 : 0.0; break;
+    case MATH_OP_GT:  stack[*top] = (a >  b) ? 1.0 : 0.0; break;
+    case MATH_OP_GTE: stack[*top] = (a >= b) ? 1.0 : 0.0; break;
+    case MATH_OP_LT:  stack[*top] = (a <  b) ? 1.0 : 0.0; break;
+    case MATH_OP_LTE: stack[*top] = (a <= b) ? 1.0 : 0.0; break;
+    default:          break;
+    }
+    is_matrix[*top] = false;
+    return true;
+}
+
+/* Scalar binary arithmetic: +, -, *, /, ^, nPr, nCr. */
+static bool eval_binary_op(MathTokenType_t type,
+                            double *stack, bool *is_matrix, int *top,
+                            CalcResult_t *res)
+{
+#define MERR(code, msg) do { CalcEval_SetError(res, (code), (msg)); return false; } while(0)
+    if (*top < 1) MERR(CALC_ERR_SYNTAX, "Syntax error");
+    double b = stack[(*top)--];
+    double a = stack[*top];
+    switch (type) {
+    case MATH_OP_ADD:  stack[*top] = a + b; break;
+    case MATH_OP_SUB:  stack[*top] = a - b; break;
+    case MATH_OP_MUL:  stack[*top] = a * b; break;
+    case MATH_OP_DIV:
+        if (b == 0.0) MERR(CALC_ERR_DIV_ZERO, "Division by zero");
+        stack[*top] = a / b;
+        break;
+    case MATH_OP_POW:
+        /* A negative base needs an integer exponent: (-8)^.5 is a root with an
+         * imaginary result, ERROR 03 */
+        if (a < 0.0 && b != floor(b)) MERR(CALC_ERR_IMAGINARY, "Imaginary result");
+        if (a == 0.0 && b < 0.0) MERR(CALC_ERR_DIV_ZERO, "Division by zero");   /* 0^-1 */
+        stack[*top] = pow(a, b);
+        break;
+    case MATH_OP_NPR: {
+        if (!is_count(a, 1e9) || !is_count(b, 1e9)) MERR(CALC_ERR_DOMAIN, "Domain error: nPr");
+        double v = calc_npr((int)a, (int)b);
+        if (isnan(v)) MERR(CALC_ERR_DOMAIN, "Domain error: nPr");
+        stack[*top] = v;
+        break;
+    }
+    case MATH_OP_NCR: {
+        if (!is_count(a, 1e9) || !is_count(b, 1e9)) MERR(CALC_ERR_DOMAIN, "Domain error: nCr");
+        double v = calc_ncr((int)a, (int)b);
+        if (isnan(v)) MERR(CALC_ERR_DOMAIN, "Domain error: nCr");
+        stack[*top] = v;
+        break;
+    }
+    default: break;
+    }
+#undef MERR
+    is_matrix[*top] = false;
+    return true;
+}
+
+/*---------------------------------------------------------------------------
+ * Stage 3 — RPN evaluator helpers
+ *--------------------------------------------------------------------------*/
+
+/* 1=pushed (caller should continue), 0=not a push operand (fall through to dispatch), -1=error. */
+static int rpn_eval_push(CalcContext_t *ctx, const MathToken_t *tok,
+                          double x_val, double t_val,
+                          double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+{
+    MathTokenType_t tt = tok->type;
+    if (tt == MATH_NUMBER)
+        return rpn_push(stack, is_matrix, top, tok->value, false, res) ? 1 : -1;
+    if (tt == MATH_VAR_X)
+        return rpn_push(stack, is_matrix, top, x_val, false, res) ? 1 : -1;
+    if (tt == MATH_VAR_T)
+        return rpn_push(stack, is_matrix, top, t_val, false, res) ? 1 : -1;
+    if (tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y4) {
+        uint8_t idx = (uint8_t)(tt - MATH_VAR_Y1);
+        double y_val = 0.0;
+        if (ctx->y_equations != NULL && idx < ctx->y_count &&
+            ctx->y_equations[idx][0] != '\0' && ctx->y_depth == 0) {
+            /* A Y= function is evaluated at the same X; it may not refer to
+             * another Y= function (guidebook ERROR 17), so one level is enough
+             * and one workspace serves it. */
+            ctx->y_depth++;
+            CalcResult_t yr;
+            CalcError_t perr = Calc_Parse(ctx, ctx->y_equations[idx], false, &ctx->work[1]);
+            if (perr == CALC_OK) {
+                yr = Calc_Eval(ctx, &ctx->work[1], x_val, 0.0);
+            } else {
+                yr = (CalcResult_t){ 0.0, CALC_OK, "", false, 0, 0 };
+                CalcEval_SetError(&yr, perr, "Syntax error");
+            }
+            ctx->y_depth--;
+            if (yr.error != CALC_OK) { *res = yr; return -1; }
+            y_val = yr.value;
+        }
+        return rpn_push(stack, is_matrix, top, y_val, false, res) ? 1 : -1;
+    }
+    if (tt == MATH_MATRIX_VAL)
+        return rpn_push(stack, is_matrix, top, tok->value, true, res) ? 1 : -1;
+    return 0;
+}
+
+/* 1=handled (caller should continue), 0=not a special op (fall through), -1=error.
+ * Covers R>P / P>R (coordinate conversion with variable side-effects) and nDeriv. */
+static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok,
+                              double *stack, bool *is_matrix, int *top,
+                              const GraphEquation_t *nderiv_eq, CalcResult_t *res)
+{
+    MathTokenType_t tt = tok.type;
+    if (tt == MATH_FUNC_R_TO_P || tt == MATH_FUNC_P_TO_R) {
+        if (*top < 1) { CalcEval_SetError(res, CALC_ERR_SYNTAX, "Syntax error"); return -1; }
+        double b = stack[(*top)--];
+        double a = stack[*top];
+        if (tt == MATH_FUNC_R_TO_P) {
+            double r     = sqrt(a * a + b * b);
+            double theta = atan2(b, a);
+            if (ctx->degrees) theta *= (180.0 / CALC_PI_VALUE); /* degrees ↔ radians */
+            ctx->vars['R' - 'A'] = r;
+            ctx->vars[26]        = theta;
+            stack[*top] = r;
+        } else {
+            double theta_rad = ctx->degrees ? b * (CALC_PI_VALUE / 180.0) : b;
+            double x = a * cos(theta_rad);
+            double y = a * sin(theta_rad);
+            ctx->vars['X' - 'A'] = x;
+            ctx->vars['Y' - 'A'] = y;
+            stack[*top] = x;
+        }
+        is_matrix[*top] = false;
+        return 1;
+    }
+    if (tt == MATH_FUNC_NDERIV) {
+        /* Stack on entry (3-arg form): [X_ref, val] (top = val).
+         * Stack on entry (4-arg form): [X_ref, val, eps] (top = eps).
+         * tok.value == 1.0 signals the optional 4th ΔX argument was supplied;
+         * tok.value == 0.0 means no ΔX — fall back to the default 1e-3. */
+        bool has_eps_arg = (tok.value != 0.0);
+        int min_stack    = has_eps_arg ? 2 : 1;
+        if (*top < min_stack) { CalcEval_SetError(res, CALC_ERR_SYNTAX, "Syntax error"); return -1; }
+        double eps = 1e-3;
+        if (has_eps_arg) {
+            eps = stack[(*top)--];
+            if (eps <= 0.0 || !isfinite(eps)) eps = 1e-3;
+        }
+        double val = stack[(*top)--];
+        (*top)--; /* discard X_ref */
+        const TokenList_t *f = (const TokenList_t *)nderiv_eq;
+        CalcResult_t fp = CalcEval_Rpn(ctx, f, val + eps, 0.0, NULL);
+        if (fp.error != CALC_OK) { *res = fp; return -1; }
+        CalcResult_t fm = CalcEval_Rpn(ctx, f, val - eps, 0.0, NULL);
+        if (fm.error != CALC_OK) { *res = fm; return -1; }
+        double deriv = (fp.value - fm.value) / (2.0 * eps);
+        return rpn_push(stack, is_matrix, top, deriv, false, res) ? 1 : -1;
+    }
+    return 0;
+}
+
+/*---------------------------------------------------------------------------
+ * Stage 3 — RPN evaluator
+ *--------------------------------------------------------------------------*/
+
+/* Apply one operator or function token to the stack. */
+static bool eval_operator(CalcContext_t *ctx, MathTokenType_t tt, double *stack, bool *is_matrix, int *top,
+                          double deg_factor, CalcResult_t *res)
+{
+    /* Route ADD/SUB/MUL to matrix handler when either operand is a matrix */
+    bool mat_arith = (tt == MATH_OP_ADD || tt == MATH_OP_SUB || tt == MATH_OP_MUL)
+                     && *top >= 1 && (is_matrix[*top] || is_matrix[*top - 1]);
+    /* Route NEG to matrix handler when the operand is a matrix */
+    bool mat_neg = (tt == MATH_OP_NEG) && *top >= 0 && is_matrix[*top];
+    /* Route POW to matrix handler when the base (below exponent) is a matrix */
+    bool mat_pow = (tt == MATH_OP_POW) && *top >= 1 && is_matrix[*top - 1];
+
+    bool ok;
+    if (tt == MATH_OP_TRANSPOSE || tt == MATH_FUNC_DET     ||
+        tt == MATH_FUNC_ROWSWAP || tt == MATH_FUNC_ROWPLUS  ||
+        tt == MATH_FUNC_MROW    || tt == MATH_FUNC_MROWPLUS ||
+        tt == MATH_FUNC_ROUND   || mat_arith)
+    {
+        ok = eval_matrix_func(ctx->matrices, tt, stack, is_matrix, top, res);
+    } else if (mat_neg) {
+        ok = eval_mat_negate(ctx->matrices, stack, is_matrix, top, res);
+    } else if (mat_pow) {
+        ok = eval_mat_pow(ctx->matrices, stack, is_matrix, top, res);
+    } else if (tt == MATH_OP_NEG  || tt == MATH_OP_FACT   ||
+               tt == MATH_OP_DEGREE || tt == MATH_OP_RADIAN ||
+               is_function(tt)) {
+        ok = eval_unary_func(ctx, tt, stack, is_matrix, top, deg_factor, res);
+    } else if (tt == MATH_OP_EQ  || tt == MATH_OP_NEQ || tt == MATH_OP_GT  ||
+               tt == MATH_OP_GTE || tt == MATH_OP_LT  || tt == MATH_OP_LTE) {
+        ok = eval_comparison(tt, stack, is_matrix, top, res);
+    } else {
+        ok = eval_binary_op(tt, stack, is_matrix, top, res);
+    }
+    return ok;
+}
+
+CalcResult_t CalcEval_Rpn(CalcContext_t *ctx, const TokenList_t *rpn,
+                                double x_val, double t_val, const GraphEquation_t *nderiv_eq)
+{
+    CalcResult_t res = { 0.0, CALC_OK, "", false, 0, 0 };
+
+    double stack[CALC_MAX_STACK];
+    bool  is_matrix[CALC_MAX_STACK];
+    int   top = -1;
+
+    double deg_factor = ctx->degrees ? (CALC_PI_VALUE / 180.0) : 1.0;
+
+    for (int i = 0; i < rpn->count; i++) {
+        MathToken_t     tok = rpn->tokens[i];
+        MathTokenType_t tt  = tok.type;
+
+        int r = rpn_eval_push(ctx, &tok, x_val, t_val, stack, is_matrix, &top, &res);
+        if (r < 0) return res;
+        if (r == 0) {
+            r = rpn_eval_special(ctx, tok, stack, is_matrix, &top, nderiv_eq, &res);
+            if (r < 0) return res;
+        }
+        if (r == 0 && !eval_operator(ctx, tt, stack, is_matrix, &top, deg_factor, &res)) return res;
+
+        /* Every intermediate result must stay in range, as on the TI-81. */
+        if (top >= 0 && !is_matrix[top] && !rpn_check_range(&stack[top], &res)) return res;
+    }
+
+    if (top != 0) {
+        res.error = CALC_ERR_SYNTAX;
+        strncpy(res.error_msg, "Syntax error", sizeof(res.error_msg) - 1);
+        return res;
+    }
+
+    if (is_matrix[0]) {
+        res.has_matrix = true;
+        res.matrix_idx = (uint8_t)round_to_int(stack[0]);
+    } else {
+        res.value = stack[0];
+    }
+    return res;
+}

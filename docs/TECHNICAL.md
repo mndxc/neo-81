@@ -15,7 +15,11 @@ App/                            ← Custom application code (never touched by Cu
   Src/
     app_init.c                  RTOS object creation, hardware bring-up, LVGL init, render loop
     calculator_core.c           Calculator UI, token processing, expression building
-    calc_engine.c               Expression parser and evaluator (shunting-yard + RPN); no state of its own
+    calc_engine.c               The maths engine's entry points (Calc_Parse/Eval/Evaluate); no state of its own
+    calc_parse.c                Engine stage 1: string -> postfix (tokenizer, implied multiplication, shunting-yard)
+    calc_eval.c                 Engine stage 2: postfix -> result (RPN stack, range and domain rules)
+    calc_matrix.c               Matrix arithmetic (det, inverse, row operations)
+    calc_format.c               Results and error names as the TI-81 shows them
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
     calc_store.c                Store instructions "value->dest" (STO), for the home screen and programs
     crc32.c                     CRC-32 for saved data
@@ -61,6 +65,7 @@ App/                            ← Custom application code (never touched by Cu
     app_init.h                  App_RTOS_Init() and App_DefaultTask_Run() declarations
     app_common.h                Shared types, handles and function declarations
     calc_engine.h               Math engine interface and CalcContext_t
+    calc_engine_internal.h      Shared by the engine's own files only: token list, number rules, operator table
     calc_state.h                CalcState_Get(), CalcState_SetAnsValue/Matrix()
     calc_store.h                CalcStore_Find(), CalcStore_Execute()
     crc32.h                     Crc32_Compute()
@@ -515,7 +520,7 @@ Each new function requires four small additions:
 1. `keypad_map.h` — add `TOKEN_XXX` to the `Token_t` enum
 2. `keypad_map.c` — map the token to a physical key in `TI81_LookupTable`
 3. `key_text.c` — the text the key inserts (TI-81 style, no `(`: `"sin "`, `"√"`)
-4. `calc_engine.c` — the name in the tokenizer's function table, the computation in `eval_unary_func()`; a test in `test_calc_engine.c` and, if the guidebook has an example, a line in `test_guidebook.c`
+4. `calc_parse.c` — the name in `k_functions[]`; `calc_eval.c` — the computation in `eval_unary_func()`; a test in `test_calc_engine.c` and, if the guidebook has an example, a line in `test_guidebook.c`
 
 The shunting-yard algorithm never needs to change.
 

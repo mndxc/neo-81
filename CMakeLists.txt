@@ -71,6 +71,10 @@ set(APP_SOURCES
     App/Src/key_text.c
     App/Src/ui_math_menu.c
     App/Src/calc_engine.c
+    App/Src/calc_eval.c
+    App/Src/calc_format.c
+    App/Src/calc_matrix.c
+    App/Src/calc_parse.c
     App/Src/calc_state.c
     App/Src/calc_store.c
     App/Src/crc32.c

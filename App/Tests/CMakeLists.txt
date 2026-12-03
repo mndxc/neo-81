@@ -99,7 +99,7 @@ function(neo81_fuzz name)
 endfunction()
 
 # Groups of sources that travel together.
-set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
+set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_parse.c ${SRC}/calc_eval.c ${SRC}/calc_matrix.c ${SRC}/calc_format.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
 set(PLATFORM    ${CMAKE_CURRENT_SOURCE_DIR}/platform_test.c)
 set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
 
