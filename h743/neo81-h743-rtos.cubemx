@@ -1,0 +1,15 @@
+# FreeRTOS options, applied by "h743/generate.sh rtos" to an .ioc whose
+# FreeRTOS is already on (CMSIS_V2, set in the GUI). Values match the F429
+# build (Core/Inc/FreeRTOSConfig.h); recursive mutexes and counting
+# semaphores are already on by default under CMSIS_V2.
+#
+set ip parameters FREERTOS configTOTAL_HEAP_SIZE 65536
+set ip parameters FREERTOS configCHECK_FOR_STACK_OVERFLOW 2
+set ip parameters FREERTOS configUSE_RECURSIVE_MUTEXES 1
+set ip parameters FREERTOS configUSE_COUNTING_SEMAPHORES 1
+set ip parameters FREERTOS configUSE_APPLICATION_TASK_TAG 1
+set ip parameters FREERTOS configUSE_IDLE_HOOK 1
+set ip parameters FREERTOS configUSE_MALLOC_FAILED_HOOK 1
+# The default task runs App_DefaultTask_Run(): 4096 words, as on the F429.
+# 24 = osPriorityNormal. Takes effect at the next load, so generate after saving.
+set ip parameters FREERTOS Tasks01 defaultTask,24,4096,StartDefaultTask,Default,NULL,Dynamic,NULL,NULL

@@ -5,8 +5,8 @@
 # hardware/h7b0-board/PIN_PLAN.md; settings follow hardware/h7b0-board/IC_GUIDE.md
 # (section cited per block). h743/check_pins.py checks the result against PIN_PLAN.
 #
-# Two settings this CLI cannot make (see h743/README.md, "GUI step"):
-#   FreeRTOS CMSIS_V1, and MPU region 1 (the FMC bank as Device memory).
+# FreeRTOS can't be turned on from the CubeMX command line: that is one GUI
+# click, after which h743/neo81-h743-rtos.cubemx sets its options (README).
 # Left to firmware on purpose: LSE and its drive level (per silicon revision),
 # the CRS sync source, the REV_ID check, FMCEN, D-cache, the two-bank linker
 # script, and USART2 (PA2/PA3 stay analog until the Pi is powered).
@@ -158,8 +158,21 @@ clock set USART16Mult D2PPRE2CLK
 clock set CKPERSource HSIDivClk
 clock set ADCMult CKPERClk
 clock resolution
-# ---- Cortex-M7: I-cache on. D-cache and MPU region 1: see the header ----
+# ---- Cortex-M7: I-cache on (D-cache: firmware) ----------------------------
 set ip parameters CORTEX_M7 CPU_ICache Enabled
+# MPU region 1: the FMC bank as shared Device memory, no execute (IC_GUIDE s8
+# rule 3). Needed: the default region 0 makes 0x60000000-0xDFFFFFFF no-access.
+# Only the GUI's key names (*_S-...Region1_Settings_S) reach the generated code.
+set ip parameters CORTEX_M7 Enable_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_REGION_ENABLE
+set ip parameters CORTEX_M7 BaseAddress_S-Cortex_Memory_Protection_Unit_Region1_Settings_S 0x60000000
+set ip parameters CORTEX_M7 Size_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_REGION_SIZE_1MB
+set ip parameters CORTEX_M7 SubRegionDisable_S-Cortex_Memory_Protection_Unit_Region1_Settings_S 0x0
+set ip parameters CORTEX_M7 TypeExtField_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_TEX_LEVEL0
+set ip parameters CORTEX_M7 AccessPermission_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_REGION_FULL_ACCESS
+set ip parameters CORTEX_M7 DisableExec_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_INSTRUCTION_ACCESS_DISABLE
+set ip parameters CORTEX_M7 IsShareable_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_ACCESS_SHAREABLE
+set ip parameters CORTEX_M7 IsCacheable_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_ACCESS_NOT_CACHEABLE
+set ip parameters CORTEX_M7 IsBufferable_S-Cortex_Memory_Protection_Unit_Region1_Settings_S MPU_ACCESS_BUFFERABLE
 # ---- GPIO details: labels, levels, pulls, speeds, edges -------------------
 set gpio parameters PD13 GPIO_Label LCD_RESX
 set gpio parameters PD13 PinState GPIO_PIN_RESET
