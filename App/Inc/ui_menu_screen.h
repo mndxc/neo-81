@@ -25,20 +25,8 @@
 #ifndef UI_MENU_SCREEN_H
 #define UI_MENU_SCREEN_H
 
-#ifdef HOST_TEST
-#  include "app_common.h"
-#  include "menu_state.h"
-#  include <stdint.h>
-#  include <stdbool.h>
-#  include <stddef.h>
-typedef struct { int dummy; } lv_obj_t;
-#  ifndef MENU_VISIBLE_ROWS
-#    define MENU_VISIBLE_ROWS  7
-#  endif
-#else
-#  include "ui_shared.h"
-#  include "menu_state.h"
-#endif
+#include "ui_shared.h"
+#include "menu_state.h"
 
 /* Maximum tabs rendered in the visual tab bar. */
 #define MENU_SCREEN_MAX_TABS   5

@@ -27,12 +27,6 @@
 #include "calc_mode_topology.h"
 #include "mode_dispatcher.h"
 
-/* -------------------------------------------------------------------------
- * External symbol definitions required by calculator_core.c under HOST_TEST.
- * Mirror test_normal_mode.c exactly so the same set of linked .c files works.
- * ---------------------------------------------------------------------- */
-
-
 /* Invariants :
  *   - calc_mode_topology_validate() must return true iff every CalcMode_t value in
  *     [0, MODE_COUNT) appears in exactly one of k_route_table[] or known_special_cases[];

@@ -6,16 +6,7 @@
 #define GRAPH_MODULE_H
 
 #include "app_common.h"   /* GraphState_t, StatData_t */
-#ifndef HOST_TEST
-#  include "lvgl.h"
-#else
-   /* Minimal type stub — full stubs are in graph_render_test_stubs.h (included
-    * by graph.c); graph.h only needs lv_obj_t for the Graph_Init signature. */
-#  ifndef LV_OBJ_T_DEFINED
-#    define LV_OBJ_T_DEFINED
-     typedef struct lv_obj_s { int dummy; } lv_obj_t;
-#  endif
-#endif
+#include "lvgl.h"
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -176,8 +167,6 @@ int32_t Graph_MathYToPx(double y);
  * Reads the current CalcMode_t and delegates to the appropriate per-mode
  * handler (handle_yeq_mode, handle_trace_mode, etc.).  Owns the full
  * round-trip: mode check → handler → optional re-render.
- *
- * Not compiled in HOST_TEST builds (graph_ui.h / lvgl.h unavailable there).
  */
 bool Graph_HandleKey(Token_t t);
 

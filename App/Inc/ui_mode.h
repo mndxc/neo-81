@@ -46,12 +46,7 @@ void UiMode_SetRow(uint8_t row, uint8_t val);
 
 /*---------------------------------------------------------------------------
  * Public API
- * Functions that reference LVGL types are guarded so this header is safe
- * to include in HOST_TEST builds before LVGL stubs are loaded.
  *---------------------------------------------------------------------------*/
-
-#ifndef HOST_TEST
-#  include "lvgl.h"
 
 /**
  * @brief  Hide the MODE overlay screen. Caller holds Platform_LvglLock().
@@ -83,7 +78,5 @@ bool handle_mode_screen(Token_t t);
  *         Must be called under Platform_LvglLock().
  */
 void ui_update_mode_display(void);
-
-#endif /* !HOST_TEST */
 
 #endif /* UI_MODE_H */

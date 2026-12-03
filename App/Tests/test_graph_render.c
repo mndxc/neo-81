@@ -10,10 +10,9 @@
  *
  * What is tested (F3 from docs/architecture_review_2026-04-30.md):
  *   Graph_Render() calls Calc_Parse() once per active equation and Calc_Eval()
- *   once per pixel column (320 columns).  Under HOST_TEST, the SDRAM pixel
- *   buffers in graph.c and graph_draw.c are redirected to in-memory static
- *   arrays.  Platform_GraphFrame(PLATFORM_FRAME_PLOT) exposes the pixel buffer so tests can assert
- *   exact RGB565 values at known canvas coordinates.
+ *   once per pixel column (320 columns). It draws on the real LVGL canvas,
+ *   headless; Platform_GraphFrame(PLATFORM_FRAME_PLOT) is its pixel buffer,
+ *   so tests can assert exact RGB565 values at known canvas coordinates.
  *
  *   1. Smoke test   — no equations, no axes in window → all pixels are black.
  *   2. Constant eq  — Y1="5" → flat row of Y1-colour pixels at the expected row.
@@ -29,23 +28,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* LVGL stubs must come before graph.h so lv_color_t etc. are available. */
-#include "graph_render_test_stubs.h"
 #include "graph.h"
+#include "ui_test.h"
 #include "graph_coord.h"     /* graph_coord_* inline transforms */
 #include "ui_palette.h"      /* COLOR_CURVE_Y1 for expected pixel value */
 #include "calc_test_ctx.h"
 
-/* -------------------------------------------------------------------------
- * Stubs for calculator_core.c symbols referenced by graph.c / graph_draw.c
- * ---------------------------------------------------------------------- */
-
-
-/* -------------------------------------------------------------------------
- * Test accessor declared in graph.c's HOST_TEST section
- * ---------------------------------------------------------------------- */
-
-#include "platform.h"
+#include "platform.h"   /* Platform_GraphFrame: the pixels Graph_Render draws */
 
 /* -------------------------------------------------------------------------
  * Expected Y1 curve colour
@@ -269,6 +258,8 @@ static void test_render_invalid_expression(void)
 
 void setUp(void)
 {
+    static bool booted;
+    if (!booted) { UiTest_Start(); booted = true; }   /* creates the graph canvas */
 }
 
 void tearDown(void) {}

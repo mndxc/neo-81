@@ -6,40 +6,6 @@
 #include "ui_menu_screen.h"
 #include <string.h>
 
-/* -------------------------------------------------------------------------
- * HOST_TEST: stub out all LVGL-dependent functions so the navigation logic
- * (HandleToken, IsMenuOpeningKey, DefaultExtra) can be unit-tested on the host.
- * ------------------------------------------------------------------------- */
-
-#ifdef HOST_TEST
-
-void Platform_LvglLock(void);
-void Platform_LvglUnlock(void);
-
-void MenuScreen_Init(MenuScreen_t *ms, const MenuScreenDesc_t *desc,
-                     lv_obj_t *parent)
-{
-    (void)parent;
-    memset(ms, 0, sizeof(*ms));
-    ms->desc       = desc;
-    ms->active_tab = desc->default_tab;
-}
-
-void MenuScreen_SetTab(MenuScreen_t *ms, uint8_t idx)
-{
-    ms->active_tab    = idx;
-    ms->nav.cursor    = 0;
-    ms->nav.scroll    = 0;
-}
-
-void MenuScreen_ResetAndShow(MenuScreen_t *ms)
-{
-    MenuScreen_SetTab(ms, ms->desc->default_tab);
-}
-
-void MenuScreen_UpdateDisplay(MenuScreen_t *ms) { (void)ms; }
-
-#else /* !HOST_TEST — full LVGL implementation */
 
 #include "ui_palette.h"
 
@@ -158,10 +124,9 @@ void MenuScreen_UpdateDisplay(MenuScreen_t *ms)
         lv_obj_add_flag(ms->scroll_ind[1], LV_OBJ_FLAG_HIDDEN);
 }
 
-#endif /* HOST_TEST */
 
 /* -------------------------------------------------------------------------
- * Navigation logic — shared between HOST_TEST and production builds.
+ * Navigation logic
  * No LVGL calls here except Platform_LvglLock/unlock wrappers around SetTab/UpdateDisplay.
  * ------------------------------------------------------------------------- */
 

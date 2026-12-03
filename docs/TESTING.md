@@ -26,15 +26,16 @@ infinite loop is a failure, not a hung CI job.
 | `calc_history` | The history ring: the screen-only CLEAR, and a thousand commits without emptying |
 | `calc_engine` | Tokenizer, order of evaluation, RPN evaluator, number formatting (10 digits, Sci, Eng, Fix), range and error rules, matrices, property checks (sin² + cos² = 1 over random angles) |
 | `parse_eval` | The parse-once / evaluate-many API used by graphing, against `Calc_Evaluate` |
+| `calc_store` | STO (`value->dest`): variables, θ, matrices, elements with expression subscripts, data points; the guidebook's error for each bad store |
 | `error_codes` | `ERROR nn` strings and the cursor offset of syntax errors |
 | `param`, `yvars` | Parametric equations (T) and Y₁–Y₄ references |
 | `stat` | 1-Var statistics and the four regressions |
 | `expr_util`, `expr_buffer` | The expression buffer: UTF-8 cursor movement, insert and overwrite, overflow |
-| `normal_mode`, `mode_topology` | Home-screen key handling; every mode has exactly one route |
-| `menu_state`, `ui_menu_screen` | Menu navigation |
-| `prgm_exec`, `prgm_cmd_table` | The program interpreter |
-| `persist_roundtrip` | Saved data: round trip, CRC-32, every single-bit corruption detected, every save cut off by power loss rejected |
-| `graph_render` | Function plotting into an in-memory framebuffer, pixel by pixel |
+| `normal_mode`, `mode_topology` | Home-screen key handling, stores key by key; every mode has exactly one route |
+| `menu_state`, `ui_menu_screen` | Menu navigation, and what the menu draws (rows, scroll arrows) |
+| `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
+| `persist_roundtrip` | Saved data: CRC-32, every single-bit corruption detected, every save cut off by power loss rejected; the whole calculator's state through a save and a power cycle; RESET's defaults |
+| `graph_render` | Function plotting on the real LVGL canvas, pixel by pixel |
 
 ### Guidebook examples
 
@@ -65,7 +66,13 @@ shared with the [simulator](../sim/README.md)) and go in through
 `Process_Hardware_Key()`, so 2nd and ALPHA resolve as on the device. Every
 key is followed by an LVGL refresh, so the drawing code runs too: under the
 sanitizers in CI, an out-of-bounds write in a screen is a failing test. A
-suite built this way is `neo81_ui_test(<name>)` in `App/Tests/CMakeLists.txt`.
+suite built this way is `neo81_ui_test(<name>)` in `App/Tests/CMakeLists.txt`;
+every suite that needs more than the maths engine or the expression buffer
+is one.
+
+There is no test-only build of any module: no `HOST_TEST`, no stand-in
+headers. A test runs the code the board runs, so it cannot pass against a
+stub that has drifted from the real function.
 
 LVGL's heap is larger here than on the device (512 KB, not 128 KB): its
 objects hold pointers, which are twice as wide on a 64-bit PC. The host
@@ -89,8 +96,8 @@ case failed.
 
 | Target | Input | Must hold |
 |---|---|---|
-| `fuzz_calc` | any expression | `Calc_Evaluate` returns; a result is finite, below 1E100, and formats in 16 characters |
-| `fuzz_prgm` | any program body | the interpreter finishes, stops or waits for input (inputs with `Goto` are skipped: a backward `Goto` is a legal endless loop) |
+| `fuzz_calc` | any expression or store (`CalcStore_Execute`) | it returns; a result is finite, below 1E100, and formats in 16 characters |
+| `fuzz_prgm` | any program body, on the whole calculator | the interpreter finishes, stops or waits for input (inputs with `Goto` are skipped: a backward `Goto` is a legal endless loop) |
 | `fuzz_persist` | any bytes, short inputs padded as erased FLASH | `Persist_Validate` accepts exactly the blocks `Persist_Save` would write |
 
 Each builds two ways. `fuzz_<name>` links a small portable driver that feeds

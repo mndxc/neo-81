@@ -33,21 +33,17 @@ add_library(unity STATIC ${UNITY_DIR}/unity.c)
 target_include_directories(unity PUBLIC ${UNITY_DIR})
 target_compile_definitions(unity PUBLIC UNITY_INCLUDE_DOUBLE)
 
-# neo81_test(<name> [HOST_TEST] SOURCES <files...>)
+# neo81_test(<name> [SOURCES <files...>])
 #   Builds test_<name> from test_<name>.c plus the listed sources and registers
-#   it with CTest. HOST_TEST compiles with -DHOST_TEST=1 for modules that swap
-#   in test stubs for LVGL / RTOS / HAL.
+#   it with CTest. The sources are compiled exactly as for the firmware.
 function(neo81_test name)
-    cmake_parse_arguments(T "HOST_TEST" "" "SOURCES" ${ARGN})
+    cmake_parse_arguments(T "" "" "SOURCES" ${ARGN})
     set(target test_${name})
     add_executable(${target} test_${name}.c ${T_SOURCES})
     target_include_directories(${target} PRIVATE
         ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_options(${target} PRIVATE ${NEO81_WARNINGS})
     target_link_libraries(${target} PRIVATE unity m)
-    if(T_HOST_TEST)
-        target_compile_definitions(${target} PRIVATE HOST_TEST=1)
-    endif()
     if(COVERAGE)
         target_compile_options(${target} PRIVATE --coverage)
         target_link_options(${target} PRIVATE --coverage)
@@ -67,14 +63,14 @@ function(neo81_sanitize target)
     endif()
 endfunction()
 
-# neo81_fuzz(<name> [HOST_TEST] [APP] [SOURCES <files...>])
+# neo81_fuzz(<name> [APP] [SOURCES <files...>])
 #   fuzz/fuzz_<name>.c is the target (LLVMFuzzerTestOneInput) and
 #   fuzz/fuzz_dict_<name>.c its seeds and dictionary. Always builds
 #   fuzz_<name> with the portable driver and runs it as a test; with FUZZ=ON
 #   also builds libfuzz_<name> against libFuzzer. APP: against the whole
 #   calculator (neo81_app's sources), as neo81_ui_test does.
 function(neo81_fuzz name)
-    cmake_parse_arguments(F "HOST_TEST;APP" "" "SOURCES" ${ARGN})
+    cmake_parse_arguments(F "APP" "" "SOURCES" ${ARGN})
     if(F_APP)
         list(APPEND F_SOURCES ${NEO81_APP_SOURCES})
     endif()
@@ -95,9 +91,6 @@ function(neo81_fuzz name)
         target_link_libraries(${t} PRIVATE m)
         if(F_APP)
             target_link_libraries(${t} PRIVATE lvgl_host)
-        endif()
-        if(F_HOST_TEST)
-            target_compile_definitions(${t} PRIVATE HOST_TEST=1)
         endif()
     endforeach()
     neo81_sanitize(${target})
@@ -147,27 +140,27 @@ neo81_test(calc_store     SOURCES ${ENGINE})
 neo81_test(error_codes    SOURCES ${ENGINE})
 neo81_test(param          SOURCES ${ENGINE})
 neo81_test(yvars          SOURCES ${ENGINE})
-neo81_test(stat           HOST_TEST SOURCES ${SRC}/calc_stat.c ${ENGINE})
+neo81_test(stat           SOURCES ${SRC}/calc_stat.c ${ENGINE})
 
 # --- Expression buffer ------------------------------------------------------
-neo81_test(expr_util      HOST_TEST SOURCES ${SRC}/expr_util.c)
-neo81_test(expr_buffer    HOST_TEST SOURCES ${EXPR})
+neo81_test(expr_util      SOURCES ${SRC}/expr_util.c)
+neo81_test(expr_buffer    SOURCES ${EXPR})
 neo81_test(calc_history   SOURCES ${SRC}/calc_history.c)
 
 # --- Persistence and programs -----------------------------------------------
-neo81_test(persist_roundtrip HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})
+neo81_ui_test(persist_roundtrip)
 neo81_ui_test(prgm_exec)
 neo81_ui_test(prgm_cmd_table)
 
 # --- Menus, key handling, rendering -----------------------------------------
-neo81_test(menu_state     HOST_TEST SOURCES ${SRC}/menu_state.c)
-neo81_test(ui_menu_screen HOST_TEST SOURCES ${SRC}/ui_menu_screen.c ${SRC}/menu_state.c)
+neo81_test(menu_state     SOURCES ${SRC}/menu_state.c)
+neo81_ui_test(ui_menu_screen)
 neo81_ui_test(normal_mode)
 neo81_ui_test(mode_topology)
-neo81_test(graph_render   HOST_TEST SOURCES ${SRC}/graph.c ${SRC}/graph_draw.c ${PLATFORM} ${ENGINE})
+neo81_ui_test(graph_render)
 neo81_ui_test(guidebook)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})
 neo81_fuzz(prgm         APP)
-neo81_fuzz(persist      HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})
+neo81_fuzz(persist      APP)

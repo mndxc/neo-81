@@ -2,8 +2,8 @@
  * @file    test_ui_menu_screen.c
  * @brief   Host-side unit tests for MenuScreen_t navigation (ui_menu_screen.c).
  *
- * Compiled with HOST_TEST=1: MenuScreen_Init/UpdateDisplay/SetTab are no-ops
- * for LVGL; HandleToken navigation logic runs unchanged.
+ * Runs on the real LVGL, headless (ui_test.h): the menus are drawn, so the
+ * tests can check what is on screen as well as the cursor state.
  *
  * Build:
  *   cmake -S App/Tests -B build-tests && cmake --build build-tests
@@ -11,13 +11,10 @@
  */
 
 #include "unity.h"
-#include "../Inc/ui_menu_screen.h"
+#include "ui_menu_screen.h"
+#include "ui_test.h"
 #include <stdio.h>
 #include <string.h>
-
-/* Platform_LvglLock/unlock stubs required by HandleToken */
-void Platform_LvglLock(void)   {}
-void Platform_LvglUnlock(void) {}
 
 /* -------------------------------------------------------------------------- */
 /* Shared callback state                                                       */
@@ -180,10 +177,22 @@ static const MenuScreenDesc_t sib_desc = {
 /* Helper: init ms for a descriptor                                            */
 /* -------------------------------------------------------------------------- */
 
+/* Each test's menu gets a fresh screen; the previous one is deleted. */
+static lv_obj_t *s_screen;
+
 static void ms_init(MenuScreen_t *ms, const MenuScreenDesc_t *desc)
 {
-    MenuScreen_Init(ms, desc, NULL);
+    if (s_screen != NULL) lv_obj_delete(s_screen);
+    MenuScreen_Init(ms, desc, lv_screen_active());
+    s_screen = ms->screen;
 }
+
+static const char *row_text(const MenuScreen_t *ms, int row)
+{
+    return lv_label_get_text(ms->item_labels[row]);
+}
+
+static bool shown(lv_obj_t *obj) { return !lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN); }
 
 /* -------------------------------------------------------------------------- */
 /* Group 1: digit shortcuts                                                    */
@@ -242,6 +251,12 @@ static void test_up_down_scroll(void)
     MenuScreen_HandleToken(&ms, TOKEN_DOWN);
     MenuScreen_HandleToken(&ms, TOKEN_DOWN);
     TEST_ASSERT_EQUAL_INT_MESSAGE(9, ms.nav.scroll + ms.nav.cursor, "At last item: abs=9");
+
+    /* On screen: rows 4..0 (scroll 3), ↑ shown, ↓ not (nothing below) */
+    TEST_ASSERT_EQUAL_STRING("4:D", row_text(&ms, 0));
+    TEST_ASSERT_EQUAL_STRING("0:J", row_text(&ms, 6));
+    TEST_ASSERT_TRUE(shown(ms.scroll_ind[0]));
+    TEST_ASSERT_FALSE(shown(ms.scroll_ind[1]));
 
     /* Boundary: another DOWN does nothing */
     int prev_abs = (int)ms.nav.scroll + (int)ms.nav.cursor;
@@ -501,6 +516,8 @@ static void test_reset_and_show(void)
 
 void setUp(void)
 {
+    static bool booted;
+    if (!booted) { UiTest_Start(); booted = true; }
 }
 
 void tearDown(void) {}

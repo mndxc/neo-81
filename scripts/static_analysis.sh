@@ -9,9 +9,8 @@ cd "$(dirname "$0")/.."
 CHECKS=(--enable=warning,portability,performance --std=c11 --inline-suppr
         --quiet --error-exitcode=1)
 
-# The calculator's own code, in its host configuration (the LVGL / HAL
-# headers are not needed there).
-cppcheck "${CHECKS[@]}" -DHOST_TEST=1 \
+# The calculator's own code (cppcheck needs no LVGL or HAL headers).
+cppcheck "${CHECKS[@]}" \
     -IApp/Inc -IApp/HW/Keypad -IApp/Tests \
     App/Src App/HW/Keypad/keypad_map.c
 

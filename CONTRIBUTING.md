@@ -63,7 +63,7 @@ A breaking change is one that could make **saved state or stored programs** misb
 | `PersistBlock_t` layout | Bump `PERSIST_VERSION` in `persist.h`; add a migration case in `Persist_Load()`; update the size assertion in `test_persist_roundtrip.c`; add a row to the persist versions table in [docs/TECHNICAL.md](docs/TECHNICAL.md) |
 | A `CalcMode_t` value | Don't remove a value that can be stored in `PersistBlock_t`; first add a migration in `Persist_Load()` that remaps it |
 | A PRGM command or token | Keep handling the old token for at least one version (show `Disp "REMOVED"` or do nothing, never crash); mark it "Removed in vN" in [docs/PRGM_COMMANDS.md](docs/PRGM_COMMANDS.md) instead of deleting the row |
-| A public function | Update its test stubs in `App/Tests/` in the same commit; check every call site in `App/Src/`, `App/Tests/` and `Core/` |
+| A public function | Update its tests in `App/Tests/` in the same commit; check every call site in `App/Src/`, `App/Tests/`, `sim/` and `Core/` |
 
 ---
 

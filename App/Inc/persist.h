@@ -166,7 +166,6 @@ uint32_t Persist_Checksum(const PersistBlock_t *b);
  */
 bool Persist_Validate(const PersistBlock_t *b);
 
-#ifndef HOST_TEST
 /**
  * @brief  Read saved state from FLASH sector 10.
  * @return The block in FLASH if magic, version and checksum pass; NULL if the
@@ -187,17 +186,16 @@ const PersistBlock_t *Persist_Load(void);
  * while FLASH is busy on this single-bank device.
  */
 bool Persist_Save(PersistBlock_t *block);
-#endif /* HOST_TEST */
 
 /**
  * @brief  Snapshot all saveable calculator state into *out (zeroed first).
- *         Not available in HOST_TEST builds. Pass the result to Persist_Save().
+ *         Pass the result to Persist_Save().
  */
 void Persist_BuildBlock(PersistBlock_t *out);
 
 /**
  * @brief  Restore calculator state from a previously loaded block.
- *         Implemented in persist.c.  Not available in HOST_TEST builds.
+ *         Implemented in persist.c.
  */
 void Persist_ApplyBlock(const PersistBlock_t *block);
 

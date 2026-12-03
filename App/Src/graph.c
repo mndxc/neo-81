@@ -9,16 +9,10 @@
 #include "ui_palette.h"
 #include "calc_engine.h"
 #include "calculator_core.h"
-#ifndef HOST_TEST
-#  include "lvgl.h"
-   /* UI handler headers — only available in embedded builds */
-#  include "graph_ui.h"
-#  include "graph_ui_range.h"
-#  include "ui_graph_zoom.h"
-#else
-   /* Remaining LVGL stubs (lv_obj_t already defined by graph.h HOST_TEST guard) */
-#  include "graph_render_test_stubs.h"
-#endif
+#include "lvgl.h"
+#include "graph_ui.h"
+#include "graph_ui_range.h"
+#include "ui_graph_zoom.h"
 #include "calc_state.h"
 #include "platform.h"
 #include <math.h>
@@ -324,11 +318,7 @@ static void format_graph_coord(double val, char *buf, size_t len)
  */
 static void graph_render_setup(void)
 {
-#ifndef HOST_TEST
     lv_canvas_fill_bg(graph_canvas, lv_color_hex(COLOR_BLACK), LV_OPA_COVER);
-#else
-    memset(graph_buf, 0, (size_t)GRAPH_W * GRAPH_H * sizeof(uint16_t));
-#endif
     if (graph_state.grid_on) draw_grid();
     draw_axes();
     draw_ticks();
@@ -549,9 +539,7 @@ void Graph_Init(lv_obj_t *parent)
 
 void Graph_Render(void)
 {
-#ifndef HOST_TEST
     if (graph_canvas == NULL) return;
-#endif
 
     /* Guidebook p. 5-3: DRAW content is erased whenever the graph is replotted. */
     Graph_DrawLayerClear();
@@ -655,9 +643,7 @@ void Graph_InvalidateCache(void)
 
 void Graph_RenderParametric(void)
 {
-#ifndef HOST_TEST
     if (graph_canvas == NULL) return;
-#endif
     graph_render_setup();
 
     static const uint32_t pair_palette[GRAPH_NUM_PARAM] = {
@@ -1252,7 +1238,6 @@ int32_t Graph_MathYToPx(double y)
  * Unified graph-mode key dispatcher
  *--------------------------------------------------------------------------*/
 
-#ifndef HOST_TEST
 bool Graph_HandleKey(Token_t t)
 {
     switch (Calc_GetMode()) {
@@ -1269,4 +1254,3 @@ bool Graph_HandleKey(Token_t t)
     default:                      return false;
     }
 }
-#endif /* HOST_TEST */

@@ -8,22 +8,21 @@
  *    Persist_Validate.
  *  - Corrupting any single field causes Persist_Validate to return false.
  *  - Field values survive the round-trip (set → read back).
+ *  - The whole calculator survives a power cycle: state changed through the
+ *    keys and accessors, saved, wiped, loaded and applied comes back; RESET
+ *    restores the guidebook's defaults (p. 1-28).
  *
- * Build:
- *   cmake -S App/Tests -B build/tests && cmake --build build/tests
- *   ./build/tests/test_persist_roundtrip   # exits 0 on full pass
- *
- * HOST_TEST must be defined by the CMake target to exclude HAL dependencies.
+ * Runs against the whole calculator (neo81_app), headless.
  */
 
-#ifndef HOST_TEST
-#define HOST_TEST 1  /* CMake passes -DHOST_TEST=1; repeated here for IDEs */
-#endif
-
 #include "unity.h"
-#include "../Inc/persist.h"
+#include "persist.h"
 #include "crc32.h"
-#include "../Inc/calc_engine.h"
+#include "calc_engine.h"
+#include "calc_state.h"
+#include "graph.h"
+#include "ui_mode.h"
+#include "ui_test.h"
 #include "calc_test_ctx.h"
 #include <stdio.h>
 #include <string.h>
@@ -281,11 +280,75 @@ static void test_interrupted_and_old_saves_rejected(void)
 }
 
 /* -------------------------------------------------------------------------- */
+/* The whole calculator: save, power cycle, load                              */
+/* -------------------------------------------------------------------------- */
+
+static void test_state_survives_power_cycle(void)
+{
+    UiTest_Press("3 . 5 STO MATH ENTER");        /* 3.5->A */
+    UiTest_Press("MODE RIGHT ENTER CLEAR");      /* Sci */
+    strcpy(Graph_GetEquationBuf(0), "X^2");
+    Graph_SetWindow(-5, 5, -2, 8, 1, 1, 1);
+    CalcMatrix_t *b = &CalcState_Get()->matrices[1];
+    b->rows = 2; b->cols = 2; b->data[1][1] = 7.0;
+    TEST_ASSERT_EQUAL_INT(1, CalcState_Get()->notation);
+
+    static PersistBlock_t block;
+    Persist_BuildBlock(&block);
+    TEST_ASSERT_TRUE(Persist_Save(&block));
+
+    /* Power off: the live state is gone */
+    CalcState_Get()->vars[0] = 0;
+    CalcState_Get()->notation = 0;
+    UiMode_SetRow(0, 0);
+    Graph_GetEquationBuf(0)[0] = '\0';
+    Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
+    b->rows = 0; b->cols = 0; b->data[1][1] = 0;
+
+    const PersistBlock_t *saved = Persist_Load();
+    TEST_ASSERT_NOT_NULL(saved);
+    Persist_ApplyBlock(saved);
+
+    TEST_ASSERT_EQUAL_DOUBLE(3.5, CalcState_Get()->vars[0]);
+    TEST_ASSERT_EQUAL_INT(1, CalcState_Get()->notation);
+    uint8_t rows[MODE_ROW_COUNT];
+    UiMode_GetCommittedArray(rows, MODE_ROW_COUNT);
+    TEST_ASSERT_EQUAL_INT(1, rows[0]);
+    TEST_ASSERT_EQUAL_STRING("X^2", Graph_GetState()->equations[0]);
+    TEST_ASSERT_EQUAL_DOUBLE(-5.0, Graph_GetState()->x_min);
+    TEST_ASSERT_EQUAL_DOUBLE(8.0, Graph_GetState()->y_max);
+    TEST_ASSERT_EQUAL_INT(2, b->rows);
+    TEST_ASSERT_EQUAL_DOUBLE(7.0, b->data[1][1]);
+}
+
+/* RESET (guidebook p. 1-28): variables 0, MODE all first column (Radian),
+ * the standard RANGE, and the defaults saved so they survive a power cycle. */
+static void test_reset_restores_defaults(void)
+{
+    CalcState_Get()->vars[25] = 9.0;
+    UiMode_SetRow(2, 1);
+    CalcState_Get()->degrees = true;
+    Graph_SetWindow(-1, 1, -1, 1, 1, 1, 1);
+
+    Persist_Reset();
+
+    TEST_ASSERT_EQUAL_DOUBLE(0.0, CalcState_Get()->vars[25]);
+    TEST_ASSERT_FALSE(CalcState_Get()->degrees);
+    TEST_ASSERT_EQUAL_DOUBLE(-10.0, Graph_GetState()->x_min);
+    TEST_ASSERT_EQUAL_DOUBLE(10.0, Graph_GetState()->y_max);
+    const PersistBlock_t *saved = Persist_Load();
+    TEST_ASSERT_NOT_NULL(saved);
+    TEST_ASSERT_EQUAL_DOUBLE(-10.0, saved->graph.x_min);
+}
+
+/* -------------------------------------------------------------------------- */
 /* main                                                                         */
 /* -------------------------------------------------------------------------- */
 
 void setUp(void)
 {
+    static bool booted;
+    if (!booted) { UiTest_Start(); booted = true; }
 }
 
 void tearDown(void) {}
@@ -300,5 +363,7 @@ int main(void)
     RUN_TEST(test_block_properties);
     RUN_TEST(test_every_bit_flip_detected);
     RUN_TEST(test_interrupted_and_old_saves_rejected);
+    RUN_TEST(test_state_survives_power_cycle);
+    RUN_TEST(test_reset_restores_defaults);
     return UNITY_END();
 }

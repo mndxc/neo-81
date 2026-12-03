@@ -13,14 +13,12 @@
 #include "crc32.h"
 #include "platform.h"
 #include <string.h>
-#ifndef HOST_TEST
-#  include "calc_engine.h"
-#  include "ui_mode.h"          /* UiMode_GetCommittedArray, UiMode_RestoreCommittedArray, MODE_ROW_COUNT */
-#  include "graph.h"            /* Graph_GetState, Graph_Set*, Graph_GetEquationBuf, … */
-#  include "graph_ui_range.h"   /* graph_ui_get_zoom_x_fact, graph_ui_set_zoom_facts */
-#  include "ui_stat.h"          /* Stat_GetData, Stat_GetResults, Stat_SetData */
+#include "calc_engine.h"
 #include "calc_state.h"
-#endif
+#include "ui_mode.h"          /* UiMode_GetCommittedArray, UiMode_RestoreCommittedArray, MODE_ROW_COUNT */
+#include "graph.h"            /* Graph_GetState, Graph_Set*, Graph_GetEquationBuf, … */
+#include "graph_ui_range.h"   /* graph_ui_get_zoom_x_fact, graph_ui_set_zoom_facts */
+#include "ui_stat.h"          /* Stat_GetData, Stat_GetResults, Stat_SetData */
 
 uint32_t Persist_Checksum(const PersistBlock_t *b)
 {
@@ -40,8 +38,6 @@ bool Persist_Validate(const PersistBlock_t *b)
     if (Persist_Checksum(b) != b->checksum) return false;
     return true;
 }
-
-#ifndef HOST_TEST
 
 /*---------------------------------------------------------------------------
  * Build helpers — snapshot each subsystem into an out block
@@ -277,5 +273,3 @@ void Persist_Reset(void)
     Persist_ApplyBlock(&block);
     Persist_Save(&block);
 }
-
-#endif /* HOST_TEST */
