@@ -96,6 +96,31 @@ static void test_trace(void)
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_RANGE, UiTest_Mode());
 }
 
+/* ZOOM Box and Zoom In: a pixel cursor, moved by the arrows inside the
+ * screen (p. 3-14). */
+static void test_zoom_cursors(void)
+{
+    setup();
+    UiTest_Press("GRAPH ZOOM 1");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_ZBOX, UiTest_Mode());
+    int32_t px = Graph_GetZBoxState()->px, py = Graph_GetZBoxState()->py;
+    UiTest_Press("RIGHT RIGHT DOWN");
+    TEST_ASSERT_EQUAL_INT(px + 2, Graph_GetZBoxState()->px);
+    TEST_ASSERT_EQUAL_INT(py + 1, Graph_GetZBoxState()->py);
+    Graph_SetZBoxCursorPos(0, 0);
+    UiTest_Press("LEFT UP");
+    TEST_ASSERT_EQUAL_INT(0, Graph_GetZBoxState()->px);
+    TEST_ASSERT_EQUAL_INT(0, Graph_GetZBoxState()->py);
+
+    setup();
+    UiTest_Press("GRAPH ZOOM 2");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_ZOOM_CURSOR, UiTest_Mode());
+    Graph_SetZBoxCursorPos(GRAPH_W - 1, GRAPH_H - 1);
+    UiTest_Press("RIGHT DOWN LEFT UP");
+    TEST_ASSERT_EQUAL_INT(GRAPH_W - 2, Graph_GetZBoxState()->px);
+    TEST_ASSERT_EQUAL_INT(GRAPH_H - 2, Graph_GetZBoxState()->py);
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -104,5 +129,6 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_free_cursor);
     RUN_TEST(test_trace);
+    RUN_TEST(test_zoom_cursors);
     return UNITY_END();
 }

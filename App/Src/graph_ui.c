@@ -695,53 +695,34 @@ bool handle_yeq_mode(Token_t t)
 /* handle_zoom_mode: moved to ui_graph_zoom.c */
 /* handle_zoom_factors_mode: moved to graph_ui_range.c */
 
+/* The arrow keys move the pixel cursor that ZOOM Box, Zoom In/Out and the
+ * DRAW commands share (ZBoxState_t px, py): one pixel, inside the screen.
+ * Returns false for any other key. */
+static bool pixel_cursor_arrow(Token_t t)
+{
+    const ZBoxState_t *zb = Graph_GetZBoxState();
+    int32_t px = zb->px, py = zb->py;
+    switch (t) {
+    case TOKEN_LEFT:  if (px > 0)           px--; break;
+    case TOKEN_RIGHT: if (px < GRAPH_W - 1) px++; break;
+    case TOKEN_UP:    if (py > 0)           py--; break;
+    case TOKEN_DOWN:  if (py < GRAPH_H - 1) py++; break;
+    default:          return false;
+    }
+    Graph_SetZBoxCursorPos(px, py);
+    return true;
+}
+
 bool handle_zbox_mode(Token_t t)
 {
+    if (pixel_cursor_arrow(t)) {
+        const ZBoxState_t *zb = Graph_GetZBoxState();
+        Platform_LvglLock();
+        Graph_DrawZBox(zb->px, zb->py, zb->px1, zb->py1, zb->corner1_set);
+        Platform_LvglUnlock();
+        return true;
+    }
     switch (t) {
-    case TOKEN_LEFT: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py, px1 = zb->px1, py1 = zb->py1;
-        bool cs = zb->corner1_set;
-        if (px > 0) px--;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, px1, py1, cs);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_RIGHT: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py, px1 = zb->px1, py1 = zb->py1;
-        bool cs = zb->corner1_set;
-        if (px < GRAPH_W - 1) px++;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, px1, py1, cs);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_UP: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py, px1 = zb->px1, py1 = zb->py1;
-        bool cs = zb->corner1_set;
-        if (py > 0) py--;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, px1, py1, cs);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_DOWN: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py, px1 = zb->px1, py1 = zb->py1;
-        bool cs = zb->corner1_set;
-        if (py < GRAPH_H - 1) py++;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, px1, py1, cs);
-        Platform_LvglUnlock();
-        return true;
-    }
     case TOKEN_ENTER: {
         const ZBoxState_t *zb = Graph_GetZBoxState();
         if (!zb->corner1_set) {
@@ -811,47 +792,14 @@ bool handle_zbox_mode(Token_t t)
 
 bool handle_zoom_cursor_mode(Token_t t)
 {
+    if (pixel_cursor_arrow(t)) {
+        const ZBoxState_t *zb = Graph_GetZBoxState();
+        Platform_LvglLock();
+        Graph_DrawZBox(zb->px, zb->py, 0, 0, false);
+        Platform_LvglUnlock();
+        return true;
+    }
     switch (t) {
-    case TOKEN_LEFT: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (px > 0) px--;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, 0, 0, false);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_RIGHT: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (px < GRAPH_W - 1) px++;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, 0, 0, false);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_UP: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (py > 0) py--;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, 0, 0, false);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_DOWN: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (py < GRAPH_H - 1) py++;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawZBox(px, py, 0, 0, false);
-        Platform_LvglUnlock();
-        return true;
-    }
     case TOKEN_ENTER: {
         const ZBoxState_t *zb = Graph_GetZBoxState();
         int32_t px = zb->px, py = zb->py;
@@ -932,55 +880,16 @@ bool handle_draw_cursor_mode(Token_t t)
 {
     const uint16_t draw_white = 0xFFFF;
 
+    if (pixel_cursor_arrow(t)) {
+        const ZBoxState_t *zb = Graph_GetZBoxState();
+        Platform_LvglLock();
+        Graph_DrawLineCursor(zb->px, zb->py,
+            s_draw_cursor.op == 2 && s_draw_cursor.first_picked,
+            s_draw_cursor.px1, s_draw_cursor.py1);
+        Platform_LvglUnlock();
+        return true;
+    }
     switch (t) {
-    case TOKEN_LEFT: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (px > 0) px--;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawLineCursor(px, py,
-            s_draw_cursor.op == 2 && s_draw_cursor.first_picked,
-            s_draw_cursor.px1, s_draw_cursor.py1);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_RIGHT: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (px < GRAPH_W - 1) px++;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawLineCursor(px, py,
-            s_draw_cursor.op == 2 && s_draw_cursor.first_picked,
-            s_draw_cursor.px1, s_draw_cursor.py1);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_UP: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (py > 0) py--;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawLineCursor(px, py,
-            s_draw_cursor.op == 2 && s_draw_cursor.first_picked,
-            s_draw_cursor.px1, s_draw_cursor.py1);
-        Platform_LvglUnlock();
-        return true;
-    }
-    case TOKEN_DOWN: {
-        const ZBoxState_t *zb = Graph_GetZBoxState();
-        int32_t px = zb->px, py = zb->py;
-        if (py < GRAPH_H - 1) py++;
-        Graph_SetZBoxCursorPos(px, py);
-        Platform_LvglLock();
-        Graph_DrawLineCursor(px, py,
-            s_draw_cursor.op == 2 && s_draw_cursor.first_picked,
-            s_draw_cursor.px1, s_draw_cursor.py1);
-        Platform_LvglUnlock();
-        return true;
-    }
     case TOKEN_ENTER: {
         const ZBoxState_t *zb = Graph_GetZBoxState();
         int32_t px = zb->px, py = zb->py;
