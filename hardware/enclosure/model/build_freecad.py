@@ -389,6 +389,14 @@ def import_step(doc, path, name):
     log("import", os.path.basename(path), "->", len(new), "objects; top parts:", [o.Name for o in tops])
     part = tops[0]
     part.Label = name
+    if App.GuiUp:
+        # KiCad's STEP gives soldermask 17 % and silkscreen 10 % transparency. Those ~770 small
+        # transparent solids get depth-sorted against the cell and shells, and where they overlap
+        # the live view shows a mottled pattern. Making the board opaque costs nothing you could see.
+        for o in new:
+            vo = getattr(o, "ViewObject", None)
+            if vo is not None and hasattr(vo, "Transparency"):
+                vo.Transparency = 0
     log("  bbox", part.Shape.BoundBox if hasattr(part, "Shape") else "?")
     return part
 
