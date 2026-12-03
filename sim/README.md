@@ -45,7 +45,8 @@ exits. `--headless` does the same without a window (CI uses it):
 Key names are the labels on the keys, as in `App/HW/Keypad/key_names.h`
 (`ENTER CLEAR 2nd ALPHA x^2 x^-1 (-) Y= X|T`...), which the tests use too;
 any single typeable character also works (`A` goes through ALPHA). `screenshots.sh` makes the images
-above this way.
+above this way, and `demo_gif.py` (needs Pillow) the README's animated demo: one fresh run per frame,
+each pressing a longer prefix of one key script.
 
 ## How it fits
 

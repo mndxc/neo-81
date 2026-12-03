@@ -74,7 +74,9 @@ Or run the calculator itself in a window: the firmware's UI and engine, built fo
 cmake -S sim -B build-sim && cmake --build build-sim && ./build-sim/neo81-sim
 ```
 
-![Home screen](docs/images/sim-home.png) ![Graph](docs/images/sim-graph.png) ![MATH menu](docs/images/sim-math.png)
+![The simulator: the guidebook's first example, two functions graphed and traced, the MATH menu](docs/images/sim-demo.gif)
+
+*The simulator running the firmware's own code: the guidebook's first worked example, Y=sin X and Y=X²/4−2 graphed and traced, then the MATH menu. Every frame is the real screen after a scripted key sequence ([sim/demo_gif.py](sim/demo_gif.py)).*
 
 To build the firmware and run it on a development board: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
 
