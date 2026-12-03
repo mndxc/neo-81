@@ -301,6 +301,6 @@ Disp ANS        ← show it
 
 ## Storage
 
-Programs are saved to FLASH sector 11 (`0x080E0000`, 128 KB) independently of calculator
-variables. They persist across power cycles and are loaded on boot. Saving occurs when
+Programs are saved in their own region of the W25Q128 flash (`PLATFORM_STORE_PROGRAMS`),
+independently of calculator variables. They persist across power cycles and are loaded on boot. Saving occurs when
 the user presses **2nd+ON** (same as variable persistence).

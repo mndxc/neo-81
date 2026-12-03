@@ -21,6 +21,7 @@
 #include "board_boot.h"
 #include "keypad_scan.h"
 #include "lcd.h"
+#include "storage.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "lvgl.h"
@@ -53,6 +54,9 @@ uint8_t ucHeap[configTOTAL_HEAP_SIZE] __attribute__((section(".dtcm")));
 void StartCalcCoreTask(void *argument)
 {
     (void)argument;
+    /* The saved data first: App_UiInit loads it. Without the flash the
+     * calculator runs on defaults and can't save. */
+    Storage_Init();
     xSemaphoreTake(xLVGL_Ready, portMAX_DELAY);
     App_UiInit();
     s_ui_built = true;

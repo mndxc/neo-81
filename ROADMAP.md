@@ -76,7 +76,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 1. [x] **Display** (2026-12-03): `App/HW/Display/lcd.c` over `lcd_logic.c` (FMC values, init table, ID check, landscape rotation in native scan order; host-tested, shared with bring-up). CPU writes, no DMA and no TE sync yet (TECHNICAL "Display"). At first light: pick `LCD_ROTATION`, check BGR and INVON.
 2. [x] **Backlight** (2026-12-03): `App/HW/Display/backlight.c` over `backlight_seq.c` (shared with bring-up); on after the first real frame. `[2nd][UP]`/`[2nd][DOWN]` step a 0–9 level (`ui_brightness.c`), shown upper right, saved in the persist block, default on RESET (DEVIATIONS). Holding the key waits for step 3's auto-repeat.
 3. [x] **Keypad** (2026-12-03): `App/HW/Keypad/keypad_scan.c` task over `keypad_logic.c` (shared with bring-up): presses only, 15 ms debounce, matrix → TI-81 key IDs, ghost presses ignored, ON on PA0 through `Calc_PressOn()`. Held arrows repeat what their press did (`Dispatch_RepeatKey`), so `[2nd]` + held UP keeps stepping brightness. At first light: confirm `kp_label`'s inferred key positions with bring-up's keypad scan.
-4. [ ] Storage on the W25Q128 (decided 2026-12-03: IC_GUIDE §5's rotating slots, not internal flash sectors)
+4. [x] **Storage** (2026-12-03): `App/HW/Storage/`: W25Q128 driver (`w25q.c`, boot sequence for a chip in any state, ES0392 2.7.4 in `Board_Init`), rotating slots with sequence numbers and CRC (`flash_store.c`, host-tested with power cuts), RAM copies loaded at boot (TECHNICAL "Saved data"). Left for step 5: no save below the low-battery warning (IC_GUIDE §5 rule 7). Left for step 7: `Storage_Sleep` before Stop.
 5. [ ] Charger
 6. [ ] Pi power and USART2
 7. [ ] Low-power off

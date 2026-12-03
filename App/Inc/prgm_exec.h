@@ -195,16 +195,13 @@ uint8_t Prgm_SplitLines(const char *body, char lines[PRGM_MAX_LINES][PRGM_MAX_LI
 void Prgm_Init(void);
 
 /**
- * @brief  Erase sector 11 and write the current g_prgm_store to FLASH.
- * @return true if the magic word was read back successfully.
- *
- * Must be called with LVGL and other tasks stable (same rule as Persist_Save).
- * All write routines run from RAM to avoid AHB stall.
+ * @brief  Save the current g_prgm_store (PLATFORM_STORE_PROGRAMS).
+ * @return true if it read back intact.
  */
 bool Prgm_Save(void);
 
 /**
- * @brief  Load g_prgm_store from FLASH sector 11.
+ * @brief  Load g_prgm_store from PLATFORM_STORE_PROGRAMS.
  * @return true on success, false if blank or corrupt.
  */
 bool Prgm_Load(void);

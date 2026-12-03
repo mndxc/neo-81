@@ -14,8 +14,10 @@
  *  and the .dtcm section zeroed (the startup code only zeroes .bss). */
 void Board_EarlyInit(void);
 
-/** From main() USER CODE SysInit, after SystemClock_Config(): D-cache on,
- *  REV_ID read, LSE started (not waited for), CRS started where it can be. */
+/** From main() USER CODE SysInit, after SystemClock_Config() and before the
+ *  MX_*_Init calls: the QUADSPI errata sequence (ES0392 2.7.4), D-cache on,
+ *  the cycle counter, REV_ID read, LSE started (not waited for), CRS started
+ *  where it can be. */
 void Board_Init(void);
 
 /** Call every few ms (the render loop): once the LSE runs, start the CRS on

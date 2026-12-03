@@ -73,6 +73,10 @@ set(APP_SOURCES
     App/HW/Display/lcd_logic.c
     App/HW/Keypad/keypad_logic.c
     App/HW/Keypad/keypad_scan.c
+    App/HW/Storage/flash_store.c
+    App/HW/Storage/qspi_logic.c
+    App/HW/Storage/storage.c
+    App/HW/Storage/w25q.c
     App/HW/Keypad/keypad_map.c
     App/Src/app_init.c
     App/Src/calc_history.c
@@ -147,6 +151,7 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     App/HW/Board
     App/HW/Display
     App/HW/Keypad
+    App/HW/Storage
     App/Display
 
     ${LVGL_ROOT_DIR}

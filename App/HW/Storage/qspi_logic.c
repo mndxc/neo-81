@@ -15,16 +15,16 @@ w25_id_result_t w25_check_jedec(const uint8_t id[3])
 const char *w25_id_text(w25_id_result_t r)
 {
     switch (r) {
-    case W25_ID_OK:        return "W25Q128JV-IQ (QE fixed)";
-    case W25_ID_IM_PART:   return "W25Q128JV-IM: QE=0 part, not the one on the BOM";
+    case W25_ID_OK: return "W25Q128JV-IQ (QE fixed)";
+    case W25_ID_IM_PART: return "W25Q128JV-IM: QE=0 part, not the one on the BOM";
     case W25_ID_NO_ANSWER: return "no answer (all 00/FF)";
-    default:               return "unexpected ID";
+    default: return "unexpected ID";
     }
 }
 
 unsigned w25_drv_percent(uint8_t sr3)
 {
-    static const unsigned pct[4] = { 100, 75, 50, 25 };
+    static const unsigned pct[4] = {100, 75, 50, 25};
     return pct[(sr3 >> W25_SR3_DRV_SHIFT) & 3u];
 }
 
@@ -32,7 +32,9 @@ void test_pattern(uint8_t *buf, size_t n, uint32_t seed)
 {
     uint32_t x = seed ? seed : 0x9E3779B9u;
     for (size_t i = 0; i < n; i++) {
-        x ^= x << 13; x ^= x >> 17; x ^= x << 5;
+        x ^= x << 13;
+        x ^= x >> 17;
+        x ^= x << 5;
         buf[i] = (uint8_t)x;
     }
 }
@@ -50,7 +52,8 @@ uint8_t quad_io_error_mask(const uint8_t *expect, const uint8_t *got, size_t n)
 size_t count_mismatches(const uint8_t *expect, const uint8_t *got, size_t n)
 {
     size_t k = 0;
-    for (size_t i = 0; i < n; i++) k += (expect[i] != got[i]);
+    for (size_t i = 0; i < n; i++)
+        k += (expect[i] != got[i]);
     return k;
 }
 

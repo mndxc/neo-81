@@ -188,6 +188,10 @@ neo81_test(lcd_logic      SOURCES ${HW}/Display/lcd_logic.c)
 target_include_directories(test_lcd_logic PRIVATE ${HW}/Display)
 neo81_test(backlight_seq  SOURCES ${HW}/Display/backlight_seq.c)
 target_include_directories(test_backlight_seq PRIVATE ${HW}/Display)
+neo81_test(qspi_logic     SOURCES ${HW}/Storage/qspi_logic.c)
+target_include_directories(test_qspi_logic PRIVATE ${HW}/Storage)
+neo81_test(flash_store    SOURCES ${HW}/Storage/flash_store.c ${SRC}/crc32.c)
+target_include_directories(test_flash_store PRIVATE ${HW}/Storage)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

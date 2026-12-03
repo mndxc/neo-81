@@ -46,7 +46,7 @@ Everything board- or OS-specific that the calculator needs is one header, `App/I
 
 | Target | Implementation | Notes |
 |---|---|---|
-| Main board (STM32H743) | `App/Src/platform_h743.c` | FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM, saved data on the W25Q128 (in RAM until that driver lands) |
+| Main board (STM32H743) | `App/Src/platform_h743.c` | FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM, saved data on the W25Q128 (`App/HW/Storage`: rotating slots, RAM copies loaded at boot) |
 | Host tests | `App/Tests/platform_test.c` | Storage in RAM, a token FIFO the tests drain, no-op lock |
 | Desktop simulator | `sim/platform_sim.c` | Files on disk; one thread, so the lock does nothing |
 

@@ -89,7 +89,9 @@ file has its own suite, under "Board drivers" in `App/Tests/CMakeLists.txt`
 (`test_rev_policy.c`: the silicon-revision rules and CRS values;
 `test_lcd_logic.c`: FMC timing, the panel's init sequence, the rotation;
 `test_backlight_seq.c`: the AW9364 waveform against a fake pin, and the
-brightness levels). The HAL
+brightness levels; `test_qspi_logic.c`: the W25Q128's ID and status decode;
+`test_flash_store.c`: the saved-data slots on a fake NOR flash, with a power
+cut at every step of a save). The HAL
 wrappers are checked by the firmware build only, until the board arrives.
 
 ### Adding a test

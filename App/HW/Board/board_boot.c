@@ -39,8 +39,30 @@ static void crs_start(enum crs_sync sync)
     s_crs_started = 1;
 }
 
+/* ES0392 2.7.4 "QUADSPI internal timing criticality", ST's sequence as
+ * given, after every reset and before QUADSPI is configured (MX_QUADSPI_Init
+ * runs after Board_Init). The second CR write must land < 127 kernel clocks
+ * after the first CCR write: interrupts masked [IC_GUIDE §5 Firmware rule 1]. */
+static void qspi_errata_2_7_4(void)
+{
+    __HAL_RCC_QSPI_CLK_ENABLE();
+    __disable_irq();
+    QUADSPI->CR = 0;
+    while (QUADSPI->SR & QUADSPI_SR_BUSY) {
+    }
+    QUADSPI->CR  = 0xFF000001u;
+    QUADSPI->CCR = 0x20000000u;
+    QUADSPI->CCR = 0x20000000u;
+    QUADSPI->CR  = 0;
+    while (QUADSPI->SR & QUADSPI_SR_BUSY) {
+    }
+    __enable_irq();
+}
+
 void Board_Init(void)
 {
+    qspi_errata_2_7_4();
+
     /* D-cache on. Safe because nothing here uses DMA: the display, the
      * QUADSPI flash and the I2C charger are all driven by the CPU. The FMC
      * window is Device memory in the MPU (MPU_Config, region 1), so display

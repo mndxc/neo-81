@@ -1,47 +1,27 @@
 /**
  * @file    platform_h743.c
- * @brief   platform.h for the main board (STM32H743): FreeRTOS, internal RAM.
- *
- * Saved data is meant for the W25Q128 (IC_GUIDE §5); until that driver is
- * in, each store is a RAM copy that starts erased, so nothing survives a
- * reset yet.
+ * @brief   platform.h for the main board (STM32H743): FreeRTOS, saved data
+ *          on the W25Q128 (App/HW/Storage), the backlight.
  */
 
 #include "platform.h"
 #include "app_init.h"
 #include "backlight.h"
+#include "storage.h"
 #include "graph.h"
-#include <string.h>
 
 /*---------------------------------------------------------------------------
  * Saved data
  *--------------------------------------------------------------------------*/
 
-#define STORE_BYTES (32u * 1024u)   /* each block fits: persist ≈ 4 KB, programs ≈ 20 KB */
-
-static uint8_t s_store[PLATFORM_STORE_COUNT][STORE_BYTES];
-static bool    s_store_ready;
-
-static void store_init(void)
-{
-    if (s_store_ready) return;
-    memset(s_store, 0xFF, sizeof(s_store));
-    s_store_ready = true;
-}
-
 const void *Platform_StoreRead(PlatformStore_t store)
 {
-    store_init();
-    return s_store[store];
+    return Storage_Read(store);
 }
 
 bool Platform_StoreWrite(PlatformStore_t store, const void *data, size_t len)
 {
-    store_init();
-    if (store >= PLATFORM_STORE_COUNT || len > STORE_BYTES || len % 4u != 0u) return false;
-    memset(s_store[store], 0xFF, STORE_BYTES);
-    memcpy(s_store[store], data, len);
-    return true;
+    return Storage_Write(store, data, len);
 }
 
 /*---------------------------------------------------------------------------

@@ -151,7 +151,7 @@ static void apply_stat_state(const PersistBlock_t *block)
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief  Stamp header and checksum, erase the persist sector, write the block.
+ * @brief  Stamp header and checksum, then save the block (PLATFORM_STORE_STATE).
  *
  * The block is modified in place, not copied: it is several KB, and the
  * calling task's stack is 8 KB.

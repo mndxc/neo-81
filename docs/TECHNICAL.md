@@ -23,7 +23,7 @@ App/                            ← Custom application code (never touched by Cu
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
     calc_store.c                Store instructions "value->dest" (STO), for the home screen and programs
     crc32.c                     CRC-32 for saved data
-    platform_h743.c             platform.h for the main board (STM32H743): FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM; saved data in RAM until the W25Q128 driver lands
+    platform_h743.c             platform.h for the main board (STM32H743): FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM; saved data on the W25Q128 (App/HW/Storage)
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
@@ -127,6 +127,11 @@ App/                            ← Custom application code (never touched by Cu
       backlight_seq.c/h         The pulse-count sequence (≥ 4 edges, timed lows) and the level → edges table; pure
       lcd.c/h                   The panel over the FMC: reset, ID check, init, flush, Sleep In/Out
       lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
+    Storage/
+      storage.c/h               The two saved-data regions on the W25Q128: RAM copies loaded at boot, saves
+      flash_store.c/h           Rotating slots with sequence numbers and CRC-32, pre-erased; pure (any NOR flash)
+      w25q.c/h                  W25Q128 over QUADSPI: boot sequence, EBh read, 32h program, 20h erase, power-down
+      qspi_logic.c/h            JEDEC ID and status decode, QUADSPI clock values; pure
     Keypad/
       keypad.h                  Key ID enum (the TI-81's matrix numbering) and KeyDefinition_t
       keypad_scan.c/h           The keypad task: 10 × 5 scan + ON (PA0) every 5 ms, presses and repeats to the dispatcher
@@ -788,8 +793,32 @@ D2 SRAM         288 KB @ 0x30000000   .ram_d2: LVGL heap 128 KB, PLATFORM_FRAME_
 ```
 
 There is no DMA, so no region needs to be non-cacheable except the FMC
-window (MPU region 1, Device). Saved data is not in internal flash: it goes
-to the W25Q128 (IC_GUIDE §5).
+window (MPU region 1, Device).
+
+### Saved data (W25Q128, IC_GUIDE §5)
+
+Not in internal flash. `App/HW/Storage/` keeps the two `PlatformStore_t`
+regions on the W25Q128: STATE at `0x000000`, PROGRAMS at `0x080000`, each
+16 slots of 32 KB. A slot is a 256-byte header page (magic, sequence
+number, length, CRC-32) and the data from the next page.
+
+- **Boot** (`Storage_Init`, first thing in CalcCoreTask): the chip's reset
+  sequence (it may be powered down, mid-erase or suspended after an MCU
+  reset), the JEDEC ID (no saving on a wrong ID, never an erase), then each
+  region's newest valid copy into its RAM copy, which is all
+  `Platform_StoreRead` ever returns. The flash isn't read again.
+- **Save** (`Platform_StoreWrite`, on 2nd+ON and when programs change): the
+  data, then the header, into the slot after the current one, which was
+  erased in advance; then a read-back. An interrupted save loses only
+  itself: the previous copy still has the highest valid sequence number.
+  The slot after it is erased next, so the following save is program-only
+  (≈ 40 ms rather than ≈ 0.35 s).
+- **Not yet:** no save below the low-battery warning (rule 7) comes with
+  the charger driver; the chip's power-down before Stop (`Storage_Sleep`)
+  with the low-power off.
+
+The host test (`test_flash_store.c`) runs the slot store on a fake NOR
+flash and cuts the power at every step of a save.
 
 ---
 

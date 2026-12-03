@@ -1,6 +1,6 @@
 /**
  * @file    prgm_exec.c
- * @brief   Program storage (FLASH sector 11 erase/write/load) and execution engine
+ * @brief   Program storage (PLATFORM_STORE_PROGRAMS save/load) and execution engine
  *          (Prgm_RunStart, Prgm_RunLoop, prgm_execute_line).
  *
  * Mirrors persist.c in structure.  All routines that touch FLASH carry
