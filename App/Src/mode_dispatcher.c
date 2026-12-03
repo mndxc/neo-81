@@ -431,7 +431,7 @@ void Process_Hardware_Key(uint8_t key_id)
         Calc_SetMode(Calc_GetReturnMode());
         Calc_SetReturnMode(MODE_NORMAL);
         if (token_to_send == TOKEN_NONE) {
-            /* A2: fall back to normal function (e.g. ENTER/DEL/CLEAR in name-entry) */
+            /* no letter on this key: its normal function (ENTER, DEL, CLEAR...) */
             token_to_send = key.normal;
             if (token_to_send == TOKEN_NONE) {
                 Platform_LvglLock();
@@ -449,7 +449,18 @@ void Process_Hardware_Key(uint8_t key_id)
             Platform_LvglUnlock();
             return;
         }
+        /* Keys with no letter (ENTER, DEL, CLEAR, the arrows) keep their own
+         * function: the guidebook names a program in alpha-lock and then
+         * presses ENTER (p. 8-4). 2nd ends alpha-lock first, so that it has
+         * one screen to return to (DEVIATIONS: 2nd in alpha-lock). */
         token_to_send = key.alpha;
+        if (token_to_send == TOKEN_NONE) {
+            token_to_send = key.normal;
+            if (token_to_send == TOKEN_2ND) {
+                Calc_SetMode(Calc_GetReturnMode());
+                Calc_SetReturnMode(MODE_NORMAL);
+            }
+        }
     } else {
         token_to_send  = key.normal;
     }

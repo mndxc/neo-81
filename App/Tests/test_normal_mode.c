@@ -838,6 +838,59 @@ static void test_program_errors(void)
 
 
 /* -------------------------------------------------------------------------
+ * Naming a new program (guidebook p. 8-4): PRGM EDIT on an empty slot.
+ * Alpha-lock is on, so MATH/MATRX/PRGM type A/B/C and 3 types θ; ALPHA
+ * turns it off for digits and '.'. At most PRGM_NAME_LEN characters.
+ * ---------------------------------------------------------------------- */
+
+static void open_name_entry(void)
+{
+    reset_state();
+    Prgm_ClearSlot(0);
+    UiTest_Press("PRGM RIGHT ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ALPHA_LOCK, UiTest_Mode());
+}
+
+static void test_program_name_entry(void)
+{
+    open_name_entry();
+    UiTest_Press("MATH MATRX 3");                  /* "ABθ" */
+    UiTest_Press("LEFT DEL");                      /* cursor before θ; DEL takes B */
+    UiTest_Press("ALPHA 1 .");                     /* "A1.θ" */
+    UiTest_Press("RIGHT ENTER");                   /* ENTER saves and opens the editor */
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_EDITOR, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("A1.\xCE\xB8", Prgm_GetName(0));
+
+    /* alpha-lock on the home screen: letters, and ENTER still evaluates */
+    reset_state();
+    CalcState_Get()->vars[0] = 7.0;
+    UiTest_Press("2nd ALPHA MATH ENTER");
+    TEST_ASSERT_EQUAL_STRING("7", UiTest_LastResult());
+
+    /* eight characters at most */
+    open_name_entry();
+    UiTest_Press("MATH MATH MATH MATH MATH MATH MATH MATH MATH MATH");
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_STRING("AAAAAAAA", Prgm_GetName(0));
+
+    /* CLEAR or PRGM cancels: back to the menu, nothing saved */
+    open_name_entry();
+    UiTest_Press("MATH ALPHA CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_MENU, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("", Prgm_GetName(0));
+    open_name_entry();
+    UiTest_Press("MATH ALPHA PRGM");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_MENU, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("", Prgm_GetName(0));
+
+    /* DOWN also saves and goes into the body */
+    open_name_entry();
+    UiTest_Press("MATH ALPHA DOWN");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_EDITOR, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("A", Prgm_GetName(0));
+}
+
+/* -------------------------------------------------------------------------
  * Last Entry (guidebook p. 1-23), through real key presses
  * ---------------------------------------------------------------------- */
 
@@ -888,6 +941,7 @@ int main(void)
     RUN_TEST(test_graph_mode_accessors);
     RUN_TEST(test_sto_matrix_yvars);
     RUN_TEST(test_menu_return_chain);
+    RUN_TEST(test_program_name_entry);
     RUN_TEST(test_last_entry_keys);
     RUN_TEST(test_program_errors);
     return UNITY_END();
