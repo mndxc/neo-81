@@ -17,6 +17,7 @@ Start at the top; each step goes one level deeper. Hardware (the custom boards) 
 | [TECHNICAL.md](TECHNICAL.md) | The full reference: every module, input modes, math engine, graphing, memory and flash layout, build configuration |
 | [GOTCHAS.md](GOTCHAS.md) | Numbered traps that have bitten this project, cited from the code |
 | [POWER_AND_DISPLAY.md](POWER_AND_DISPLAY.md) | The display clock, power-off, and Stop mode on the prototype, and what changes on the custom board |
+| [adr/](adr/README.md) | Decision records: why numbers are `double`, why the engine keeps no state, why tests run the real UI… one short page each |
 
 ## Calculator behaviour
 
