@@ -7,6 +7,8 @@
  * heap in DTCM):
  *   defaultTask  (CubeMX, 4096 words)  LVGL init, then lv_timer_handler()
  *   calcCore     (2048 words)          Dispatch_Token() for each queued token
+ *   keypad       (1024 words)          the 5 ms key scan (keypad_scan.c); above
+ *                                      normal, so ON still breaks a busy program
  *
  * Start-up order for the screen: panel init and a black frame (Lcd_Init),
  * the calculator builds its screens and restores the saved brightness, the
@@ -17,6 +19,7 @@
 #include "app_common.h"
 #include "backlight.h"
 #include "board_boot.h"
+#include "keypad_scan.h"
 #include "lcd.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
@@ -43,8 +46,9 @@ static volatile bool s_ui_built;
 /* The FreeRTOS heap, in DTCM (configAPPLICATION_ALLOCATED_HEAP). */
 uint8_t ucHeap[configTOTAL_HEAP_SIZE] __attribute__((section(".dtcm")));
 
-#define KEYPAD_QUEUE_LEN 16u
-#define CALC_STACK_BYTES (2048u * 4u)
+#define KEYPAD_QUEUE_LEN   16u
+#define CALC_STACK_BYTES   (2048u * 4u)
+#define KEYPAD_STACK_BYTES (1024u * 4u) /* Dispatch_HardwareKey redraws the status under the LVGL lock */
 
 void StartCalcCoreTask(void *argument)
 {
@@ -72,6 +76,13 @@ void App_RTOS_Init(void)
         .priority   = osPriorityNormal,
     };
     calcTaskHandle = osThreadNew(StartCalcCoreTask, NULL, &calc_attr);
+
+    static const osThreadAttr_t keypad_attr = {
+        .name       = "keypad",
+        .stack_size = KEYPAD_STACK_BYTES,
+        .priority   = osPriorityAboveNormal,
+    };
+    (void)osThreadNew(Keypad_Task, NULL, &keypad_attr);
 }
 
 void Power_DisplayBlankAndMessage(void)

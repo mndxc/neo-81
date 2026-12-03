@@ -11,7 +11,7 @@ The system is split into three main FreeRTOS tasks to ensure responsive UI and a
 ```mermaid
 graph TD
     subgraph "FreeRTOS Tasks"
-        KT["KeypadTask (20ms)"]
+        KT["KeypadTask (5ms)"]
         CT["CalcCoreTask"]
         DT["DefaultTask (Render Loop)"]
     end
@@ -32,7 +32,7 @@ graph TD
     LM -- "Protects" --> CT
 ```
 
-- **KeypadTask**: Scans the keypad and generates tokens (the main board's 10 × 5 matrix driver is part of the H743 port).
+- **KeypadTask**: Scans the 10 × 5 matrix and ON every 5 ms and posts a token per key press, plus auto-repeat for held arrows (`App/HW/Keypad/keypad_scan.c`).
 - **CalcCoreTask**: The main logic processor. It waits for tokens from the queue and updates the calculator state and UI.
 - **DefaultTask**: Handles LVGL and display initialisation and the display refresh loop.
 

@@ -1,0 +1,19 @@
+/**
+ * @file    keypad_scan.h
+ * @brief   The main board's keypad: the 10 × 5 matrix and the ON key (PA0),
+ *          scanned every 5 ms by its own task. PIN_PLAN "Keypad", IC_GUIDE §9.
+ *
+ * Each debounced press goes to the calculator once (releases are not
+ * reported), as the TI-81 key ID: Dispatch_HardwareKey(), or Calc_PressOn()
+ * for ON. 2nd and ALPHA are press-and-release prefixes there, so no key
+ * ever needs holding together with another. The newest key held repeats
+ * (Dispatch_RepeatKey decides whether it does anything).
+ */
+
+#ifndef KEYPAD_SCAN_H
+#define KEYPAD_SCAN_H
+
+/** The keypad task's body (created by App_RTOS_Init). Never returns. */
+void Keypad_Task(void *argument);
+
+#endif /* KEYPAD_SCAN_H */

@@ -19,6 +19,10 @@ void UiTest_Start(void);
 /** Press space-separated keys by name (key_names.h): "2nd x^2 1 6 ENTER". */
 void UiTest_Press(const char *keys);
 
+/** The last key pressed is held long enough to repeat once (the keypad's
+ *  auto-repeat, Dispatch_RepeatKey), then the refresh as for a press. */
+void UiTest_Repeat(void);
+
 /** The result line of the newest entry on the home screen ("" when the screen is clear). */
 const char *UiTest_LastResult(void);
 

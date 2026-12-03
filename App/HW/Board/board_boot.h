@@ -22,6 +22,10 @@ void Board_Init(void);
  *  it if this revision needs that. Returns at once otherwise. */
 void Board_Poll(void);
 
+/** Busy-wait at least us microseconds (the DWT cycle counter, started by
+ *  Board_Init). For the few µs-scale waits: backlight pulses, key settling. */
+void Board_DelayUs(uint32_t us);
+
 /** DBGMCU_IDC REV_ID, read by Board_Init(): 0x1003 = Y, 0x2003 = V. */
 uint16_t Board_RevId(void);
 

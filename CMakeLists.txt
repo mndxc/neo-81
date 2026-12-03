@@ -71,6 +71,8 @@ set(APP_SOURCES
     App/HW/Display/backlight_seq.c
     App/HW/Display/lcd.c
     App/HW/Display/lcd_logic.c
+    App/HW/Keypad/keypad_logic.c
+    App/HW/Keypad/keypad_scan.c
     App/HW/Keypad/keypad_map.c
     App/Src/app_init.c
     App/Src/calc_history.c

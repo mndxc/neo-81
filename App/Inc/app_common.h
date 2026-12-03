@@ -242,8 +242,16 @@ typedef struct {
 /** Translates a raw hardware key ID into a token and posts it to the queue */
 void Dispatch_HardwareKey(uint8_t key_id);
 
+/** The key held since the last Dispatch_HardwareKey() is repeating: post
+ *  again the token that press produced, if it is one that repeats (the
+ *  arrows, guidebook "press and hold one of the cursor-movement keys", and
+ *  the brightness steps, p. 1-5 "press and release [2nd]... press and hold
+ *  [UP]"). 2nd and ALPHA aren't read again: the prefix applies to the whole
+ *  press, repeats included. */
+void Dispatch_RepeatKey(void);
+
 /** The ON key (not part of the key matrix): breaks a running program, or
- *  sends TOKEN_ON. The firmware's ON interrupt does the same in ISR form. */
+ *  sends TOKEN_ON. The keypad scan calls it on each press of ON. */
 void Calc_PressOn(void);
 
 /** Processes a single token — updates internal calculator state */

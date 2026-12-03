@@ -16,5 +16,4 @@ function(bringup_test name)
 endfunction()
 
 bringup_test(test_bq25895      ${SRC}/bq25895_regs.c ${SRC}/i2c_timing.c)
-bringup_test(test_keypad_logic ${SRC}/keypad_logic.c)
 bringup_test(test_qspi_logic   ${SRC}/qspi_logic.c)

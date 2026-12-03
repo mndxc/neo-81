@@ -48,6 +48,13 @@ void Board_Init(void)
      * rule 4]. A driver that adds DMA must clean/invalidate its buffers. */
     SCB_EnableDCache();
 
+    /* The cycle counter, for Board_DelayUs. The M7's DWT is locked until
+     * its key is written. */
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
+    DWT->LAR    = 0xC5ACCE55u;
+    DWT->CYCCNT = 0;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
     /* Silicon revision [IC_GUIDE §1 Firmware rule 1]. SystemClock_Config
      * already runs at 400 MHz on every revision (no VOS0). */
     s_rev_id = (uint16_t)(DBGMCU->IDCODE >> 16);
@@ -78,4 +85,12 @@ void Board_Poll(void)
 uint16_t Board_RevId(void)
 {
     return s_rev_id;
+}
+
+void Board_DelayUs(uint32_t us)
+{
+    uint32_t start  = DWT->CYCCNT;
+    uint32_t cycles = us * (SystemCoreClock / 1000000u);
+    while ((uint32_t)(DWT->CYCCNT - start) < cycles) {
+    }
 }

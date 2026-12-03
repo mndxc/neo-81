@@ -31,6 +31,7 @@ infinite loop is a failure, not a hung CI job.
 | `param`, `yvars` | Parametric equations (T) and Y₁–Y₄ references |
 | `stat` | 1-Var statistics and the four regressions |
 | `expr_util`, `expr_buffer` | The expression buffer: UTF-8 cursor movement, insert and overwrite, overflow |
+| `keypad` | The board's key scan logic (debounce, matrix → key ID map, ghosts, repeat timing) and what a held key repeats, on the whole calculator |
 | `brightness` | `[2nd][UP]`/`[2nd][DOWN]`: the level, its limits, the upper-right digit, every screen, saved and RESET |
 | `normal_mode`, `mode_topology` | Home-screen key handling, stores key by key; every mode has exactly one route |
 | `menu_state`, `ui_menu_screen` | Menu navigation, and what the menu draws (rows, scroll arrows) |

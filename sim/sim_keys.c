@@ -141,6 +141,12 @@ void SimKeys_Handle(const SDL_Event *e)
     }
     if (e->type != SDL_KEYDOWN) return;
     SDL_Keycode key = e->key.keysym.sym;
+    /* A held arrow repeats what its press did, as on the board's keypad:
+     * after 2nd, holding UP keeps stepping the brightness. */
+    if (e->key.repeat && (key == SDLK_UP || key == SDLK_DOWN || key == SDLK_LEFT || key == SDLK_RIGHT)) {
+        Dispatch_RepeatKey();
+        return;
+    }
     if (e->key.keysym.mod & KMOD_CTRL) {
         for (size_t i = 0; i < sizeof(k_ctrl) / sizeof(k_ctrl[0]); i++)
             if (key == (SDL_Keycode)k_ctrl[i].letter) {

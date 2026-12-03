@@ -129,6 +129,8 @@ App/                            ← Custom application code (never touched by Cu
       lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
     Keypad/
       keypad.h                  Key ID enum (the TI-81's matrix numbering) and KeyDefinition_t
+      keypad_scan.c/h           The keypad task: 10 × 5 scan + ON (PA0) every 5 ms, presses and repeats to the dispatcher
+      keypad_logic.c/h          Debounce, key names, matrix position → TI-81 key ID, ghost check, repeat timing; pure
       keypad_map.c              Hardware key to token lookup table
       key_names.c               Keys by their printed name ("2nd", "x^2", "ENTER"), for the tests and the simulator
       keypad_map.h              Token_t enum and lookup table declaration
@@ -192,9 +194,11 @@ the FreeRTOS heap (64 KB, in DTCM).
 Initialises LVGL and the display. Drives the LVGL timer handler
 every 5ms. Signals `xLVGL_Ready` when initialisation is complete.
 
-**Keypad** (H743 port in progress)
-The 10 × 5 matrix scan translates each key to a TI-81 key ID and calls
-`Dispatch_HardwareKey()`, which turns it into a token on `keypadQueueHandle`.
+**Keypad** (1024 word stack, above normal priority)
+Scans the 10 × 5 matrix and ON every 5 ms (`keypad_scan.c`) and calls
+`Dispatch_HardwareKey()` for each press, which turns it into a token on
+`keypadQueueHandle`. Above normal so ON still breaks a program that keeps
+CalcCoreTask busy.
 
 **CalcCoreTask** (2048 word stack)
 Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
@@ -224,9 +228,29 @@ Each screen is a `ui_<feature>.c/.h` pair with one prefix (`Matrix_`, `Vars_`, `
 
 ## Keypad Driver
 
-The main board's 10 × 5 matrix driver is part of the H743 port (ROADMAP §2).
-Key IDs keep the TI-81's own 7 × 8 numbering (`keypad.h`), so the lookup
-table, the simulator and the tests are unchanged by the new matrix.
+`App/HW/Keypad/keypad_scan.c` scans the main board's 10 × 5 matrix every
+5 ms: one open-drain row low at a time, the five pulled-up columns read
+after 20 µs. ON is read on PA0 into the matrix's empty ON slot. Key IDs keep
+the TI-81's own 7 × 8 numbering (`keypad.h`); `kp_key_id()` maps each
+matrix position to one, so the lookup table, the simulator and the tests
+are unchanged by the new matrix.
+
+- **Presses only:** a key is reported once, after 3 steady scans (15 ms);
+  releases aren't reported. 2nd and ALPHA are press-and-release prefixes
+  (below), so no key is ever held together with another.
+- **Auto-repeat:** the newest key held repeats after 400 ms, then every
+  80 ms, through `Dispatch_RepeatKey()`. That repeats the token the press
+  produced, and only for the arrows and the brightness steps: holding UP
+  moves the cursor, `[2nd]` then holding UP keeps stepping the brightness
+  (guidebook p. 1-5). The prefix applies to the whole press.
+- **ON:** each press calls `Calc_PressOn()` (breaks a running program, or
+  TOKEN_ON). ON held through boot counts only once released (IC_GUIDE §9
+  rule 2).
+- **Ghosts:** the matrix has no diodes; a press that leaves three keys on
+  the corners of a rectangle is ignored, since it may be the phantom fourth.
+- **Labels:** `kp_label()`'s names, and so the map, come from switch
+  positions on the board file, not a schematic field: the bring-up keypad
+  scan confirms them at first light.
 
 `Dispatch_HardwareKey()` in `calculator_core.c`:
 - Translates raw key ID → `Token_t` using `TI81_LookupTable` in `keypad_map.c`

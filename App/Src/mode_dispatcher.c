@@ -433,8 +433,13 @@ void Dispatch_Token(Token_t t)
  * @brief Translates a hardware key ID into a token and posts it to the queue.
  * @param key_id  Key ID (keypad.h), from the keypad driver or the simulator.
  */
+/* The token the newest key press posted (TOKEN_NONE if it posted none: a
+ * prefix key, or no function in this layer), for Dispatch_RepeatKey. */
+static Token_t s_last_token = TOKEN_NONE;
+
 void Dispatch_HardwareKey(uint8_t key_id)
 {
+    s_last_token = TOKEN_NONE;
     if (key_id == 0)
         return;
 
@@ -529,7 +534,24 @@ void Dispatch_HardwareKey(uint8_t key_id)
     }
 
     if (token_to_send != TOKEN_NONE) {
+        s_last_token = token_to_send;
         (void)Platform_PostToken(token_to_send);   /* a full queue drops the key */
+    }
+}
+
+void Dispatch_RepeatKey(void)
+{
+    switch (s_last_token) {
+    case TOKEN_UP:
+    case TOKEN_DOWN:
+    case TOKEN_LEFT:
+    case TOKEN_RIGHT:
+    case TOKEN_BRIGHT_UP:
+    case TOKEN_BRIGHT_DOWN:
+        (void)Platform_PostToken(s_last_token);
+        break;
+    default:
+        break;
     }
 }
 

@@ -59,6 +59,12 @@ void UiTest_Press(const char *keys)
     }
 }
 
+void UiTest_Repeat(void)
+{
+    Dispatch_RepeatKey();
+    after_key();
+}
+
 void UiTest_Start(void)
 {
     static bool booted;

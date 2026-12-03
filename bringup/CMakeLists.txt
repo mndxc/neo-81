@@ -36,7 +36,7 @@ set(APP_SOURCES
   src/lcd.c
   ../App/HW/Display/lcd_logic.c
   src/keypad.c
-  src/keypad_logic.c
+  ../App/HW/Keypad/keypad_logic.c
   src/qspi.c
   src/qspi_logic.c
   src/syscalls.c
@@ -61,6 +61,7 @@ target_include_directories(neo81_bringup PRIVATE
   src
   ../App/HW/Board
   ../App/HW/Display
+  ../App/HW/Keypad
   ${TP}/cmsis_core/Include
   ${TP}/cmsis_device_h7/Include
   ${TUSB}
