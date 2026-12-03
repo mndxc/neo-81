@@ -92,7 +92,8 @@ file has its own suite, under "Board drivers" in `App/Tests/CMakeLists.txt`
 brightness levels; `test_qspi_logic.c`: the W25Q128's ID and status decode;
 `test_flash_store.c`: the saved-data slots on a fake NOR flash, with a power
 cut at every step of a save; `test_charger.c`: the BQ25895 registers and
-start-up rules, the I²C timing, the USB-C CC thresholds and input limit).
+start-up rules, the I²C timing, the USB-C CC thresholds and input limit;
+`test_pi_logic.c`: the Pi's power state machine).
 These files are shared with the bring-up firmware, which has no tests of
 its own. The HAL
 wrappers are checked by the firmware build only, until the board arrives.

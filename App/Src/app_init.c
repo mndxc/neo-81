@@ -22,6 +22,7 @@
 #include "charger.h"
 #include "keypad_scan.h"
 #include "lcd.h"
+#include "pi.h"
 #include "storage.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
@@ -136,6 +137,7 @@ void App_DefaultTask_Run(void)
     /* The charger's start-up rules before anything else on I²C1 (charge
      * current, watchdog, detection, then the input limit: IC_GUIDE §2). */
     Charger_Init();
+    Pi_Init(); /* PB0 read before anything drives it (IC_GUIDE §4 rule 1) */
 
     /* The panel next: reset, init, a black frame. Without it the calculator
      * still runs (keys, saving), drawing nothing. */
@@ -167,6 +169,7 @@ void App_DefaultTask_Run(void)
         }
         Board_Poll();
         Charger_Poll();
+        Pi_Poll();
         osDelay(5);
     }
 }

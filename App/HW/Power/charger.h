@@ -25,4 +25,7 @@ void Charger_Poll(void);
 /** IC_GUIDE §5 rule 7: false only when on battery below the warning. */
 bool Charger_SaveAllowed(void);
 
+/** IC_GUIDE §4 rule 2: enough power to start (or keep) the Pi. */
+bool Charger_PiPowerOk(void);
+
 #endif /* CHARGER_H */

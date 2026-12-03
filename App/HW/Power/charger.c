@@ -137,6 +137,11 @@ void Charger_Poll(void)
     update_input_limit();
 }
 
+bool Charger_PiPowerOk(void)
+{
+    return s_present && charger_pi_power_ok(s_vbus_good, s_iinlim_ma, s_batv_known, s_batv_mv);
+}
+
 bool Charger_SaveAllowed(void)
 {
     return charger_save_allowed(s_vbus_good, s_batv_known, s_batv_mv);

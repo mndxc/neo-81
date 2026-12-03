@@ -45,4 +45,9 @@ uint32_t adc16_to_mv(uint32_t raw, uint32_t vdda_mv);
 #define CHARGER_LOW_BATTERY_MV 3600u
 bool charger_save_allowed(bool vbus_good, bool batv_known, uint32_t batv_mv);
 
+/** IC_GUIDE §4 rule 2: the Pi may start only with an input limit of 1.5 A
+ *  or more, or on a cell at or above the warning. With USB in at a lower
+ *  limit the battery reading can't show a cell is there, so: no. */
+bool charger_pi_power_ok(bool vbus_good, uint32_t iinlim_ma, bool batv_known, uint32_t batv_mv);
+
 #endif /* CHARGER_LOGIC_H */

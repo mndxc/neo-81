@@ -132,6 +132,8 @@ App/                            ← Custom application code (never touched by Cu
       charger_logic.c/h         CC thresholds → input limit, IINLIM value, ADC scaling, the low-battery save rule; pure
       bq25895_regs.c/h          BQ25895 register map, decode and the start-up register values; pure
       i2c_timing.c/h            I2C1_TIMINGR (100 kHz with setup margin) and its decode; pure
+      pi.c/h                    Pi Zero 2 W: PI_EN (PB0) and USART2, opened only while the Pi is on
+      pi_logic.c/h              The Pi's power state machine (start, hold, ask to halt, force off); pure
     Storage/
       storage.c/h               The two saved-data regions on the W25Q128: RAM copies loaded at boot, saves
       flash_store.c/h           Rotating slots with sequence numbers and CRC-32, pre-erased; pure (any NOR flash)
@@ -840,6 +842,20 @@ number, length, CRC-32) and the data from the next page.
   the battery voltage, read on the next poll.
 - **Not yet:** the INT line (PB5; the poll covers it), ship mode (the
   low-power off), a battery display.
+
+### Pi Zero 2 W (IC_GUIDE §4)
+
+`App/HW/Power/pi.c` runs `pi_logic.c`'s state machine every 10 ms from the
+render task. At boot PB0 is read as an input first: a Pi that survived an
+MCU reset is left running. Starting needs `Charger_PiPowerOk()` (≥ 1.5 A
+input, or a cell at or above 3.6 V); PB0 is driven high for 1 s (or until
+the Pi sends anything), then released, since the Pi holds its own enable.
+Stopping sends `shutdown\n` on USART2 and waits for PB0 to fall; after
+30 s it forces PB0 low. A battery reading below 3.6 V stops it too.
+USART2 (115200 8N1) is open only while the Pi is on; PA2/PA3 are analog
+otherwise. **Nothing calls `Pi_Request()` yet:** there is no Pi feature,
+and the Pi's side (the `shutdown` line, a heartbeat for rule 5) isn't
+written.
 
 The host test (`test_flash_store.c`) runs the slot store on a fake NOR
 flash and cuts the power at every step of a save.
