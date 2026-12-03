@@ -217,6 +217,8 @@ def bay_box(x0, x1, y0, y1, z0, z1):
 
 TAIL_LEN = 26.70        # datasheet: module outline edge -> end of contacts, +-0.50
 TAIL_T = 0.12           # [guess] single-layer polyimide film
+TAIL_RECESS = 0.40      # [guess] depth of the recess in the module's back face that the tail lies in
+TAIL_GAP = 0.05         # tail clearance from the module's end face (no shared faces: avoids z-fighting)
 TAIL_EXIT = 2.0         # [guess] height of the tail's root above the module's back face
 J1_MOUTH_X = 15.11      # [kicad] carrier README
 J1_MOUTH_H = 0.4        # [guess] tail entry height above the carrier's back face
@@ -238,12 +240,12 @@ def tail_path():
     """Centreline of the tail in (bay x, Z) before the tilt, from the root at the module edge to the
     contact end. Returns (points, nominal length without the slack loop, slack)."""
     zb = PANEL_BACK_Z
-    zf = zb + TAIL_T / 2                         # lies flat in the panel's back recess
+    zf = zb + TAIL_RECESS / 2                    # lies flat, centred in the panel's back recess
     zc = zb - CARRIER_T - TAIL_T / 2             # along the carrier's back face
     zm = zb - CARRIER_T - J1_MOUTH_H             # J1 entry height
     r = 0.4                                      # bend radius at the panel corner and slot edges
     xw = SLOT_X0 + TAIL_T / 2                    # down the slot's left wall
-    xr = P_X0 - TAIL_T / 2 + r                   # bend centres, hugging the module's end face
+    xr = P_X0 - TAIL_T / 2 - TAIL_GAP + r        # bend centres, hugging the module's end face
     root = arc_pts(xr, zb + TAIL_EXIT - r, r, math.pi / 2, math.pi)    # root leaves the module, turns down
     root += arc_pts(xr, zf + r, r, math.pi, 1.5 * math.pi)              # and under, behind the panel
     run = [(xw - r, zf)] + arc_pts(xw - r, zf - r, r, math.pi / 2, 0)
@@ -335,7 +337,12 @@ def display_parts():
     glass_t = 1.1                                             # [guess] split of the 2.80
     parts = {}
     # module body (white backlight frame), full outline 69.30 x 50.20, behind the glass
-    parts["Display_body"] = (bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back, z_front - glass_t), (0.93, 0.93, 0.93))
+    body = bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back, z_front - glass_t)
+    # recess the tail's flat run lies in (FPC end, full tail width), so no tail face is coplanar with
+    # a body face: coplanar faces z-fight (striped flicker) in the FreeCAD view
+    body = body.cut(bay_box(P_X0 - 1.0, SLOT_X0 + 1.0, P_YC - 23.20, P_YC + 23.20, z_back - 1.0,
+                            z_back + TAIL_RECESS))
+    parts["Display_body"] = (body, (0.93, 0.93, 0.93))
     # LCD glass 64.75 x 46.20; far edge (away from the FPC) 1.70 from the module edge
     gx1 = P_X1 - 1.70
     parts["Display_glass"] = (bay_box(gx1 - 64.75, gx1, P_YC - 23.10, P_YC + 23.10, z_front - glass_t, z_front),
