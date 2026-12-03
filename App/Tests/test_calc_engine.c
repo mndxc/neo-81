@@ -32,7 +32,7 @@ static int g_failed = 0;
     }                                                                   \
 } while (0)
 
-/* Near-equality with 1e-4 tolerance for float results. */
+/* Near-equality with 1e-4 tolerance for double results. */
 #define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
 
 /* -------------------------------------------------------------------------
@@ -40,13 +40,13 @@ static int g_failed = 0;
  * ---------------------------------------------------------------------- */
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0f;
+    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
     for (int m = 0; m < CALC_MATRIX_COUNT; m++) {
         calc_matrices[m].rows = 3;
         calc_matrices[m].cols = 3;
         for (int r = 0; r < CALC_MATRIX_MAX_DIM; r++)
             for (int c = 0; c < CALC_MATRIX_MAX_DIM; c++)
-                calc_matrices[m].data[r][c] = 0.0f;
+                calc_matrices[m].data[r][c] = 0.0;
     }
     Calc_SetDecimalMode(0);
     Calc_SetNotationMode(0);
@@ -58,7 +58,7 @@ static void reset_state(void)
 
 /* Invariants:
  *   - Operator precedence: ^ > * = / > + = -; left-associative for equal precedence.
- *   - Addition and multiplication of small integers must be exact in float32.
+ *   - Addition and multiplication of small integers must be exact.
  *   - NOT tested: operator chaining with parentheses (Group 3), arithmetic overflow.      */
 static void test_arithmetic(void)
 {
@@ -66,30 +66,30 @@ static void test_arithmetic(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("2+2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 4.0f, "2+2=4");
+    CHECK(r.error == CALC_OK && r.value == 4.0, "2+2=4");
 
     /* Operator precedence: mul before add */
     r = Calc_Evaluate("10-5*2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "10-5*2=0 (mul before sub)");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "10-5*2=0 (mul before sub)");
 
     r = Calc_Evaluate("2+3*4", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 14.0f, "2+3*4=14 (mul before add)");
+    CHECK(r.error == CALC_OK && r.value == 14.0, "2+3*4=14 (mul before add)");
 
     /* Power before mul */
     r = Calc_Evaluate("2*3^2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 18.0f, "2*3^2=18 (pow before mul)");
+    CHECK(r.error == CALC_OK && r.value == 18.0, "2*3^2=18 (pow before mul)");
 
     r = Calc_Evaluate("2^3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 8.0f, "2^3=8");
+    CHECK(r.error == CALC_OK && r.value == 8.0, "2^3=8");
 
     r = Calc_Evaluate("9/3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 3.0f, "9/3=3");
+    CHECK(r.error == CALC_OK && r.value == 3.0, "9/3=3");
 
     r = Calc_Evaluate("7/2", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.5f), "7/2=3.5");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.5), "7/2=3.5");
 
     r = Calc_Evaluate("1+2+3+4", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 10.0f, "1+2+3+4=10");
+    CHECK(r.error == CALC_OK && r.value == 10.0, "1+2+3+4=10");
 }
 
 /* =========================================================================
@@ -108,23 +108,23 @@ static void test_negation(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("-3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == -3.0f, "-3=-3");
+    CHECK(r.error == CALC_OK && r.value == -3.0, "-3=-3");
 
     /* TI-81 convention: unary minus has lower precedence than ^ */
     r = Calc_Evaluate("-3^2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == -9.0f, "-3^2=-9 (TI precedence)");
+    CHECK(r.error == CALC_OK && r.value == -9.0, "-3^2=-9 (TI precedence)");
 
     /* Critical tokenizer edge case: '-' after '^' before digit is a negative literal */
     r = Calc_Evaluate("2^-3", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.125f), "2^-3=0.125");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.125), "2^-3=0.125");
 
     /* Parenthesised negative base — (-3)^2 should be 9 */
     r = Calc_Evaluate("(-3)^2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 9.0f, "(-3)^2=9");
+    CHECK(r.error == CALC_OK && r.value == 9.0, "(-3)^2=9");
 
     /* Unary minus after a binary operator */
     r = Calc_Evaluate("3*-2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == -6.0f, "3*-2=-6");
+    CHECK(r.error == CALC_OK && r.value == -6.0, "3*-2=-6");
 }
 
 /* =========================================================================
@@ -141,16 +141,16 @@ static void test_parentheses(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("(2+3)*4", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 20.0f, "(2+3)*4=20");
+    CHECK(r.error == CALC_OK && r.value == 20.0, "(2+3)*4=20");
 
     r = Calc_Evaluate("2*(3+4)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 14.0f, "2*(3+4)=14");
+    CHECK(r.error == CALC_OK && r.value == 14.0, "2*(3+4)=14");
 
     r = Calc_Evaluate("((2+3))*4", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 20.0f, "((2+3))*4=20 (double parens)");
+    CHECK(r.error == CALC_OK && r.value == 20.0, "((2+3))*4=20 (double parens)");
 
     r = Calc_Evaluate("2*(3*(4+1))", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 30.0f, "2*(3*(4+1))=30 (nested)");
+    CHECK(r.error == CALC_OK && r.value == 30.0, "2*(3*(4+1))=30 (nested)");
 }
 
 /* =========================================================================
@@ -168,32 +168,32 @@ static void test_trig_radians(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("sin(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "sin(0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "sin(0)=0");
 
     r = Calc_Evaluate("cos(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "cos(0)=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "cos(0)=1");
 
     r = Calc_Evaluate("tan(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "tan(0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "tan(0)=0");
 
     /* sin(π/2) ≈ 1, cos(π/2) ≈ 0, tan(π/4) ≈ 1 */
     r = Calc_Evaluate("sin(1.5707963)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "sin(pi/2)~1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "sin(pi/2)~1");
 
     r = Calc_Evaluate("cos(1.5707963)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "cos(pi/2)~0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "cos(pi/2)~0");
 
     r = Calc_Evaluate("tan(0.7853982)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "tan(pi/4)~1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "tan(pi/4)~1");
 
     r = Calc_Evaluate("asin(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, (float)M_PI / 2.0f), "asin(1)~pi/2");
+    CHECK(r.error == CALC_OK && NEAR(r.value, (double)M_PI / 2.0), "asin(1)~pi/2");
 
     r = Calc_Evaluate("acos(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "acos(1)~0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "acos(1)~0");
 
     r = Calc_Evaluate("atan(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, (float)M_PI / 4.0f), "atan(1)~pi/4");
+    CHECK(r.error == CALC_OK && NEAR(r.value, (double)M_PI / 4.0), "atan(1)~pi/4");
 }
 
 /* =========================================================================
@@ -211,19 +211,19 @@ static void test_trig_degrees(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("sin(90)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "sin(90deg)=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "sin(90deg)=1");
 
     r = Calc_Evaluate("cos(180)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0f), "cos(180deg)=-1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0), "cos(180deg)=-1");
 
     r = Calc_Evaluate("tan(45)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "tan(45deg)=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "tan(45deg)=1");
 
     r = Calc_Evaluate("asin(1)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 90.0f), "asin(1)=90 in degrees");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 90.0), "asin(1)=90 in degrees");
 
     r = Calc_Evaluate("acos(-1)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 180.0f), "acos(-1)=180 in degrees");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 180.0), "acos(-1)=180 in degrees");
 }
 
 /* =========================================================================
@@ -242,41 +242,41 @@ static void test_hyp_functions(void)
     CalcResult_t r;
 
     r = Calc_Evaluate("sinh(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "sinh(0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "sinh(0)=0");
 
     r = Calc_Evaluate("cosh(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "cosh(0)=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "cosh(0)=1");
 
     r = Calc_Evaluate("tanh(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "tanh(0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "tanh(0)=0");
 
     r = Calc_Evaluate("sinh(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.17520f), "sinh(1)~1.17520");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.17520), "sinh(1)~1.17520");
 
     r = Calc_Evaluate("cosh(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.54308f), "cosh(1)~1.54308");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.54308), "cosh(1)~1.54308");
 
     r = Calc_Evaluate("tanh(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.76159f), "tanh(1)~0.76159");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.76159), "tanh(1)~0.76159");
 
     /* Inverse hyperbolic */
     r = Calc_Evaluate("asinh(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "asinh(0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "asinh(0)=0");
 
     r = Calc_Evaluate("asinh(1.17520)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "asinh(sinh(1))~1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "asinh(sinh(1))~1");
 
     r = Calc_Evaluate("acosh(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "acosh(1)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "acosh(1)=0");
 
     r = Calc_Evaluate("acosh(1.54308)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "acosh(cosh(1))~1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "acosh(cosh(1))~1");
 
     r = Calc_Evaluate("atanh(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "atanh(0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "atanh(0)=0");
 
     r = Calc_Evaluate("atanh(0.76159)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "atanh(tanh(1))~1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "atanh(tanh(1))~1");
 
     /* Domain errors */
     r = Calc_Evaluate("acosh(0.5)", 0, false, false);
@@ -290,11 +290,11 @@ static void test_hyp_functions(void)
 
     /* HYP menu insert strings (engine receives asinh/acosh/atanh keywords) */
     r = Calc_Evaluate("asinh(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.88137f), "asinh(1)~0.88137");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.88137), "asinh(1)~0.88137");
 
     /* sinh not confused with sin via keyword table prefix ordering */
     r = Calc_Evaluate("sin(0)+sinh(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.17520f), "sin(0)+sinh(1)~sinh(1)");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.17520), "sin(0)+sinh(1)~sinh(1)");
 }
 
 /* =========================================================================
@@ -313,57 +313,57 @@ static void test_math_functions(void)
 
     /* sqrt is tokenized only via the √ glyph (U+221A = \xE2\x88\x9A) */
     r = Calc_Evaluate("\xE2\x88\x9A(9)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0f), "sqrt(9)=3");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0), "sqrt(9)=3");
 
     r = Calc_Evaluate("\xE2\x88\x9A(2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.41421f), "sqrt(2)~1.41421");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.41421), "sqrt(2)~1.41421");
 
     r = Calc_Evaluate("abs(-5)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 5.0f, "abs(-5)=5");
+    CHECK(r.error == CALC_OK && r.value == 5.0, "abs(-5)=5");
 
     r = Calc_Evaluate("abs(3)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 3.0f, "abs(3)=3");
+    CHECK(r.error == CALC_OK && r.value == 3.0, "abs(3)=3");
 
     r = Calc_Evaluate("ln(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "ln(1)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "ln(1)=0");
 
     /* ln(e^1) = 1 — use exp(1) as e */
     r = Calc_Evaluate("ln(exp(1))", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "ln(exp(1))=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "ln(exp(1))=1");
 
     r = Calc_Evaluate("log(100)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 2.0f), "log(100)=2");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 2.0), "log(100)=2");
 
     r = Calc_Evaluate("log(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "log(1)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "log(1)=0");
 
     /* round(value, #decimals) — 2-argument form */
     r = Calc_Evaluate("round(3.7,0)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 4.0f, "round(3.7,0)=4");
+    CHECK(r.error == CALC_OK && r.value == 4.0, "round(3.7,0)=4");
 
     r = Calc_Evaluate("round(3.14159,2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.14f), "round(3.14159,2)=3.14");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.14), "round(3.14159,2)=3.14");
 
     /* iPart = truncate toward zero */
     r = Calc_Evaluate("iPart(3.7)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 3.0f, "iPart(3.7)=3");
+    CHECK(r.error == CALC_OK && r.value == 3.0, "iPart(3.7)=3");
 
     r = Calc_Evaluate("iPart(-3.7)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == -3.0f, "iPart(-3.7)=-3 (toward zero)");
+    CHECK(r.error == CALC_OK && r.value == -3.0, "iPart(-3.7)=-3 (toward zero)");
 
     /* fPart = fractional part, preserves sign */
     r = Calc_Evaluate("fPart(3.7)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.7f), "fPart(3.7)~0.7");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.7), "fPart(3.7)~0.7");
 
     r = Calc_Evaluate("fPart(-3.7)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -0.7f), "fPart(-3.7)~-0.7");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -0.7), "fPart(-3.7)~-0.7");
 
     /* int = floor */
     r = Calc_Evaluate("int(3.7)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 3.0f, "int(3.7)=3 (floor)");
+    CHECK(r.error == CALC_OK && r.value == 3.0, "int(3.7)=3 (floor)");
 
     r = Calc_Evaluate("int(-3.7)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == -4.0f, "int(-3.7)=-4 (floor, not truncate)");
+    CHECK(r.error == CALC_OK && r.value == -4.0, "int(-3.7)=-4 (floor, not truncate)");
 }
 
 /* =========================================================================
@@ -382,45 +382,45 @@ static void test_comparison_operators(void)
 
     /* = */
     r = Calc_Evaluate("1=1", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "1=1 → 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "1=1 → 1");
 
     r = Calc_Evaluate("1=2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "1=2 → 0");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "1=2 → 0");
 
     /* ≠ (U+2260 = \xE2\x89\xA0) */
     r = Calc_Evaluate("2\xE2\x89\xA0" "1", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "neq: 2!=1 -> 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "neq: 2!=1 -> 1");
 
     r = Calc_Evaluate("1\xE2\x89\xA0" "1", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "neq: 1!=1 -> 0");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "neq: 1!=1 -> 0");
 
     /* > */
     r = Calc_Evaluate("3>2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "gt: 3>2 -> 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "gt: 3>2 -> 1");
 
     r = Calc_Evaluate("2>3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "gt: 2>3 -> 0");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "gt: 2>3 -> 0");
 
     /* ≥ (U+2265 = \xE2\x89\xA5) */
     r = Calc_Evaluate("3\xE2\x89\xA5" "3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "gte: 3>=3 -> 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "gte: 3>=3 -> 1");
 
     r = Calc_Evaluate("2\xE2\x89\xA5" "3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "gte: 2>=3 -> 0");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "gte: 2>=3 -> 0");
 
     /* < */
     r = Calc_Evaluate("2<3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "lt: 2<3 -> 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "lt: 2<3 -> 1");
 
     r = Calc_Evaluate("3<2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "lt: 3<2 -> 0");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "lt: 3<2 -> 0");
 
     /* ≤ (U+2264 = \xE2\x89\xA4) */
     r = Calc_Evaluate("3\xE2\x89\xA4" "3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "lte: 3<=3 -> 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "lte: 3<=3 -> 1");
 
     r = Calc_Evaluate("4\xE2\x89\xA4" "3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "lte: 4<=3 -> 0");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "lte: 4<=3 -> 0");
 }
 
 /* =========================================================================
@@ -430,7 +430,7 @@ static void test_comparison_operators(void)
 /* Invariants:
  *   - nPr and nCr use standard combinatorics formulas; results are exact for small integers.
  *   - r > n is CALC_ERR_DOMAIN for both nPr and nCr; r == n is valid (= 1).
- *   - NOT tested: non-integer n or r (float input), large factorials near float precision limit. */
+ *   - NOT tested: non-integer n or r (double input), large factorials near double precision limit. */
 static void test_probability(void)
 {
     printf("[8]  Probability functions\n");
@@ -438,20 +438,20 @@ static void test_probability(void)
 
     /* P(5,2) = 5!/3! = 20 */
     r = Calc_Evaluate("5 nPr 2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 20.0f, "5 nPr 2 = 20");
+    CHECK(r.error == CALC_OK && r.value == 20.0, "5 nPr 2 = 20");
 
     /* C(5,2) = 10 */
     r = Calc_Evaluate("5 nCr 2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 10.0f, "5 nCr 2 = 10");
+    CHECK(r.error == CALC_OK && r.value == 10.0, "5 nCr 2 = 10");
 
     r = Calc_Evaluate("1 nPr 1", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "1 nPr 1 = 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "1 nPr 1 = 1");
 
     r = Calc_Evaluate("5 nCr 0", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "5 nCr 0 = 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "5 nCr 0 = 1");
 
     r = Calc_Evaluate("5 nCr 5", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "5 nCr 5 = 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "5 nCr 5 = 1");
 
     /* n < r → domain error */
     r = Calc_Evaluate("2 nPr 5", 0, false, false);
@@ -471,17 +471,17 @@ static void test_ans_substitution(void)
     printf("[9]  ANS substitution\n");
     CalcResult_t r;
 
-    r = Calc_Evaluate("ANS", 42.0f, false, false);
-    CHECK(r.error == CALC_OK && r.value == 42.0f, "ANS → 42");
+    r = Calc_Evaluate("ANS", 42.0, false, false);
+    CHECK(r.error == CALC_OK && r.value == 42.0, "ANS → 42");
 
-    r = Calc_Evaluate("ANS+1", 42.0f, false, false);
-    CHECK(r.error == CALC_OK && r.value == 43.0f, "ANS+1 → 43");
+    r = Calc_Evaluate("ANS+1", 42.0, false, false);
+    CHECK(r.error == CALC_OK && r.value == 43.0, "ANS+1 → 43");
 
-    r = Calc_Evaluate("ANS*2", 42.0f, false, false);
-    CHECK(r.error == CALC_OK && r.value == 84.0f, "ANS*2 → 84");
+    r = Calc_Evaluate("ANS*2", 42.0, false, false);
+    CHECK(r.error == CALC_OK && r.value == 84.0, "ANS*2 → 84");
 
-    r = Calc_Evaluate("ANS^2", 3.0f, false, false);
-    CHECK(r.error == CALC_OK && r.value == 9.0f, "ANS^2 → 9 (ans=3)");
+    r = Calc_Evaluate("ANS^2", 3.0, false, false);
+    CHECK(r.error == CALC_OK && r.value == 9.0, "ANS^2 → 9 (ans=3)");
 }
 
 /* =========================================================================
@@ -497,19 +497,19 @@ static void test_variables(void)
     printf("[10] Variable substitution\n");
     CalcResult_t r;
 
-    calc_variables['A' - 'A'] = 5.0f;
+    calc_variables['A' - 'A'] = 5.0;
     r = Calc_Evaluate("A", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 5.0f, "A → 5");
+    CHECK(r.error == CALC_OK && r.value == 5.0, "A → 5");
 
     r = Calc_Evaluate("A+3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 8.0f, "A+3 → 8");
+    CHECK(r.error == CALC_OK && r.value == 8.0, "A+3 → 8");
 
     r = Calc_Evaluate("A*A", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 25.0f, "A*A → 25");
+    CHECK(r.error == CALC_OK && r.value == 25.0, "A*A → 25");
 
-    calc_variables['X' - 'A'] = 2.0f;
+    calc_variables['X' - 'A'] = 2.0;
     r = Calc_Evaluate("X^2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 4.0f, "X^2 → 4 (X=2)");
+    CHECK(r.error == CALC_OK && r.value == 4.0, "X^2 → 4 (X=2)");
 }
 
 /* =========================================================================
@@ -525,23 +525,23 @@ static void test_evaluate_at(void)
     printf("[11] Calc_EvaluateAt (x-substitution)\n");
     CalcResult_t r;
 
-    r = Calc_EvaluateAt("2*X+1", 3.0f, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 7.0f), "2*X+1 at x=3 → 7");
+    r = Calc_EvaluateAt("2*X+1", 3.0, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 7.0), "2*X+1 at x=3 → 7");
 
-    r = Calc_EvaluateAt("X^2", 4.0f, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 16.0f), "X^2 at x=4 → 16");
+    r = Calc_EvaluateAt("X^2", 4.0, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 16.0), "X^2 at x=4 → 16");
 
-    r = Calc_EvaluateAt("sin(X)", 0.0f, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "sin(X) at x=0 → 0");
+    r = Calc_EvaluateAt("sin(X)", 0.0, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "sin(X) at x=0 → 0");
 
-    r = Calc_EvaluateAt("X", -5.0f, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -5.0f), "X at x=-5 → -5");
+    r = Calc_EvaluateAt("X", -5.0, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, -5.0), "X at x=-5 → -5");
 
     /* Overrides whatever calc_variables['X'-'A'] holds */
-    calc_variables['X' - 'A'] = 99.0f;
-    r = Calc_EvaluateAt("X^2-1", 1.0f, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "X^2-1 at x=1 → 0 (overrides var)");
-    calc_variables['X' - 'A'] = 0.0f;
+    calc_variables['X' - 'A'] = 99.0;
+    r = Calc_EvaluateAt("X^2-1", 1.0, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "X^2-1 at x=1 → 0 (overrides var)");
+    calc_variables['X' - 'A'] = 0.0;
 }
 
 /* =========================================================================
@@ -552,7 +552,7 @@ static void test_evaluate_at(void)
  *   - 1/0 → CALC_ERR_DIV_ZERO; domain violations (sqrt(-1), ln(-1), asin(2)) → CALC_ERR_DOMAIN.
  *   - Implicit close paren at end of expression: "(2+2" evaluates to 4 (TI-81 behaviour).
  *   - Unbalanced close paren "2+2)" is CALC_ERR_SYNTAX; double operator "2++2" is CALC_ERR_SYNTAX.
- *   - NOT tested: evaluation stack depth exhaustion, overflow to float infinity.           */
+ *   - NOT tested: evaluation stack depth exhaustion, overflow to double infinity.           */
 static void test_errors(void)
 {
     printf("[12] Error handling\n");
@@ -577,22 +577,22 @@ static void test_errors(void)
     CHECK(r.error == CALC_ERR_SYNTAX, "2++2 → SYNTAX");
 
     r = Calc_Evaluate("(2+2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 4.0f, "(2+2 → 4 (implicit close paren)");
+    CHECK(r.error == CALC_OK && r.value == 4.0, "(2+2 → 4 (implicit close paren)");
 
     r = Calc_Evaluate("2+2)", 0, false, false);
     CHECK(r.error == CALC_ERR_SYNTAX, "2+2) → SYNTAX (unbalanced close)");
 
     r = Calc_Evaluate("sin(0", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 0.0f, "sin(0 → 0 (implicit close after function)");
+    CHECK(r.error == CALC_OK && r.value == 0.0, "sin(0 → 0 (implicit close after function)");
 
     r = Calc_Evaluate("\xE2\x88\x9A(4", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 2.0f, "√(4 → 2 (implicit close after sqrt)");
+    CHECK(r.error == CALC_OK && r.value == 2.0, "√(4 → 2 (implicit close after sqrt)");
 
     r = Calc_Evaluate("abs(-3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 3.0f, "abs(-3 → 3 (implicit close)");
+    CHECK(r.error == CALC_OK && r.value == 3.0, "abs(-3 → 3 (implicit close)");
 
     r = Calc_Evaluate("(1+(2+3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 6.0f, "(1+(2+3 → 6 (nested implicit close)");
+    CHECK(r.error == CALC_OK && r.value == 6.0, "(1+(2+3 → 6 (nested implicit close)");
 }
 
 /* =========================================================================
@@ -601,7 +601,8 @@ static void test_errors(void)
 
 /* Invariants:
  *   - Integers format without a decimal point in Float mode; trailing zeros are trimmed.
- *   - Scientific notation (uppercase E) appears for |x| >= 1e7 or (0 < |x| < 1e-3).
+ *   - Scientific notation (uppercase E) appears when more than 10 digits are needed
+ *     before the point, or 0 < |x| < 1e-3 (guidebook p. 1-15).
  *   - Fix N mode shows exactly N decimal places, padding with trailing zeros if needed.
  *   - NOT tested: NaN/Inf formatting, results that overflow the output buffer.            */
 static void test_format_result(void)
@@ -612,37 +613,37 @@ static void test_format_result(void)
     Calc_SetDecimalMode(0); /* Float mode */
 
     /* Integers format without decimal point */
-    Calc_FormatResult(3.0f, buf, sizeof(buf));
+    Calc_FormatResult(3.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "3") == 0, "3.0 → \"3\"");
 
-    Calc_FormatResult(0.0f, buf, sizeof(buf));
+    Calc_FormatResult(0.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "0") == 0, "0.0 → \"0\"");
 
-    Calc_FormatResult(-7.0f, buf, sizeof(buf));
+    Calc_FormatResult(-7.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "-7") == 0, "-7.0 → \"-7\"");
 
     /* Non-integers: trailing zeros trimmed */
-    Calc_FormatResult(3.5f, buf, sizeof(buf));
+    Calc_FormatResult(3.5, buf, sizeof(buf));
     CHECK(strcmp(buf, "3.5") == 0, "3.5 → \"3.5\"");
 
-    /* Value just below scientific threshold: 1234567 */
-    Calc_FormatResult(1234567.0f, buf, sizeof(buf));
-    CHECK(strcmp(buf, "1234567") == 0, "1234567.0 → \"1234567\"");
+    /* Ten digits still fit in Normal mode */
+    Calc_FormatResult(1234567890.0, buf, sizeof(buf));
+    CHECK(strcmp(buf, "1234567890") == 0, "1234567890.0 → \"1234567890\"");
 
-    /* Large value → scientific notation (uppercase E) */
-    Calc_FormatResult(12345678.0f, buf, sizeof(buf));
-    CHECK(strchr(buf, 'E') != NULL, "12345678.0 → scientific notation");
+    /* Eleven digits → scientific notation (uppercase E) */
+    Calc_FormatResult(12345678901.0, buf, sizeof(buf));
+    CHECK(strcmp(buf, "1.23456789E10") == 0, "12345678901.0 → \"1.23456789E10\"");
 
     /* Tiny non-zero value → scientific notation */
-    Calc_FormatResult(0.0000001f, buf, sizeof(buf));
+    Calc_FormatResult(0.0000001, buf, sizeof(buf));
     CHECK(strchr(buf, 'E') != NULL, "0.0000001 → scientific notation");
 
     /* Fix 2 mode: mode=3 → fix_decimals=2 */
     Calc_SetDecimalMode(3);
-    Calc_FormatResult(3.14159f, buf, sizeof(buf));
+    Calc_FormatResult(3.14159, buf, sizeof(buf));
     CHECK(strcmp(buf, "3.14") == 0, "3.14159 in Fix2 → \"3.14\"");
 
-    Calc_FormatResult(3.0f, buf, sizeof(buf));
+    Calc_FormatResult(3.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "3.00") == 0, "3.0 in Fix2 → \"3.00\"");
 
     Calc_SetDecimalMode(0); /* reset to Float */
@@ -664,28 +665,28 @@ static void test_matrix_ops(void)
 
     /* Configure 2×2 matrices */
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 3.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 3.0; calc_matrices[0].data[1][1] = 4.0;
 
     calc_matrices[1].rows = 2; calc_matrices[1].cols = 2;
-    calc_matrices[1].data[0][0] = 5.0f; calc_matrices[1].data[0][1] = 6.0f;
-    calc_matrices[1].data[1][0] = 7.0f; calc_matrices[1].data[1][1] = 8.0f;
+    calc_matrices[1].data[0][0] = 5.0; calc_matrices[1].data[0][1] = 6.0;
+    calc_matrices[1].data[1][0] = 7.0; calc_matrices[1].data[1][1] = 8.0;
 
     /* det([A]) = 1*4 - 2*3 = -2 */
     r = Calc_Evaluate("det([A])", 0, false, false);
-    CHECK(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, -2.0f), "det([A])=-2");
+    CHECK(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, -2.0), "det([A])=-2");
 
     /* det([B]) = 5*8 - 6*7 = -2 */
     r = Calc_Evaluate("det([B])", 0, false, false);
-    CHECK(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, -2.0f), "det([B])=-2");
+    CHECK(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, -2.0), "det([B])=-2");
 
     /* [A]+[B] → [[6,8],[10,12]] stored in calc_matrices[3] */
     r = Calc_Evaluate("[A]+[B]", 0, false, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]+[B] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 6.0f)  && NEAR(m->data[0][1], 8.0f) &&
-              NEAR(m->data[1][0], 10.0f) && NEAR(m->data[1][1], 12.0f),
+        CHECK(NEAR(m->data[0][0], 6.0)  && NEAR(m->data[0][1], 8.0) &&
+              NEAR(m->data[1][0], 10.0) && NEAR(m->data[1][1], 12.0),
               "[A]+[B] values: [[6,8],[10,12]]");
     } else {
         g_failed++;
@@ -697,8 +698,8 @@ static void test_matrix_ops(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]*[B] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 19.0f) && NEAR(m->data[0][1], 22.0f) &&
-              NEAR(m->data[1][0], 43.0f) && NEAR(m->data[1][1], 50.0f),
+        CHECK(NEAR(m->data[0][0], 19.0) && NEAR(m->data[0][1], 22.0) &&
+              NEAR(m->data[1][0], 43.0) && NEAR(m->data[1][1], 50.0),
               "[A]*[B] values: [[19,22],[43,50]]");
     } else {
         g_failed++;
@@ -710,8 +711,8 @@ static void test_matrix_ops(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]T → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 1.0f) && NEAR(m->data[0][1], 3.0f) &&
-              NEAR(m->data[1][0], 2.0f) && NEAR(m->data[1][1], 4.0f),
+        CHECK(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
+              NEAR(m->data[1][0], 2.0) && NEAR(m->data[1][1], 4.0),
               "[A]T values: [[1,3],[2,4]]");
     } else {
         g_failed++;
@@ -734,16 +735,16 @@ static void test_matrix_row_ops(void)
     CalcResult_t r;
 
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 3.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 3.0; calc_matrices[0].data[1][1] = 4.0;
 
     /* rowSwap([A],1,2) → rows 1 and 2 swapped → [[3,4],[1,2]] */
     r = Calc_Evaluate("rowSwap([A],1,2)", 0, false, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "rowSwap([A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 3.0f) && NEAR(m->data[0][1], 4.0f) &&
-              NEAR(m->data[1][0], 1.0f) && NEAR(m->data[1][1], 2.0f),
+        CHECK(NEAR(m->data[0][0], 3.0) && NEAR(m->data[0][1], 4.0) &&
+              NEAR(m->data[1][0], 1.0) && NEAR(m->data[1][1], 2.0),
               "rowSwap values: [[3,4],[1,2]]");
     } else { g_failed++; printf("  FAIL: rowSwap invalid result\n"); }
 
@@ -752,8 +753,8 @@ static void test_matrix_row_ops(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "row+([A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 4.0f) && NEAR(m->data[0][1], 6.0f) &&
-              NEAR(m->data[1][0], 3.0f) && NEAR(m->data[1][1], 4.0f),
+        CHECK(NEAR(m->data[0][0], 4.0) && NEAR(m->data[0][1], 6.0) &&
+              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
               "row+ values: [[4,6],[3,4]]");
     } else { g_failed++; printf("  FAIL: row+ invalid result\n"); }
 
@@ -762,8 +763,8 @@ static void test_matrix_row_ops(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "*row(2,[A],1) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 2.0f) && NEAR(m->data[0][1], 4.0f) &&
-              NEAR(m->data[1][0], 3.0f) && NEAR(m->data[1][1], 4.0f),
+        CHECK(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 4.0) &&
+              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
               "*row values: [[2,4],[3,4]]");
     } else { g_failed++; printf("  FAIL: *row invalid result\n"); }
 
@@ -772,8 +773,8 @@ static void test_matrix_row_ops(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "*row+(2,[A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 7.0f) && NEAR(m->data[0][1], 10.0f) &&
-              NEAR(m->data[1][0], 3.0f) && NEAR(m->data[1][1], 4.0f),
+        CHECK(NEAR(m->data[0][0], 7.0) && NEAR(m->data[0][1], 10.0) &&
+              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
               "*row+ values: [[7,10],[3,4]]");
     } else { g_failed++; printf("  FAIL: *row+ invalid result\n"); }
 
@@ -800,20 +801,20 @@ static void test_matrix_sub_scale(void)
     CalcResult_t r;
 
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 3.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 3.0; calc_matrices[0].data[1][1] = 4.0;
 
     calc_matrices[1].rows = 2; calc_matrices[1].cols = 2;
-    calc_matrices[1].data[0][0] = 5.0f; calc_matrices[1].data[0][1] = 6.0f;
-    calc_matrices[1].data[1][0] = 7.0f; calc_matrices[1].data[1][1] = 8.0f;
+    calc_matrices[1].data[0][0] = 5.0; calc_matrices[1].data[0][1] = 6.0;
+    calc_matrices[1].data[1][0] = 7.0; calc_matrices[1].data[1][1] = 8.0;
 
     /* [A]-[B] → [[-4,-4],[-4,-4]] */
     r = Calc_Evaluate("[A]-[B]", 0, false, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]-[B] → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], -4.0f) && NEAR(m->data[0][1], -4.0f) &&
-              NEAR(m->data[1][0], -4.0f) && NEAR(m->data[1][1], -4.0f),
+        CHECK(NEAR(m->data[0][0], -4.0) && NEAR(m->data[0][1], -4.0) &&
+              NEAR(m->data[1][0], -4.0) && NEAR(m->data[1][1], -4.0),
               "[A]-[B] values: [[-4,-4],[-4,-4]]");
     } else { g_failed++; printf("  FAIL: [A]-[B] invalid result\n"); }
 
@@ -822,8 +823,8 @@ static void test_matrix_sub_scale(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "2*[A] → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 2.0f) && NEAR(m->data[0][1], 4.0f) &&
-              NEAR(m->data[1][0], 6.0f) && NEAR(m->data[1][1], 8.0f),
+        CHECK(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 4.0) &&
+              NEAR(m->data[1][0], 6.0) && NEAR(m->data[1][1], 8.0),
               "2*[A] values: [[2,4],[6,8]]");
     } else { g_failed++; printf("  FAIL: 2*[A] invalid result\n"); }
 
@@ -832,8 +833,8 @@ static void test_matrix_sub_scale(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]*3 → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 3.0f)  && NEAR(m->data[0][1], 6.0f) &&
-              NEAR(m->data[1][0], 9.0f)  && NEAR(m->data[1][1], 12.0f),
+        CHECK(NEAR(m->data[0][0], 3.0)  && NEAR(m->data[0][1], 6.0) &&
+              NEAR(m->data[1][0], 9.0)  && NEAR(m->data[1][1], 12.0),
               "[A]*3 values: [[3,6],[9,12]]");
     } else { g_failed++; printf("  FAIL: [A]*3 invalid result\n"); }
 
@@ -857,37 +858,37 @@ static void test_ans_matrix(void)
 
     /* Set up [A] = [[1,2],[3,4]] and ANS slot = 2×2 identity */
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 3.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 3.0; calc_matrices[0].data[1][1] = 4.0;
 
     calc_matrices[3].rows = 2; calc_matrices[3].cols = 2;
-    calc_matrices[3].data[0][0] = 1.0f; calc_matrices[3].data[0][1] = 0.0f;
-    calc_matrices[3].data[1][0] = 0.0f; calc_matrices[3].data[1][1] = 1.0f;
+    calc_matrices[3].data[0][0] = 1.0; calc_matrices[3].data[0][1] = 0.0;
+    calc_matrices[3].data[1][0] = 0.0; calc_matrices[3].data[1][1] = 1.0;
 
     /* det(ANS) — ANS = 2×2 identity, det = 1 */
-    r = Calc_Evaluate("det(ANS)", 3.0f, true, false);
-    CHECK(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, 1.0f),
+    r = Calc_Evaluate("det(ANS)", 3.0, true, false);
+    CHECK(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, 1.0),
           "det(ANS) with ans_is_matrix=true → 1");
 
     /* ANS+[A] — identity + [[1,2],[3,4]] = [[2,2],[3,5]] */
     /* Reset ANS slot to identity before this test */
-    calc_matrices[3].data[0][0] = 1.0f; calc_matrices[3].data[0][1] = 0.0f;
-    calc_matrices[3].data[1][0] = 0.0f; calc_matrices[3].data[1][1] = 1.0f;
+    calc_matrices[3].data[0][0] = 1.0; calc_matrices[3].data[0][1] = 0.0;
+    calc_matrices[3].data[1][0] = 0.0; calc_matrices[3].data[1][1] = 1.0;
 
-    r = Calc_Evaluate("ANS+[A]", 3.0f, true, false);
+    r = Calc_Evaluate("ANS+[A]", 3.0, true, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "ANS+[A] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 2.0f) && NEAR(m->data[0][1], 2.0f) &&
-              NEAR(m->data[1][0], 3.0f) && NEAR(m->data[1][1], 5.0f),
+        CHECK(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 2.0) &&
+              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 5.0),
               "ANS+[A] values: [[2,2],[3,5]]");
     } else { g_failed++; printf("  FAIL: ANS+[A] invalid result\n"); }
 
     /* [A]T via ANS — transpose the identity */
-    calc_matrices[3].data[0][0] = 1.0f; calc_matrices[3].data[0][1] = 0.0f;
-    calc_matrices[3].data[1][0] = 0.0f; calc_matrices[3].data[1][1] = 1.0f;
+    calc_matrices[3].data[0][0] = 1.0; calc_matrices[3].data[0][1] = 0.0;
+    calc_matrices[3].data[1][0] = 0.0; calc_matrices[3].data[1][1] = 1.0;
 
-    r = Calc_Evaluate("ANST", 3.0f, true, false);
+    r = Calc_Evaluate("ANST", 3.0, true, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "ANST (transpose of ANS) → matrix");
 }
 
@@ -905,16 +906,16 @@ static void test_matrix_round(void)
     CalcResult_t r;
 
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.4f;  calc_matrices[0].data[0][1] = 2.6f;
-    calc_matrices[0].data[1][0] = 3.14f; calc_matrices[0].data[1][1] = 0.05f;
+    calc_matrices[0].data[0][0] = 1.4;  calc_matrices[0].data[0][1] = 2.6;
+    calc_matrices[0].data[1][0] = 3.14; calc_matrices[0].data[1][1] = 0.05;
 
     /* round([A],0) → [[1,3],[3,0]] */
     r = Calc_Evaluate("round([A],0)", 0, false, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "round([A],0) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 1.0f) && NEAR(m->data[0][1], 3.0f) &&
-              NEAR(m->data[1][0], 3.0f) && NEAR(m->data[1][1], 0.0f),
+        CHECK(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
+              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 0.0),
               "round([A],0) values: [[1,3],[3,0]]");
     } else { g_failed++; printf("  FAIL: round([A],0) invalid result\n"); }
 
@@ -923,8 +924,8 @@ static void test_matrix_round(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "round([A],1) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 1.4f) && NEAR(m->data[0][1], 2.6f) &&
-              NEAR(m->data[1][0], 3.1f) && NEAR(m->data[1][1], 0.1f),
+        CHECK(NEAR(m->data[0][0], 1.4) && NEAR(m->data[0][1], 2.6) &&
+              NEAR(m->data[1][0], 3.1) && NEAR(m->data[1][1], 0.1),
               "round([A],1) values: [[1.4,2.6],[3.1,0.1]]");
     } else { g_failed++; printf("  FAIL: round([A],1) invalid result\n"); }
 }
@@ -937,7 +938,7 @@ static void test_matrix_round(void)
  *   - 0! = 1 (by definition); n! for n < 0 → CALC_ERR_DOMAIN.
  *   - det of a non-square matrix → CALC_ERR_DOMAIN; det of a 1×1 matrix = the element.
  *   - nCr: r == n is valid (returns 1); r == n+1 → CALC_ERR_DOMAIN (boundary).
- *   - NOT tested: n! overflow for n > 13 (exceeds float32 precision).                    */
+  *   - n! range and overflow are tested in the precision group.                           */
 static void test_boundary(void)
 {
     printf("[19] Boundary and edge cases\n");
@@ -945,17 +946,17 @@ static void test_boundary(void)
 
     /* det of non-square matrix → CALC_ERR_DOMAIN */
     calc_matrices[0].rows = 1; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
     r = Calc_Evaluate("det([A])", 0, false, false);
     CHECK(r.error == CALC_ERR_DOMAIN, "det(non-square) → DOMAIN");
 
     /* Factorial: 0! = 1 */
     r = Calc_Evaluate("0!", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "0! = 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "0! = 1");
 
     /* Factorial: 5! = 120 */
     r = Calc_Evaluate("5!", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 120.0f, "5! = 120");
+    CHECK(r.error == CALC_OK && r.value == 120.0, "5! = 120");
 
     /* Factorial of negative (via parenthesis) → DOMAIN */
     r = Calc_Evaluate("(-1)!", 0, false, false);
@@ -963,33 +964,33 @@ static void test_boundary(void)
 
     /* Factorial: 10! = 3628800 */
     r = Calc_Evaluate("10!", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3628800.0f), "10! = 3628800");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3628800.0), "10! = 3628800");
 
     /* mat_mul dimension mismatch: [A](1×2) * [B](2×2) is OK; [B](2×2) * [A](1×2) fails */
     calc_matrices[1].rows = 2; calc_matrices[1].cols = 2;
-    calc_matrices[1].data[0][0] = 1.0f; calc_matrices[1].data[1][1] = 1.0f;
+    calc_matrices[1].data[0][0] = 1.0; calc_matrices[1].data[1][1] = 1.0;
     r = Calc_Evaluate("[B]*[A]", 0, false, false); /* 2×2 * 1×2: cols(B)=2 != rows(A)=1 */
     CHECK(r.error == CALC_ERR_DOMAIN, "[B](2×2)*[A](1×2) dimension mismatch → DOMAIN");
 
     /* nCr with r > n (boundary: exactly r==n is valid, r==n+1 is not) */
     r = Calc_Evaluate("3 nCr 3", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "3 nCr 3 = 1 (boundary)");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "3 nCr 3 = 1 (boundary)");
 
     r = Calc_Evaluate("3 nCr 4", 0, false, false);
     CHECK(r.error == CALC_ERR_DOMAIN, "3 nCr 4 → DOMAIN (r > n)");
 
     /* Singleton matrix: det([[k]]) = k */
     calc_matrices[0].rows = 1; calc_matrices[0].cols = 1;
-    calc_matrices[0].data[0][0] = 7.0f;
+    calc_matrices[0].data[0][0] = 7.0;
     r = Calc_Evaluate("det([A])", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 7.0f), "det([[7]]) = 7");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 7.0), "det([[7]]) = 7");
 
     /* Singular matrix: det = 0 */
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 2.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 2.0; calc_matrices[0].data[1][1] = 4.0;
     r = Calc_Evaluate("det([A])", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "det(singular) = 0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "det(singular) = 0");
 }
 
 /* =========================================================================
@@ -1011,50 +1012,50 @@ static void test_tokenizer_coverage(void)
 
     /* pi constant (ASCII "pi" keyword) */
     r = Calc_Evaluate("pi/pi", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "pi/pi = 1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "pi/pi = 1");
 
     r = Calc_Evaluate("round(sin(pi),0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "round(sin(pi),0) = 0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "round(sin(pi),0) = 0");
 
     /* e constant (bare Euler's number) */
     r = Calc_Evaluate("ln(e)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "ln(e) = 1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "ln(e) = 1");
 
     r = Calc_Evaluate("e>2", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 1.0f, "e > 2 → 1");
+    CHECK(r.error == CALC_OK && r.value == 1.0, "e > 2 → 1");
 
     /* Implicit multiplication: number adjacent to number (2pi) */
     r = Calc_Evaluate("2pi", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 6.28318f), "2pi = 2*pi");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 6.28318), "2pi = 2*pi");
 
     /* Implicit multiplication: number adjacent to function (2sin(0)) */
     r = Calc_Evaluate("2sin(0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "2sin(0) = 0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "2sin(0) = 0");
 
     /* Implicit multiplication: number adjacent to paren (2(3+1)) */
     r = Calc_Evaluate("2(3+1)", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value == 8.0f, "2(3+1) = 8");
+    CHECK(r.error == CALC_OK && r.value == 8.0, "2(3+1) = 8");
 
     /* UTF-8 π (0xCF 0x80) — separate from ASCII "pi" keyword */
     r = Calc_Evaluate("\xcf\x80/\xcf\x80", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "UTF-8 pi/pi = 1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "UTF-8 pi/pi = 1");
 
     /* rand — evaluates at tokenize time to a value in [0, 1) */
     r = Calc_Evaluate("rand", 0, false, false);
-    CHECK(r.error == CALC_OK && r.value >= 0.0f && r.value < 1.0f,
+    CHECK(r.error == CALC_OK && r.value >= 0.0 && r.value < 1.0,
           "rand in [0, 1)");
 
     r = Calc_Evaluate("rand*0+5", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0f), "rand*0+5 = 5");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0), "rand*0+5 = 5");
 
     /* 2^-.5 — '-' after '^' before '.' (decimal negative literal) */
     r = Calc_Evaluate("4^-.5", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.5f), "4^-.5 = 0.5");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.5), "4^-.5 = 0.5");
 
     /* Operator between ( and , in a function call — exercises ShuntingYard
        COMMA handler loop body (pop operator before pushing output for arg 2) */
     r = Calc_Evaluate("round(3+0.7,0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0f), "round(3+0.7,0) = 4");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0), "round(3+0.7,0) = 4");
 
     /* Comma outside a function call → CALC_ERR_SYNTAX */
     r = Calc_Evaluate("1,2", 0, false, false);
@@ -1062,15 +1063,15 @@ static void test_tokenizer_coverage(void)
 
     /* T (transpose) immediately after closing paren — ([A])T */
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 3.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 3.0; calc_matrices[0].data[1][1] = 4.0;
 
     r = Calc_Evaluate("([A])T", 0, false, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "([A])T → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], 1.0f) && NEAR(m->data[0][1], 3.0f) &&
-              NEAR(m->data[1][0], 2.0f) && NEAR(m->data[1][1], 4.0f),
+        CHECK(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
+              NEAR(m->data[1][0], 2.0) && NEAR(m->data[1][1], 4.0),
               "([A])T values: [[1,3],[2,4]]");
     } else { g_failed++; printf("  FAIL: ([A])T invalid result\n"); }
 }
@@ -1080,7 +1081,7 @@ static void test_tokenizer_coverage(void)
  * ====================================================================== */
 
 /* Invariants:
- *   - sin²(x)+cos²(x) = 1 holds within 1e-3 for every sample (float32 rounding budget).
+ *   - sin²(x)+cos²(x) = 1 holds within 1e-3 for every sample (loose tolerance).
  *   - NOT tested: samples outside [0, 4π), values that require catastrophic cancellation. */
 static void test_pythagorean_identity(void)
 {
@@ -1089,10 +1090,10 @@ static void test_pythagorean_identity(void)
     CalcResult_t r;
     int failures = 0;
     for (int i = 0; i < 1000; i++) {
-        float x = (float)i * 4.0f * 3.14159265358979f / 1000.0f;
+        double x = (double)i * 4.0 * 3.14159265358979 / 1000.0;
         char expr[64];
         snprintf(expr, sizeof(expr), "sin(%g)^2+cos(%g)^2", x, x);
-        r = Calc_Evaluate(expr, 0.0f, false, false);
+        r = Calc_Evaluate(expr, 0.0, false, false);
         if (r.error != CALC_OK || fabs((double)r.value - 1.0) >= 1e-3) {
             failures++;
             if (failures <= 3)
@@ -1118,7 +1119,7 @@ static void test_pythagorean_identity(void)
  *   - Scientific notation (uppercase E) is used for |x| >= 1e7 or (0 < |x| < 1e-3).
  *   - Values in the normal range must NOT use scientific notation.
  *   - Zero never uses scientific notation.
- *   - NOT tested: very large negatives, values at the exact 1e7 float-precision boundary. */
+ *   - 9999999999.5 rounds to 1E10 at 10 digits, so it switches to scientific. */
 static void test_format_sci_boundary(void)
 {
     printf("[20] Property: Calc_FormatResult sci-notation boundaries\n");
@@ -1126,8 +1127,8 @@ static void test_format_sci_boundary(void)
     Calc_SetDecimalMode(0);
 
     /* Values in the normal display range — must NOT use scientific notation */
-    static const float non_sci[] = {
-        9999999.0f, 1000000.0f, 100.0f, 1.0f, 0.001f
+    static const double non_sci[] = {
+        9999999999.0, 12345678.0, 1000000.0, 100.0, 1.0, 0.001
     };
     for (size_t i = 0; i < sizeof(non_sci)/sizeof(non_sci[0]); i++) {
         Calc_FormatResult(non_sci[i], buf, sizeof(buf));
@@ -1136,16 +1137,16 @@ static void test_format_sci_boundary(void)
     }
 
     /* Values at or above the upper threshold — must use scientific (uppercase E) */
-    static const float sci_hi[] = { 10000000.0f, 1e8f, 1e10f, -1e9f };
+    static const double sci_hi[] = { 1e10, 12345678901.0, -1e10, 9999999999.5 };
     for (size_t i = 0; i < sizeof(sci_hi)/sizeof(sci_hi[0]); i++) {
         Calc_FormatResult(sci_hi[i], buf, sizeof(buf));
         CHECK(strchr(buf, 'E') != NULL,
-              "value >= 1e7 must use scientific notation");
+              "value needing > 10 digits must use scientific notation");
     }
 
     /* Values below the lower threshold (non-zero) — must use scientific (uppercase E) */
-    /* 0.0001f is now below the 1e-3 threshold per TI-81 guidebook */
-    static const float sci_lo[] = { 0.0001f, 1e-5f, 1e-7f, 1e-10f, -5e-6f };
+    /* 0.0001 is now below the 1e-3 threshold per TI-81 guidebook */
+    static const double sci_lo[] = { 0.0001, 1e-5, 1e-7, 1e-10, -5e-6 };
     for (size_t i = 0; i < sizeof(sci_lo)/sizeof(sci_lo[0]); i++) {
         Calc_FormatResult(sci_lo[i], buf, sizeof(buf));
         CHECK(strchr(buf, 'E') != NULL,
@@ -1153,7 +1154,7 @@ static void test_format_sci_boundary(void)
     }
 
     /* Zero must never use scientific notation */
-    Calc_FormatResult(0.0f, buf, sizeof(buf));
+    Calc_FormatResult(0.0, buf, sizeof(buf));
     CHECK(strpbrk(buf, "eE") == NULL, "0.0 must not use scientific notation");
 }
 
@@ -1176,23 +1177,23 @@ static void test_notation_modes(void)
     Calc_SetDecimalMode(0);
 
     /* Zero always displays as "0" */
-    Calc_FormatResult(0.0f, buf, sizeof(buf));
+    Calc_FormatResult(0.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "0") == 0, "Sci: 0 → \"0\"");
 
     /* 1000 → mantissa 1.0, all trailing zeros trimmed → "1E3" */
-    Calc_FormatResult(1000.0f, buf, sizeof(buf));
+    Calc_FormatResult(1000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "1E3") == 0, "Sci: 1000 → \"1E3\"");
 
     /* 0.001 → mantissa 1.0, exponent -3 → "1E-3" */
-    Calc_FormatResult(0.001f, buf, sizeof(buf));
+    Calc_FormatResult(0.001, buf, sizeof(buf));
     CHECK(strcmp(buf, "1E-3") == 0, "Sci: 0.001 → \"1E-3\"");
 
     /* Negative value */
-    Calc_FormatResult(-1000.0f, buf, sizeof(buf));
+    Calc_FormatResult(-1000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "-1E3") == 0, "Sci: -1000 → \"-1E3\"");
 
     /* Value with significant decimal digits — check uppercase E present */
-    Calc_FormatResult(12345.678f, buf, sizeof(buf));
+    Calc_FormatResult(12345.678, buf, sizeof(buf));
     CHECK(strchr(buf, 'E') != NULL && strchr(buf, 'e') == NULL,
           "Sci: 12345.678 uses uppercase E");
     /* Exponent must be 4 */
@@ -1202,11 +1203,11 @@ static void test_notation_modes(void)
     Calc_SetDecimalMode(3); /* mode 3 → Fix 2 */
 
     /* 1000 in Fix2: "1.00E3" */
-    Calc_FormatResult(1000.0f, buf, sizeof(buf));
+    Calc_FormatResult(1000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "1.00E3") == 0, "Sci Fix2: 1000 → \"1.00E3\"");
 
     /* 12345 in Fix2 */
-    Calc_FormatResult(12345.0f, buf, sizeof(buf));
+    Calc_FormatResult(12345.0, buf, sizeof(buf));
     CHECK(strstr(buf, "E4") != NULL, "Sci Fix2: 12345 exponent is 4");
 
     Calc_SetDecimalMode(0);
@@ -1215,36 +1216,36 @@ static void test_notation_modes(void)
     Calc_SetNotationMode(2);
 
     /* Zero */
-    Calc_FormatResult(0.0f, buf, sizeof(buf));
+    Calc_FormatResult(0.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "0") == 0, "Eng: 0 → \"0\"");
 
     /* 1000: exp10=3, mod3=0, eng_exp=3, mantissa=1 → "1E3" */
-    Calc_FormatResult(1000.0f, buf, sizeof(buf));
+    Calc_FormatResult(1000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "1E3") == 0, "Eng: 1000 → \"1E3\"");
 
     /* 1000000: eng_exp=6, mantissa=1 → "1E6" */
-    Calc_FormatResult(1000000.0f, buf, sizeof(buf));
+    Calc_FormatResult(1000000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "1E6") == 0, "Eng: 1000000 → \"1E6\"");
 
     /* 12000: eng_exp=3, mantissa=12 → "12E3" */
-    Calc_FormatResult(12000.0f, buf, sizeof(buf));
+    Calc_FormatResult(12000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "12E3") == 0, "Eng: 12000 → \"12E3\"");
 
     /* 120000: eng_exp=3, mantissa=120 → "120E3" */
-    Calc_FormatResult(120000.0f, buf, sizeof(buf));
+    Calc_FormatResult(120000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "120E3") == 0, "Eng: 120000 → \"120E3\"");
 
     /* 0.001: exp10=-3, mod3=0, eng_exp=-3, mantissa=1 → "1E-3" */
-    Calc_FormatResult(0.001f, buf, sizeof(buf));
+    Calc_FormatResult(0.001, buf, sizeof(buf));
     CHECK(strcmp(buf, "1E-3") == 0, "Eng: 0.001 → \"1E-3\"");
 
     /* 0.000001: exp10=-6, mod3=0, eng_exp=-6, mantissa=1 → "1E-6" */
-    Calc_FormatResult(0.000001f, buf, sizeof(buf));
+    Calc_FormatResult(0.000001, buf, sizeof(buf));
     CHECK(strcmp(buf, "1E-6") == 0, "Eng: 0.000001 → \"1E-6\"");
 
     /* Exponent is always a multiple of 3 */
-    static const float eng_vals[] = {
-        1.0f, 10.0f, 100.0f, 1e4f, 1e5f, 0.01f, 0.0001f
+    static const double eng_vals[] = {
+        1.0, 10.0, 100.0, 1e4, 1e5, 0.01, 0.0001
     };
     for (size_t i = 0; i < sizeof(eng_vals)/sizeof(eng_vals[0]); i++) {
         Calc_FormatResult(eng_vals[i], buf, sizeof(buf));
@@ -1260,7 +1261,7 @@ static void test_notation_modes(void)
     Calc_SetDecimalMode(3); /* Fix 2 */
 
     /* 12000 in Fix2: mantissa=12.0, dec=2 → "12.00E3" */
-    Calc_FormatResult(12000.0f, buf, sizeof(buf));
+    Calc_FormatResult(12000.0, buf, sizeof(buf));
     CHECK(strcmp(buf, "12.00E3") == 0, "Eng Fix2: 12000 → \"12.00E3\"");
 
     Calc_SetDecimalMode(0);
@@ -1290,39 +1291,39 @@ static void test_nderiv(void)
 
     /* d/dX [X^2] at X=3 = 2*3 = 6 */
     r = Calc_Evaluate("nDeriv(X^2,X,3)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0f), "nDeriv(X^2,X,3)=6");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0), "nDeriv(X^2,X,3)=6");
 
     /* d/dX [X^3] at X=2 = 3*4 = 12 */
     r = Calc_Evaluate("nDeriv(X^3,X,2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 12.0f), "nDeriv(X^3,X,2)=12");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 12.0), "nDeriv(X^3,X,2)=12");
 
-    /* d/dX [2*X+1] = 2 (constant derivative, exact in float32) */
+    /* d/dX [2*X+1] = 2 (constant derivative, exact in binary floating point) */
     r = Calc_Evaluate("nDeriv(2*X+1,X,5)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 2.0f), "nDeriv(2*X+1,X,5)=2");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 2.0), "nDeriv(2*X+1,X,5)=2");
 
     /* d/dX [sin(X)] at X=0 = cos(0) = 1 (radians; no cancellation near 0) */
     r = Calc_Evaluate("nDeriv(sin(X),X,0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "nDeriv(sin(X),X,0)=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "nDeriv(sin(X),X,0)=1");
 
     /* d/dX [X^2] at X=0 = 0 (exact: symmetric about zero) */
     r = Calc_Evaluate("nDeriv(X^2,X,0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f), "nDeriv(X^2,X,0)=0");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "nDeriv(X^2,X,0)=0");
 
     /* val can be a compound expression: nDeriv(X^2,X,1+1) = 4 */
     r = Calc_Evaluate("nDeriv(X^2,X,1+1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 4.0f), "nDeriv(X^2,X,1+1)=4");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 4.0), "nDeriv(X^2,X,1+1)=4");
 
     /* 4-arg form: nDeriv(X^2, X, 3, 0.001) — user-supplied ΔX=0.001; d/dX[X²] at 3 = 6 */
     r = Calc_Evaluate("nDeriv(X^2,X,3,0.001)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0f), "nDeriv(X^2,X,3,0.001)=6");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0), "nDeriv(X^2,X,3,0.001)=6");
 
-    /* 4-arg form: user-supplied ΔX=0.01 (larger eps, less float32 cancellation) */
+    /* 4-arg form: user-supplied ΔX=0.01 (larger eps, less cancellation) */
     r = Calc_Evaluate("nDeriv(X^2,X,3,0.01)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0f), "nDeriv(X^2,X,3,0.01)=6");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0), "nDeriv(X^2,X,3,0.01)=6");
 
     /* 4-arg form: ΔX=0 falls back to default 1e-3 (no divide-by-zero) */
     r = Calc_Evaluate("nDeriv(X^2,X,3,0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0f), "nDeriv(X^2,X,3,0) fallback=6");
+    CHECK(r.error == CALC_OK && NEAR_D(r.value, 6.0), "nDeriv(X^2,X,3,0) fallback=6");
 }
 
 #undef NEAR_D
@@ -1347,53 +1348,53 @@ static void test_shade_expressions(void)
     CalcResult_t r;
 
     /* Both expressions compile without error */
-    CHECK(Calc_PrepareGraphEquation("X+1",    0.0f, &eq_lo) == CALC_OK,
+    CHECK(Calc_PrepareGraphEquation("X+1",    0.0, &eq_lo) == CALC_OK,
           "Shade lower 'X+1' compiles OK");
-    CHECK(Calc_PrepareGraphEquation("X^3-8*X", 0.0f, &eq_hi) == CALC_OK,
+    CHECK(Calc_PrepareGraphEquation("X^3-8*X", 0.0, &eq_hi) == CALC_OK,
           "Shade upper 'X^3-8*X' compiles OK");
 
     /* At X=0: lo=1, hi=0  → lower > upper (no shading here) */
-    r = Calc_EvalGraphEquation(&eq_lo, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f),  "lower X+1 at x=0 → 1");
-    r = Calc_EvalGraphEquation(&eq_hi, 0.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0f),  "upper X^3-8X at x=0 → 0");
+    r = Calc_EvalGraphEquation(&eq_lo, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0),  "lower X+1 at x=0 → 1");
+    r = Calc_EvalGraphEquation(&eq_hi, 0.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.0),  "upper X^3-8X at x=0 → 0");
 
     /* At X=3: lo=4, hi=27-24=3 → lower > upper (no shading) */
-    r = Calc_EvalGraphEquation(&eq_lo, 3.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0f),  "lower X+1 at x=3 → 4");
-    r = Calc_EvalGraphEquation(&eq_hi, 3.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0f),  "upper X^3-8X at x=3 → 3");
+    r = Calc_EvalGraphEquation(&eq_lo, 3.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0),  "lower X+1 at x=3 → 4");
+    r = Calc_EvalGraphEquation(&eq_hi, 3.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0),  "upper X^3-8X at x=3 → 3");
 
     /* At X=-3: lo=-2, hi=-27+24=-3 → lower > upper (no shading) */
-    r = Calc_EvalGraphEquation(&eq_lo, -3.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -2.0f), "lower X+1 at x=-3 → -2");
-    r = Calc_EvalGraphEquation(&eq_hi, -3.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -3.0f), "upper X^3-8X at x=-3 → -3");
+    r = Calc_EvalGraphEquation(&eq_lo, -3.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, -2.0), "lower X+1 at x=-3 → -2");
+    r = Calc_EvalGraphEquation(&eq_hi, -3.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, -3.0), "upper X^3-8X at x=-3 → -3");
 
     /* At X=4: lo=5, hi=64-32=32 → lower < upper (shaded) */
-    r = Calc_EvalGraphEquation(&eq_lo, 4.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0f),  "lower X+1 at x=4 → 5");
-    r = Calc_EvalGraphEquation(&eq_hi, 4.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 32.0f), "upper X^3-8X at x=4 → 32");
-    CHECK(r.value > Calc_EvalGraphEquation(&eq_lo, 4.0f, false).value,
+    r = Calc_EvalGraphEquation(&eq_lo, 4.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0),  "lower X+1 at x=4 → 5");
+    r = Calc_EvalGraphEquation(&eq_hi, 4.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 32.0), "upper X^3-8X at x=4 → 32");
+    CHECK(r.value > Calc_EvalGraphEquation(&eq_lo, 4.0, false).value,
           "upper > lower at x=4 (shaded region)");
 
     /* At X=-4: lo=-3, hi=-64+32=-32 → lower > upper (no shading) */
-    r = Calc_EvalGraphEquation(&eq_hi, -4.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -32.0f),"upper X^3-8X at x=-4 → -32");
+    r = Calc_EvalGraphEquation(&eq_hi, -4.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, -32.0),"upper X^3-8X at x=-4 → -32");
 
     /* Constant expressions compile and evaluate correctly */
     GraphEquation_t eq_const;
-    CHECK(Calc_PrepareGraphEquation("3", 0.0f, &eq_const) == CALC_OK,
+    CHECK(Calc_PrepareGraphEquation("3", 0.0, &eq_const) == CALC_OK,
           "Shade constant '3' compiles OK");
-    r = Calc_EvalGraphEquation(&eq_const, 99.0f, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0f),
+    r = Calc_EvalGraphEquation(&eq_const, 99.0, false);
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0),
           "constant '3' evaluates to 3 regardless of X");
 
     /* Invalid expression: prepare succeeds but evaluation returns an error */
     GraphEquation_t eq_bad;
-    Calc_PrepareGraphEquation("++", 0.0f, &eq_bad);
-    r = Calc_EvalGraphEquation(&eq_bad, 0.0f, false);
+    Calc_PrepareGraphEquation("++", 0.0, &eq_bad);
+    r = Calc_EvalGraphEquation(&eq_bad, 0.0, false);
     CHECK(r.error != CALC_OK, "invalid Shade expression '++' evaluates to error");
 }
 
@@ -1407,12 +1408,12 @@ static void test_shade_expressions(void)
  *   - Unregistered accessors (NULL pointers) return CALC_ERR_DOMAIN on any access.
  *   - NOT tested: negative index, accessor that returns NaN or Inf.                       */
 
-static float s_tx[] = { 1.0f, 3.0f, 5.0f, 7.0f, 9.0f };
-static float s_ty[] = { 2.0f, 4.0f, 6.0f, 8.0f, 10.0f };
+static double s_tx[] = { 1.0, 3.0, 5.0, 7.0, 9.0 };
+static double s_ty[] = { 2.0, 4.0, 6.0, 8.0, 10.0 };
 static int   s_tlen = 5;
 
-static float test_stat_get_x(int n)   { return s_tx[n - 1]; }
-static float test_stat_get_y(int n)   { return s_ty[n - 1]; }
+static double test_stat_get_x(int n)   { return s_tx[n - 1]; }
+static double test_stat_get_y(int n)   { return s_ty[n - 1]; }
 static int   test_stat_get_len(void)  { return s_tlen; }
 
 static void test_list_access(void)
@@ -1424,26 +1425,26 @@ static void test_list_access(void)
     Calc_RegisterStatAccessors(test_stat_get_x, test_stat_get_y, test_stat_get_len);
 
     r = Calc_Evaluate("{x}(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0f), "{x}(1)=1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "{x}(1)=1");
 
     r = Calc_Evaluate("{x}(3)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0f), "{x}(3)=5");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 5.0), "{x}(3)=5");
 
     r = Calc_Evaluate("{x}(5)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 9.0f), "{x}(5)=9");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 9.0), "{x}(5)=9");
 
     r = Calc_Evaluate("{y}(2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0f), "{y}(2)=4");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 4.0), "{y}(2)=4");
 
     r = Calc_Evaluate("{y}(5)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0f), "{y}(5)=10");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0), "{y}(5)=10");
 
     /* Compound expressions */
     r = Calc_Evaluate("{x}(1)+{y}(1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0f), "{x}(1)+{y}(1)=3");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.0), "{x}(1)+{y}(1)=3");
 
     r = Calc_Evaluate("2*{x}(3)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0f), "2*{x}(3)=10");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0), "2*{x}(3)=10");
 
     /* Out-of-range — index 0 (below 1-based range) */
     r = Calc_Evaluate("{x}(0)", 0, false, false);
@@ -1484,43 +1485,43 @@ static void test_angle_postfix(void)
 
     /* Guidebook example: sin 45° in RAD mode → sin(π/4) ≈ 0.7071 */
     r = Calc_Evaluate("sin(45\xC2\xB0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.70710678f), "sin(45deg) in RAD mode ≈ 0.7071");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.70710678), "sin(45deg) in RAD mode ≈ 0.7071");
 
     /* Same expression in DEG mode — ° is a no-op; still sin(45°) ≈ 0.7071 */
     r = Calc_Evaluate("sin(45\xC2\xB0)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.70710678f), "sin(45deg) in DEG mode ≈ 0.7071");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.70710678), "sin(45deg) in DEG mode ≈ 0.7071");
 
     /* Guidebook example: sin 2r in DEG mode → sin(2 radians) ≈ 0.9093 */
     r = Calc_Evaluate("sin(2r)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.90929743f), "sin(2r) in DEG mode ≈ 0.9093");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.90929743), "sin(2r) in DEG mode ≈ 0.9093");
 
     /* Same expression in RAD mode — r is a no-op; still sin(2) ≈ 0.9093 */
     r = Calc_Evaluate("sin(2r)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 0.90929743f), "sin(2r) in RAD mode ≈ 0.9093");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 0.90929743), "sin(2r) in RAD mode ≈ 0.9093");
 
     /* cos(180°) must equal -1 regardless of angle mode */
     r = Calc_Evaluate("cos(180\xC2\xB0)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0f), "cos(180deg) in RAD mode = -1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0), "cos(180deg) in RAD mode = -1");
     r = Calc_Evaluate("cos(180\xC2\xB0)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0f), "cos(180deg) in DEG mode = -1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0), "cos(180deg) in DEG mode = -1");
 
     /* cos(pi r) = cos(π radians) = -1 regardless of mode */
     r = Calc_Evaluate("cos(3.14159265r)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0f), "cos(pi r) in RAD mode = -1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0), "cos(pi r) in RAD mode = -1");
     r = Calc_Evaluate("cos(3.14159265r)", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0f), "cos(pi r) in DEG mode = -1");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -1.0), "cos(pi r) in DEG mode = -1");
 
     /* Non-trig use: 90° as a standalone value in RAD mode → π/2 */
     r = Calc_Evaluate("90\xC2\xB0", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.14159265f / 2.0f), "90deg standalone in RAD = pi/2");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.14159265 / 2.0), "90deg standalone in RAD = pi/2");
 
     /* Non-trig use: 90° as a standalone value in DEG mode → 90 (no-op) */
     r = Calc_Evaluate("90\xC2\xB0", 0, false, true);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 90.0f), "90deg standalone in DEG = 90");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 90.0), "90deg standalone in DEG = 90");
 
     /* Arithmetic: 90° + 90° in RAD mode → π/2 + π/2 = π */
     r = Calc_Evaluate("90\xC2\xB0+90\xC2\xB0", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 3.14159265f), "90deg+90deg in RAD = pi");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 3.14159265), "90deg+90deg in RAD = pi");
 }
 
 /* =========================================================================
@@ -1542,16 +1543,16 @@ static void test_matrix_invert_sq_neg(void)
     CalcResult_t r;
 
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 1.0f; calc_matrices[0].data[0][1] = 2.0f;
-    calc_matrices[0].data[1][0] = 3.0f; calc_matrices[0].data[1][1] = 4.0f;
+    calc_matrices[0].data[0][0] = 1.0; calc_matrices[0].data[0][1] = 2.0;
+    calc_matrices[0].data[1][0] = 3.0; calc_matrices[0].data[1][1] = 4.0;
 
     /* [A]^-1 → [[-2, 1],[1.5, -0.5]] (inverse of [[1,2],[3,4]]) */
     r = Calc_Evaluate("[A]^-1", 0, false, false);
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]^-1 → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], -2.0f)  && NEAR(m->data[0][1],  1.0f) &&
-              NEAR(m->data[1][0],  1.5f)  && NEAR(m->data[1][1], -0.5f),
+        CHECK(NEAR(m->data[0][0], -2.0)  && NEAR(m->data[0][1],  1.0) &&
+              NEAR(m->data[1][0],  1.5)  && NEAR(m->data[1][1], -0.5),
               "[A]^-1 values: [[-2,1],[1.5,-0.5]]");
     } else { g_failed++; printf("  FAIL: [A]^-1 invalid matrix_idx\n"); }
 
@@ -1560,8 +1561,8 @@ static void test_matrix_invert_sq_neg(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "[A]^2 → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0],  7.0f) && NEAR(m->data[0][1], 10.0f) &&
-              NEAR(m->data[1][0], 15.0f) && NEAR(m->data[1][1], 22.0f),
+        CHECK(NEAR(m->data[0][0],  7.0) && NEAR(m->data[0][1], 10.0) &&
+              NEAR(m->data[1][0], 15.0) && NEAR(m->data[1][1], 22.0),
               "[A]^2 values: [[7,10],[15,22]]");
     } else { g_failed++; printf("  FAIL: [A]^2 invalid matrix_idx\n"); }
 
@@ -1570,15 +1571,15 @@ static void test_matrix_invert_sq_neg(void)
     CHECK(r.error == CALC_OK && r.has_matrix, "-[A] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &calc_matrices[r.matrix_idx];
-        CHECK(NEAR(m->data[0][0], -1.0f) && NEAR(m->data[0][1], -2.0f) &&
-              NEAR(m->data[1][0], -3.0f) && NEAR(m->data[1][1], -4.0f),
+        CHECK(NEAR(m->data[0][0], -1.0) && NEAR(m->data[0][1], -2.0) &&
+              NEAR(m->data[1][0], -3.0) && NEAR(m->data[1][1], -4.0),
               "-[A] values: [[-1,-2],[-3,-4]]");
     } else { g_failed++; printf("  FAIL: -[A] invalid matrix_idx\n"); }
 
     /* Singular matrix ^-1 → CALC_ERR_DOMAIN */
     calc_matrices[1].rows = 2; calc_matrices[1].cols = 2;
-    calc_matrices[1].data[0][0] = 1.0f; calc_matrices[1].data[0][1] = 2.0f;
-    calc_matrices[1].data[1][0] = 2.0f; calc_matrices[1].data[1][1] = 4.0f;
+    calc_matrices[1].data[0][0] = 1.0; calc_matrices[1].data[0][1] = 2.0;
+    calc_matrices[1].data[1][0] = 2.0; calc_matrices[1].data[1][1] = 4.0;
     r = Calc_Evaluate("[B]^-1", 0, false, false);
     CHECK(r.error == CALC_ERR_DOMAIN, "singular [B]^-1 → DOMAIN");
 
@@ -1603,24 +1604,24 @@ static void test_matrix_element_read(void)
     CalcResult_t r;
 
     calc_matrices[0].rows = 2; calc_matrices[0].cols = 2;
-    calc_matrices[0].data[0][0] = 10.0f; calc_matrices[0].data[0][1] = 20.0f;
-    calc_matrices[0].data[1][0] = 30.0f; calc_matrices[0].data[1][1] = 40.0f;
+    calc_matrices[0].data[0][0] = 10.0; calc_matrices[0].data[0][1] = 20.0;
+    calc_matrices[0].data[1][0] = 30.0; calc_matrices[0].data[1][1] = 40.0;
 
     r = Calc_Evaluate("[A](1,1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0f), "[A](1,1) = 10");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 10.0), "[A](1,1) = 10");
 
     r = Calc_Evaluate("[A](1,2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 20.0f), "[A](1,2) = 20");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 20.0), "[A](1,2) = 20");
 
     r = Calc_Evaluate("[A](2,1)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 30.0f), "[A](2,1) = 30");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 30.0), "[A](2,1) = 30");
 
     r = Calc_Evaluate("[A](2,2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 40.0f), "[A](2,2) = 40");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 40.0), "[A](2,2) = 40");
 
     /* Compound expression: [A](1,1)+[A](2,2) = 10+40 = 50 */
     r = Calc_Evaluate("[A](1,1)+[A](2,2)", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, 50.0f), "[A](1,1)+[A](2,2) = 50");
+    CHECK(r.error == CALC_OK && NEAR(r.value, 50.0), "[A](1,1)+[A](2,2) = 50");
 
     /* Out-of-bounds: row 3 in a 2×2 matrix → CALC_ERR_INVALID */
     r = Calc_Evaluate("[A](3,1)", 0, false, false);
@@ -1632,18 +1633,96 @@ static void test_matrix_element_read(void)
 
     /* No element access pattern: [A] alone still produces a whole-matrix ref */
     r = Calc_Evaluate("det([A])", 0, false, false);
-    CHECK(r.error == CALC_OK && NEAR(r.value, -200.0f), "det([A]) = -200 (10*40-20*30)");
+    CHECK(r.error == CALC_OK && NEAR(r.value, -200.0), "det([A]) = -200 (10*40-20*30)");
 }
 
 /* =========================================================================
  * main
  * ====================================================================== */
+/* =========================================================================
+ * Group — Precision, range and display (guidebook p. 1-15, B-3)
+ * ====================================================================== */
+
+/* Invariants:
+ *   - Results carry at least 10 significant digits and display rounded to 10.
+ *   - |result| >= 1E100 anywhere in the evaluation is ERROR 01 (never "inf").
+ *   - Fractions display without a leading zero, as the guidebook prints them.
+ *   - Expected strings marked "guidebook" are copied from its worked examples. */
+static void test_precision_and_range(void)
+{
+    printf("[P]  Precision, range and display\n");
+    static const struct { const char *expr; const char *shown; } cases[] = {
+        { "123456789+1",   "123456790"     },
+        { "2/3",           ".6666666667"   },
+        { "-1/4",          "-.25"          },
+        { "1/3*3",         "1"             },
+        { ".1+.2",         ".3"            },
+        { "2^.5",          "1.414213562"   },
+        { "10^50",         "1E50"          },
+        { "10^99*9",       "9E99"          },
+        { "10^-99/10",     "0"             },   /* underflow to 0 */
+        { "sinh .5",       ".5210953055"   },   /* guidebook */
+        { "cosh .5",       "1.127625965"   },   /* guidebook */
+        { "tanh .5",       ".4621171573"   },   /* guidebook */
+        { "round(-23.45,1)", "-23.5"       },   /* guidebook */
+        { "69!",           "1.711224524E98" },
+    };
+    char buf[32];
+    for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+        CalcResult_t r = Calc_Evaluate(cases[i].expr, 0, false, false);
+        Calc_FormatResult(r.value, buf, sizeof(buf));
+        bool ok = (r.error == CALC_OK) && strcmp(buf, cases[i].shown) == 0;
+        if (!ok) printf("    %s: error %d, shown \"%s\", want \"%s\"\n",
+                        cases[i].expr, r.error, buf, cases[i].shown);
+        CHECK(ok, cases[i].expr);
+    }
+
+    static const char *overflow[] = { "10^100", "10^50*10^50", "10^20*10^20*10^20*10^20*10^20", "70!" };
+    for (size_t i = 0; i < sizeof(overflow) / sizeof(overflow[0]); i++) {
+        CalcResult_t r = Calc_Evaluate(overflow[i], 0, false, false);
+        if (r.error != CALC_ERR_RESULT_OVERFLOW)
+            printf("    %s: error %d, want ERROR 01\n", overflow[i], r.error);
+        CHECK(r.error == CALC_ERR_RESULT_OVERFLOW, overflow[i]);
+    }
+
+    /* Arguments that once hung the evaluator or hit undefined behaviour */
+    static const struct { const char *expr; CalcError_t want; } hazards[] = {
+        { "(10^9)!",              CALC_ERR_RESULT_OVERFLOW },  /* was a 1E9-step loop */
+        { "(10^9) nCr (5*10^8)",  CALC_ERR_RESULT_OVERFLOW },  /* stops once past 1E100 */
+        { "(10^9) nPr (10^9)",    CALC_ERR_RESULT_OVERFLOW },
+        { "2.5!",                 CALC_ERR_DOMAIN },           /* integers only (p. B-17) */
+        { "-3!",                  CALC_OK },                   /* -(3!) */
+        { ".1+.2=.3",             CALC_OK },
+        { "(-3)!",                CALC_ERR_DOMAIN },
+        { "5 nCr 2.5",            CALC_ERR_DOMAIN },
+        { "rowSwap([A],10^50,1)", CALC_ERR_DOMAIN },           /* huge index: no UB cast */
+    };
+    for (size_t i = 0; i < sizeof(hazards) / sizeof(hazards[0]); i++) {
+        CalcResult_t h = Calc_Evaluate(hazards[i].expr, 0, false, false);
+        if (h.error != hazards[i].want)
+            printf("    %s: error %d, want %d\n", hazards[i].expr, h.error, hazards[i].want);
+        CHECK(h.error == hazards[i].want, hazards[i].expr);
+    }
+
+    /* Comparisons use the TI-81's 13 stored digits */
+    CHECK(Calc_Evaluate(".1+.2=.3", 0, false, false).value == 1.0, ".1+.2=.3 is true");
+    CHECK(Calc_Evaluate("1/3=.3333333333333", 0, false, false).value == 1.0, "1/3 equals its 13-digit form");
+    CHECK(Calc_Evaluate("1/3=.333333333333", 0, false, false).value == 0.0, "but not a 12-digit form");
+
+    /* An intermediate overflow is an error even if the final value would fit */
+    CalcResult_t r = Calc_Evaluate("10^60*10^60/10^60", 0, false, false);
+    CHECK(r.error == CALC_ERR_RESULT_OVERFLOW, "intermediate 1E120 → ERROR 01");
+}
+
 int main(void)
 {
     printf("=== calc_engine test suite ===\n\n");
 
     reset_state();
     test_arithmetic();
+
+    reset_state();
+    test_precision_and_range();
 
     reset_state();
     test_negation();

@@ -97,10 +97,10 @@ static CalcMode_t   return_mode  = MODE_NORMAL;
 bool         angle_degrees = true;
 
 #ifdef HOST_TEST
-float ans           = 0.0f;
+double ans           = 0.0;
 bool  ans_is_matrix = false;
 #else
-static float ans           = 0.0f;
+static double ans           = 0.0;
 static bool  ans_is_matrix = false;
 #endif
 
@@ -108,9 +108,9 @@ static bool  ans_is_matrix = false;
  * ANS getter/setter API (declared in calculator_core.h)
  *---------------------------------------------------------------------------*/
 
-void  Calc_SetAnsScalar(float value)  { ans = value; ans_is_matrix = false; }
-void  Calc_SetAnsMatrix(float idx)    { ans = idx;   ans_is_matrix = true;  }
-float Calc_GetAns(void)               { return ans; }
+void  Calc_SetAnsScalar(double value)  { ans = value; ans_is_matrix = false; }
+void  Calc_SetAnsMatrix(double idx)    { ans = idx;   ans_is_matrix = true;  }
+double Calc_GetAns(void)               { return ans; }
 bool  Calc_GetAnsIsMatrix(void)       { return ans_is_matrix; }
 
 /*---------------------------------------------------------------------------

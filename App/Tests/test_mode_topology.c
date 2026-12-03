@@ -57,9 +57,9 @@ HistoryEntry_t history[HISTORY_LINE_COUNT];
 uint8_t        history_count        = 0;
 int8_t         history_recall_offset = 0;
 
-bool Persist_Save(const PersistBlock_t *b)       { (void)b; return true; }
-bool Persist_Load(PersistBlock_t *b)             { (void)b; return false; }
-PersistBlock_t Persist_BuildBlock(void)          { PersistBlock_t b; memset(&b, 0, sizeof(b)); return b; }
+bool Persist_Save(PersistBlock_t *b)       { (void)b; return true; }
+const PersistBlock_t *Persist_Load(void)             { return NULL; }
+void Persist_BuildBlock(PersistBlock_t *b)          { memset(b, 0, sizeof(*b)); }
 void Persist_ApplyBlock(const PersistBlock_t *b) { (void)b; }
 bool Prgm_Save(void)                             { return false; }
 void Prgm_Init(void)                             {}

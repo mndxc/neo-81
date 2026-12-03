@@ -126,8 +126,9 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${LVGL_SOURCES}
 )
 
-# Apply -Werror to App sources only
-set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS "-Werror")
+# Strict warnings, as errors, on App sources only (CubeMX and vendor code are left alone)
+set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS
+    "-Werror;-Wshadow;-Wundef;-Wstrict-prototypes;-Wfloat-conversion;-Wdouble-promotion")
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE

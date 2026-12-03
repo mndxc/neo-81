@@ -56,7 +56,7 @@ static lv_obj_t *stat_edit_down_lbl    = NULL;
  * Internal helpers
  *---------------------------------------------------------------------------*/
 
-static void stat_fmt(float v, char *buf, size_t len)
+static void stat_fmt(double v, char *buf, size_t len)
 {
     Calc_FormatResult(v, buf, (uint8_t)(len < 255 ? len : 255));
 }
@@ -72,7 +72,7 @@ static void stat_edit_load_cell(void)
     }
     const StatData_t *d = Stat_GetData();
     if (stat_edit_row < d->list_len) {
-        float v = (stat_edit_col == 0)
+        double v = (stat_edit_col == 0)
                   ? d->list_x[stat_edit_row]
                   : d->list_y[stat_edit_row];
         stat_fmt(v, stat_edit_buf, sizeof(stat_edit_buf));
@@ -88,7 +88,7 @@ static void stat_edit_commit(void)
 {
     if (stat_edit_len == 0) return;
 
-    float v = strtof(stat_edit_buf, NULL);
+    double v = strtod(stat_edit_buf, NULL);
 
     /* Write via SetData to keep data encapsulated in ui_stat.c */
     StatData_t tmp;
@@ -103,8 +103,8 @@ static void stat_edit_commit(void)
     if (stat_edit_row >= tmp.list_len) {
         if (stat_edit_row < STAT_MAX_POINTS) {
             tmp.list_len = (uint8_t)(stat_edit_row + 1);
-            if (stat_edit_col == 0) tmp.list_y[stat_edit_row] = 0.0f;
-            else                    tmp.list_x[stat_edit_row] = 0.0f;
+            if (stat_edit_col == 0) tmp.list_y[stat_edit_row] = 0.0;
+            else                    tmp.list_x[stat_edit_row] = 0.0;
         }
     }
 

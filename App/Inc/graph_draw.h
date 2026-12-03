@@ -59,7 +59,7 @@ void Graph_DrawF(const char *expr, uint16_t color);
  * @param angle_degrees True for degrees, false for radians
  */
 void Graph_Shade(const char *lower_expr, const char *upper_expr,
-                 int resolution, float x_beg, float x_end,
+                 int resolution, double x_beg, double x_end,
                  uint16_t fill_color);
 
 /**

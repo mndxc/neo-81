@@ -75,12 +75,12 @@ void CalcStat_Clear(StatData_t *d);
  * on-the-fly from the raw list_y array so that any precision fix applied to
  * CalcStat_Compute1Var automatically propagates to the y path.
  */
-float CalcStat_SumY(const StatData_t *d);
-float CalcStat_SumY2(const StatData_t *d);
-float CalcStat_SumXY(const StatData_t *d);
-float CalcStat_MeanY(const StatData_t *d);
-float CalcStat_SxY(const StatData_t *d);
-float CalcStat_SigmaY(const StatData_t *d);
+double CalcStat_SumY(const StatData_t *d);
+double CalcStat_SumY2(const StatData_t *d);
+double CalcStat_SumXY(const StatData_t *d);
+double CalcStat_MeanY(const StatData_t *d);
+double CalcStat_SxY(const StatData_t *d);
+double CalcStat_SigmaY(const StatData_t *d);
 
 /**
  * @brief Insert a new (0,0) data point before position at_row.

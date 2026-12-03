@@ -26,6 +26,7 @@
 #include <string.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stddef.h>
 
 /* -------------------------------------------------------------------------- */
 /* Minimal test framework                                                       */
@@ -60,9 +61,9 @@ static void fill_block(PersistBlock_t *b)
 
     /* Variables A–Z: A=1.0, B=2.0, … Z=26.0 */
     for (int i = 0; i < 26; i++)
-        b->calc_variables[i] = (float)(i + 1);
+        b->calc_variables[i] = (double)(i + 1);
 
-    b->ans = 42.5f;
+    b->ans = 42.5;
 
     /* MODE section: Float(0), Degree(1), etc. */
     b->mode.committed[0] = 0;  /* Normal */
@@ -72,32 +73,32 @@ static void fill_block(PersistBlock_t *b)
     b->mode.grid_on = 1;
 
     /* Graph section */
-    b->graph.zoom_x_fact = 4.0f;
-    b->graph.zoom_y_fact = 4.0f;
+    b->graph.zoom_x_fact = 4.0;
+    b->graph.zoom_y_fact = 4.0;
 
     strncpy(b->graph.equations[0], "sin(X)", 63);
     strncpy(b->graph.equations[1], "cos(X)", 63);
 
-    b->graph.x_min = -10.0f;
-    b->graph.x_max =  10.0f;
-    b->graph.y_min =  -6.5f;
-    b->graph.y_max =   6.5f;
-    b->graph.x_scl =   1.0f;
-    b->graph.y_scl =   1.0f;
-    b->graph.x_res =   1.0f;
+    b->graph.x_min = -10.0;
+    b->graph.x_max =  10.0;
+    b->graph.y_min =  -6.5;
+    b->graph.y_max =   6.5;
+    b->graph.x_scl =   1.0;
+    b->graph.y_scl =   1.0;
+    b->graph.x_res =   1.0;
 
     /* Matrix section: [A] 2×2 identity, [B] 3×3 sequential, [C] 1×1 */
     b->matrix.rows[0] = 2;  b->matrix.cols[0] = 2;
-    b->matrix.data[0][0] = 1.0f; b->matrix.data[0][1] = 0.0f;
-    b->matrix.data[0][2] = 0.0f; b->matrix.data[0][3] = 1.0f;
+    b->matrix.data[0][0] = 1.0; b->matrix.data[0][1] = 0.0;
+    b->matrix.data[0][2] = 0.0; b->matrix.data[0][3] = 1.0;
 
     b->matrix.rows[1] = 3;  b->matrix.cols[1] = 3;
     for (int r = 0; r < 3; r++)
         for (int c = 0; c < 3; c++)
-            b->matrix.data[1][r * CALC_MATRIX_MAX_DIM + c] = (float)(r * 3 + c + 1);
+            b->matrix.data[1][r * CALC_MATRIX_MAX_DIM + c] = (double)(r * 3 + c + 1);
 
     b->matrix.rows[2] = 1;  b->matrix.cols[2] = 1;
-    b->matrix.data[2][0] = 7.0f;
+    b->matrix.data[2][0] = 7.0;
 
     /* Stamp checksum last */
     b->checksum = Persist_Checksum(b);
@@ -118,8 +119,8 @@ static void test_checksum_stability(void)
     EXPECT_EQ(c1, c2, "checksum is deterministic");
 
     /* Changing one field changes the checksum */
-    float old = b.ans;
-    b.ans = old + 1.0f;
+    double old = b.ans;
+    b.ans = old + 1.0;
     uint32_t c3 = Persist_Checksum(&b);
     EXPECT_FALSE(c3 == c1, "checksum changes when ans changes");
     b.ans = old;  /* restore */
@@ -196,21 +197,13 @@ static void test_field_roundtrip(void)
 
     /* Variables */
     for (int i = 0; i < 26; i++) {
-        /* Compare as bit patterns to avoid float == warning */
-        uint32_t expected, got;
-        float exp_f = (float)(i + 1);
-        memcpy(&expected, &exp_f, 4);
-        memcpy(&got, &b.calc_variables[i], 4);
-        EXPECT_EQ(got, expected, "variable round-trip");
+        /* Compare as bit patterns to avoid double == warning */
+        EXPECT_TRUE(b.calc_variables[i] == (double)(i + 1), "variable round-trip");
     }
 
     /* ANS */
     {
-        float expected = 42.5f;
-        uint32_t e, g;
-        memcpy(&e, &expected, 4);
-        memcpy(&g, &b.ans, 4);
-        EXPECT_EQ(g, e, "ans round-trip");
+        EXPECT_TRUE(b.ans == 42.5, "ans round-trip");
     }
 
     /* MODE section */
@@ -230,12 +223,12 @@ static void test_field_roundtrip(void)
 
     /* Matrix [A] identity values */
     {
-        float v;
-        memcpy(&v, &b.matrix.data[0][0], 4);
+        double v;
+        memcpy(&v, &b.matrix.data[0][0], sizeof v);
         EXPECT_EQ((int)v, 1, "matrix.data[0][0][0] = 1 (identity)");
-        memcpy(&v, &b.matrix.data[0][3], 4);
+        memcpy(&v, &b.matrix.data[0][3], sizeof v);
         EXPECT_EQ((int)v, 1, "matrix.data[0][1][1] = 1 (identity)");
-        memcpy(&v, &b.matrix.data[0][1], 4);
+        memcpy(&v, &b.matrix.data[0][1], sizeof v);
         EXPECT_EQ((int)v, 0, "matrix.data[0][0][1] = 0 (identity)");
     }
 }
@@ -246,18 +239,39 @@ static void test_field_roundtrip(void)
 
 static void test_block_properties(void)
 {
-    printf("Group 5: Block size and alignment\n");
+    printf("Group 5: Block size and CRC\n");
 
-    /* Block must be a multiple of 4 bytes (for word-aligned FLASH writes) */
-    EXPECT_EQ(sizeof(PersistBlock_t) % 4, 0, "PersistBlock_t size multiple of 4");
+    EXPECT_EQ(sizeof(PersistBlock_t) % 8, 0, "PersistBlock_t size multiple of 8");
+    /* Saved with a static buffer, but keep it well inside one 16 KB sector
+     * so the H743 port has room to choose. */
+    EXPECT_TRUE(sizeof(PersistBlock_t) <= 8192, "PersistBlock_t fits in 8 KB");
 
-    /* Expected total size: 2488 bytes.
-     * History: flat layout grew 864→1264 (v5), 1264→2060 (v6), 2060→2472 (v8).
-     * v9: adopted sub-struct layout (GraphPersist_t 696 B, StatPersist_t 1204 B,
-     * MatrixPersist_t 440 B, PrgmPersist_t 4 B, ModePersist_t 12 B) plus 16 B
-     * header (magic + version + 5 sub-versions) and 116 B top-level fields
-     * (calc_variables[27]=108, ans=4, checksum=4). Total: 16+2356+116 = 2488 B. */
-    EXPECT_EQ((int)sizeof(PersistBlock_t), 2488, "PersistBlock_t is 2488 bytes");
+    /* Standard CRC-32 check value */
+    EXPECT_TRUE(Persist_Crc32("123456789", 9) == 0xCBF43926u, "CRC-32 check value");
+}
+
+/* Every single-bit flip anywhere in the checked bytes must fail validation.
+ * (The old XOR checksum missed two flips of the same bit in different words.) */
+static void test_every_bit_flip_detected(void)
+{
+    printf("Group 6: Every single-bit flip is detected\n");
+
+    static PersistBlock_t b;
+    fill_block(&b);
+    uint8_t *bytes = (uint8_t *)&b;
+    size_t n = offsetof(PersistBlock_t, checksum);
+    int missed = 0;
+    for (size_t i = 0; i < n; i++) {
+        uint8_t bit = (uint8_t)(1u << (i % 8));
+        bytes[i] ^= bit;
+        if (Persist_Validate(&b)) missed++;
+        bytes[i] ^= bit;
+    }
+    EXPECT_EQ(missed, 0, "no undetected single-bit flips");
+
+    /* Two flips of the same bit, 4 bytes apart: invisible to an XOR of words */
+    bytes[100] ^= 0x01; bytes[104] ^= 0x01;
+    EXPECT_FALSE(Persist_Validate(&b), "paired same-bit flips detected");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -271,6 +285,7 @@ int main(void)
     test_validate_invalid();
     test_field_roundtrip();
     test_block_properties();
+    test_every_bit_flip_detected();
 
     printf("\nResults: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail == 0 ? 0 : 1;

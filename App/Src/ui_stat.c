@@ -62,9 +62,9 @@ static StatResults_t stat_results = {0};
 const StatData_t    *Stat_GetData(void)    { return &stat_data; }
 const StatResults_t *Stat_GetResults(void) { return &stat_results; }
 void                 Stat_SetData(const StatData_t *src) { memcpy(&stat_data, src, sizeof(stat_data)); }
-void Stat_WriteListX(uint8_t index, float value)
+void Stat_WriteListX(uint8_t index, double value)
     { if (index >= 1 && index <= stat_data.list_len) stat_data.list_x[index - 1] = value; }
-void Stat_WriteListY(uint8_t index, float value)
+void Stat_WriteListY(uint8_t index, double value)
     { if (index >= 1 && index <= stat_data.list_len) stat_data.list_y[index - 1] = value; }
 
 /* LVGL objects — results screen */
@@ -75,7 +75,7 @@ static lv_obj_t *stat_results_lbl = NULL;
  *---------------------------------------------------------------------------*/
 
 /** Format a stat value for display in the DATA editor (up to 10 chars). */
-static void stat_fmt(float v, char *buf, size_t len)
+static void stat_fmt(double v, char *buf, size_t len)
 {
     Calc_FormatResult(v, buf, (uint8_t)(len < 255 ? len : 255));
 }
@@ -245,7 +245,7 @@ void ui_update_stat_results_display(void)
     }
 
     /* 1-Var results are always present when valid */
-    if (stat_results.n > 0.0f) {
+    if (stat_results.n > 0.0) {
         char tmp[24];
         stat_fmt(stat_results.n,       tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "n=%s\n", tmp);
@@ -262,7 +262,7 @@ void ui_update_stat_results_display(void)
     }
 
     /* Regression results (reg_a non-zero = regression was run) */
-    if (stat_results.reg_a != 0.0f || stat_results.reg_b != 0.0f) {
+    if (stat_results.reg_a != 0.0 || stat_results.reg_b != 0.0) {
         char tmp[24];
         stat_fmt(stat_results.reg_a, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\na=%s", tmp);

@@ -98,7 +98,7 @@ static bool sto_mat_commit_whole(void)
     } else if (r.has_matrix) {
         /* Matrix-to-matrix copy: dimensions follow source */
         calc_matrices[mat_idx] = calc_matrices[r.matrix_idx];
-        Calc_SetAnsMatrix((float)mat_idx);
+        Calc_SetAnsMatrix((double)mat_idx);
         Calc_CommitMatrixToHistory(expr_hist, mat_idx);
         lvgl_lock();
         ui_update_status_bar();
@@ -116,7 +116,7 @@ static bool sto_mat_commit_whole(void)
             for (uint8_t ri = 0; ri < m->rows; ri++)
                 for (uint8_t ci = 0; ci < m->cols; ci++)
                     m->data[ri][ci] = r.value;
-            Calc_SetAnsMatrix((float)mat_idx);
+            Calc_SetAnsMatrix((double)mat_idx);
             Calc_CommitMatrixToHistory(expr_hist, mat_idx);
             lvgl_lock();
             ui_update_status_bar();

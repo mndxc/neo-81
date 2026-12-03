@@ -77,8 +77,8 @@ void Graph_DrawF(const char *expr, uint16_t color)
 {
     bool angle_degrees = Calc_GetAngleDegrees();
     for (int32_t px = 0; px < GRAPH_W; px++) {
-        float x = graph_coord_px_to_math_x(Graph_GetState(),px);
-        CalcResult_t r = Calc_EvaluateAt(expr, x, 0.0f, angle_degrees);
+        double x = graph_coord_px_to_math_x(Graph_GetState(),px);
+        CalcResult_t r = Calc_EvaluateAt(expr, x, 0.0, angle_degrees);
         if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) continue;
         int32_t py = graph_coord_math_y_to_px(Graph_GetState(),r.value);
         Graph_DrawLayerSetPixel(px, py, color);
@@ -86,27 +86,27 @@ void Graph_DrawF(const char *expr, uint16_t color)
 }
 
 void Graph_Shade(const char *lower_expr, const char *upper_expr,
-                 int resolution, float x_beg, float x_end,
+                 int resolution, double x_beg, double x_end,
                  uint16_t fill_color)
 {
     bool angle_degrees = Calc_GetAngleDegrees();
     GraphEquation_t lower_eq, upper_eq;
-    if (Calc_PrepareGraphEquation(lower_expr, 0.0f, &lower_eq) != CALC_OK) return;
-    if (Calc_PrepareGraphEquation(upper_expr, 0.0f, &upper_eq) != CALC_OK) return;
+    if (Calc_PrepareGraphEquation(lower_expr, 0.0, &lower_eq) != CALC_OK) return;
+    if (Calc_PrepareGraphEquation(upper_expr, 0.0, &upper_eq) != CALC_OK) return;
 
     const GraphState_t *gs = Graph_GetState();
-    float x_range = gs->x_max - gs->x_min;
-    if (fabsf(x_range) < GRAPH_COORD_MIN_RANGE) return;
+    double x_range = gs->x_max - gs->x_min;
+    if (fabs(x_range) < GRAPH_COORD_MIN_RANGE) return;
 
     /* Convert math-world boundaries to pixel columns */
-    if (x_beg > x_end) { float tmp = x_beg; x_beg = x_end; x_end = tmp; }
-    int32_t px_beg = (int32_t)((x_beg - gs->x_min) / x_range * (GRAPH_W - 1));
-    int32_t px_end = (int32_t)((x_end - gs->x_min) / x_range * (GRAPH_W - 1));
+    if (x_beg > x_end) { double tmp = x_beg; x_beg = x_end; x_end = tmp; }
+    int32_t px_beg = graph_coord_to_px((x_beg - gs->x_min) / x_range * (GRAPH_W - 1));
+    int32_t px_end = graph_coord_to_px((x_end - gs->x_min) / x_range * (GRAPH_W - 1));
     if (px_beg < 0) px_beg = 0;
     if (px_end >= GRAPH_W) px_end = GRAPH_W - 1;
 
     for (int32_t px = px_beg; px <= px_end; px++) {
-        float x = graph_coord_px_to_math_x(Graph_GetState(),px);
+        double x = graph_coord_px_to_math_x(Graph_GetState(),px);
         CalcResult_t r_lo = Calc_EvalGraphEquation(&lower_eq, x, angle_degrees);
         CalcResult_t r_hi = Calc_EvalGraphEquation(&upper_eq, x, angle_degrees);
 

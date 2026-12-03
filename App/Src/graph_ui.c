@@ -417,8 +417,8 @@ void nav_to(CalcMode_t target)
 
     case MODE_GRAPH_FREE_CURSOR: {
         const GraphState_t *gs_fc = Graph_GetState();
-        float fc_x = (gs_fc->x_min + gs_fc->x_max) * 0.5f;
-        float fc_y = (gs_fc->y_min + gs_fc->y_max) * 0.5f;
+        double fc_x = (gs_fc->x_min + gs_fc->x_max) * 0.5;
+        double fc_y = (gs_fc->y_min + gs_fc->y_max) * 0.5;
         Graph_SetActive(true);
         Graph_SetVisible(true);
         Graph_Render();
@@ -432,7 +432,7 @@ void nav_to(CalcMode_t target)
     case MODE_GRAPH_TRACE: {
         const GraphState_t *gs_tr = Graph_GetState();
         uint8_t eq_idx = 0;
-        float trace_x;
+        double trace_x;
         Graph_SetActive(true);
         if (gs_tr->param_mode) {
             for (uint8_t i = 0; i < GRAPH_NUM_PARAM; i++) {
@@ -443,10 +443,10 @@ void nav_to(CalcMode_t target)
                     break;
                 }
             }
-            trace_x = (gs_tr->t_min + gs_tr->t_max) * 0.5f;
+            trace_x = (gs_tr->t_min + gs_tr->t_max) * 0.5;
         } else {
             eq_idx  = find_first_active_eq();
-            trace_x = (gs_tr->x_min + gs_tr->x_max) * 0.5f;
+            trace_x = (gs_tr->x_min + gs_tr->x_max) * 0.5;
         }
         Graph_SetTraceEqIdx(eq_idx);
         Graph_SetTraceX(trace_x);
@@ -805,12 +805,12 @@ bool handle_zbox_mode(Token_t t)
             int32_t y_hi = zb->py1 < zb->py ? zb->py  : zb->py1;
             if (x_hi > x_lo && y_hi > y_lo) {
                 const GraphState_t *gs = Graph_GetState();
-                float x_range   = gs->x_max - gs->x_min;
-                float y_range   = gs->y_max - gs->y_min;
-                float new_x_min = gs->x_min + (float)x_lo / (float)(GRAPH_W - 1) * x_range;
-                float new_x_max = gs->x_min + (float)x_hi / (float)(GRAPH_W - 1) * x_range;
-                float new_y_max = gs->y_max - (float)y_lo / (float)(GRAPH_H - 1) * y_range;
-                float new_y_min = gs->y_max - (float)y_hi / (float)(GRAPH_H - 1) * y_range;
+                double x_range   = gs->x_max - gs->x_min;
+                double y_range   = gs->y_max - gs->y_min;
+                double new_x_min = gs->x_min + (double)x_lo / (double)(GRAPH_W - 1) * x_range;
+                double new_x_max = gs->x_min + (double)x_hi / (double)(GRAPH_W - 1) * x_range;
+                double new_y_max = gs->y_max - (double)y_lo / (double)(GRAPH_H - 1) * y_range;
+                double new_y_min = gs->y_max - (double)y_hi / (double)(GRAPH_H - 1) * y_range;
                 Graph_SetWindow(new_x_min, new_x_max, new_y_min, new_y_max,
                                 gs->x_scl, gs->y_scl, gs->x_res);
             }
@@ -904,35 +904,35 @@ bool handle_zoom_cursor_mode(Token_t t)
         const ZBoxState_t *zb = Graph_GetZBoxState();
         int32_t px = zb->px, py = zb->py;
         const GraphState_t *gs = Graph_GetState();
-        float x_range = gs->x_max - gs->x_min;
-        float y_range = gs->y_max - gs->y_min;
-        float cx = gs->x_min + (float)px / (float)(GRAPH_W - 1) * x_range;
-        float cy = gs->y_max - (float)py / (float)(GRAPH_H - 1) * y_range;
+        double x_range = gs->x_max - gs->x_min;
+        double y_range = gs->y_max - gs->y_min;
+        double cx = gs->x_min + (double)px / (double)(GRAPH_W - 1) * x_range;
+        double cy = gs->y_max - (double)py / (double)(GRAPH_H - 1) * y_range;
         switch (s_zoom_cursor_op) {
         case 1: { /* Zoom In — shrink window around picked centre */
-            float xf = 1.0f / graph_ui_get_zoom_x_fact();
-            float yf = 1.0f / graph_ui_get_zoom_y_fact();
-            float xh = x_range * xf / 2.0f;
-            float yh = y_range * yf / 2.0f;
+            double xf = 1.0 / graph_ui_get_zoom_x_fact();
+            double yf = 1.0 / graph_ui_get_zoom_y_fact();
+            double xh = x_range * xf / 2.0;
+            double yh = y_range * yf / 2.0;
             Graph_SetWindow(cx - xh, cx + xh, cy - yh, cy + yh,
                             gs->x_scl, gs->y_scl, gs->x_res);
             break;
         }
         case 2: { /* Zoom Out — expand window around picked centre */
-            float xf = graph_ui_get_zoom_x_fact();
-            float yf = graph_ui_get_zoom_y_fact();
-            float xh = x_range * xf / 2.0f;
-            float yh = y_range * yf / 2.0f;
+            double xf = graph_ui_get_zoom_x_fact();
+            double yf = graph_ui_get_zoom_y_fact();
+            double xh = x_range * xf / 2.0;
+            double yh = y_range * yf / 2.0;
             Graph_SetWindow(cx - xh, cx + xh, cy - yh, cy + yh,
                             gs->x_scl, gs->y_scl, gs->x_res);
             break;
         }
         case 3: { /* Integer — centre on nearest integer; same window size as ZInteger preset */
-            float cx_i = (float)(int)(cx + (cx >= 0.0f ? 0.5f : -0.5f));
-            float cy_i = (float)(int)(cy + (cy >= 0.0f ? 0.5f : -0.5f));
-            Graph_SetWindow(cx_i - 159.5f, cx_i + 159.5f,
-                            cy_i - 109.5f, cy_i + 109.5f,
-                            10.0f, 10.0f, gs->x_res);
+            double cx_i = (double)(int)(cx + (cx >= 0.0 ? 0.5 : -0.5));
+            double cy_i = (double)(int)(cy + (cy >= 0.0 ? 0.5 : -0.5));
+            Graph_SetWindow(cx_i - 159.5, cx_i + 159.5,
+                            cy_i - 109.5, cy_i + 109.5,
+                            10.0, 10.0, gs->x_res);
             break;
         }
         default: break;

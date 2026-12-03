@@ -80,9 +80,9 @@ uint8_t        history_count        = 0;
 int8_t         history_recall_offset = 0;
 
 /* persist.c / prgm_exec.c / app_init.c stubs */
-bool Persist_Save(const PersistBlock_t *b)  { (void)b; return true; }
-bool Persist_Load(PersistBlock_t *b)        { (void)b; return false; }
-PersistBlock_t Persist_BuildBlock(void)     { PersistBlock_t b; memset(&b, 0, sizeof(b)); return b; }
+bool Persist_Save(PersistBlock_t *b)  { (void)b; return true; }
+const PersistBlock_t *Persist_Load(void)        { return NULL; }
+void Persist_BuildBlock(PersistBlock_t *b)     { memset(b, 0, sizeof(*b)); }
 void Persist_ApplyBlock(const PersistBlock_t *b) { (void)b; }
 bool Prgm_Save(void)                        { return false; }
 void Prgm_Init(void)                        {}
@@ -114,8 +114,8 @@ static int g_failed = 0;
 /** Full state reset — call before each test group. */
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0f;
-    ans                   = 0.0f;
+    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
+    ans                   = 0.0;
     ans_is_matrix         = false;
     angle_degrees         = true;
     current_mode          = MODE_NORMAL;
@@ -198,7 +198,7 @@ static void test_digit_key(void)
 
     /* 7. Digit does not auto-prepend ANS on empty expression */
     reset_state();
-    ans = 42.0f;
+    ans = 42.0;
     handle_normal_mode(TOKEN_7);
     CHECK(strcmp(expr.buf, "7") == 0, "digit: no ANS prepend on digit");
 }
@@ -219,14 +219,14 @@ static void test_arithmetic_op(void)
 
     /* 1. ADD on empty expression prepends ANS */
     reset_state();
-    ans = 5.0f;
+    ans = 5.0;
     handle_normal_mode(TOKEN_ADD);
     CHECK(strncmp(expr.buf, "ANS", 3) == 0, "arith: ADD on empty prepends ANS");
     CHECK(expr.buf[3] == '+',               "arith: ADD inserts '+' after ANS");
 
     /* 2. SUB on empty expression prepends ANS */
     reset_state();
-    ans = 3.0f;
+    ans = 3.0;
     handle_normal_mode(TOKEN_SUB);
     CHECK(strncmp(expr.buf, "ANS", 3) == 0, "arith: SUB on empty prepends ANS");
     CHECK(expr.buf[3] == '-',               "arith: SUB inserts '-' after ANS");
@@ -408,7 +408,7 @@ static void test_history_nav(void)
     handle_normal_mode(TOKEN_ENTER);
     CHECK(CalcHistory_GetCount() == 1,                                  "nav: ENTER increments history_count");
     CHECK(strcmp(CalcHistory_GetEntry(0)->expression, "2+3") == 0,      "nav: ENTER stores expression");
-    CHECK(NEAR(ans, 5.0f),                                              "nav: ENTER evaluates 2+3=5");
+    CHECK(NEAR(ans, 5.0),                                              "nav: ENTER evaluates 2+3=5");
     CHECK(expr_len == 0,                                                "nav: ENTER clears expression");
     CHECK(CalcHistory_GetRecallOffset() == 0,                           "nav: ENTER resets recall offset");
 
@@ -418,7 +418,7 @@ static void test_history_nav(void)
     handle_normal_mode(TOKEN_ENTER);
     handle_normal_mode(TOKEN_ENTER);   /* empty expr, re-evaluate "4*4" */
     CHECK(CalcHistory_GetCount() == 2,    "nav: ENTER empty re-eval increments history again");
-    CHECK(NEAR(ans, 16.0f),      "nav: ENTER empty re-eval result correct");
+    CHECK(NEAR(ans, 16.0),      "nav: ENTER empty re-eval result correct");
 
     /* 3. UP recalls last history entry */
     reset_state();
@@ -484,13 +484,13 @@ static void test_history_nav(void)
     reset_state();
     load_expr("3*3");
     handle_normal_mode(TOKEN_ENTER);
-    CHECK(NEAR(ans, 9.0f), "nav: ENTER evaluates 3*3=9");
+    CHECK(NEAR(ans, 9.0), "nav: ENTER evaluates 3*3=9");
 
     /* 12. ANS is updated after ENTER */
     reset_state();
     load_expr("6+6");
     handle_normal_mode(TOKEN_ENTER);
-    CHECK(NEAR(ans, 12.0f), "nav: ans updated after ENTER 6+6=12");
+    CHECK(NEAR(ans, 12.0), "nav: ans updated after ENTER 6+6=12");
 
     /* 13. History expression matches what was typed */
     reset_state();
@@ -556,7 +556,7 @@ static void test_sto_key(void)
 
     /* 2. STO on empty expression prepends ANS first */
     reset_state();
-    ans = 7.0f;
+    ans = 7.0;
     handle_normal_mode(TOKEN_STO);
     CHECK(strncmp(expr.buf, "ANS", 3) == 0, "sto: STO on empty prepends ANS");
     CHECK(sto_pending == true,                "sto: sto_pending set after ANS prepend");
@@ -688,7 +688,7 @@ static void test_expr_building(void)
     handle_normal_mode(TOKEN_ADD);
     handle_normal_mode(TOKEN_5);
     handle_normal_mode(TOKEN_ENTER);
-    CHECK(NEAR(ans, 9.0f), "build: 4+5 evaluates to 9");
+    CHECK(NEAR(ans, 9.0), "build: 4+5 evaluates to 9");
 
     /* 2. sin(0) = 0 (radian mode from reset_state) */
     reset_state();
@@ -697,7 +697,7 @@ static void test_expr_building(void)
     handle_normal_mode(TOKEN_0);
     handle_normal_mode(TOKEN_R_PAR);
     handle_normal_mode(TOKEN_ENTER);
-    CHECK(NEAR(ans, 0.0f), "build: sin(0)=0");
+    CHECK(NEAR(ans, 0.0), "build: sin(0)=0");
 
     /* 3. ANS is used in subsequent expression */
     reset_state();
@@ -706,7 +706,7 @@ static void test_expr_building(void)
     handle_normal_mode(TOKEN_ADD);   /* empty expr → ANS prepended */
     handle_normal_mode(TOKEN_5);
     handle_normal_mode(TOKEN_ENTER);
-    CHECK(NEAR(ans, 15.0f), "build: ANS+5=15 (ANS=10)");
+    CHECK(NEAR(ans, 15.0), "build: ANS+5=15 (ANS=10)");
 
     /* 4. STO + variable letter stores the value */
     reset_state();
@@ -863,9 +863,9 @@ static void test_sto_matrix_yvars(void)
     handle_sto_pending(TOKEN_ENTER);
     CHECK(sto_pending == false,
           "sto_mat: whole-matrix STO clears sto_pending");
-    CHECK(NEAR(calc_matrices[0].data[0][0], 7.0f),
+    CHECK(NEAR(calc_matrices[0].data[0][0], 7.0),
           "sto_mat: element (0,0) filled with 7");
-    CHECK(NEAR(calc_matrices[0].data[1][1], 7.0f),
+    CHECK(NEAR(calc_matrices[0].data[1][1], 7.0),
           "sto_mat: element (1,1) filled with 7");
     CHECK(ans_is_matrix == true,
           "sto_mat: ANS becomes matrix after whole-matrix STO");
@@ -889,7 +889,7 @@ static void test_sto_matrix_yvars(void)
     reset_state();
     calc_matrices[0].rows = 3;
     calc_matrices[0].cols = 3;
-    calc_matrices[0].data[0][1] = 0.0f;   /* row=1, col=2 → index [0][1] */
+    calc_matrices[0].data[0][1] = 0.0;   /* row=1, col=2 → index [0][1] */
     load_expr("42");
     handle_normal_mode(TOKEN_STO);
     handle_sto_pending(TOKEN_MTRX_A);
@@ -901,9 +901,9 @@ static void test_sto_matrix_yvars(void)
     handle_sto_pending(TOKEN_ENTER);
     CHECK(sto_pending == false,
           "sto_elem: element STO clears sto_pending");
-    CHECK(NEAR(calc_matrices[0].data[0][1], 42.0f),
+    CHECK(NEAR(calc_matrices[0].data[0][1], 42.0),
           "sto_elem: element [1][2] stores 42");
-    CHECK(NEAR(ans, 42.0f),
+    CHECK(NEAR(ans, 42.0),
           "sto_elem: ANS becomes stored scalar");
 
     /* 6. Element STO out of bounds gives ERR:DIMENSION in history */

@@ -31,12 +31,12 @@ static int g_failed = 0;
 } while (0)
 
 #define NEAR(a, b)       (fabs((double)(a) - (double)(b)) < 1e-4)
-/* nDeriv symmetric-difference quotient accumulates ~4e-4 float error at typical values */
+/* nDeriv symmetric-difference quotient accumulates ~4e-4 double error at typical values */
 #define NEAR_DERIV(a, b) (fabs((double)(a) - (double)(b)) < 5e-4)
 
 static void reset_state(void)
 {
-    for (int i = 0; i < 27; i++) calc_variables[i] = 0.0f;
+    for (int i = 0; i < 27; i++) calc_variables[i] = 0.0;
 }
 
 /* =========================================================================
@@ -48,29 +48,29 @@ static void test_parse_eval_basic(void)
     reset_state();
 
     /* Note: the tokenizer uses the Unicode √ symbol, not ASCII "sqrt" */
-    struct { const char *expr; float x_val; } cases[] = {
-        { "2+3",         0.0f },
-        { "10-5*2",      0.0f },
-        { "2^3",         0.0f },
-        { "sin(0)",      0.0f },
-        { "abs(9)",      0.0f },
-        { "X^2+1",       3.0f },
-        { "(X+1)*(X-1)", 5.0f },
-        { "abs(-7)",     0.0f },
+    struct { const char *expr; double x_val; } cases[] = {
+        { "2+3",         0.0 },
+        { "10-5*2",      0.0 },
+        { "2^3",         0.0 },
+        { "sin(0)",      0.0 },
+        { "abs(9)",      0.0 },
+        { "X^2+1",       3.0 },
+        { "(X+1)*(X-1)", 5.0 },
+        { "abs(-7)",     0.0 },
     };
 
     for (int i = 0; i < (int)(sizeof cases / sizeof cases[0]); i++) {
         const char *expr = cases[i].expr;
-        float x_val      = cases[i].x_val;
+        double x_val      = cases[i].x_val;
 
         calc_variables['X' - 'A'] = x_val;
-        CalcResult_t ref = Calc_Evaluate(expr, 0.0f, false, false);
+        CalcResult_t ref = Calc_Evaluate(expr, 0.0, false, false);
 
         ParsedExpr_t parsed;
-        CalcError_t err = Calc_Parse(expr, 0.0f, false, false, &parsed);
+        CalcError_t err = Calc_Parse(expr, 0.0, false, false, &parsed);
         CHECK(err == CALC_OK, "parse ok");
 
-        CalcResult_t res = Calc_Eval(&parsed, x_val, 0.0f, false);
+        CalcResult_t res = Calc_Eval(&parsed, x_val, 0.0, false);
         CHECK(res.error == CALC_OK,         expr);
         CHECK(NEAR(res.value, ref.value),   expr);
     }
@@ -85,13 +85,13 @@ static void test_reuse(void)
     reset_state();
 
     ParsedExpr_t parsed;
-    CalcError_t err = Calc_Parse("X^2", 0.0f, false, false, &parsed);
+    CalcError_t err = Calc_Parse("X^2", 0.0, false, false, &parsed);
     CHECK(err == CALC_OK, "parse X^2");
 
-    float test_x[] = { -3.0f, 0.0f, 1.5f, 4.0f, 10.0f };
+    double test_x[] = { -3.0, 0.0, 1.5, 4.0, 10.0 };
     for (int i = 0; i < 5; i++) {
-        float x = test_x[i];
-        CalcResult_t r = Calc_Eval(&parsed, x, 0.0f, false);
+        double x = test_x[i];
+        CalcResult_t r = Calc_Eval(&parsed, x, 0.0, false);
         CHECK(r.error == CALC_OK,           "eval X^2 no error");
         CHECK(NEAR(r.value, x * x),         "eval X^2 value");
     }
@@ -106,13 +106,13 @@ static void test_parametric(void)
     reset_state();
 
     ParsedExpr_t parsed;
-    CalcError_t err = Calc_Parse("cos(T)", 0.0f, false, true, &parsed);
+    CalcError_t err = Calc_Parse("cos(T)", 0.0, false, true, &parsed);
     CHECK(err == CALC_OK, "parse cos(T) param_mode");
 
-    float ts[] = { 0.0f, 1.5707963f, 3.1415927f };
-    float expected[] = { 1.0f, 0.0f, -1.0f };
+    double ts[] = { 0.0, 1.5707963, 3.1415927 };
+    double expected[] = { 1.0, 0.0, -1.0 };
     for (int i = 0; i < 3; i++) {
-        CalcResult_t r = Calc_Eval(&parsed, 0.0f, ts[i], false); /* radians */
+        CalcResult_t r = Calc_Eval(&parsed, 0.0, ts[i], false); /* radians */
         CHECK(r.error == CALC_OK,            "cos(T) no error");
         CHECK(NEAR(r.value, expected[i]),    "cos(T) value");
     }
@@ -129,19 +129,19 @@ static void test_nderiv(void)
     /* d/dX[X^3] at X=2 should be 3*2^2 = 12 */
     const char *expr = "nDeriv(X^3,X,2)";
 
-    CalcResult_t ref = Calc_Evaluate(expr, 0.0f, false, false);
+    CalcResult_t ref = Calc_Evaluate(expr, 0.0, false, false);
     CHECK(ref.error == CALC_OK, "Calc_Evaluate nDeriv reference");
-    CHECK(NEAR_DERIV(ref.value, 12.0f), "reference value ~12");
+    CHECK(NEAR_DERIV(ref.value, 12.0), "reference value ~12");
 
     ParsedExpr_t parsed;
-    CalcError_t err = Calc_Parse(expr, 0.0f, false, false, &parsed);
+    CalcError_t err = Calc_Parse(expr, 0.0, false, false, &parsed);
     CHECK(err == CALC_OK, "parse nDeriv expr");
     /* nested field must have been populated */
     CHECK(parsed.nested.count > 0, "nested.count > 0 after parsing nDeriv");
 
-    CalcResult_t res = Calc_Eval(&parsed, 0.0f, 0.0f, false);
+    CalcResult_t res = Calc_Eval(&parsed, 0.0, 0.0, false);
     CHECK(res.error == CALC_OK,           "Calc_Eval nDeriv no error");
-    CHECK(NEAR_DERIV(res.value, 12.0f),   "Calc_Eval nDeriv value ~12");
+    CHECK(NEAR_DERIV(res.value, 12.0),   "Calc_Eval nDeriv value ~12");
 }
 
 /* =========================================================================
@@ -159,17 +159,17 @@ static void test_nderiv_independence(void)
     const char *exprB = "nDeriv(X^3,X,2)";
 
     ParsedExpr_t parsedA, parsedB;
-    CHECK(Calc_Parse(exprA, 0.0f, false, false, &parsedA) == CALC_OK, "parse A");
-    CHECK(Calc_Parse(exprB, 0.0f, false, false, &parsedB) == CALC_OK, "parse B");
+    CHECK(Calc_Parse(exprA, 0.0, false, false, &parsedA) == CALC_OK, "parse A");
+    CHECK(Calc_Parse(exprB, 0.0, false, false, &parsedB) == CALC_OK, "parse B");
 
     /* Evaluate A, then B, then A again — each must give its own answer */
-    CalcResult_t rA1 = Calc_Eval(&parsedA, 0.0f, 0.0f, false);
-    CalcResult_t rB  = Calc_Eval(&parsedB, 0.0f, 0.0f, false);
-    CalcResult_t rA2 = Calc_Eval(&parsedA, 0.0f, 0.0f, false);
+    CalcResult_t rA1 = Calc_Eval(&parsedA, 0.0, 0.0, false);
+    CalcResult_t rB  = Calc_Eval(&parsedB, 0.0, 0.0, false);
+    CalcResult_t rA2 = Calc_Eval(&parsedA, 0.0, 0.0, false);
 
-    CHECK(rA1.error == CALC_OK && NEAR_DERIV(rA1.value, 6.0f),  "A1 = 6");
-    CHECK(rB.error  == CALC_OK && NEAR_DERIV(rB.value,  12.0f), "B  = 12");
-    CHECK(rA2.error == CALC_OK && NEAR_DERIV(rA2.value, 6.0f),  "A2 = 6 (not contaminated by B)");
+    CHECK(rA1.error == CALC_OK && NEAR_DERIV(rA1.value, 6.0),  "A1 = 6");
+    CHECK(rB.error  == CALC_OK && NEAR_DERIV(rB.value,  12.0), "B  = 12");
+    CHECK(rA2.error == CALC_OK && NEAR_DERIV(rA2.value, 6.0),  "A2 = 6 (not contaminated by B)");
 }
 
 /* =========================================================================
@@ -183,24 +183,24 @@ static void test_parse_error(void)
     ParsedExpr_t parsed;
 
     /* Unknown character '@ fails in Tokenize */
-    CalcError_t err = Calc_Parse("1@2", 0.0f, false, false, &parsed);
+    CalcError_t err = Calc_Parse("1@2", 0.0, false, false, &parsed);
     CHECK(err != CALC_OK, "unknown char '@ returns error from Calc_Parse");
 
     /* "2++3" passes parse (shunting-yard is tolerant) but Calc_Eval should fail */
-    err = Calc_Parse("2++3", 0.0f, false, false, &parsed);
+    err = Calc_Parse("2++3", 0.0, false, false, &parsed);
     CHECK(err == CALC_OK, "2++3 parses OK");
-    CalcResult_t r = Calc_Eval(&parsed, 0.0f, 0.0f, false);
+    CalcResult_t r = Calc_Eval(&parsed, 0.0, 0.0, false);
     CHECK(r.error != CALC_OK, "2++3 Calc_Eval returns error (stack underflow)");
 
     /* NULL pointer guard */
-    err = Calc_Parse(NULL, 0.0f, false, false, &parsed);
+    err = Calc_Parse(NULL, 0.0, false, false, &parsed);
     CHECK(err != CALC_OK, "NULL expr returns error");
 
-    err = Calc_Parse("1+1", 0.0f, false, false, NULL);
+    err = Calc_Parse("1+1", 0.0, false, false, NULL);
     CHECK(err != CALC_OK, "NULL out returns error");
 
     /* Eval with NULL parsed returns error gracefully */
-    r = Calc_Eval(NULL, 0.0f, 0.0f, false);
+    r = Calc_Eval(NULL, 0.0, 0.0, false);
     CHECK(r.error != CALC_OK, "Calc_Eval(NULL) returns error");
 }
 
@@ -216,19 +216,19 @@ static void test_equiv_prepare(void)
 
     for (int i = 0; i < 4; i++) {
         GraphEquation_t old_eq;
-        CHECK(Calc_PrepareGraphEquation(exprs[i], 0.0f, &old_eq) == CALC_OK, "prepare");
+        CHECK(Calc_PrepareGraphEquation(exprs[i], 0.0, &old_eq) == CALC_OK, "prepare");
 
         ParsedExpr_t parsed;
-        CHECK(Calc_Parse(exprs[i], 0.0f, false, false, &parsed) == CALC_OK, "parse");
+        CHECK(Calc_Parse(exprs[i], 0.0, false, false, &parsed) == CALC_OK, "parse");
 
         /* Both must produce the same postfix token count */
         CHECK(parsed.postfix.count == old_eq.count, "postfix count matches");
 
         /* Eval at a few x values must agree */
-        float xs[] = { -2.0f, 0.0f, 1.0f, 3.0f };
+        double xs[] = { -2.0, 0.0, 1.0, 3.0 };
         for (int j = 0; j < 4; j++) {
             CalcResult_t r_old = Calc_EvalGraphEquation(&old_eq, xs[j], false);
-            CalcResult_t r_new = Calc_Eval(&parsed, xs[j], 0.0f, false);
+            CalcResult_t r_new = Calc_Eval(&parsed, xs[j], 0.0, false);
             CHECK(r_old.error == r_new.error, "error codes match");
             if (r_old.error == CALC_OK)
                 CHECK(NEAR(r_old.value, r_new.value), "values match");

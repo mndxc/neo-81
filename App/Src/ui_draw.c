@@ -203,25 +203,25 @@ static bool shade_extract_str(const char **p, char *out, size_t out_size)
     return true;
 }
 
-/* Evaluate a sub-expression string [start, end) as a float.
+/* Evaluate a sub-expression string [start, end) as a double.
  * Used to evaluate individual arguments of DRAW commands. */
-static float eval_draw_arg(const char *start, const char *end)
+static double eval_draw_arg(const char *start, const char *end)
 {
     char buf[32];
     /* Trim leading whitespace */
     while (start < end && *start == ' ') start++;
     size_t len = (size_t)(end - start);
-    if (len == 0 || len >= sizeof(buf)) return 0.0f;
+    if (len == 0 || len >= sizeof(buf)) return 0.0;
     memcpy(buf, start, len);
     buf[len] = '\0';
     CalcResult_t r = Calc_Evaluate(buf, Calc_GetAns(), Calc_GetAnsIsMatrix(), Calc_GetAngleDegrees());
-    return (r.error == CALC_OK && !r.has_matrix) ? r.value : 0.0f;
+    return (r.error == CALC_OK && !r.has_matrix) ? r.value : 0.0;
 }
 
 /* Parse up to max_args comma-separated arguments from "(arg0,arg1,...)" at *p.
  * Handles nested parentheses so expressions like "sin(X)" work as arguments.
  * Advances *p past the closing ')'. Returns number of args parsed. */
-static uint8_t parse_draw_args(const char **p, float *args, uint8_t max_args)
+static uint8_t parse_draw_args(const char **p, double *args, uint8_t max_args)
 {
     if (**p != '(') return 0;
     (*p)++;
@@ -261,7 +261,7 @@ bool try_execute_draw_command(void)
     /* Line(x1,y1,x2,y2) */
     if (strncmp(Calc_GetExprBuf(), "Line(", 5) == 0) {
         const char *p = Calc_GetExprBuf() + 4;
-        float args[4] = {0};
+        double args[4] = {0};
         if (parse_draw_args(&p, args, 4) == 4) {
             int32_t px1 = Graph_MathXToPx(args[0]);
             int32_t py1 = Graph_MathYToPx(args[1]);
@@ -277,7 +277,7 @@ bool try_execute_draw_command(void)
     /* PT-On(x,y) */
     if (strncmp(Calc_GetExprBuf(), "PT-On(", 6) == 0) {
         const char *p = Calc_GetExprBuf() + 5;
-        float args[2] = {0};
+        double args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2) {
             Graph_DrawLayerSetPixel(Graph_MathXToPx(args[0]),
                                     Graph_MathYToPx(args[1]), draw_white);
@@ -290,7 +290,7 @@ bool try_execute_draw_command(void)
     /* PT-Off(x,y) */
     if (strncmp(Calc_GetExprBuf(), "PT-Off(", 7) == 0) {
         const char *p = Calc_GetExprBuf() + 6;
-        float args[2] = {0};
+        double args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2) {
             Graph_DrawLayerSetPixel(Graph_MathXToPx(args[0]),
                                     Graph_MathYToPx(args[1]), 0x0000);
@@ -303,7 +303,7 @@ bool try_execute_draw_command(void)
     /* PT-Chg(x,y) */
     if (strncmp(Calc_GetExprBuf(), "PT-Chg(", 7) == 0) {
         const char *p = Calc_GetExprBuf() + 6;
-        float args[2] = {0};
+        double args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2) {
             int32_t px = Graph_MathXToPx(args[0]);
             int32_t py = Graph_MathYToPx(args[1]);
@@ -334,7 +334,7 @@ bool try_execute_draw_command(void)
             shade_extract_str(&p, func_hi, sizeof(func_hi))) {
             /* Default optional scalars from graph state */
             const GraphState_t *gs = Graph_GetState();
-            float scalar_args[3] = { gs->x_res, gs->x_min, gs->x_max };
+            double scalar_args[3] = { gs->x_res, gs->x_min, gs->x_max };
             uint8_t ns = 0;
             while (*p && *p != ')' && ns < 3) {
                 const char *start = p;

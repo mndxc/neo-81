@@ -33,9 +33,9 @@
  * Types
  *--------------------------------------------------------------------------*/
 
-/** Up-to-6×6 float matrix — shared between calc_engine and calculator_core. */
+/** Up-to-6×6 double matrix — shared between calc_engine and calculator_core. */
 typedef struct {
-    float   data[CALC_MATRIX_MAX_DIM][CALC_MATRIX_MAX_DIM];
+    double   data[CALC_MATRIX_MAX_DIM][CALC_MATRIX_MAX_DIM];
     uint8_t rows;
     uint8_t cols;
 } CalcMatrix_t;
@@ -145,7 +145,7 @@ typedef enum {
 
 typedef struct {
     MathTokenType_t type;
-    float           value;  /* Only used when type == MATH_NUMBER */
+    double           value;  /* Only used when type == MATH_NUMBER */
 } MathToken_t;
 
 /**
@@ -160,7 +160,7 @@ typedef struct {
 } GraphEquation_t;
 
 typedef struct {
-    float       value;          /* Computed scalar result */
+    double       value;          /* Computed scalar result */
     CalcError_t error;          /* Error code, CALC_OK if successful */
     char        error_msg[24];  /* Human readable error string */
     bool        has_matrix;     /* True if result is a matrix, not a scalar */
@@ -199,7 +199,7 @@ typedef struct {
  * change should be reflected in the history display. */
 
 /** User variable storage — A through Z, indexed by (ch - 'A'); [26] = θ. */
-extern float calc_variables[27];
+extern double calc_variables[27];
 
 /** Matrix storage — [A]=0, [B]=1, [C]=2, ANS=3.
  *  INVARIANT: calc_matrices[3] (ANS) is transient — it is never written to FLASH.
@@ -233,8 +233,8 @@ void Calc_RegisterYEquations(const char (*eqs)[64], uint8_t count);
  * @param get_y   Returns list_y value at 1-based index n
  * @param get_len Returns number of valid data points
  */
-void Calc_RegisterStatAccessors(float (*get_x)(int n),
-                                 float (*get_y)(int n),
+void Calc_RegisterStatAccessors(double (*get_x)(int n),
+                                 double (*get_y)(int n),
                                  int   (*get_len)(void));
 
 /**
@@ -242,18 +242,18 @@ void Calc_RegisterStatAccessors(float (*get_x)(int n),
  *
  * @param expr           Null-terminated infix expression e.g. "3+sin(45)*2"
  * @param ans            Current ANS value. Holds a scalar result normally, or a
- *                       matrix slot index (cast to float) when ans_is_matrix is true.
+ *                       matrix slot index (cast to double) when ans_is_matrix is true.
  * @param ans_is_matrix  True when the previous result was a matrix stored in
  *                       calc_matrices[3]. Causes "ANS" to tokenize as MATH_MATRIX_VAL
  *                       rather than MATH_NUMBER.
  * @param angle_degrees  True for degrees, false for radians
  * @return               CalcResult_t containing value or error
  */
-CalcResult_t Calc_Evaluate(const char *expr, float ans, bool ans_is_matrix,
+CalcResult_t Calc_Evaluate(const char *expr, double ans, bool ans_is_matrix,
                             bool angle_degrees);
 
 /**
- * @brief Formats a float result into a clean display string.
+ * @brief Formats a double result into a clean display string.
  *
  * Produces integers without decimal points, trims trailing zeros,
  * and switches to scientific notation for very large or small values.
@@ -262,7 +262,7 @@ CalcResult_t Calc_Evaluate(const char *expr, float ans, bool ans_is_matrix,
  * @param buf     Output buffer
  * @param buf_len Buffer size
  */
-void Calc_FormatResult(float value, char *buf, uint8_t buf_len);
+void Calc_FormatResult(double value, char *buf, uint8_t buf_len);
 
 /**
  * @brief Formats a CalcResult_t into a display string (pure — no ANS side-effect).
@@ -320,8 +320,8 @@ const char *Calc_GetErrorString(CalcError_t err);
  * @param angle_degrees True for degrees, false for radians
  * @return              CalcResult_t containing value or error
  */
-CalcResult_t Calc_EvaluateAt(const char *expr, float x_val,
-                              float ans, bool angle_degrees);
+CalcResult_t Calc_EvaluateAt(const char *expr, double x_val,
+                              double ans, bool angle_degrees);
 
 /**
  * @brief Compiles a Y= equation string into a cached postfix form.
@@ -338,7 +338,7 @@ CalcResult_t Calc_EvaluateAt(const char *expr, float x_val,
  * @param out   Output postfix cache — must not be NULL
  * @return      CALC_OK, or an error code if the expression is invalid
  */
-CalcError_t Calc_PrepareGraphEquation(const char *expr, float ans,
+CalcError_t Calc_PrepareGraphEquation(const char *expr, double ans,
                                       GraphEquation_t *out);
 
 /**
@@ -352,7 +352,7 @@ CalcError_t Calc_PrepareGraphEquation(const char *expr, float ans,
  * @param angle_degrees True for degrees, false for radians
  * @return              CalcResult_t containing value or error
  */
-CalcResult_t Calc_EvalGraphEquation(const GraphEquation_t *eq, float x_val,
+CalcResult_t Calc_EvalGraphEquation(const GraphEquation_t *eq, double x_val,
                                     bool angle_degrees);
 
 /**
@@ -367,7 +367,7 @@ CalcResult_t Calc_EvalGraphEquation(const GraphEquation_t *eq, float x_val,
  * @param out   Output postfix cache — must not be NULL
  * @return      CALC_OK, or an error code if the expression is invalid
  */
-CalcError_t Calc_PrepareParamEquation(const char *expr, float ans,
+CalcError_t Calc_PrepareParamEquation(const char *expr, double ans,
                                       GraphEquation_t *out);
 
 /**
@@ -381,7 +381,7 @@ CalcError_t Calc_PrepareParamEquation(const char *expr, float ans,
  * @param angle_degrees True for degrees, false for radians
  * @return              CalcResult_t containing value or error
  */
-CalcResult_t Calc_EvalParamEquation(const GraphEquation_t *eq, float t_val,
+CalcResult_t Calc_EvalParamEquation(const GraphEquation_t *eq, double t_val,
                                     bool angle_degrees);
 
 /**
@@ -402,7 +402,7 @@ CalcResult_t Calc_EvalParamEquation(const GraphEquation_t *eq, float t_val,
  * @param out            Output ParsedExpr_t — must not be NULL
  * @return               CALC_OK or an error code
  */
-CalcError_t Calc_Parse(const char *expr, float ans, bool ans_is_matrix,
+CalcError_t Calc_Parse(const char *expr, double ans, bool ans_is_matrix,
                        bool param_mode, ParsedExpr_t *out);
 
 /**
@@ -418,7 +418,7 @@ CalcError_t Calc_Parse(const char *expr, float ans, bool ans_is_matrix,
  * @param angle_degrees  True for degrees, false for radians
  * @return               CalcResult_t containing value or error
  */
-CalcResult_t Calc_Eval(const ParsedExpr_t *parsed, float x_val, float t_val,
+CalcResult_t Calc_Eval(const ParsedExpr_t *parsed, double x_val, double t_val,
                        bool angle_degrees);
 
 /*---------------------------------------------------------------------------
@@ -436,10 +436,10 @@ CalcResult_t Calc_Eval(const ParsedExpr_t *parsed, float x_val, float t_val,
  * here would cause a C declaration-conflict error.
  *--------------------------------------------------------------------------*/
 #ifndef HOST_TEST
-float Calc_GetAns(void);
+double Calc_GetAns(void);
 bool  Calc_GetAnsIsMatrix(void);
-void  Calc_SetAnsScalar(float value);
-void  Calc_SetAnsMatrix(float matrix_idx);
+void  Calc_SetAnsScalar(double value);
+void  Calc_SetAnsMatrix(double matrix_idx);
 bool  Calc_GetAngleDegrees(void);
 void  Calc_SetAngleDegrees(bool degrees);
 

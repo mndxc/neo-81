@@ -77,7 +77,7 @@ typedef struct {
  * Shared state — defined in test_prgm_exec.c
  *---------------------------------------------------------------------------*/
 extern CalcMode_t current_mode;
-extern float      ans;
+extern double      ans;
 extern bool       ans_is_matrix;
 extern bool       angle_degrees;
 
@@ -186,9 +186,9 @@ static inline bool Calc_GetAngleDegrees(void)          { return angle_degrees; }
  * ANS getter/setter stubs — operate on the test-owned extern ans/ans_is_matrix
  * defined in test_prgm_exec.c.  Mirror the API in calculator_core.h.
  *---------------------------------------------------------------------------*/
-static inline void  Calc_SetAnsScalar(float value)  { ans = value; ans_is_matrix = false; }
-static inline void  Calc_SetAnsMatrix(float idx)    { ans = idx;   ans_is_matrix = true;  }
-static inline float Calc_GetAns(void)               { return ans; }
+static inline void  Calc_SetAnsScalar(double value)  { ans = value; ans_is_matrix = false; }
+static inline void  Calc_SetAnsMatrix(double idx)    { ans = idx;   ans_is_matrix = true;  }
+static inline double Calc_GetAns(void)               { return ans; }
 static inline bool  Calc_GetAnsIsMatrix(void)       { return ans_is_matrix; }
 
 /* Calc_ClearExpr — clears the test-owned expression buffer. */

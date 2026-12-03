@@ -282,7 +282,8 @@ static bool route_token_on(Token_t t)
     lvgl_unlock();
     osDelay(20);
 
-    PersistBlock_t block = Persist_BuildBlock();
+    static PersistBlock_t block;   /* ~4 KB: static, not on the task stack */
+    Persist_BuildBlock(&block);
     Persist_Save(&block);
     Prgm_Save();
 
@@ -543,8 +544,8 @@ void Process_Hardware_Key(uint8_t key_id)
  * Guarded: Stat_GetData() is unavailable in HOST_TEST builds.
  *---------------------------------------------------------------------------*/
 #ifndef HOST_TEST
-static float calc_stat_get_x(int n)   { return Stat_GetData()->list_x[n - 1]; }
-static float calc_stat_get_y(int n)   { return Stat_GetData()->list_y[n - 1]; }
+static double calc_stat_get_x(int n)   { return Stat_GetData()->list_x[n - 1]; }
+static double calc_stat_get_y(int n)   { return Stat_GetData()->list_y[n - 1]; }
 static int   calc_stat_get_len(void)  { return Stat_GetData()->list_len; }
 #endif
 
@@ -597,9 +598,9 @@ void StartCalcCoreTask(void const *argument)
     ui_refresh_display();
 
     {
-        PersistBlock_t saved;
-        if (Persist_Load(&saved)) {
-            Persist_ApplyBlock(&saved);
+        const PersistBlock_t *saved = Persist_Load();
+        if (saved != NULL) {
+            Persist_ApplyBlock(saved);
             ui_refresh_display();
             graph_ui_sync_yeq_labels();
             ui_update_mode_display();

@@ -29,7 +29,7 @@
  * ---------------------------------------------------------------------- */
 
 CalcMode_t     current_mode           = MODE_NORMAL;
-float          ans                    = 0.0f;
+double          ans                    = 0.0;
 bool           ans_is_matrix          = false;
 bool           angle_degrees          = false;
 

@@ -33,7 +33,7 @@
  * ---------------------------------------------------------------------- */
 
 CalcMode_t    current_mode          = MODE_NORMAL;
-float         ans                   = 0.0f;
+double         ans                   = 0.0;
 bool          ans_is_matrix         = false;
 bool          angle_degrees         = false;
 
@@ -110,8 +110,8 @@ static int g_failed = 0;
 /** Reset all observable state before each test group. */
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0f;
-    ans            = 0.0f;
+    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
+    ans            = 0.0;
     ans_is_matrix  = false;
     angle_degrees  = false;
     current_mode   = MODE_NORMAL;
@@ -155,32 +155,32 @@ static void test_goto_lbl(void)
     reset_state();
     run_program("Goto A\n99->B\nLbl A\n5->C");
     CHECK(current_mode == MODE_NORMAL, "goto: program completes");
-    CHECK(NEAR(calc_variables['C'-'A'], 5.0f), "goto: C=5 after label");
-    CHECK(NEAR(calc_variables['B'-'A'], 0.0f), "goto: B skipped");
+    CHECK(NEAR(calc_variables['C'-'A'], 5.0), "goto: C=5 after label");
+    CHECK(NEAR(calc_variables['B'-'A'], 0.0), "goto: B skipped");
 
     /* 2. Goto to first line loops once then runs forward */
     reset_state();
-    calc_variables['A'-'A'] = 0.0f;
+    calc_variables['A'-'A'] = 0.0;
     run_program("1->A\nGoto B\n99->A\nLbl B\n2->C");
-    CHECK(NEAR(calc_variables['C'-'A'], 2.0f), "goto: first-line label reached");
+    CHECK(NEAR(calc_variables['C'-'A'], 2.0), "goto: first-line label reached");
 
     /* 3. Label is a no-op during sequential execution */
     reset_state();
     run_program("3->A\nLbl X\n4->B");
-    CHECK(NEAR(calc_variables['A'-'A'], 3.0f), "lbl: A=3 sequential");
-    CHECK(NEAR(calc_variables['B'-'A'], 4.0f), "lbl: B=4 sequential");
+    CHECK(NEAR(calc_variables['A'-'A'], 3.0), "lbl: A=3 sequential");
+    CHECK(NEAR(calc_variables['B'-'A'], 4.0), "lbl: B=4 sequential");
 
     /* 4. Goto non-existent label aborts program */
     reset_state();
     run_program("Goto Z\n5->A");
     CHECK(current_mode == MODE_NORMAL, "goto: unknown label aborts cleanly");
-    CHECK(NEAR(calc_variables['A'-'A'], 0.0f), "goto: A not set after abort");
+    CHECK(NEAR(calc_variables['A'-'A'], 0.0), "goto: A not set after abort");
 
     /* 5. Goto forward to end of program */
     reset_state();
     run_program("Goto E\n1->A\n2->B\nLbl E\n7->C");
-    CHECK(NEAR(calc_variables['C'-'A'], 7.0f), "goto: forward to end label");
-    CHECK(NEAR(calc_variables['A'-'A'], 0.0f), "goto: A skipped");
+    CHECK(NEAR(calc_variables['C'-'A'], 7.0), "goto: forward to end label");
+    CHECK(NEAR(calc_variables['A'-'A'], 0.0), "goto: A skipped");
 }
 
 /* -------------------------------------------------------------------------
@@ -199,24 +199,24 @@ static void test_if_single(void)
     /* 1. Condition true: next line executes */
     reset_state();
     run_program("1->A\nIf A=1\n5->B");
-    CHECK(NEAR(calc_variables['B'-'A'], 5.0f), "if-single: true executes next");
+    CHECK(NEAR(calc_variables['B'-'A'], 5.0), "if-single: true executes next");
 
     /* 2. Condition false: next line skipped */
     reset_state();
     run_program("0->A\nIf A=1\n5->B\n9->C");
-    CHECK(NEAR(calc_variables['B'-'A'], 0.0f), "if-single: false skips next");
-    CHECK(NEAR(calc_variables['C'-'A'], 9.0f), "if-single: line after skip runs");
+    CHECK(NEAR(calc_variables['B'-'A'], 0.0), "if-single: false skips next");
+    CHECK(NEAR(calc_variables['C'-'A'], 9.0), "if-single: line after skip runs");
 
     /* 3. Condition evaluates expression */
     reset_state();
     run_program("3->A\nIf A>2\n1->B");
-    CHECK(NEAR(calc_variables['B'-'A'], 1.0f), "if-single: A>2 true");
+    CHECK(NEAR(calc_variables['B'-'A'], 1.0), "if-single: A>2 true");
 
     /* 4. Condition false skips exactly one line */
     reset_state();
     run_program("0->A\nIf A\n1->B\n2->C");
-    CHECK(NEAR(calc_variables['B'-'A'], 0.0f), "if-single: skip one line");
-    CHECK(NEAR(calc_variables['C'-'A'], 2.0f), "if-single: two lines after still run");
+    CHECK(NEAR(calc_variables['B'-'A'], 0.0), "if-single: skip one line");
+    CHECK(NEAR(calc_variables['C'-'A'], 2.0), "if-single: two lines after still run");
 
     /* 5. If at end of program (no next line — no crash) */
     reset_state();
@@ -239,51 +239,51 @@ static void test_is_ds(void)
 
     /* 1. IS>: increments var and skips next line when > threshold */
     reset_state();
-    calc_variables['A'-'A'] = 2.0f;
+    calc_variables['A'-'A'] = 2.0;
     run_program("IS>(A,2\n1->B\n9->C");
     /* A: 2+1=3 > 2 → skip line "1->B"; C=9 runs */
-    CHECK(NEAR(calc_variables['A'-'A'], 3.0f), "IS>: incremented");
-    CHECK(NEAR(calc_variables['B'-'A'], 0.0f), "IS>: next line skipped");
-    CHECK(NEAR(calc_variables['C'-'A'], 9.0f), "IS>: line after skip runs");
+    CHECK(NEAR(calc_variables['A'-'A'], 3.0), "IS>: incremented");
+    CHECK(NEAR(calc_variables['B'-'A'], 0.0), "IS>: next line skipped");
+    CHECK(NEAR(calc_variables['C'-'A'], 9.0), "IS>: line after skip runs");
 
     /* 2. IS>: increments but does NOT skip when <= threshold */
     reset_state();
-    calc_variables['A'-'A'] = 0.0f;
+    calc_variables['A'-'A'] = 0.0;
     run_program("IS>(A,2\n1->B\n9->C");
     /* A: 0+1=1 <= 2 → do NOT skip; B=1, C=9 */
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "IS>: incremented no-skip");
-    CHECK(NEAR(calc_variables['B'-'A'], 1.0f), "IS>: next line NOT skipped");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "IS>: incremented no-skip");
+    CHECK(NEAR(calc_variables['B'-'A'], 1.0), "IS>: next line NOT skipped");
 
     /* 3. IS>: threshold exact — 1+1=2 is NOT > 2, so no skip */
     reset_state();
-    calc_variables['A'-'A'] = 1.0f;
+    calc_variables['A'-'A'] = 1.0;
     run_program("IS>(A,2\n1->B");
-    CHECK(NEAR(calc_variables['A'-'A'], 2.0f), "IS>: at threshold no skip");
-    CHECK(NEAR(calc_variables['B'-'A'], 1.0f), "IS>: B set at threshold");
+    CHECK(NEAR(calc_variables['A'-'A'], 2.0), "IS>: at threshold no skip");
+    CHECK(NEAR(calc_variables['B'-'A'], 1.0), "IS>: B set at threshold");
 
     /* 4. DS<: decrements and skips when < threshold */
     reset_state();
-    calc_variables['A'-'A'] = 1.0f;
+    calc_variables['A'-'A'] = 1.0;
     run_program("DS<(A,1\n1->B\n9->C");
     /* A: 1-1=0 < 1 → skip "1->B" */
-    CHECK(NEAR(calc_variables['A'-'A'], 0.0f), "DS<: decremented");
-    CHECK(NEAR(calc_variables['B'-'A'], 0.0f), "DS<: next line skipped");
-    CHECK(NEAR(calc_variables['C'-'A'], 9.0f), "DS<: line after skip runs");
+    CHECK(NEAR(calc_variables['A'-'A'], 0.0), "DS<: decremented");
+    CHECK(NEAR(calc_variables['B'-'A'], 0.0), "DS<: next line skipped");
+    CHECK(NEAR(calc_variables['C'-'A'], 9.0), "DS<: line after skip runs");
 
     /* 5. DS<: does NOT skip when >= threshold */
     reset_state();
-    calc_variables['A'-'A'] = 5.0f;
+    calc_variables['A'-'A'] = 5.0;
     run_program("DS<(A,1\n1->B");
     /* A: 5-1=4 >= 1 → no skip */
-    CHECK(NEAR(calc_variables['A'-'A'], 4.0f), "DS<: decremented no-skip");
-    CHECK(NEAR(calc_variables['B'-'A'], 1.0f), "DS<: B set no-skip");
+    CHECK(NEAR(calc_variables['A'-'A'], 4.0), "DS<: decremented no-skip");
+    CHECK(NEAR(calc_variables['B'-'A'], 1.0), "DS<: B set no-skip");
 
     /* 6. DS<: threshold exact — 2-1=1 NOT < 1, so no skip */
     reset_state();
-    calc_variables['A'-'A'] = 2.0f;
+    calc_variables['A'-'A'] = 2.0;
     run_program("DS<(A,1\n1->B");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "DS<: at threshold no skip");
-    CHECK(NEAR(calc_variables['B'-'A'], 1.0f), "DS<: B set at threshold");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "DS<: at threshold no skip");
+    CHECK(NEAR(calc_variables['B'-'A'], 1.0), "DS<: B set at threshold");
 }
 
 /* -------------------------------------------------------------------------
@@ -303,27 +303,27 @@ static void test_stop_pause_return(void)
     reset_state();
     run_program("5->A\nStop\n9->A");
     CHECK(current_mode == MODE_NORMAL, "stop: program completes");
-    CHECK(NEAR(calc_variables['A'-'A'], 5.0f), "stop: A=5 before stop");
+    CHECK(NEAR(calc_variables['A'-'A'], 5.0), "stop: A=5 before stop");
 
     /* 2. Pause suspends execution (MODE_PRGM_RUNNING) */
     reset_state();
     run_program("3->A\nPause\n9->A");
     CHECK(current_mode == MODE_PRGM_RUNNING, "pause: mode is RUNNING");
-    CHECK(NEAR(calc_variables['A'-'A'], 3.0f), "pause: A=3 before pause");
+    CHECK(NEAR(calc_variables['A'-'A'], 3.0), "pause: A=3 before pause");
 
     /* 3. Stop after some computation */
     reset_state();
     run_program("1->A\n2->B\nStop\n3->C");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "stop: A set");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "stop: B set");
-    CHECK(NEAR(calc_variables['C'-'A'], 0.0f), "stop: C not set");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "stop: A set");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "stop: B set");
+    CHECK(NEAR(calc_variables['C'-'A'], 0.0), "stop: C not set");
 
     /* 5. Program ends normally without explicit Stop */
     reset_state();
     run_program("1->A\n2->B");
     CHECK(current_mode == MODE_NORMAL, "normal end: mode NORMAL");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "normal end: A=1");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "normal end: B=2");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "normal end: A=1");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "normal end: B=2");
 }
 
 /* -------------------------------------------------------------------------
@@ -341,37 +341,37 @@ static void test_sto(void)
     /* 1. Literal STO: 3->A */
     reset_state();
     run_program("3->A");
-    CHECK(NEAR(calc_variables['A'-'A'], 3.0f), "sto: 3->A");
+    CHECK(NEAR(calc_variables['A'-'A'], 3.0), "sto: 3->A");
 
     /* 2. Expression STO: 1+2->B */
     reset_state();
     run_program("1+2->B");
-    CHECK(NEAR(calc_variables['B'-'A'], 3.0f), "sto: 1+2->B");
+    CHECK(NEAR(calc_variables['B'-'A'], 3.0), "sto: 1+2->B");
 
     /* 3. STO updates ANS */
     reset_state();
     run_program("7->A");
-    CHECK(NEAR(ans, 7.0f), "sto: updates ans");
+    CHECK(NEAR(ans, 7.0), "sto: updates ans");
 
     /* 4. STO chain: A+1->A */
     reset_state();
-    calc_variables['A'-'A'] = 5.0f;
+    calc_variables['A'-'A'] = 5.0;
     run_program("A+1->A");
-    CHECK(NEAR(calc_variables['A'-'A'], 6.0f), "sto: A+1->A");
+    CHECK(NEAR(calc_variables['A'-'A'], 6.0), "sto: A+1->A");
 
     /* 5. Multiple STO in sequence */
     reset_state();
     run_program("1->A\n2->B\n3->C");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "sto: multi A=1");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "sto: multi B=2");
-    CHECK(NEAR(calc_variables['C'-'A'], 3.0f), "sto: multi C=3");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "sto: multi A=1");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "sto: multi B=2");
+    CHECK(NEAR(calc_variables['C'-'A'], 3.0), "sto: multi C=3");
 
     /* 6. STO does not run on syntax error (no crash) */
     reset_state();
     run_program("(->A");   /* malformed — STO arrow found but expr error */
     CHECK(current_mode == MODE_NORMAL, "sto: syntax error no crash");
     /* A remains 0 since evaluation failed */
-    CHECK(NEAR(calc_variables['A'-'A'], 0.0f), "sto: A unchanged on error");
+    CHECK(NEAR(calc_variables['A'-'A'], 0.0), "sto: A unchanged on error");
 }
 
 /* -------------------------------------------------------------------------
@@ -389,25 +389,25 @@ static void test_general_expr(void)
     /* 1. Expression updates ANS */
     reset_state();
     run_program("3+4");
-    CHECK(NEAR(ans, 7.0f), "expr: 3+4=7 in ANS");
+    CHECK(NEAR(ans, 7.0), "expr: 3+4=7 in ANS");
 
     /* 2. Expression using a variable */
     reset_state();
-    calc_variables['A'-'A'] = 10.0f;
+    calc_variables['A'-'A'] = 10.0;
     run_program("A*2");
-    CHECK(NEAR(ans, 20.0f), "expr: A*2 uses var");
+    CHECK(NEAR(ans, 20.0), "expr: A*2 uses var");
 
     /* 3. Expression after STO can use ANS */
     reset_state();
     run_program("5->A\nA+3");
-    CHECK(NEAR(ans, 8.0f), "expr: A+3 after sto");
+    CHECK(NEAR(ans, 8.0), "expr: A+3 after sto");
 
     /* 4. Evaluation error in expression is non-fatal */
     reset_state();
     run_program("1->A\n(+)\n2->B");
     CHECK(current_mode == MODE_NORMAL, "expr: error non-fatal");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "expr: A=1 before error");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "expr: B=2 after error");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "expr: A=1 before error");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "expr: B=2 after error");
 }
 
 /* -------------------------------------------------------------------------
@@ -432,7 +432,7 @@ static void test_disp(void)
 
     /* 2. Disp variable: displays its formatted value */
     reset_state();
-    calc_variables['A'-'A'] = 42.0f;
+    calc_variables['A'-'A'] = 42.0;
     run_program("Disp A");
     CHECK(history_count == 1, "disp: A count=1");
     CHECK(strlen(history[0].result) > 0, "disp: A result not empty");
@@ -532,29 +532,29 @@ static void test_subroutine(void)
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "7->B");
     run_program("prgm2\n9->C");
-    CHECK(NEAR(calc_variables['B'-'A'], 7.0f), "call: sub sets B=7");
-    CHECK(NEAR(calc_variables['C'-'A'], 9.0f), "call: continues after return");
+    CHECK(NEAR(calc_variables['B'-'A'], 7.0), "call: sub sets B=7");
+    CHECK(NEAR(calc_variables['C'-'A'], 9.0), "call: continues after return");
 
     /* 2. Caller resumes after subroutine finishes */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "1->B");
     run_program("5->A\nprgm2\nA+B->C");
-    CHECK(NEAR(calc_variables['C'-'A'], 6.0f), "call: A+B=6 after sub");
+    CHECK(NEAR(calc_variables['C'-'A'], 6.0), "call: A+B=6 after sub");
 
     /* 3. Call to non-existent ID is a no-op (continues) */
     reset_state();
     run_program("1->A\nprgmZ\n2->B");
     CHECK(current_mode == MODE_NORMAL, "call: unknown id no crash");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "call: continues after unknown id");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "call: continues after unknown id");
 
     /* 4. Subroutine with computation */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "A*2->A");
-    calc_variables['A'-'A'] = 3.0f;
+    calc_variables['A'-'A'] = 3.0;
     run_program("prgm2");
-    CHECK(NEAR(calc_variables['A'-'A'], 6.0f), "call: sub doubles A");
+    CHECK(NEAR(calc_variables['A'-'A'], 6.0), "call: sub doubles A");
 
 }
 
@@ -580,7 +580,7 @@ static void test_complex_programs(void)
         "Goto L\n"
         "Lbl E"
     );
-    CHECK(NEAR(calc_variables['R'-'A'], 256.0f), "complex: 2^8=256 goto loop");
+    CHECK(NEAR(calc_variables['R'-'A'], 256.0), "complex: 2^8=256 goto loop");
 }
 
 /* -------------------------------------------------------------------------
@@ -612,7 +612,7 @@ static void test_empty_body(void)
     /* names[0] stays empty (not set by run_program helper) */
     Prgm_SetBody(0, "5->A");
     Prgm_RunStart(0);
-    CHECK(NEAR(calc_variables['A'-'A'], 5.0f), "no-name: body runs via index");
+    CHECK(NEAR(calc_variables['A'-'A'], 5.0), "no-name: body runs via index");
 }
 
 /* -------------------------------------------------------------------------
@@ -678,9 +678,9 @@ static void test_nested_subroutine(void)
     Prgm_SetBody(1, "prgm3\n2->B");
     Prgm_SetBody(2, "1->A");
     run_program("prgm2\n3->C");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "2-deep: A=1 from innermost");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "2-deep: B=2 from mid");
-    CHECK(NEAR(calc_variables['C'-'A'], 3.0f), "2-deep: C=3 from main");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "2-deep: A=1 from innermost");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "2-deep: B=2 from mid");
+    CHECK(NEAR(calc_variables['C'-'A'], 3.0), "2-deep: C=3 from main");
 
     /* 2. Call stack overflow (>4 levels deep) is silently ignored — no crash.
      * Chain: 0->1->2->3->4 (slot 4 tries to call slot 5 at depth=4, no-op).
@@ -698,7 +698,7 @@ static void test_nested_subroutine(void)
     Prgm_SetBody(5, "99->E");
     run_program("prgm2");
     CHECK(current_mode == MODE_NORMAL, "overflow: no crash on 5-deep call");
-    CHECK(NEAR(calc_variables['E'-'A'], 0.0f), "overflow: slot-6 body not executed");
+    CHECK(NEAR(calc_variables['E'-'A'], 0.0), "overflow: slot-6 body not executed");
 }
 
 /* -------------------------------------------------------------------------
@@ -718,30 +718,30 @@ static void test_end_command(void)
     reset_state();
     run_program("5->A\nEnd\n9->A");
     CHECK(current_mode == MODE_NORMAL, "end-top: mode NORMAL");
-    CHECK(NEAR(calc_variables['A'-'A'], 5.0f), "end-top: lines after End not run");
+    CHECK(NEAR(calc_variables['A'-'A'], 5.0), "end-top: lines after End not run");
 
     /* 2. End at very end of top-level program — normal completion */
     reset_state();
     run_program("3->A\nEnd");
     CHECK(current_mode == MODE_NORMAL, "end-top-last: mode NORMAL");
-    CHECK(NEAR(calc_variables['A'-'A'], 3.0f), "end-top-last: A=3");
+    CHECK(NEAR(calc_variables['A'-'A'], 3.0), "end-top-last: A=3");
 
     /* 3. End in subroutine returns control to caller — caller resumes */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "7->B\nEnd\n99->B");
     run_program("prgm2\n9->C");
-    CHECK(NEAR(calc_variables['B'-'A'], 7.0f), "end-sub: B=7, lines after End not run");
-    CHECK(NEAR(calc_variables['C'-'A'], 9.0f), "end-sub: caller resumes, C=9");
+    CHECK(NEAR(calc_variables['B'-'A'], 7.0), "end-sub: B=7, lines after End not run");
+    CHECK(NEAR(calc_variables['C'-'A'], 9.0), "end-sub: caller resumes, C=9");
 
     /* 4. End mid-subroutine: caller's subsequent lines all still execute */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "1->A\nEnd\n2->A");
     run_program("prgm2\n3->B\n4->C");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "end-mid-sub: A=1, not overwritten");
-    CHECK(NEAR(calc_variables['B'-'A'], 3.0f), "end-mid-sub: B=3 from caller");
-    CHECK(NEAR(calc_variables['C'-'A'], 4.0f), "end-mid-sub: C=4 from caller");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "end-mid-sub: A=1, not overwritten");
+    CHECK(NEAR(calc_variables['B'-'A'], 3.0), "end-mid-sub: B=3 from caller");
+    CHECK(NEAR(calc_variables['C'-'A'], 4.0), "end-mid-sub: C=4 from caller");
 
     /* 5. End in nested subroutine returns one level (not all the way) */
     reset_state();
@@ -750,9 +750,9 @@ static void test_end_command(void)
     Prgm_SetBody(1, "prgm3\n2->B");
     Prgm_SetBody(2, "1->A\nEnd\n9->A");
     run_program("prgm2\n3->C");
-    CHECK(NEAR(calc_variables['A'-'A'], 1.0f), "end-nested: deep End set A=1");
-    CHECK(NEAR(calc_variables['B'-'A'], 2.0f), "end-nested: mid resumes, B=2");
-    CHECK(NEAR(calc_variables['C'-'A'], 3.0f), "end-nested: main resumes, C=3");
+    CHECK(NEAR(calc_variables['A'-'A'], 1.0), "end-nested: deep End set A=1");
+    CHECK(NEAR(calc_variables['B'-'A'], 2.0), "end-nested: mid resumes, B=2");
+    CHECK(NEAR(calc_variables['C'-'A'], 3.0), "end-nested: main resumes, C=3");
 }
 
 /* -------------------------------------------------------------------------
@@ -824,7 +824,7 @@ static void test_prgm_mode_cmds(void)
     reset_state();
     run_program("Sci\n2->A");
     CHECK(Calc_GetNotationMode() == 1, "Sci+expr: notation still Sci");
-    CHECK(NEAR(calc_variables['A'-'A'], 2.0f), "Sci+expr: A=2");
+    CHECK(NEAR(calc_variables['A'-'A'], 2.0), "Sci+expr: A=2");
 
     /* 10. Fix with invalid arg is a no-op */
     reset_state();

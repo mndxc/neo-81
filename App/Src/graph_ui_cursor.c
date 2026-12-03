@@ -80,14 +80,14 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
 bool handle_trace_mode(Token_t t)
 {
     const GraphState_t *gs = Graph_GetState();
-    float step = gs->param_mode
+    double step = gs->param_mode
         ? gs->t_step
-        : (gs->x_max - gs->x_min) / (float)(GRAPH_W - 1);
-    if (step <= 0.0f) step = 0.1309f;
+        : (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
+    if (step <= 0.0) step = 0.1309;
 
     switch (t) {
     case TOKEN_LEFT: {
-        float x = Graph_GetTraceState()->x;
+        double x = Graph_GetTraceState()->x;
         bool need_render = false;
         if (gs->param_mode) {
             if (x > gs->t_min) x -= step;
@@ -95,10 +95,10 @@ bool handle_trace_mode(Token_t t)
             x -= step;
         } else {
             /* Guidebook p. 3-10: pan viewport left by half the window width. */
-            float pan  = (gs->x_max - gs->x_min) * 0.5f;
-            float xmin = gs->x_min - pan, xmax = gs->x_max - pan;
-            float ymin = gs->y_min, ymax = gs->y_max;
-            float xscl = gs->x_scl, yscl = gs->y_scl, xres = gs->x_res;
+            double pan  = (gs->x_max - gs->x_min) * 0.5;
+            double xmin = gs->x_min - pan, xmax = gs->x_max - pan;
+            double ymin = gs->y_min, ymax = gs->y_max;
+            double xscl = gs->x_scl, yscl = gs->y_scl, xres = gs->x_res;
             x -= step;
             Graph_SetWindow(xmin, xmax, ymin, ymax, xscl, yscl, xres);
             need_render = true;
@@ -111,7 +111,7 @@ bool handle_trace_mode(Token_t t)
         return true;
     }
     case TOKEN_RIGHT: {
-        float x = Graph_GetTraceState()->x;
+        double x = Graph_GetTraceState()->x;
         bool need_render = false;
         if (gs->param_mode) {
             if (x < gs->t_max) x += step;
@@ -119,10 +119,10 @@ bool handle_trace_mode(Token_t t)
             x += step;
         } else {
             /* Guidebook p. 3-10: pan viewport right by half the window width. */
-            float pan  = (gs->x_max - gs->x_min) * 0.5f;
-            float xmin = gs->x_min + pan, xmax = gs->x_max + pan;
-            float ymin = gs->y_min, ymax = gs->y_max;
-            float xscl = gs->x_scl, yscl = gs->y_scl, xres = gs->x_res;
+            double pan  = (gs->x_max - gs->x_min) * 0.5;
+            double xmin = gs->x_min + pan, xmax = gs->x_max + pan;
+            double ymin = gs->y_min, ymax = gs->y_max;
+            double xscl = gs->x_scl, yscl = gs->y_scl, xres = gs->x_res;
             x += step;
             Graph_SetWindow(xmin, xmax, ymin, ymax, xscl, yscl, xres);
             need_render = true;
@@ -190,9 +190,9 @@ bool handle_trace_mode(Token_t t)
     }
     case TOKEN_TRACE: {
         /* Re-snap to centre of viewport — TI-81 does not exit trace on TRACE. */
-        float x = gs->param_mode
-                ? (gs->t_min + gs->t_max) * 0.5f
-                : (gs->x_min + gs->x_max) * 0.5f;
+        double x = gs->param_mode
+                ? (gs->t_min + gs->t_max) * 0.5
+                : (gs->x_min + gs->x_max) * 0.5;
         Graph_SetTraceX(x);
         lvgl_lock();
         Graph_DrawTrace(x, Graph_GetTraceState()->eq_idx);
@@ -232,13 +232,13 @@ bool handle_trace_mode(Token_t t)
 bool handle_free_cursor_mode(Token_t t)
 {
     const GraphState_t *gs = Graph_GetState();
-    float xstep = (gs->x_max - gs->x_min) / (float)(GRAPH_W - 1);
-    float ystep = (gs->y_max - gs->y_min) / (float)(GRAPH_H - 1);
+    double xstep = (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
+    double ystep = (gs->y_max - gs->y_min) / (double)(GRAPH_H - 1);
 
     switch (t) {
     case TOKEN_LEFT: {
-        float x = Graph_GetFreeCursorState()->x_math;
-        float y = Graph_GetFreeCursorState()->y_math;
+        double x = Graph_GetFreeCursorState()->x_math;
+        double y = Graph_GetFreeCursorState()->y_math;
         if (x > gs->x_min) x -= xstep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
@@ -249,8 +249,8 @@ bool handle_free_cursor_mode(Token_t t)
         return true;
     }
     case TOKEN_RIGHT: {
-        float x = Graph_GetFreeCursorState()->x_math;
-        float y = Graph_GetFreeCursorState()->y_math;
+        double x = Graph_GetFreeCursorState()->x_math;
+        double y = Graph_GetFreeCursorState()->y_math;
         if (x < gs->x_max) x += xstep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
@@ -261,8 +261,8 @@ bool handle_free_cursor_mode(Token_t t)
         return true;
     }
     case TOKEN_UP: {
-        float x = Graph_GetFreeCursorState()->x_math;
-        float y = Graph_GetFreeCursorState()->y_math;
+        double x = Graph_GetFreeCursorState()->x_math;
+        double y = Graph_GetFreeCursorState()->y_math;
         if (y < gs->y_max) y += ystep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
@@ -273,8 +273,8 @@ bool handle_free_cursor_mode(Token_t t)
         return true;
     }
     case TOKEN_DOWN: {
-        float x = Graph_GetFreeCursorState()->x_math;
-        float y = Graph_GetFreeCursorState()->y_math;
+        double x = Graph_GetFreeCursorState()->x_math;
+        double y = Graph_GetFreeCursorState()->y_math;
         if (y > gs->y_min) y -= ystep;
         Graph_SetFreeCursorPos(x, y);
         Graph_SetFreeCursorVisible(true);
@@ -286,8 +286,8 @@ bool handle_free_cursor_mode(Token_t t)
     }
     case TOKEN_TRACE: {
         /* Snap crosshair to first active equation at the current X position. */
-        float snap_x = gs->param_mode
-                     ? (gs->t_min + gs->t_max) * 0.5f
+        double snap_x = gs->param_mode
+                     ? (gs->t_min + gs->t_max) * 0.5
                      : Graph_GetFreeCursorState()->x_math;
         lvgl_lock(); free_cursor_stop(); lvgl_unlock();
         Graph_SetTraceX(snap_x);
@@ -297,8 +297,8 @@ bool handle_free_cursor_mode(Token_t t)
     }
     case TOKEN_GRAPH: {
         /* Re-render and re-centre cursor (same as entering the graph screen). */
-        float fc_x = (gs->x_min + gs->x_max) * 0.5f;
-        float fc_y = (gs->y_min + gs->y_max) * 0.5f;
+        double fc_x = (gs->x_min + gs->x_max) * 0.5;
+        double fc_y = (gs->y_min + gs->y_max) * 0.5;
         lvgl_lock();
         free_cursor_stop();
         Graph_SetFreeCursorPos(fc_x, fc_y);
@@ -326,8 +326,8 @@ bool handle_free_cursor_mode(Token_t t)
         if (s_prgm_enter_cb) {
             /* Resume program with current cursor coordinates (guidebook p. 8-13).
              * Rectangular mode stores X/Y; Polar mode (R/θ) is a future extension. */
-            float x = Graph_GetFreeCursorState()->x_math;
-            float y = Graph_GetFreeCursorState()->y_math;
+            double x = Graph_GetFreeCursorState()->x_math;
+            double y = Graph_GetFreeCursorState()->y_math;
             lvgl_lock(); free_cursor_stop(); lvgl_unlock();
             GraphFreeCursorEnterCb_t cb = s_prgm_enter_cb;
             s_prgm_enter_cb = NULL;

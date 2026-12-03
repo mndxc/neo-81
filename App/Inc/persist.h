@@ -22,6 +22,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 #ifndef HOST_TEST
 #  include "stm32f4xx_hal.h"
 #endif
@@ -33,7 +34,7 @@
  *---------------------------------------------------------------------------*/
 
 #define PERSIST_MAGIC       0xCA1CC0DEU   /* Marker — "calc code" */
-#define PERSIST_VERSION     9U            /* Bumped when PersistBlock_t adopted sub-struct layout */
+#define PERSIST_VERSION     10U           /* v10: numbers stored as double, CRC-32 checksum */
 
 /* Per-section versions — increment when the corresponding sub-struct layout changes.
  * Future Persist_Load() migration paths key on these independently of PERSIST_VERSION. */
@@ -64,54 +65,54 @@
  *        graph_state.active is NOT saved — always boot with graph hidden.
  */
 typedef struct {
-    float    zoom_x_fact;                           /*   4 B */
-    float    zoom_y_fact;                           /*   4 B */
-    char     equations[4][64];                      /* 256 B — Y1–Y4 strings */
-    uint8_t  enabled[4];                            /*   4 B — Y= enable flags */
-    float    x_min;                                 /*   4 B */
-    float    x_max;                                 /*   4 B */
-    float    y_min;                                 /*   4 B */
-    float    y_max;                                 /*   4 B */
-    float    x_scl;                                 /*   4 B */
-    float    y_scl;                                 /*   4 B */
-    float    x_res;                                 /*   4 B */
-    char     param_x[GRAPH_NUM_PARAM][64];          /* 192 B — X(t) strings */
-    char     param_y[GRAPH_NUM_PARAM][64];          /* 192 B — Y(t) strings */
-    uint8_t  param_enabled[GRAPH_NUM_PARAM];        /*   3 B — pair enable flags */
-    uint8_t  param_mode;                            /*   1 B — 0=function, 1=parametric */
-    float    t_min;                                 /*   4 B */
-    float    t_max;                                 /*   4 B */
-    float    t_step;                                /*   4 B */
-} GraphPersist_t;                                   /* Total: 696 B */
+    double    zoom_x_fact;
+    double    zoom_y_fact;
+    char     equations[4][64]; /* Y1–Y4 strings */
+    uint8_t  enabled[4]; /* Y= enable flags */
+    double    x_min;
+    double    x_max;
+    double    y_min;
+    double    y_max;
+    double    x_scl;
+    double    y_scl;
+    double    x_res;
+    char     param_x[GRAPH_NUM_PARAM][64]; /* X(t) strings */
+    char     param_y[GRAPH_NUM_PARAM][64]; /* Y(t) strings */
+    uint8_t  param_enabled[GRAPH_NUM_PARAM]; /* pair enable flags */
+    uint8_t  param_mode; /* 0=function, 1=parametric */
+    double    t_min;
+    double    t_max;
+    double    t_step;
+} GraphPersist_t;
 
 /**
  * @brief Statistics data list — up to STAT_MAX_POINTS (x, y) pairs.
  */
 typedef struct {
-    float    list_x[STAT_MAX_POINTS];               /* 600 B */
-    float    list_y[STAT_MAX_POINTS];               /* 600 B */
-    uint8_t  list_len;                              /*   1 B */
-    uint8_t  _pad[3];                               /*   3 B — word alignment */
-} StatPersist_t;                                    /* Total: 1204 B */
+    double    list_x[STAT_MAX_POINTS];
+    double    list_y[STAT_MAX_POINTS];
+    uint8_t  list_len;
+    uint8_t  _pad[3]; /* word alignment */
+} StatPersist_t;
 
 /**
  * @brief Matrix dimensions and cell data for [A], [B], [C].
  *        ANS matrix (index 3) is transient and not saved.
  */
 typedef struct {
-    uint8_t  rows[3];                               /*   3 B — row counts for [A][B][C] */
-    uint8_t  cols[3];                               /*   3 B — col counts for [A][B][C] */
-    uint8_t  _pad[2];                               /*   2 B — word alignment */
-    float    data[3][CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM]; /* 432 B */
-} MatrixPersist_t;                                  /* Total: 440 B */
+    uint8_t  rows[3]; /* row counts for [A][B][C] */
+    uint8_t  cols[3]; /* col counts for [A][B][C] */
+    uint8_t  _pad[2]; /* word alignment */
+    double    data[3][CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM];
+} MatrixPersist_t;
 
 /**
  * @brief Program subsystem — reserved; programs live in a separate FLASH
  *        sector managed by prgm_exec.c and are not persisted here.
  */
 typedef struct {
-    uint32_t _reserved;                             /*   4 B */
-} PrgmPersist_t;                                    /* Total: 4 B */
+    uint32_t _reserved;
+} PrgmPersist_t;
 
 /**
  * @brief MODE screen committed selections and grid toggle.
@@ -119,71 +120,65 @@ typedef struct {
  *        on load via Calc_SetDecimalMode / Calc_SetAngleDegrees.
  */
 typedef struct {
-    uint8_t  committed[8];                          /*   8 B — MODE screen rows 0–7 */
-    uint8_t  grid_on;                               /*   1 B */
-    uint8_t  _pad[3];                               /*   3 B — word alignment */
-} ModePersist_t;                                    /* Total: 12 B */
+    uint8_t  committed[8]; /* MODE screen rows 0–7 */
+    uint8_t  grid_on;
+    uint8_t  _pad[3]; /* word alignment */
+} ModePersist_t;
 
 /*---------------------------------------------------------------------------
  * Saved state block
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief Hierarchical, word-aligned struct written verbatim to FLASH sector 11.
+ * @brief The saved state, written verbatim to FLASH.
  *
- * Header (16 B):
- *   magic / version   — validated on load; stale or blank sector returns false
- *   graph_ver … mode_ver — per-section versions for independent migration paths
+ * Header: magic and version are checked on load; a blank, stale or corrupt
+ * block is ignored and the calculator keeps its defaults. The per-section
+ * versions leave room for migrating one section without the others.
  *
- * Sub-sections (2356 B):
- *   graph   — GraphPersist_t (696 B)
- *   stat    — StatPersist_t  (1204 B)
- *   matrix  — MatrixPersist_t (440 B)
- *   prgm    — PrgmPersist_t   (4 B, reserved)
- *   mode    — ModePersist_t   (12 B)
- *
- * Top-level fields (116 B):
- *   calc_variables — A–Z plus θ at index 26
- *   ans            — last scalar result
- *   checksum       — 32-bit XOR of all preceding words; computed by Persist_Save
- *
- * Adoption history:
- *   v1–v8  flat layout (2060 B at v6, 2472 B at v8)
- *   v9     sub-struct layout adopted (2488 B); v8 blocks are discarded on load
+ * checksum is a CRC-32 of every byte before it. The block is always built
+ * from a zeroed buffer (Persist_BuildBlock, Persist_Reset), so padding bytes
+ * are deterministic.
  */
 typedef struct {
-    uint32_t        magic;          /*   4 B */
-    uint16_t        version;        /*   2 B */
-    uint16_t        graph_ver;      /*   2 B */
-    uint16_t        stat_ver;       /*   2 B */
-    uint16_t        matrix_ver;     /*   2 B */
-    uint16_t        prgm_ver;       /*   2 B */
-    uint16_t        mode_ver;       /*   2 B — header total: 16 B */
-    GraphPersist_t  graph;          /* 696 B */
-    StatPersist_t   stat;           /* 1204 B */
-    MatrixPersist_t matrix;         /* 440 B */
-    PrgmPersist_t   prgm;           /*   4 B */
-    ModePersist_t   mode;           /*  12 B — subsections total: 2356 B */
-    float           calc_variables[27]; /* 108 B — [0–25]=A–Z, [26]=θ */
-    float           ans;            /*   4 B */
-    uint32_t        checksum;       /*   4 B — XOR of all preceding words */
-} PersistBlock_t;                   /* Total: 2488 B */
+    uint32_t        magic;
+    uint16_t        version;
+    uint16_t        graph_ver;
+    uint16_t        stat_ver;
+    uint16_t        matrix_ver;
+    uint16_t        prgm_ver;
+    uint16_t        mode_ver;
+    GraphPersist_t  graph;
+    StatPersist_t   stat;
+    MatrixPersist_t matrix;
+    PrgmPersist_t   prgm;
+    ModePersist_t   mode;
+    double          calc_variables[27]; /* [0–25] = A–Z, [26] = θ */
+    double          ans;
+    uint32_t        checksum;           /* CRC-32 of all preceding bytes */
+    uint32_t        _pad;               /* keeps the size a multiple of 8 with no implicit tail padding */
+} PersistBlock_t;
 
-_Static_assert(sizeof(PersistBlock_t) % 4 == 0,
-               "PersistBlock_t must be a multiple of 4 bytes");
+_Static_assert(offsetof(PersistBlock_t, checksum) + 8 == sizeof(PersistBlock_t),
+               "checksum must be the last word before the explicit tail pad");
+_Static_assert(sizeof(PersistBlock_t) % 8 == 0,
+               "PersistBlock_t is written in 32-bit words and holds doubles");
 
 /*---------------------------------------------------------------------------
  * Public API
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief  Compute the XOR checksum over all words preceding the checksum
- *         field.  Available on host for testing; not tied to FLASH.
+ * @brief  CRC-32 (IEEE 802.3, reflected, polynomial 0xEDB88320) of a buffer.
+ *         Persist_Crc32("123456789", 9) == 0xCBF43926.
  */
+uint32_t Persist_Crc32(const void *data, size_t len);
+
+/** @brief CRC-32 of every byte of the block before its checksum field. */
 uint32_t Persist_Checksum(const PersistBlock_t *b);
 
 /**
- * @brief  Validate magic, version, and XOR checksum of an in-memory block.
+ * @brief  Validate magic, version, and checksum of an in-memory block.
  * @return true  if all three fields match expected values.
  * @return false if the block is blank, stale, or corrupt.
  *
@@ -194,31 +189,31 @@ bool Persist_Validate(const PersistBlock_t *b);
 #ifndef HOST_TEST
 /**
  * @brief  Read saved state from FLASH sector 10.
- * @param  out  Destination buffer; filled on success.
- * @return true  if magic, version, and checksum all pass.
- * @return false if sector is blank or data is corrupt (use defaults).
+ * @return The block in FLASH if magic, version and checksum pass; NULL if the
+ *         sector is blank or corrupt (keep the defaults).
  *
  * Pure memory-mapped read — safe to call from any context.
  */
-bool Persist_Load(PersistBlock_t *out);
+const PersistBlock_t *Persist_Load(void);
 
 /**
- * @brief  Erase sector 10 and write the supplied block to FLASH.
- * @param  in  State to persist; checksum is computed internally.
- * @return true always (read-back verify optional in implementation).
+ * @brief  Stamp the header and checksum into the block, then erase the
+ *         persist sector and write the block to FLASH.
+ * @param  block  State to persist, in RAM. Modified in place (header and
+ *                checksum); not copied, to keep the calling task's stack small.
+ * @return true if the magic word reads back.
  *
  * Runs erase and write routines from RAM (.RamFunc) to avoid AHB stall
  * while FLASH is busy on this single-bank device.
  */
-bool Persist_Save(const PersistBlock_t *in);
+bool Persist_Save(PersistBlock_t *block);
 #endif /* HOST_TEST */
 
 /**
- * @brief  Snapshot all saveable calculator state into a new block.
- *         Implemented in persist.c.  Not available in HOST_TEST builds.
- * @return Filled PersistBlock_t; pass to Persist_Save().
+ * @brief  Snapshot all saveable calculator state into *out (zeroed first).
+ *         Not available in HOST_TEST builds. Pass the result to Persist_Save().
  */
-PersistBlock_t Persist_BuildBlock(void);
+void Persist_BuildBlock(PersistBlock_t *out);
 
 /**
  * @brief  Restore calculator state from a previously loaded block.

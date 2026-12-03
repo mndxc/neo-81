@@ -76,9 +76,9 @@ void ui_update_zoom_factors_display(void);
  * Persist accessors — s_zf is private to graph_ui_range.c
  *---------------------------------------------------------------------------*/
 
-float graph_ui_get_zoom_x_fact(void);
-float graph_ui_get_zoom_y_fact(void);
-void  graph_ui_set_zoom_facts(float x_fact, float y_fact);
+double graph_ui_get_zoom_x_fact(void);
+double graph_ui_get_zoom_y_fact(void);
+void  graph_ui_set_zoom_facts(double x_fact, double y_fact);
 
 /*---------------------------------------------------------------------------
  * Token handlers (called from Execute_Token dispatcher)

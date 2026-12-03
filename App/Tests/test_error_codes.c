@@ -71,27 +71,27 @@ static void test_error_offset(void)
     printf("[2]  error_offset propagation\n");
 
     /* Successful evaluation: error_offset stays 0 */
-    CalcResult_t r = Calc_Evaluate("1+2", 0.0f, false, true);
+    CalcResult_t r = Calc_Evaluate("1+2", 0.0, false, true);
     CHECK(r.error == CALC_OK, "1+2 succeeds");
     CHECK(r.error_offset == 0, "no error => offset 0");
 
     /* Syntax error from unknown character '@' at position 2 ("1+@") */
-    r = Calc_Evaluate("1+@", 0.0f, false, true);
+    r = Calc_Evaluate("1+@", 0.0, false, true);
     CHECK(r.error != CALC_OK, "1+@ fails");
     CHECK(r.error_offset == 2, "unknown char '@' at byte offset 2");
 
     /* Syntax error at start: '@' at position 0 */
-    r = Calc_Evaluate("@+1", 0.0f, false, true);
+    r = Calc_Evaluate("@+1", 0.0, false, true);
     CHECK(r.error != CALC_OK, "@+1 fails");
     CHECK(r.error_offset == 0, "unknown char '@' at byte offset 0");
 
     /* Empty expression: no offset info (0) */
-    r = Calc_Evaluate("", 0.0f, false, true);
+    r = Calc_Evaluate("", 0.0, false, true);
     CHECK(r.error != CALC_OK, "empty expression fails");
     CHECK(r.error_offset == 0, "empty expression offset 0");
 
     /* Division by zero: eval-time error, offset stays 0 */
-    r = Calc_Evaluate("1/0", 0.0f, false, true);
+    r = Calc_Evaluate("1/0", 0.0, false, true);
     CHECK(r.error == CALC_ERR_DIV_ZERO, "1/0 => CALC_ERR_DIV_ZERO");
     CHECK(r.error_offset == 0, "eval-time error offset is 0");
 }

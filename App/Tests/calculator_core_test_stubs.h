@@ -161,7 +161,7 @@ extern osMessageQId      keypadQueueHandle;
 extern CalcMode_t  current_mode;
 extern CalcMode_t  return_mode;
 extern bool        insert_mode;
-extern float       ans;
+extern double       ans;
 extern bool        ans_is_matrix;
 extern bool        angle_degrees;
 
@@ -179,23 +179,23 @@ extern ExprBuffer_t expr;   /* .buf = expression string, .len = length, .cursor 
 #  define GRAPH_EQUATION_BUF_LEN  64
 #endif
 GraphState_t graph_state __attribute__((weak)) = {
-    .x_min = -10.0f, .x_max = 10.0f, .y_min = -10.0f, .y_max = 10.0f,
-    .x_scl = 1.0f, .y_scl = 1.0f, .x_res = 1.0f,
+    .x_min = -10.0, .x_max = 10.0, .y_min = -10.0, .y_max = 10.0,
+    .x_scl = 1.0, .y_scl = 1.0, .x_res = 1.0,
     .plot_connected  = true,
     .plot_sequential = true,
 };
 static inline const GraphState_t *Graph_GetState(void) { return &graph_state; }
 static inline void Graph_SetEquationEnabled(uint8_t i, bool v)
     { if (i < GRAPH_NUM_EQ) graph_state.enabled[i] = v; }
-static inline void Graph_SetWindow(float a, float b, float c, float d,
-                                   float e, float f, float g)
+static inline void Graph_SetWindow(double a, double b, double c, double d,
+                                   double e, double f, double g)
     { graph_state.x_min=a; graph_state.x_max=b;
       graph_state.y_min=c; graph_state.y_max=d;
       graph_state.x_scl=e; graph_state.y_scl=f;
       graph_state.x_res=g; }
 static inline void Graph_SetParamEnabled(uint8_t i, bool v)
     { if (i < GRAPH_NUM_PARAM) graph_state.param_enabled[i] = v; }
-static inline void Graph_SetParamWindow(float a, float b, float c)
+static inline void Graph_SetParamWindow(double a, double b, double c)
     { graph_state.t_min=a; graph_state.t_max=b; graph_state.t_step=c; }
 static inline void Graph_SetParamMode(bool v)        { graph_state.param_mode    = v; }
 static inline void Graph_SetConnectedMode(bool v)    { graph_state.plot_connected  = v; }
@@ -229,9 +229,9 @@ void ui_refresh_display(void);
 void ui_output_row(uint8_t row_1based, const char *text);
 void format_calc_result(const CalcResult_t *r, char *buf, int buf_size);
 /* ANS API — defined in calculator_core.c, usable from ui_input.c etc. in HOST_TEST */
-void  Calc_SetAnsScalar(float value);
-void  Calc_SetAnsMatrix(float matrix_idx);
-float Calc_GetAns(void);
+void  Calc_SetAnsScalar(double value);
+void  Calc_SetAnsMatrix(double matrix_idx);
+double Calc_GetAns(void);
 bool  Calc_GetAnsIsMatrix(void);
 void handle_history_nav(Token_t t);        /* defined in calculator_core.c */
 void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx); /* defined in calculator_core.c */
@@ -278,8 +278,8 @@ static inline void handle_matrix_edit(Token_t t) { (void)t; }
 
 /* Stat_GetData / Stat_GetResults / Stat_SetData are not called from HOST_TEST paths. */
 
-static inline void Stat_WriteListX(uint8_t i, float v) { (void)i; (void)v; }
-static inline void Stat_WriteListY(uint8_t i, float v) { (void)i; (void)v; }
+static inline void Stat_WriteListX(uint8_t i, double v) { (void)i; (void)v; }
+static inline void Stat_WriteListY(uint8_t i, double v) { (void)i; (void)v; }
 static inline void Stat_ShowMenuScreen(void)    {}
 static inline void Stat_HideMenuScreen(void)    {}
 static inline void Stat_ShowEditScreen(void)    {}
@@ -461,9 +461,9 @@ static inline void ui_update_zoom_factors_display(void) {}
 
 /* graph_ui_get/set zoom factors — Persist_BuildBlock/Persist_ApplyBlock are
  * not compiled in HOST_TEST builds; stubs below satisfy any link references. */
-static inline float graph_ui_get_zoom_x_fact(void) { return 2.0f; }
-static inline float graph_ui_get_zoom_y_fact(void) { return 2.0f; }
-static inline void  graph_ui_set_zoom_facts(float x, float y) { (void)x; (void)y; }
+static inline double graph_ui_get_zoom_x_fact(void) { return 2.0; }
+static inline double graph_ui_get_zoom_y_fact(void) { return 2.0; }
+static inline void  graph_ui_set_zoom_facts(double x, double y) { (void)x; (void)y; }
 
 /* init / sync stubs called from StartCalcCoreTask */
 static inline void ui_init_graph_screens(void)      {}
@@ -533,9 +533,9 @@ static inline bool handle_param_yeq_mode(Token_t t) { (void)t; return false; }
 /* persist.h guards Persist_Save/Load/BuildBlock/ApplyBlock out under HOST_TEST.
  * Re-declare them here so calculator_core.c can call them; define stubs in
  * test_normal_mode.c. */
-bool           Persist_Save(const PersistBlock_t *in);
-bool           Persist_Load(PersistBlock_t *out);
-PersistBlock_t Persist_BuildBlock(void);
+bool                  Persist_Save(PersistBlock_t *block);
+const PersistBlock_t *Persist_Load(void);
+void                  Persist_BuildBlock(PersistBlock_t *out);
 void           Persist_ApplyBlock(const PersistBlock_t *block);
 
 /* prgm_exec.h declares Prgm_Save() unconditionally; defined in test_normal_mode.c. */

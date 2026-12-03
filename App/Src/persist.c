@@ -23,21 +23,22 @@
  * Internal helpers
  *---------------------------------------------------------------------------*/
 
-/**
- * @brief  XOR checksum over all words preceding the checksum field.
- *
- * Does not need .RamFunc — pure arithmetic with no FLASH access.
- * Exposed as public API for host-side testing via Persist_Checksum().
- */
+uint32_t Persist_Crc32(const void *data, size_t len)
+{
+    const uint8_t *p = (const uint8_t *)data;
+    uint32_t crc = 0xFFFFFFFFu;
+    for (size_t i = 0; i < len; i++) {
+        crc ^= p[i];
+        for (int bit = 0; bit < 8; bit++) {
+            crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
+        }
+    }
+    return ~crc;
+}
+
 uint32_t Persist_Checksum(const PersistBlock_t *b)
 {
-    const uint32_t *w = (const uint32_t *)b;
-    uint32_t n = sizeof(PersistBlock_t) / 4 - 1; /* all words except checksum */
-    uint32_t checksum = 0;
-    for (uint32_t i = 0; i < n; i++) {
-        checksum ^= w[i];
-    }
-    return checksum;
+    return Persist_Crc32(b, offsetof(PersistBlock_t, checksum));
 }
 
 /**
@@ -131,15 +132,15 @@ static void build_matrix_state(PersistBlock_t *out)
         out->matrix.rows[m] = calc_matrices[m].rows;
         out->matrix.cols[m] = calc_matrices[m].cols;
         memcpy(out->matrix.data[m], calc_matrices[m].data,
-               CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM * sizeof(float));
+               CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM * sizeof(double));
     }
 }
 
 static void build_stat_state(PersistBlock_t *out)
 {
     const StatData_t *sd = Stat_GetData();
-    memcpy(out->stat.list_x, sd->list_x, STAT_MAX_POINTS * sizeof(float));
-    memcpy(out->stat.list_y, sd->list_y, STAT_MAX_POINTS * sizeof(float));
+    memcpy(out->stat.list_x, sd->list_x, STAT_MAX_POINTS * sizeof(double));
+    memcpy(out->stat.list_y, sd->list_y, STAT_MAX_POINTS * sizeof(double));
     out->stat.list_len = sd->list_len;
 }
 
@@ -172,7 +173,7 @@ static void apply_graph_state(const PersistBlock_t *block)
     }
     Graph_SetParamMode(block->graph.param_mode != 0);
     Graph_SetParamWindow(block->graph.t_min, block->graph.t_max,
-                         (block->graph.t_step > 0.0f) ? block->graph.t_step : 0.1309f);
+                         (block->graph.t_step > 0.0) ? block->graph.t_step : 0.1309);
     UiMode_SetRow(3, (block->graph.param_mode != 0) ? 1u : 0u);
 }
 
@@ -184,15 +185,15 @@ static void apply_matrix_state(const PersistBlock_t *block)
         calc_matrices[m].rows = (rows >= 1 && rows <= CALC_MATRIX_MAX_DIM) ? rows : 3;
         calc_matrices[m].cols = (cols >= 1 && cols <= CALC_MATRIX_MAX_DIM) ? cols : 3;
         memcpy(calc_matrices[m].data, block->matrix.data[m],
-               CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM * sizeof(float));
+               CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM * sizeof(double));
     }
 }
 
 static void apply_stat_state(const PersistBlock_t *block)
 {
     StatData_t sd;
-    memcpy(sd.list_x, block->stat.list_x, STAT_MAX_POINTS * sizeof(float));
-    memcpy(sd.list_y, block->stat.list_y, STAT_MAX_POINTS * sizeof(float));
+    memcpy(sd.list_x, block->stat.list_x, STAT_MAX_POINTS * sizeof(double));
+    memcpy(sd.list_y, block->stat.list_y, STAT_MAX_POINTS * sizeof(double));
     sd.list_len = (block->stat.list_len <= STAT_MAX_POINTS)
                   ? block->stat.list_len : 0u;
     Stat_SetData(&sd);
@@ -203,34 +204,29 @@ static void apply_stat_state(const PersistBlock_t *block)
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief  Erase sector 10 and write the supplied block to FLASH.
+ * @brief  Stamp header and checksum, erase the persist sector, write the block.
  *
- * Copies *in to a local stack buffer first so the source pointer remains
- * valid in RAM throughout the write (caller's data may be in .bss).
- * Checksum is computed and injected before writing.
+ * The block is modified in place, not copied: it is several KB, and the
+ * calling task's stack is 8 KB.
  *
  * Must run from RAM — called from Execute_Token while FLASH erase/write is
  * in progress.
  */
 __attribute__((section(".RamFunc")))
-bool Persist_Save(const PersistBlock_t *in)
+bool Persist_Save(PersistBlock_t *block)
 {
-    /* Work from a RAM copy so the source is always accessible */
-    PersistBlock_t block;
-    memcpy(&block, in, sizeof(block));
-
-    block.magic      = PERSIST_MAGIC;
-    block.version    = PERSIST_VERSION;
-    block.graph_ver  = GRAPH_PERSIST_VERSION;
-    block.stat_ver   = STAT_PERSIST_VERSION;
-    block.matrix_ver = MATRIX_PERSIST_VERSION;
-    block.prgm_ver   = PRGM_PERSIST_VERSION;
-    block.mode_ver   = MODE_PERSIST_VERSION;
-    block.checksum   = Persist_Checksum(&block);
+    block->magic      = PERSIST_MAGIC;
+    block->version    = PERSIST_VERSION;
+    block->graph_ver  = GRAPH_PERSIST_VERSION;
+    block->stat_ver   = STAT_PERSIST_VERSION;
+    block->matrix_ver = MATRIX_PERSIST_VERSION;
+    block->prgm_ver   = PRGM_PERSIST_VERSION;
+    block->mode_ver   = MODE_PERSIST_VERSION;
+    block->checksum   = Persist_Checksum(block);
 
     HAL_FLASH_Unlock();
     persist_erase_sector();
-    persist_write_block(&block);
+    persist_write_block(block);
     HAL_FLASH_Lock();
 
     /* Optional read-back verify: check the magic word was written */
@@ -239,24 +235,18 @@ bool Persist_Save(const PersistBlock_t *in)
 }
 
 /**
- * @brief  Read saved state from FLASH sector 10.
+ * @brief  Find valid saved state in the persist sector.
  *
- * Validates magic, version, and XOR checksum before trusting the data.
- * Returns false on blank (0xFFFFFFFF) or corrupt sector — caller should
- * keep default initialisation values.
+ * Validates magic, version, and checksum in place and returns a pointer into
+ * FLASH, so the block is never copied. NULL on a blank (0xFF) or corrupt
+ * sector: the caller keeps its defaults.
  *
  * Pure memory-mapped read; no .RamFunc needed.
  */
-bool Persist_Load(PersistBlock_t *out)
+const PersistBlock_t *Persist_Load(void)
 {
     const PersistBlock_t *stored = (const PersistBlock_t *)PERSIST_FLASH_ADDR;
-
-    if (stored->magic   != PERSIST_MAGIC)   { return false; }
-    if (stored->version != PERSIST_VERSION) { return false; }
-    if (Persist_Checksum(stored) != stored->checksum) { return false; }
-
-    memcpy(out, stored, sizeof(PersistBlock_t));
-    return true;
+    return Persist_Validate(stored) ? stored : NULL;
 }
 
 /**
@@ -268,26 +258,24 @@ bool Persist_Load(PersistBlock_t *out)
  *
  * graph_state.active is intentionally excluded — always boot with graph hidden.
  */
-PersistBlock_t Persist_BuildBlock(void)
+void Persist_BuildBlock(PersistBlock_t *out)
 {
-    PersistBlock_t out;
-    memset(&out, 0, sizeof(out));
+    memset(out, 0, sizeof(*out));
 
-    memcpy(out.calc_variables, calc_variables, sizeof(calc_variables));
-    out.ans = Calc_GetAns();
+    memcpy(out->calc_variables, calc_variables, sizeof(calc_variables));
+    out->ans = Calc_GetAns();
 
-    out.graph_ver  = GRAPH_PERSIST_VERSION;
-    out.stat_ver   = STAT_PERSIST_VERSION;
-    out.matrix_ver = MATRIX_PERSIST_VERSION;
-    out.prgm_ver   = PRGM_PERSIST_VERSION;
-    out.mode_ver   = MODE_PERSIST_VERSION;
+    out->graph_ver  = GRAPH_PERSIST_VERSION;
+    out->stat_ver   = STAT_PERSIST_VERSION;
+    out->matrix_ver = MATRIX_PERSIST_VERSION;
+    out->prgm_ver   = PRGM_PERSIST_VERSION;
+    out->mode_ver   = MODE_PERSIST_VERSION;
 
-    UiMode_GetCommittedArray(out.mode.committed, MODE_ROW_COUNT);
-    build_graph_state(&out);
-    build_matrix_state(&out);
-    build_stat_state(&out);
+    UiMode_GetCommittedArray(out->mode.committed, MODE_ROW_COUNT);
+    build_graph_state(out);
+    build_matrix_state(out);
+    build_stat_state(out);
 
-    return out;
 }
 
 /**
@@ -320,20 +308,20 @@ void Persist_ApplyBlock(const PersistBlock_t *block)
  */
 void Persist_Reset(void)
 {
-    PersistBlock_t block;
+    static PersistBlock_t block;   /* ~4 KB: static, not on the task stack */
     memset(&block, 0, sizeof(block));
 
     /* RANGE: standard defaults (guidebook p. 1-28, p. 3-2) */
-    block.graph.x_min  = -10.0f;  block.graph.x_max  =  10.0f;
-    block.graph.y_min  = -10.0f;  block.graph.y_max  =  10.0f;
-    block.graph.x_scl  =   1.0f;  block.graph.y_scl  =   1.0f;
-    block.graph.x_res  =   1.0f;
-    block.graph.t_min  =   0.0f;  block.graph.t_max  =   6.2832f;
-    block.graph.t_step =   0.10472f; /* π/30, guidebook p. 4-5 */
+    block.graph.x_min  = -10.0;  block.graph.x_max  =  10.0;
+    block.graph.y_min  = -10.0;  block.graph.y_max  =  10.0;
+    block.graph.x_scl  =   1.0;  block.graph.y_scl  =   1.0;
+    block.graph.x_res  =   1.0;
+    block.graph.t_min  =   0.0;  block.graph.t_max  =   6.2832;
+    block.graph.t_step =   0.10472; /* π/30, guidebook p. 4-5 */
 
     /* Zoom factors: 4 (guidebook p. 1-28) */
-    block.graph.zoom_x_fact = 4.0f;
-    block.graph.zoom_y_fact = 4.0f;
+    block.graph.zoom_x_fact = 4.0;
+    block.graph.zoom_y_fact = 4.0;
 
     /* Matrix dimensions: 6×6 (guidebook p. 1-28) */
     for (int m = 0; m < 3; m++) {

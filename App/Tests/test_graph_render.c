@@ -89,14 +89,14 @@ static void setup_graph(void)
     Graph_SetSequentialMode(true);
     Graph_SetGridOn(false);
     Graph_SetParamMode(false);
-    Graph_SetWindow(1.0f, 11.0f, 0.0f, 10.0f, 1.0f, 1.0f, 1.0f);
+    Graph_SetWindow(1.0, 11.0, 0.0, 10.0, 1.0, 1.0, 1.0);
 }
 
 /* Expected canvas row for a Y=y_math value with the baseline window y=[0,10].
  * Matches math_y_to_px() in graph.c: (int32_t)((y_max-y)/range*(GRAPH_H-1)) */
-static int32_t expected_row(float y_math)
+static int32_t expected_row(double y_math)
 {
-    return (int32_t)((10.0f - y_math) / (10.0f - 0.0f) * (float)(GRAPH_H - 1));
+    return (int32_t)((10.0 - y_math) / (10.0 - 0.0) * (double)(GRAPH_H - 1));
 }
 
 /* -------------------------------------------------------------------------
@@ -112,7 +112,7 @@ static void test_render_empty(void)
     printf("test_render_empty\n");
     setup_graph();
     /* Override window so neither axis falls inside view: both 0s are excluded */
-    Graph_SetWindow(2.0f, 12.0f, 2.0f, 12.0f, 1.0f, 1.0f, 1.0f);
+    Graph_SetWindow(2.0, 12.0, 2.0, 12.0, 1.0, 1.0, 1.0);
 
     Graph_Render();
 
@@ -142,7 +142,7 @@ static void test_render_constant_y1(void)
     Graph_Render();
 
     /* math_y_to_px(5) with y=[0,10]: (int32_t)(0.5 * 239) = 119 */
-    int32_t row = expected_row(5.0f);
+    int32_t row = expected_row(5.0);
     const uint16_t *buf = Graph_GetTestBuf();
 
     CHECK(buf[row * GRAPH_W + 0]           == EXPECTED_Y1_PX,
@@ -174,7 +174,7 @@ static void test_render_disabled_equation(void)
 
     Graph_Render();
 
-    int32_t row = expected_row(5.0f);
+    int32_t row = expected_row(5.0);
     const uint16_t *buf = Graph_GetTestBuf();
     CHECK(buf[row * GRAPH_W + GRAPH_W / 2] == 0,
           "disabled Y1=5: no curve pixels at expected row");
@@ -196,7 +196,7 @@ static void test_render_cache_invalidation(void)
 
     Graph_Render();
 
-    int32_t row5 = expected_row(5.0f);   /* 119 */
+    int32_t row5 = expected_row(5.0);   /* 119 */
     const uint16_t *buf = Graph_GetTestBuf();
     CHECK(buf[row5 * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
           "cache: first render Y1=5 draws at row 119");
@@ -208,7 +208,7 @@ static void test_render_cache_invalidation(void)
     Graph_Render();
 
     /* math_y_to_px(2) with y=[0,10]: (int32_t)(0.8 * 239) = 191 */
-    int32_t row2 = expected_row(2.0f);   /* 191 */
+    int32_t row2 = expected_row(2.0);   /* 191 */
     buf = Graph_GetTestBuf();
     CHECK(buf[row2 * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
           "cache: second render Y1=2 draws at row 191");
@@ -229,36 +229,36 @@ static void test_coord_transforms(void)
     printf("test_coord_transforms\n");
 
     GraphState_t s = {
-        .x_min = 1.0f, .x_max = 11.0f,
-        .y_min = 0.0f, .y_max = 10.0f,
+        .x_min = 1.0, .x_max = 11.0,
+        .y_min = 0.0, .y_max = 10.0,
     };
 
     /* math_x_to_px: x=1 → px 0, x=11 → px 319 (GRAPH_W-1) */
-    CHECK(graph_coord_math_x_to_px(&s, 1.0f)  == 0,
+    CHECK(graph_coord_math_x_to_px(&s, 1.0)  == 0,
           "coord: math_x_to_px(x=x_min) == 0");
-    CHECK(graph_coord_math_x_to_px(&s, 11.0f) == GRAPH_W - 1,
+    CHECK(graph_coord_math_x_to_px(&s, 11.0) == GRAPH_W - 1,
           "coord: math_x_to_px(x=x_max) == GRAPH_W-1");
 
     /* math_y_to_px: y=10 → row 0 (top), y=0 → row 239 (GRAPH_H-1, bottom) */
-    CHECK(graph_coord_math_y_to_px(&s, 10.0f) == 0,
+    CHECK(graph_coord_math_y_to_px(&s, 10.0) == 0,
           "coord: math_y_to_px(y=y_max) == 0");
-    CHECK(graph_coord_math_y_to_px(&s, 0.0f)  == GRAPH_H - 1,
+    CHECK(graph_coord_math_y_to_px(&s, 0.0)  == GRAPH_H - 1,
           "coord: math_y_to_px(y=y_min) == GRAPH_H-1");
 
     /* px_to_math_x: px=0 → x_min, px=GRAPH_W-1 → x_max */
-    float mx0 = graph_coord_px_to_math_x(&s, 0);
-    float mxN = graph_coord_px_to_math_x(&s, GRAPH_W - 1);
-    CHECK(fabsf(mx0 - 1.0f)  < 1e-4f,
+    double mx0 = graph_coord_px_to_math_x(&s, 0);
+    double mxN = graph_coord_px_to_math_x(&s, GRAPH_W - 1);
+    CHECK(fabs(mx0 - 1.0)  < 1e-4,
           "coord: px_to_math_x(0) == x_min");
-    CHECK(fabsf(mxN - 11.0f) < 1e-4f,
+    CHECK(fabs(mxN - 11.0) < 1e-4,
           "coord: px_to_math_x(GRAPH_W-1) == x_max");
 
     /* px_to_math_y: row=0 → y_max, row=GRAPH_H-1 → y_min */
-    float my0 = graph_coord_px_to_math_y(&s, 0);
-    float myN = graph_coord_px_to_math_y(&s, GRAPH_H - 1);
-    CHECK(fabsf(my0 - 10.0f) < 1e-4f,
+    double my0 = graph_coord_px_to_math_y(&s, 0);
+    double myN = graph_coord_px_to_math_y(&s, GRAPH_H - 1);
+    CHECK(fabs(my0 - 10.0) < 1e-4,
           "coord: px_to_math_y(0) == y_max");
-    CHECK(fabsf(myN - 0.0f)  < 1e-4f,
+    CHECK(fabs(myN - 0.0)  < 1e-4,
           "coord: px_to_math_y(GRAPH_H-1) == y_min");
 }
 
@@ -278,7 +278,7 @@ static void test_render_invalid_expression(void)
     /* Calc_Parse must return !CALC_OK; Graph_Render must not crash */
     Graph_Render();
 
-    int32_t row = expected_row(5.0f);
+    int32_t row = expected_row(5.0);
     const uint16_t *buf = Graph_GetTestBuf();
     CHECK(buf[row * GRAPH_W + GRAPH_W / 2] == 0,
           "bad expr: no curve pixels drawn for malformed equation");

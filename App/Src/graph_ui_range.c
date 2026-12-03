@@ -39,7 +39,7 @@ typedef struct {
 } RangeEditorState_t;
 
 typedef struct {
-    float    x_fact, y_fact;    /* XFact / YFact zoom multipliers (persisted) */
+    double    x_fact, y_fact;    /* XFact / YFact zoom multipliers (persisted) */
     uint8_t  field;             /* 0=XFact, 1=YFact */
     char     buf[16];           /* In-progress edit buffer */
     uint8_t  len;
@@ -96,13 +96,13 @@ static lv_obj_t *zoom_factors_cursor_inner = NULL;
  *---------------------------------------------------------------------------*/
 
 static RangeEditorState_t s_range = {0};
-static ZoomFactorsState_t s_zf    = { .x_fact = 4.0f, .y_fact = 4.0f };
+static ZoomFactorsState_t s_zf    = { .x_fact = 4.0, .y_fact = 4.0 };
 
 /*---------------------------------------------------------------------------
  * Forward declarations
  *---------------------------------------------------------------------------*/
 
-static float range_field_value(uint8_t field);
+static double range_field_value(uint8_t field);
 static void zoom_factors_reset(void);
 static void zoom_factors_load_field(void);
 static void zoom_factors_update_highlight(void);
@@ -232,7 +232,7 @@ static void range_field_reset(void)
     s_range.cursor  = 0;
 }
 
-static float range_field_value(uint8_t field)
+static double range_field_value(uint8_t field)
 {
     const GraphState_t *gs = Graph_GetState();
     if (gs->param_mode) {
@@ -248,14 +248,14 @@ static float range_field_value(uint8_t field)
         case 8: return gs->y_scl;
         }
     } else {
-        float vals[RANGE_ROW_COUNT_FUNC] = {
+        double vals[RANGE_ROW_COUNT_FUNC] = {
             gs->x_min, gs->x_max, gs->x_scl,
             gs->y_min, gs->y_max, gs->y_scl,
             gs->x_res
         };
         if (field < RANGE_ROW_COUNT_FUNC) return vals[field];
     }
-    return 0.0f;
+    return 0.0;
 }
 
 static void range_load_field(void)
@@ -269,29 +269,29 @@ static void range_commit_field(void)
 {
     if (s_range.len == 0)
         return;
-    float val = strtof(s_range.buf, NULL);
+    double val = strtod(s_range.buf, NULL);
     const GraphState_t *gs = Graph_GetState();
     if (gs->param_mode) {
         switch (s_range.field) {
         case 0: Graph_SetParamWindow(val, gs->t_max, gs->t_step); break;
         case 1: Graph_SetParamWindow(gs->t_min, val, gs->t_step); break;
-        case 2: if (val > 0.0f) Graph_SetParamWindow(gs->t_min, gs->t_max, val); break;
+        case 2: if (val > 0.0) Graph_SetParamWindow(gs->t_min, gs->t_max, val); break;
         case 3: Graph_SetWindow(val, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 4: Graph_SetWindow(gs->x_min, val, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 5: if (val > 0.0f) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res); break;
+        case 5: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res); break;
         case 6: Graph_SetWindow(gs->x_min, gs->x_max, val, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 7: Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, val, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 8: if (val > 0.0f) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res); break;
+        case 8: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res); break;
         }
     } else {
         switch (s_range.field) {
         case 0: Graph_SetWindow(val, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 1: Graph_SetWindow(gs->x_min, val, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 2: if (val > 0.0f) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res); break;
+        case 2: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res); break;
         case 3: Graph_SetWindow(gs->x_min, gs->x_max, val, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 4: Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, val, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 5: if (val > 0.0f) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res); break;
-        case 6: { int32_t iv = (int32_t)val; if (iv >= 1 && iv <= 8) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, (float)iv); } break;
+        case 5: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res); break;
+        case 6: { int32_t iv = (int32_t)val; if (iv >= 1 && iv <= 8) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, (double)iv); } break;
         }
     }
 }
@@ -371,7 +371,7 @@ static void zoom_factors_reset(void)
 
 static void zoom_factors_load_field(void)
 {
-    float val = (s_zf.field == 0) ? s_zf.x_fact : s_zf.y_fact;
+    double val = (s_zf.field == 0) ? s_zf.x_fact : s_zf.y_fact;
     snprintf(s_zf.buf, sizeof(s_zf.buf), "%.4g", val);
     s_zf.len    = (uint8_t)strlen(s_zf.buf);
     s_zf.cursor = 0;
@@ -380,8 +380,8 @@ static void zoom_factors_load_field(void)
 static void zoom_factors_commit_field(void)
 {
     if (s_zf.len == 0) return;
-    float val = strtof(s_zf.buf, NULL);
-    if (val < 1.0f) return;
+    double val = strtod(s_zf.buf, NULL);
+    if (val < 1.0) return;
     if (s_zf.field == 0) s_zf.x_fact = val;
     else                 s_zf.y_fact = val;
 }
@@ -404,7 +404,7 @@ static void zoom_factors_update_highlight(void)
 void ui_update_zoom_factors_display(void)
 {
     char buf[32];
-    float vals[2] = { s_zf.x_fact, s_zf.y_fact };
+    double vals[2] = { s_zf.x_fact, s_zf.y_fact };
     for (int i = 0; i < 2; i++) {
         if (ui_lbl_zoom_factors_rows[i] == NULL) continue;
         if (i == (int)s_zf.field && s_zf.len > 0) {
@@ -447,10 +447,10 @@ void zoom_factors_nav_enter(void)
  * Persist accessors
  *---------------------------------------------------------------------------*/
 
-float graph_ui_get_zoom_x_fact(void) { return s_zf.x_fact; }
-float graph_ui_get_zoom_y_fact(void) { return s_zf.y_fact; }
+double graph_ui_get_zoom_x_fact(void) { return s_zf.x_fact; }
+double graph_ui_get_zoom_y_fact(void) { return s_zf.y_fact; }
 
-void graph_ui_set_zoom_facts(float x_fact, float y_fact)
+void graph_ui_set_zoom_facts(double x_fact, double y_fact)
 {
     s_zf.x_fact = x_fact;
     s_zf.y_fact = y_fact;

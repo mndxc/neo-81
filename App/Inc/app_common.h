@@ -186,13 +186,13 @@ typedef enum {
 typedef struct {
     char    equations[GRAPH_NUM_EQ][64]; /* Y= strings; written by graph_ui.c/ui_yvars.c via Graph_GetEquationBuf() */
     bool    enabled[GRAPH_NUM_EQ];       /* Plot enable flags; written via Graph_SetEquationEnabled() */
-    float   x_min;          /* Left edge of window; written via Graph_SetWindow() */
-    float   x_max;          /* Right edge of window; written via Graph_SetWindow() */
-    float   y_min;          /* Bottom edge of window; written via Graph_SetWindow() */
-    float   y_max;          /* Top edge of window; written via Graph_SetWindow() */
-    float   x_scl;          /* X axis tick spacing; written via Graph_SetWindow() */
-    float   y_scl;          /* Y axis tick spacing; written via Graph_SetWindow() */
-    float   x_res;          /* Render step (1–8 pixel columns per sample); written via Graph_SetWindow() */
+    double   x_min;          /* Left edge of window; written via Graph_SetWindow() */
+    double   x_max;          /* Right edge of window; written via Graph_SetWindow() */
+    double   y_min;          /* Bottom edge of window; written via Graph_SetWindow() */
+    double   y_max;          /* Top edge of window; written via Graph_SetWindow() */
+    double   x_scl;          /* X axis tick spacing; written via Graph_SetWindow() */
+    double   y_scl;          /* Y axis tick spacing; written via Graph_SetWindow() */
+    double   x_res;          /* Render step (1–8 pixel columns per sample); written via Graph_SetWindow() */
     bool    active;         /* True when graph display is visible; written via Graph_SetActive() by graph_ui.c */
     bool    grid_on;        /* Grid dots enabled; written via Graph_SetGridOn() (MODE row 7) */
 
@@ -202,9 +202,9 @@ typedef struct {
     bool    param_enabled[GRAPH_NUM_PARAM]; /* Pair enable flags; written via Graph_SetParamEnabled() by ui_param_yeq.c */
 
     /* T range — default 0 to 2π in π/24 steps; only meaningful when param_mode=true */
-    float   t_min;   /* Written via Graph_SetParamWindow() by graph_ui_range.c */
-    float   t_max;   /* Written via Graph_SetParamWindow() by graph_ui_range.c */
-    float   t_step;  /* Written via Graph_SetParamWindow() by graph_ui_range.c */
+    double   t_min;   /* Written via Graph_SetParamWindow() by graph_ui_range.c */
+    double   t_max;   /* Written via Graph_SetParamWindow() by graph_ui_range.c */
+    double   t_step;  /* Written via Graph_SetParamWindow() by graph_ui_range.c */
 
     /* Mode flags — driven by MODE screen rows 4–8; written by ui_mode.c via Graph_Set*() */
     bool    param_mode;       /* false=function (Y=), true=parametric (X/Y pairs); Graph_SetParamMode() */
@@ -225,8 +225,8 @@ typedef struct {
  *        Shared between ui_stat.c and calculator_core.c (persist).
  */
 typedef struct {
-    float   list_x[STAT_MAX_POINTS];
-    float   list_y[STAT_MAX_POINTS];
+    double   list_x[STAT_MAX_POINTS];
+    double   list_y[STAT_MAX_POINTS];
     uint8_t list_len;   /* Number of valid (x,y) pairs; 0 = empty */
 } StatData_t;
 
@@ -235,8 +235,8 @@ typedef struct {
  *        Populated by CalcStat_Compute1Var / CalcStat_ComputeLinReg etc.
  */
 typedef struct {
-    float n, mean_x, sx, sigma_x, sum_x, sum_x2;
-    float reg_a, reg_b, reg_r;
+    double n, mean_x, sx, sigma_x, sum_x, sum_x2;
+    double reg_a, reg_b, reg_r;
     bool  valid;
     uint8_t last_model;  /* 0=Lin, 1=Ln, 2=Exp, 3=Pwr */
 } StatResults_t;

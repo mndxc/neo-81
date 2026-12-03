@@ -53,7 +53,7 @@ static void reset_eqs(void)
 {
     for (int i = 0; i < EQ_SLOTS; i++)
         s_eqs[i][0] = '\0';
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0f;
+    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
 }
 
 /* =========================================================================
@@ -112,7 +112,7 @@ static void test_x_substitution(void)
     Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
 
     /* Store X=3, then evaluate Y₁ — should give 3 */
-    calc_variables['X' - 'A'] = 3.0f;
+    calc_variables['X' - 'A'] = 3.0;
     CalcResult_t r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
     CHECK(r.error == CALC_OK && NEAR(r.value, 3.0), "Y1=X, X=3 → 3");
 
@@ -121,7 +121,7 @@ static void test_x_substitution(void)
     CHECK(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1+2 = 5 when X=3");
 
     /* Calc_EvaluateAt overrides X: Y₁ at X=7 should give 7 */
-    r = Calc_EvaluateAt("Y\xE2\x82\x81", 7.0f, 0, false);
+    r = Calc_EvaluateAt("Y\xE2\x82\x81", 7.0, 0, false);
     CHECK(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=X via EvaluateAt(7) → 7");
 }
 
@@ -206,11 +206,11 @@ static void test_trig_equation(void)
     Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
 
     /* sin(0) = 0 */
-    CalcResult_t r = Calc_EvaluateAt("Y\xE2\x82\x81", 0.0f, 0, false);
+    CalcResult_t r = Calc_EvaluateAt("Y\xE2\x82\x81", 0.0, 0, false);
     CHECK(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1=sin(0)=0");
 
     /* sin(π/2) = 1 (radians) */
-    r = Calc_EvaluateAt("Y\xE2\x82\x81", 3.14159265f / 2.0f, 0, false);
+    r = Calc_EvaluateAt("Y\xE2\x82\x81", 3.14159265 / 2.0, 0, false);
     CHECK(r.error == CALC_OK && NEAR(r.value, 1.0), "Y1=sin(pi/2)=1");
 }
 

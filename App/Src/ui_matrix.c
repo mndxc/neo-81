@@ -332,7 +332,7 @@ void handle_matrix_edit(Token_t t)
         int _r = matrix_edit_cursor / (int)m->cols; \
         int _c = matrix_edit_cursor % (int)m->cols; \
         if (matrix_edit_len > 0) \
-            m->data[_r][_c] = strtof(matrix_edit_buf, NULL); \
+            m->data[_r][_c] = strtod(matrix_edit_buf, NULL); \
         matrix_edit_len = 0; matrix_edit_val_cursor = 0; matrix_edit_buf[0] = '\0'; \
     } \
 } while(0)

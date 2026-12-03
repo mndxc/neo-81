@@ -306,7 +306,7 @@ void format_calc_result(const CalcResult_t *r, char *buf, int buf_size)
     Calc_FormatResultStr(r, buf, buf_size);
     if (r->error == CALC_OK) {
         if (r->has_matrix) {
-            Calc_SetAnsMatrix((float)r->matrix_idx);
+            Calc_SetAnsMatrix((double)r->matrix_idx);
         } else {
             Calc_SetAnsScalar(r->value);
         }

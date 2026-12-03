@@ -29,13 +29,13 @@
  *
  * Rules:
  *   - Calc_SetAnsScalar: sets ans = value, ans_is_matrix = false.
- *   - Calc_SetAnsMatrix: sets ans = matrix slot index (as float),
+ *   - Calc_SetAnsMatrix: sets ans = matrix slot index (as double),
  *                        ans_is_matrix = true.
  *   - Never write the backing statics directly from outside calculator_core.c.
  */
-void  Calc_SetAnsScalar(float value);
-void  Calc_SetAnsMatrix(float matrix_idx);
-float Calc_GetAns(void);
+void  Calc_SetAnsScalar(double value);
+void  Calc_SetAnsMatrix(double matrix_idx);
+double Calc_GetAns(void);
 bool  Calc_GetAnsIsMatrix(void);
 bool  Calc_GetAngleDegrees(void);
 void  Calc_SetAngleDegrees(bool degrees);

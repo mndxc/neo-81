@@ -42,10 +42,10 @@ const GraphState_t *Graph_GetState(void);
 
 /** Write accessors — thin wrappers; no validation, no lock acquisition. */
 void Graph_SetEquationEnabled(uint8_t idx, bool enabled);
-void Graph_SetWindow(float xmin, float xmax, float ymin, float ymax,
-                     float xscl, float yscl, float xres);
+void Graph_SetWindow(double xmin, double xmax, double ymin, double ymax,
+                     double xscl, double yscl, double xres);
 void Graph_SetParamEnabled(uint8_t idx, bool enabled);
-void Graph_SetParamWindow(float tmin, float tmax, float tstep);
+void Graph_SetParamWindow(double tmin, double tmax, double tstep);
 void Graph_SetParamMode(bool param);
 void Graph_SetConnectedMode(bool connected);
 void Graph_SetSequentialMode(bool sequential);
@@ -88,7 +88,7 @@ void Graph_SetVisible(bool visible);
  *        Updates the X/Y readout label. eq_idx selects which Y= equation to
  *        evaluate for the Y value (0–GRAPH_NUM_EQ-1).
  */
-void Graph_DrawTrace(float x, uint8_t eq_idx);
+void Graph_DrawTrace(double x, uint8_t eq_idx);
 
 /**
  * @brief Clears the X/Y readout label left by Graph_DrawTrace.
@@ -100,7 +100,7 @@ void Graph_ClearTrace(void);
  *        math coordinate (x, y). Updates the X=/Y= readout labels.
  *        White crosshair — distinct from the green trace cursor.
  */
-void Graph_DrawFreeCursor(float x, float y);
+void Graph_DrawFreeCursor(double x, double y);
 
 /**
  * @brief Restores the clean frame without crosshair pixels. Coordinate labels
@@ -164,10 +164,10 @@ void Graph_DrawHistogram(const StatData_t *d);
 bool Graph_IsVisible(void);
 
 /** Converts math-world X to canvas pixel column (clamped to [0, GRAPH_W-1]). */
-int32_t Graph_MathXToPx(float x);
+int32_t Graph_MathXToPx(double x);
 
 /** Converts math-world Y to canvas pixel row (clamped to [0, GRAPH_H-1]). */
-int32_t Graph_MathYToPx(float y);
+int32_t Graph_MathYToPx(double y);
 
 /**
  * @brief Unified graph-mode key dispatcher.
@@ -195,13 +195,13 @@ bool Graph_HandleKey(Token_t t);
  *--------------------------------------------------------------------------*/
 
 typedef struct {
-    float   x;       /* Current trace x (or t in param mode) position */
+    double   x;       /* Current trace x (or t in param mode) position */
     uint8_t eq_idx;  /* Which equation / parametric pair the crosshair is on */
 } TraceState_t;
 
 typedef struct {
-    float x_math;
-    float y_math;
+    double x_math;
+    double y_math;
     bool  cursor_visible;
 } FreeCursorState_t;
 
@@ -213,11 +213,11 @@ typedef struct {
 } ZBoxState_t;
 
 const TraceState_t      *Graph_GetTraceState(void);
-void Graph_SetTraceX(float x);
+void Graph_SetTraceX(double x);
 void Graph_SetTraceEqIdx(uint8_t idx);
 
 const FreeCursorState_t *Graph_GetFreeCursorState(void);
-void Graph_SetFreeCursorPos(float x, float y);
+void Graph_SetFreeCursorPos(double x, double y);
 void Graph_SetFreeCursorVisible(bool v);
 
 const ZBoxState_t       *Graph_GetZBoxState(void);

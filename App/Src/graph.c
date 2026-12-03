@@ -31,17 +31,17 @@
  * write accessors declared in graph.h. */
 static GraphState_t graph_state = {
     .equations  = {{0}},
-    .x_min      = -10.0f,
-    .x_max      =  10.0f,
-    .y_min      = -10.0f,
-    .y_max      =  10.0f,
-    .x_scl      =   1.0f,
-    .y_scl      =   1.0f,
-    .x_res      =   1.0f,
+    .x_min      = -10.0,
+    .x_max      =  10.0,
+    .y_min      = -10.0,
+    .y_max      =  10.0,
+    .x_scl      =   1.0,
+    .y_scl      =   1.0,
+    .x_res      =   1.0,
     .active     = false,
-    .t_min      =   0.0f,
-    .t_max      =   6.2832f,   /* 2π */
-    .t_step     =   0.10472f,  /* π/30 */
+    .t_min      =   0.0,
+    .t_max      =   6.2832,   /* 2π */
+    .t_step     =   0.10472,  /* π/30 */
     .param_mode       = false,
     .plot_connected   = true,
     .plot_sequential  = true,
@@ -58,8 +58,8 @@ void Graph_SetEquationEnabled(uint8_t idx, bool enabled)
     if (idx < GRAPH_NUM_EQ) graph_state.enabled[idx] = enabled;
 }
 
-void Graph_SetWindow(float xmin, float xmax, float ymin, float ymax,
-                     float xscl, float yscl, float xres)
+void Graph_SetWindow(double xmin, double xmax, double ymin, double ymax,
+                     double xscl, double yscl, double xres)
 {
     graph_state.x_min = xmin;
     graph_state.x_max = xmax;
@@ -75,7 +75,7 @@ void Graph_SetParamEnabled(uint8_t idx, bool enabled)
     if (idx < GRAPH_NUM_PARAM) graph_state.param_enabled[idx] = enabled;
 }
 
-void Graph_SetParamWindow(float tmin, float tmax, float tstep)
+void Graph_SetParamWindow(double tmin, double tmax, double tstep)
 {
     graph_state.t_min  = tmin;
     graph_state.t_max  = tmax;
@@ -116,11 +116,11 @@ static FreeCursorState_t s_free  = {0};
 static ZBoxState_t       s_zbox  = { .px = GRAPH_W / 2, .py = GRAPH_H / 2 };
 
 const TraceState_t *Graph_GetTraceState(void)       { return &s_trace; }
-void Graph_SetTraceX(float x)                        { s_trace.x      = x; }
+void Graph_SetTraceX(double x)                        { s_trace.x      = x; }
 void Graph_SetTraceEqIdx(uint8_t idx)                { s_trace.eq_idx = idx; }
 
 const FreeCursorState_t *Graph_GetFreeCursorState(void) { return &s_free; }
-void Graph_SetFreeCursorPos(float x, float y)  { s_free.x_math = x; s_free.y_math = y; }
+void Graph_SetFreeCursorPos(double x, double y)  { s_free.x_math = x; s_free.y_math = y; }
 void Graph_SetFreeCursorVisible(bool v)        { s_free.cursor_visible = v; }
 
 const ZBoxState_t *Graph_GetZBoxState(void) { return &s_zbox; }
@@ -188,15 +188,15 @@ static void draw_axes(void)
     uint16_t axis_px = lv_color_to_u16(lv_color_hex(COLOR_GREY_MED));
 
     /* Y axis — vertical line at x=0 */
-    if (graph_state.x_min <= 0.0f && graph_state.x_max >= 0.0f) {
-        int32_t px = graph_coord_math_x_to_px(&graph_state,0.0f);
+    if (graph_state.x_min <= 0.0 && graph_state.x_max >= 0.0) {
+        int32_t px = graph_coord_math_x_to_px(&graph_state,0.0);
         for (int32_t y = 0; y < GRAPH_H; y++)
             graph_buf[y * GRAPH_W + px] = axis_px;
     }
 
     /* X axis — horizontal line at y=0 */
-    if (graph_state.y_min <= 0.0f && graph_state.y_max >= 0.0f) {
-        int32_t py = graph_coord_math_y_to_px(&graph_state,0.0f);
+    if (graph_state.y_min <= 0.0 && graph_state.y_max >= 0.0) {
+        int32_t py = graph_coord_math_y_to_px(&graph_state,0.0);
         for (int32_t x = 0; x < GRAPH_W; x++)
             graph_buf[py * GRAPH_W + x] = axis_px;
     }
@@ -212,13 +212,13 @@ static void draw_grid(void)
 
     /* Anchor at multiples of x_scl/y_scl (same as draw_ticks) so dots stay
      * aligned with tick marks after zooming. */
-    float gx_start = ceilf(graph_state.x_min / graph_state.x_scl) * graph_state.x_scl;
-    float gy_start = ceilf(graph_state.y_min / graph_state.y_scl) * graph_state.y_scl;
+    double gx_start = ceil(graph_state.x_min / graph_state.x_scl) * graph_state.x_scl;
+    double gy_start = ceil(graph_state.y_min / graph_state.y_scl) * graph_state.y_scl;
 
-    for (float gy = gy_start; gy <= graph_state.y_max + 1e-6f; gy += graph_state.y_scl) {
+    for (double gy = gy_start; gy <= graph_state.y_max + 1e-6; gy += graph_state.y_scl) {
         int32_t py = graph_coord_math_y_to_px(&graph_state,gy);
         if (py < 0 || py >= GRAPH_H) continue;
-        for (float gx = gx_start; gx <= graph_state.x_max + 1e-6f; gx += graph_state.x_scl) {
+        for (double gx = gx_start; gx <= graph_state.x_max + 1e-6; gx += graph_state.x_scl) {
             int32_t px = graph_coord_math_x_to_px(&graph_state,gx);
             if (px < 0 || px >= GRAPH_W) continue;
             graph_buf[py * GRAPH_W + px] = grid_px;
@@ -235,9 +235,9 @@ static void draw_ticks(void)
     const int32_t TICK_LEN = 3;
 
     /* X axis ticks */
-    if (graph_state.x_scl > 0.0f && graph_state.y_min <= 0.0f && graph_state.y_max >= 0.0f) {
-        int32_t py = graph_coord_math_y_to_px(&graph_state,0.0f);
-        for (float x = 0.0f; x <= graph_state.x_max; x += graph_state.x_scl) {
+    if (graph_state.x_scl > 0.0 && graph_state.y_min <= 0.0 && graph_state.y_max >= 0.0) {
+        int32_t py = graph_coord_math_y_to_px(&graph_state,0.0);
+        for (double x = 0.0; x <= graph_state.x_max; x += graph_state.x_scl) {
             int32_t px = graph_coord_math_x_to_px(&graph_state,x);
             if (px < 0 || px >= GRAPH_W) continue;
             for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
@@ -246,7 +246,7 @@ static void draw_ticks(void)
                     graph_buf[ty * GRAPH_W + px] = tick_px;
             }
         }
-        for (float x = 0.0f; x >= graph_state.x_min; x -= graph_state.x_scl) {
+        for (double x = 0.0; x >= graph_state.x_min; x -= graph_state.x_scl) {
             int32_t px = graph_coord_math_x_to_px(&graph_state,x);
             if (px < 0 || px >= GRAPH_W) continue;
             for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
@@ -258,9 +258,9 @@ static void draw_ticks(void)
     }
 
     /* Y axis ticks */
-    if (graph_state.y_scl > 0.0f && graph_state.x_min <= 0.0f && graph_state.x_max >= 0.0f) {
-        int32_t px = graph_coord_math_x_to_px(&graph_state,0.0f);
-        for (float y = 0.0f; y <= graph_state.y_max; y += graph_state.y_scl) {
+    if (graph_state.y_scl > 0.0 && graph_state.x_min <= 0.0 && graph_state.x_max >= 0.0) {
+        int32_t px = graph_coord_math_x_to_px(&graph_state,0.0);
+        for (double y = 0.0; y <= graph_state.y_max; y += graph_state.y_scl) {
             int32_t py = graph_coord_math_y_to_px(&graph_state,y);
             if (py < 0 || py >= GRAPH_H) continue;
             for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
@@ -269,7 +269,7 @@ static void draw_ticks(void)
                     graph_buf[py * GRAPH_W + tx] = tick_px;
             }
         }
-        for (float y = 0.0f; y >= graph_state.y_min; y -= graph_state.y_scl) {
+        for (double y = 0.0; y >= graph_state.y_min; y -= graph_state.y_scl) {
             int32_t py = graph_coord_math_y_to_px(&graph_state,y);
             if (py < 0 || py >= GRAPH_H) continue;
             for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
@@ -293,19 +293,19 @@ static void draw_ticks(void)
  *   everything else         →  "%.3e" with leading-zero stripped from exponent
  *                              (max 10 chars, e.g. "-1.490e+38")
  */
-static void format_graph_coord(float val, char *buf, size_t len)
+static void format_graph_coord(double val, char *buf, size_t len)
 {
-    if (val == 0.0f) {
+    if (val == 0.0) {
         snprintf(buf, len, "0");
         return;
     }
 
-    float absval = fabsf(val);
+    double absval = fabs(val);
 
-    if (absval >= 0.001f && absval < 1000.0f) {
+    if (absval >= 0.001 && absval < 1000.0) {
         /* Near-integer: no decimal point needed */
-        float rounded = roundf(val);
-        if (fabsf(val - rounded) < 5e-5f) {
+        double rounded = round(val);
+        if (fabs(val - rounded) < 5e-5) {
             snprintf(buf, len, "%d", (int)rounded);
             return;
         }
@@ -354,7 +354,7 @@ static bool ensure_eq_postfix(uint8_t eq)
     if (eq_postfix_valid[eq] &&
         strncmp(eqstr, eq_postfix_str[eq], sizeof(eq_postfix_str[eq])) == 0)
         return true;
-    if (Calc_Parse(eqstr, 0.0f, false, false, &eq_postfix[eq]) == CALC_OK) {
+    if (Calc_Parse(eqstr, 0.0, false, false, &eq_postfix[eq]) == CALC_OK) {
         strncpy(eq_postfix_str[eq], eqstr, sizeof(eq_postfix_str[eq]) - 1);
         eq_postfix_str[eq][sizeof(eq_postfix_str[eq]) - 1] = '\0';
         eq_postfix_valid[eq] = true;
@@ -371,7 +371,7 @@ static bool ensure_param_postfix(uint8_t p)
     const char *ystr = graph_state.param_y[p];
     if (!param_postfix_valid[p] ||
         strncmp(xstr, param_postfix_x_str[p], sizeof(param_postfix_x_str[p])) != 0) {
-        if (Calc_Parse(xstr, 0.0f, false, true, &param_postfix_x[p]) == CALC_OK) {
+        if (Calc_Parse(xstr, 0.0, false, true, &param_postfix_x[p]) == CALC_OK) {
             strncpy(param_postfix_x_str[p], xstr, sizeof(param_postfix_x_str[p]) - 1);
             param_postfix_x_str[p][sizeof(param_postfix_x_str[p]) - 1] = '\0';
         } else {
@@ -381,7 +381,7 @@ static bool ensure_param_postfix(uint8_t p)
     }
     if (!param_postfix_valid[p] ||
         strncmp(ystr, param_postfix_y_str[p], sizeof(param_postfix_y_str[p])) != 0) {
-        if (Calc_Parse(ystr, 0.0f, false, true, &param_postfix_y[p]) == CALC_OK) {
+        if (Calc_Parse(ystr, 0.0, false, true, &param_postfix_y[p]) == CALC_OK) {
             strncpy(param_postfix_y_str[p], ystr, sizeof(param_postfix_y_str[p]) - 1);
             param_postfix_y_str[p][sizeof(param_postfix_y_str[p]) - 1] = '\0';
             param_postfix_valid[p] = true;
@@ -404,7 +404,7 @@ static void draw_connected_func(int32_t prev_px, int32_t prev_py,
     int32_t last_interp = prev_py;
     for (int32_t cx = prev_px + 1; cx <= px; cx++) {
         int32_t cur_interp = prev_py +
-            (int32_t)((float)(cx - prev_px) / (float)span * (py - prev_py));
+            (int32_t)((double)(cx - prev_px) / (double)span * (py - prev_py));
         int32_t y_start = last_interp < cur_interp ? last_interp : cur_interp;
         int32_t y_end   = last_interp < cur_interp ? cur_interp   : last_interp;
         if (y_start < 0)        y_start = 0;
@@ -433,7 +433,7 @@ static void draw_connected_param(int32_t prev_px, int32_t prev_py,
         int32_t last = prev_py;
         for (int32_t cx = prev_px + dir; cx != px + dir; cx += dir) {
             int32_t cur  = prev_py +
-                (int32_t)((float)(cx - prev_px) / (float)span * (float)(py - prev_py));
+                (int32_t)((double)(cx - prev_px) / (double)span * (double)(py - prev_py));
             int32_t y_lo = last < cur ? last : cur;
             int32_t y_hi = last < cur ? cur  : last;
             if (y_lo < 0)       y_lo = 0;
@@ -446,11 +446,11 @@ static void draw_connected_param(int32_t prev_px, int32_t prev_py,
 }
 
 /* Evaluate one function sample at pixel column px and plot it. */
-static void plot_func_sample(uint8_t eq, int32_t px, float x,
+static void plot_func_sample(uint8_t eq, int32_t px, double x,
                              bool connected, uint16_t color, bool angle_degrees,
                              int32_t *prev_px, int32_t *prev_py, bool *prev_valid)
 {
-    CalcResult_t r = Calc_Eval(&eq_postfix[eq], x, 0.0f, angle_degrees);
+    CalcResult_t r = Calc_Eval(&eq_postfix[eq], x, 0.0, angle_degrees);
     if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
         *prev_valid = false;
         return;
@@ -470,7 +470,7 @@ static void plot_func_sample(uint8_t eq, int32_t px, float x,
 }
 
 /* Evaluate one parametric sample at parameter t and plot it. */
-static void plot_param_sample(uint8_t p, float t,
+static void plot_param_sample(uint8_t p, double t,
                               bool connected, uint16_t color, bool angle_degrees,
                               int32_t *prev_px, int32_t *prev_py, bool *prev_valid)
 {
@@ -601,8 +601,8 @@ void Graph_Render(void)
             bool     prev_valid = false;
 
             for (int32_t px = 0; px < GRAPH_W; px += step) {
-                float x = graph_state.x_min +
-                          (float)px / (float)(GRAPH_W - 1) *
+                double x = graph_state.x_min +
+                          (double)px / (double)(GRAPH_W - 1) *
                           (graph_state.x_max - graph_state.x_min);
                 plot_func_sample(eq, px, x, graph_state.plot_connected, color,
                                  angle_degrees, &prev_px, &prev_py, &prev_valid);
@@ -627,8 +627,8 @@ void Graph_Render(void)
         }
 
         for (int32_t px = 0; px < GRAPH_W; px += step) {
-            float x = graph_state.x_min +
-                      (float)px / (float)(GRAPH_W - 1) *
+            double x = graph_state.x_min +
+                      (double)px / (double)(GRAPH_W - 1) *
                       (graph_state.x_max - graph_state.x_min);
             for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
                 if (skip[eq]) continue;
@@ -680,8 +680,8 @@ void Graph_RenderParametric(void)
         COLOR_CURVE_Y3,   /* Pair 3 — yellow */
     };
 
-    float t_step = graph_state.t_step;
-    if (t_step <= 0.0f) t_step = 0.1309f;
+    double t_step = graph_state.t_step;
+    if (t_step <= 0.0) t_step = 0.1309;
 
     if (graph_state.plot_sequential) {
         /* Sequential: complete one parametric pair before starting the next */
@@ -695,8 +695,8 @@ void Graph_RenderParametric(void)
             int32_t  prev_px   = -1, prev_py = -1;
             bool     prev_valid = false;
 
-            for (float t = graph_state.t_min;
-                 t <= graph_state.t_max + t_step * 0.5f;
+            for (double t = graph_state.t_min;
+                 t <= graph_state.t_max + t_step * 0.5;
                  t += t_step) {
                 plot_param_sample(p, t, graph_state.plot_connected, color,
                                   angle_degrees, &prev_px, &prev_py, &prev_valid);
@@ -721,8 +721,8 @@ void Graph_RenderParametric(void)
             colors[p] = lv_color_to_u16(lv_color_hex(pair_palette[p]));
         }
 
-        for (float t = graph_state.t_min;
-             t <= graph_state.t_max + t_step * 0.5f;
+        for (double t = graph_state.t_min;
+             t <= graph_state.t_max + t_step * 0.5;
              t += t_step) {
             for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
                 if (skip[p]) continue;
@@ -759,7 +759,7 @@ static void draw_crosshair_px(int32_t px, int32_t py, lv_color_t c)
 
 /* Parametric trace helper — draws T=/X=/Y= readouts and crosshair for one
  * T value on the given pair index.  Called only from Graph_DrawTrace(). */
-static void graph_draw_trace_param(float t, uint8_t pair)
+static void graph_draw_trace_param(double t, uint8_t pair)
 {
     bool angle_degrees = Calc_GetAngleDegrees();
     char t_buf[16], xv_buf[16], yv_buf[16], label_buf[20];
@@ -793,9 +793,9 @@ static void graph_draw_trace_param(float t, uint8_t pair)
     }
 
     if (graph_state.polar_display) {
-        float R     = sqrtf(rx.value * rx.value + ry.value * ry.value);
-        float theta = atan2f(ry.value, rx.value);
-        if (angle_degrees) theta *= (180.0f / 3.14159265358979f);
+        double R     = sqrt(rx.value * rx.value + ry.value * ry.value);
+        double theta = atan2(ry.value, rx.value);
+        if (angle_degrees) theta *= (180.0 / 3.14159265358979);
         calc_variables['R' - 'A'] = R;
         calc_variables[26]        = theta;
         char r_buf[16], th_buf[16];
@@ -822,7 +822,7 @@ static void graph_draw_trace_param(float t, uint8_t pair)
 
 /* Function-mode trace helper — draws X=/Y= readouts and crosshair at x on
  * the given equation index.  Called only from Graph_DrawTrace(). */
-static void graph_draw_trace_func(float x, uint8_t eq_idx)
+static void graph_draw_trace_func(double x, uint8_t eq_idx)
 {
     bool angle_degrees = Calc_GetAngleDegrees();
     const char *eqstr = graph_state.equations[eq_idx];
@@ -838,7 +838,7 @@ static void graph_draw_trace_func(float x, uint8_t eq_idx)
         return;
     }
 
-    CalcResult_t r = Calc_EvaluateAt(eqstr, x, 0.0f, angle_degrees);
+    CalcResult_t r = Calc_EvaluateAt(eqstr, x, 0.0, angle_degrees);
 
     if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
         lv_label_set_text(graph_lbl_y, "Y=undef");
@@ -846,9 +846,9 @@ static void graph_draw_trace_func(float x, uint8_t eq_idx)
     }
 
     if (graph_state.polar_display) {
-        float R     = sqrtf(x * x + r.value * r.value);
-        float theta = atan2f(r.value, x);
-        if (angle_degrees) theta *= (180.0f / 3.14159265358979f);
+        double R     = sqrt(x * x + r.value * r.value);
+        double theta = atan2(r.value, x);
+        if (angle_degrees) theta *= (180.0 / 3.14159265358979);
         calc_variables['R' - 'A'] = R;
         calc_variables[26]        = theta;
         char r_buf[16], th_buf[16];
@@ -869,7 +869,7 @@ static void graph_draw_trace_func(float x, uint8_t eq_idx)
     draw_crosshair_px(px, py, lv_color_hex(0x00FF00));
 }
 
-void Graph_DrawTrace(float x, uint8_t eq_idx)
+void Graph_DrawTrace(double x, uint8_t eq_idx)
 {
     if (graph_canvas == NULL) return;
 
@@ -894,7 +894,7 @@ void Graph_ClearTrace(void)
     if (graph_lbl_t != NULL) lv_label_set_text(graph_lbl_t, "");
 }
 
-void Graph_DrawFreeCursor(float x, float y)
+void Graph_DrawFreeCursor(double x, double y)
 {
     if (graph_canvas == NULL) return;
 
@@ -986,14 +986,14 @@ void Graph_DrawZBox(int32_t px, int32_t py,
     lv_obj_invalidate(graph_canvas);
 
     /* Update coordinate readout — Rect (X/Y) or Polar (R/θ) per MODE row 8 */
-    float mx = graph_coord_px_to_math_x(&graph_state,px);
-    float my = graph_coord_px_to_math_y(&graph_state,py);
+    double mx = graph_coord_px_to_math_x(&graph_state,px);
+    double my = graph_coord_px_to_math_y(&graph_state,py);
     char x_buf[16], y_buf[16], label_buf[22];
 
     if (graph_state.polar_display) {
-        float r     = sqrtf(mx * mx + my * my);
-        float theta = atan2f(my, mx);
-        if (angle_degrees) theta *= (180.0f / 3.14159265358979f);
+        double r     = sqrt(mx * mx + my * my);
+        double theta = atan2(my, mx);
+        if (angle_degrees) theta *= (180.0 / 3.14159265358979);
         calc_variables['X' - 'A'] = mx;
         calc_variables['Y' - 'A'] = my;
         calc_variables['R' - 'A'] = r;
@@ -1171,20 +1171,20 @@ void Graph_DrawHistogram(const StatData_t *d)
     stat_plot_prepare();
     if (d->list_len == 0) { Graph_SetVisible(true); return; }
 
-    float range = graph_state.x_max - graph_state.x_min;
-    if (fabsf(range) < GRAPH_COORD_MIN_RANGE) { Graph_SetVisible(true); return; }
+    double range = graph_state.x_max - graph_state.x_min;
+    if (fabs(range) < GRAPH_COORD_MIN_RANGE) { Graph_SetVisible(true); return; }
 
     /* Guidebook p. 7-15: bin width is Xscl; first bin left edge aligns to a
      * multiple of Xscl.  Boundary values go into the bar to the right. */
-    float bin_width = graph_state.x_scl;
-    if (bin_width <= 0.0f) { Graph_SetVisible(true); return; }
+    double bin_width = graph_state.x_scl;
+    if (bin_width <= 0.0) { Graph_SetVisible(true); return; }
 
-    float first_bin_left = floorf(graph_state.x_min / bin_width) * bin_width;
+    double first_bin_left = floor(graph_state.x_min / bin_width) * bin_width;
 
     /* Cap bin count at GRAPH_W (one pixel wide minimum per bin) */
-    int32_t n_bins = (int32_t)ceilf((graph_state.x_max - first_bin_left) / bin_width);
-    if (n_bins <= 0) { Graph_SetVisible(true); return; }
-    if (n_bins > GRAPH_W) n_bins = GRAPH_W;
+    double bins_needed = ceil((graph_state.x_max - first_bin_left) / bin_width);
+    if (!(bins_needed > 0.0)) { Graph_SetVisible(true); return; }
+    int32_t n_bins = (bins_needed > GRAPH_W) ? GRAPH_W : (int32_t)bins_needed;
 
     /* Fixed-size stack array sized to the maximum capped bin count (320 × 4 = 1280 bytes) */
 #define HIST_MAX_BINS GRAPH_W
@@ -1192,11 +1192,10 @@ void Graph_DrawHistogram(const StatData_t *d)
     for (int32_t b = 0; b < n_bins; b++) counts[b] = 0;
 
     for (uint8_t i = 0; i < d->list_len; i++) {
-        float x = d->list_x[i];
+        double x = d->list_x[i];
         /* floorf gives left-edge open boundary: value on edge goes right (next bin) */
-        int32_t bin = (int32_t)floorf((x - first_bin_left) / bin_width);
-        if (bin < 0) bin = 0;
-        if (bin >= n_bins) bin = n_bins - 1;
+        double pos = floor((x - first_bin_left) / bin_width);
+        int32_t bin = (pos < 0.0) ? 0 : (pos >= n_bins) ? n_bins - 1 : (int32_t)pos;
         counts[bin]++;
     }
 
@@ -1214,16 +1213,16 @@ void Graph_DrawHistogram(const StatData_t *d)
         if (counts[b] == 0) continue;
 
         /* Pixel columns for this bin based on math-world bin edges */
-        float bin_math_left  = first_bin_left + (float)b * bin_width;
-        float bin_math_right = bin_math_left + bin_width;
+        double bin_math_left  = first_bin_left + (double)b * bin_width;
+        double bin_math_right = bin_math_left + bin_width;
         int32_t x_start = graph_coord_math_x_to_px(&graph_state, bin_math_left);
         int32_t x_end   = graph_coord_math_x_to_px(&graph_state, bin_math_right) - 1;
         if (x_start < 0) x_start = 0;
         if (x_end >= GRAPH_W) x_end = GRAPH_W - 1;
         if (x_start > x_end) continue;
 
-        float bar_top_y = graph_state.y_min +
-            (float)counts[b] / (float)max_count * (graph_state.y_max - graph_state.y_min);
+        double bar_top_y = graph_state.y_min +
+            (double)counts[b] / (double)max_count * (graph_state.y_max - graph_state.y_min);
         int32_t bar_top_py = graph_coord_math_y_to_px(&graph_state,bar_top_y);
         if (bar_top_py < 0) bar_top_py = 0;
         if (bar_top_py > GRAPH_H - 1) bar_top_py = GRAPH_H - 1;
@@ -1249,7 +1248,7 @@ bool Graph_IsVisible(void)
     return graph_state.active;
 }
 
-int32_t Graph_MathXToPx(float x)
+int32_t Graph_MathXToPx(double x)
 {
     int32_t px = graph_coord_math_x_to_px(&graph_state,x);
     if (px < 0) px = 0;
@@ -1257,7 +1256,7 @@ int32_t Graph_MathXToPx(float x)
     return px;
 }
 
-int32_t Graph_MathYToPx(float y)
+int32_t Graph_MathYToPx(double y)
 {
     int32_t py = graph_coord_math_y_to_px(&graph_state,y);
     if (py < 0) py = 0;

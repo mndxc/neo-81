@@ -309,7 +309,7 @@ static void cmd_if(const char *line, uint16_t ln)
     (void)ln;
     CalcResult_t r = Calc_Evaluate(line + 3, Calc_GetAns(), Calc_GetAnsIsMatrix(),
                                    Calc_GetAngleDegrees());
-    bool cond = (r.error == CALC_OK && !r.has_matrix && r.value != 0.0f);
+    bool cond = (r.error == CALC_OK && !r.has_matrix && r.value != 0.0);
     if (!cond)
         prgm_run_pc++; /* single-line If: skip one statement */
 }
@@ -346,7 +346,7 @@ static void cmd_is_gt(const char *line, uint16_t ln)
     CalcResult_t r = Calc_Evaluate(val_buf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
                                    Calc_GetAngleDegrees());
     if (r.error != CALC_OK || r.has_matrix) return;
-    calc_variables[var - 'A'] += 1.0f;
+    calc_variables[var - 'A'] += 1.0;
     if (calc_variables[var - 'A'] > r.value)
         prgm_run_pc = ln + 2; /* skip next line */
 }
@@ -361,7 +361,7 @@ static void cmd_ds_lt(const char *line, uint16_t ln)
     CalcResult_t r = Calc_Evaluate(val_buf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
                                    Calc_GetAngleDegrees());
     if (r.error != CALC_OK || r.has_matrix) return;
-    calc_variables[var - 'A'] -= 1.0f;
+    calc_variables[var - 'A'] -= 1.0;
     if (calc_variables[var - 'A'] < r.value)
         prgm_run_pc = ln + 2; /* skip next line */
 }
@@ -795,7 +795,7 @@ static void prgm_execute_line(uint16_t ln)
             if (!r.has_matrix)
                 Calc_SetAnsScalar(r.value);
             else
-                Calc_SetAnsMatrix((float)r.matrix_idx);
+                Calc_SetAnsMatrix((double)r.matrix_idx);
         }
     }
 }

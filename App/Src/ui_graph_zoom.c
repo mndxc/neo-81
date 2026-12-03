@@ -79,34 +79,34 @@ static void apply_zoom_preset(uint8_t preset)
     const GraphState_t *gs = Graph_GetState();
     switch (preset) {
     case 1: /* ZStandard */
-        Graph_SetWindow(-10.0f, 10.0f, -10.0f, 10.0f, 1.0f, 1.0f, gs->x_res);
-        if (gs->param_mode) Graph_SetParamWindow(0.0f, 6.2832f, 0.10472f);
+        Graph_SetWindow(-10.0, 10.0, -10.0, 10.0, 1.0, 1.0, gs->x_res);
+        if (gs->param_mode) Graph_SetParamWindow(0.0, 6.2832, 0.10472);
         break;
     case 2: /* ZTrig */
-        Graph_SetWindow(-6.2832f, 6.2832f, -3.0f, 3.0f, 1.5708f, 0.25f, gs->x_res);
+        Graph_SetWindow(-6.2832, 6.2832, -3.0, 3.0, 1.5708, 0.25, gs->x_res);
         break;
     case 3: /* ZDecimal */
-        Graph_SetWindow(-4.7f, 4.7f, -3.1f, 3.1f, 0.5f, 0.5f, gs->x_res);
+        Graph_SetWindow(-4.7, 4.7, -3.1, 3.1, 0.5, 0.5, gs->x_res);
         break;
     case 4: /* ZSquare */
         {
-            float xs = (gs->x_max - gs->x_min) / GRAPH_W;
-            float ys = (gs->y_max - gs->y_min) / GRAPH_H;
+            double xs = (gs->x_max - gs->x_min) / GRAPH_W;
+            double ys = (gs->y_max - gs->y_min) / GRAPH_H;
             if (xs > ys) {
-                float yc = (gs->y_max + gs->y_min) * 0.5f;
-                float yh = xs * GRAPH_H * 0.5f;
+                double yc = (gs->y_max + gs->y_min) * 0.5;
+                double yh = xs * GRAPH_H * 0.5;
                 Graph_SetWindow(gs->x_min, gs->x_max, yc - yh, yc + yh,
                                 gs->x_scl, gs->y_scl, gs->x_res);
             } else {
-                float xc = (gs->x_max + gs->x_min) * 0.5f;
-                float xh = ys * GRAPH_W * 0.5f;
+                double xc = (gs->x_max + gs->x_min) * 0.5;
+                double xh = ys * GRAPH_W * 0.5;
                 Graph_SetWindow(xc - xh, xc + xh, gs->y_min, gs->y_max,
                                 gs->x_scl, gs->y_scl, gs->x_res);
             }
         }
         break;
     default:
-        Graph_SetWindow(-10.0f, 10.0f, -10.0f, 10.0f, 1.0f, 1.0f, gs->x_res);
+        Graph_SetWindow(-10.0, 10.0, -10.0, 10.0, 1.0, 1.0, gs->x_res);
         break;
     }
 }

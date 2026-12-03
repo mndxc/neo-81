@@ -20,7 +20,7 @@ option(SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 set(APP ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(SRC ${APP}/Src)
 
-set(NEO81_WARNINGS -Wall -Wextra -Wshadow -Wundef -Wstrict-prototypes -Werror)
+set(NEO81_WARNINGS -Wall -Wextra -Wshadow -Wundef -Wstrict-prototypes -Wfloat-conversion -Wdouble-promotion -Werror)
 
 enable_testing()
 

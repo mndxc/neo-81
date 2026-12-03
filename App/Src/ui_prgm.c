@@ -723,7 +723,7 @@ static void hw_input_ready(void)
 /* Called when the user presses ENTER after exploring the graph via a no-arg
  * Input command.  Stores cursor (X, Y) into the corresponding calc variables,
  * returns to the home screen, and resumes program execution. */
-static void prgm_graph_resume(float x, float y)
+static void prgm_graph_resume(double x, double y)
 {
     calc_variables['X' - 'A'] = x;
     calc_variables['Y' - 'A'] = y;

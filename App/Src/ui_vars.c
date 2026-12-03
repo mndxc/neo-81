@@ -95,7 +95,7 @@ static MenuScreen_t s_vars_ms;
 
 static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
 {
-    float v = 0.0f;
+    double v = 0.0;
     const StatResults_t *sr = Stat_GetResults();
 
     switch (tab) {
@@ -150,13 +150,13 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
 
     case 3: /* DIM */
         switch (item) {
-        case 0: v = (float)calc_matrices[0].rows;       break;
-        case 1: v = (float)calc_matrices[0].cols;       break;
-        case 2: v = (float)calc_matrices[1].rows;       break;
-        case 3: v = (float)calc_matrices[1].cols;       break;
-        case 4: v = (float)calc_matrices[2].rows;       break;
-        case 5: v = (float)calc_matrices[2].cols;       break;
-        case 6: v = (float)Stat_GetData()->list_len;    break;
+        case 0: v = (double)calc_matrices[0].rows;       break;
+        case 1: v = (double)calc_matrices[0].cols;       break;
+        case 2: v = (double)calc_matrices[1].rows;       break;
+        case 3: v = (double)calc_matrices[1].cols;       break;
+        case 4: v = (double)calc_matrices[2].rows;       break;
+        case 5: v = (double)calc_matrices[2].cols;       break;
+        case 6: v = (double)Stat_GetData()->list_len;    break;
         default: snprintf(buf, len, "0"); return;
         }
         break;

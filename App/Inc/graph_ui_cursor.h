@@ -20,7 +20,7 @@
  * PRGM graph-exploration callback types
  * (used by Graph_StartPrgmInput declared below; re-exported through graph_ui.h)
  *---------------------------------------------------------------------------*/
-typedef void (*GraphFreeCursorEnterCb_t)(float x, float y);
+typedef void (*GraphFreeCursorEnterCb_t)(double x, double y);
 typedef void (*GraphFreeCursorAbortCb_t)(void);
 
 /**

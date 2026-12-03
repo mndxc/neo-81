@@ -502,20 +502,22 @@ The shunting-yard algorithm never needs to change.
 ### Public API
 
 ```c
-CalcResult_t Calc_Evaluate(const char *expr, float ans, bool ans_is_matrix, bool angle_degrees);
-CalcResult_t Calc_EvaluateAt(const char *expr, float x_val, float ans, bool angle_degrees);
-void         Calc_FormatResult(float value, char *buf, uint8_t buf_len);
+CalcResult_t Calc_Evaluate(const char *expr, double ans, bool ans_is_matrix, bool angle_degrees);
+CalcResult_t Calc_EvaluateAt(const char *expr, double x_val, double ans, bool angle_degrees);
+void         Calc_FormatResult(double value, char *buf, uint8_t buf_len);
 ```
 
 ### Variables
 
-- **ANS** — last result. When the last evaluation produced a matrix, `ans` holds the matrix slot index (3.0f) and `ans_is_matrix = true`; `Tokenize` emits `MATH_MATRIX_VAL` instead of `MATH_NUMBER` for the `ANS` token. This lets `det(ANS)` / `[A]+ANS` chain correctly after matrix arithmetic. `ans_is_matrix` is a static in `calculator_core.c`, passed explicitly — there is no shared global for this state. `Calc_EvaluateAt` (graphing) always passes `false` since Y= equations cannot reference a matrix ANS.
+- **ANS** — last result. When the last evaluation produced a matrix, `ans` holds the matrix slot index (3.0) and `ans_is_matrix = true`; `Tokenize` emits `MATH_MATRIX_VAL` instead of `MATH_NUMBER` for the `ANS` token. This lets `det(ANS)` / `[A]+ANS` chain correctly after matrix arithmetic. `ans_is_matrix` is a static in `calculator_core.c`, passed explicitly — there is no shared global for this state. `Calc_EvaluateAt` (graphing) always passes `false` since Y= equations cannot reference a matrix ANS.
 - **x / X** — graph variable; `Calc_EvaluateAt` injects `x_val`; `Calc_Evaluate` uses `calc_variables['X'-'A']`
 - **A–Z** — user variables in `calc_variables[26]` in `calc_engine.c`; stored via `STO→`
 
-### Float formatting
+### Number formatting
 
-`%.6g` is unreliable on newlib-nano. `Calc_FormatResult` uses `%.6f` with manual trailing-zero trimming. Switches to `%.4e` for values ≥1e7 or <1e-4 (non-zero).
+Numbers are `double` (about 15–16 significant digits). `Calc_FormatResult` follows guidebook p. 1-15: up to 10 significant digits, no leading zero before a fraction (`.5`), and Normal mode switches to scientific for that one result when more than 10 digits are needed before the point or |x| < .001. It avoids `%g` (unreliable on newlib-nano) and works from `%.9e` / `%.*f` with manual trailing-zero trimming.
+
+**Range:** any intermediate result with |x| ≥ 1E100 is ERROR 01 (never `inf`); |x| < 1E-99 becomes 0 (guidebook B-3).
 
 ### Tokenizer special case
 
@@ -535,16 +537,16 @@ GraphState_t graph_state;   // defined in calculator_core.c, extern in app_commo
 typedef struct {
     char  equations[GRAPH_NUM_EQ][64];
     bool  enabled[GRAPH_NUM_EQ];          // true if equation is plotted
-    float x_min, x_max, y_min, y_max;
-    float x_scl, y_scl;
-    float x_res;     // render step (1 = every pixel column, integer 1–8)
+    double x_min, x_max, y_min, y_max;
+    double x_scl, y_scl;
+    double x_res;     // render step (1 = every pixel column, integer 1–8)
     bool  active;
     bool  grid_on;   // true when grid dots enabled (MODE row 7)
     /* Parametric mode (MODE row 4 = Param) */
     char  param_x[GRAPH_NUM_PARAM][64];   // X(t) expressions for 3 pairs
     char  param_y[GRAPH_NUM_PARAM][64];   // Y(t) expressions for 3 pairs
     bool  param_enabled[GRAPH_NUM_PARAM]; // true if pair is plotted
-    float t_min, t_max, t_step;           // T range (default 0, 2π, π/24)
+    double t_min, t_max, t_step;           // T range (default 0, 2π, π/24)
     bool  param_mode;                     // true when MODE row 4 = Param
 } GraphState_t;
 ```
@@ -806,7 +808,7 @@ must be met before mutating it, and which modules have read access.
 
 Adding a new graph field: update this table and the ownership comment block in `app_common.h` immediately above the `GraphState_t` definition.
 
-### calc_variables[] (`float[26]`)
+### calc_variables[] (`double[27]`)
 
 **Defined in:** `calc_engine.c` (private array, `A`–`Z`)  
 **Exported via:** `calc_engine.h` (`Calc_SetVariable` / `Calc_GetVariable` accessors)  
@@ -834,7 +836,7 @@ Adding a new graph field: update this table and the ownership comment block in `
 **Exported via:** `app_common.h` (extern declaration)  
 **Mutation rule:** Written only from `ui_stat.c` (DATA list editor and Clear operation). Read by `calc_stat.c` (computation), `graph.c` (STAT plot renderers), and `persist.c` (save/load). All writes are on `CalcCoreTask` — no concurrent mutation.
 
-### ans (`float`) / ans_is_matrix (`bool`)
+### ans (`double`) / ans_is_matrix (`bool`)
 
 **Defined in:** `calculator_core.c` (static in production builds)  
 **Exported via:** `calculator_core.h` — `Calc_GetAns()`, `Calc_GetAnsIsMatrix()`, `Calc_SetAnsScalar()`, `Calc_SetAnsMatrix()`  
@@ -908,5 +910,6 @@ structural transition; the sub-section migration infrastructure is for future in
 - The software rotation in `disp_flush` is pixel-by-pixel and CPU intensive.
   A DMA2D accelerated solution would improve performance on a more demanding UI.
 
-- The math engine uses `float` (32-bit) precision. Results may differ slightly
-  from the original TI-81 which used an 8-byte BCD floating-point format.
+- The math engine uses binary `double`; the TI-81 used BCD with 13 digits. Display
+  rounding to 10 digits hides the difference in almost every case (`.1+.2` shows `.3`),
+  and comparisons round both sides to 13 digits, so `.1+.2=.3` is true.
