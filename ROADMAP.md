@@ -73,7 +73,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 **Progress** (one driver at a time, each with host tests for its pure logic; verified by builds, host tests and the simulator only until the board arrives):
 
 0. [x] **Skeleton** (2026-12-03): `Neo81-H743.ioc` at the root generating into `Core/` (`h743/generate.sh sync`), the F429 files retired, CMSIS-RTOS v2, `platform_h743.c`, the two-bank linker script `STM32H743VG_neo81.ld` (LVGL in bank 2, built `-Os`), RAM split over DTCM / AXI / D2, D-cache on (no DMA anywhere), REV_ID → LSEDRV and CRS source, LSE started without waiting (`App/HW/Board/`). CI builds Debug and Release.
-1. [ ] Display (FMC + panel init + LVGL flush)
+1. [x] **Display** (2026-12-03): `App/HW/Display/lcd.c` over `lcd_logic.c` (FMC values, init table, ID check, landscape rotation in native scan order; host-tested, shared with bring-up). CPU writes, no DMA and no TE sync yet (TECHNICAL "Display"). At first light: pick `LCD_ROTATION`, check BGR and INVON.
 2. [ ] Backlight, then the `[2nd][UP]` / `[2nd][DOWN]` level
 3. [ ] Keypad (10 × 5 + ON on PA0)
 4. [ ] Storage on the W25Q128 (decided 2026-12-03: IC_GUIDE §5's rotating slots, not internal flash sectors)

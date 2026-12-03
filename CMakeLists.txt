@@ -67,6 +67,8 @@ set(APP_SOURCES
     App/Fonts/jetbrains_mono_20.c
     App/HW/Board/board_boot.c
     App/HW/Board/rev_policy.c
+    App/HW/Display/lcd.c
+    App/HW/Display/lcd_logic.c
     App/HW/Keypad/keypad_map.c
     App/Src/app_init.c
     App/Src/calc_history.c
@@ -138,6 +140,7 @@ set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     App/Inc
     App/HW/Board
+    App/HW/Display
     App/HW/Keypad
     App/Display
 

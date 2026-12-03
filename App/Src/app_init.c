@@ -12,6 +12,7 @@
 #include "app_init.h"
 #include "app_common.h"
 #include "board_boot.h"
+#include "lcd.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "lvgl.h"
@@ -105,6 +106,10 @@ void App_DefaultTask_Run(void)
     char buf[8];
     snprintf(buf, sizeof(buf), "%.2f", 1.5);
     if (buf[0] != '1') Error_Handler();
+
+    /* The panel first: reset, init, a black frame. Without it the calculator
+     * still runs (keys, saving), drawing nothing. */
+    Lcd_Init();
 
     lv_init();
     lv_tick_set_cb(HAL_GetTick);

@@ -34,7 +34,7 @@ set(APP_SOURCES
   src/backlight.c
   src/backlight_seq.c
   src/lcd.c
-  src/lcd_logic.c
+  ../App/HW/Display/lcd_logic.c
   src/keypad.c
   src/keypad_logic.c
   src/qspi.c
@@ -60,6 +60,7 @@ add_executable(neo81_bringup
 target_include_directories(neo81_bringup PRIVATE
   src
   ../App/HW/Board
+  ../App/HW/Display
   ${TP}/cmsis_core/Include
   ${TP}/cmsis_device_h7/Include
   ${TUSB}

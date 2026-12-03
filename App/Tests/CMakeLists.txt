@@ -181,6 +181,8 @@ neo81_ui_test(graph_keys)
 set(HW ${APP}/HW)
 neo81_test(rev_policy     SOURCES ${HW}/Board/rev_policy.c)
 target_include_directories(test_rev_policy PRIVATE ${HW}/Board)
+neo81_test(lcd_logic      SOURCES ${HW}/Display/lcd_logic.c)
+target_include_directories(test_lcd_logic PRIVATE ${HW}/Display)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

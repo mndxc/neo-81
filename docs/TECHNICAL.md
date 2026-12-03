@@ -120,6 +120,9 @@ App/                            ← Custom application code (never touched by Cu
     Board/
       board_boot.c/h            Chip setup CubeMX leaves to firmware: RAM sections, D-cache, REV_ID, LSE, CRS
       rev_policy.c/h            What the silicon revision changes (LSEDRV, CRS sync source); pure
+    Display/
+      lcd.c/h                   The panel over the FMC: reset, ID check, init, flush, Sleep In/Out
+      lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
     Keypad/
       keypad.h                  Key ID enum (the TI-81's matrix numbering) and KeyDefinition_t
       keypad_map.c              Hardware key to token lookup table
@@ -127,7 +130,7 @@ App/                            ← Custom application code (never touched by Cu
       keypad_map.h              Token_t enum and lookup table declaration
   Display/
     lv_conf.h                   LVGL configuration
-    lv_port_disp.c/h            LVGL display port — 320×240 partial strips (panel driver: port in progress)
+    lv_port_disp.c/h            LVGL display port — 320×240 partial strips, flushed through Lcd_Flush()
     lv_port_indev.c/h           LVGL input device port — keypad registration
   Tests/
     CMakeLists.txt              Host test build (see docs/TESTING.md for suite list and counts)
@@ -230,12 +233,32 @@ table, the simulator and the tests are unchanged by the new matrix.
 
 ## Display
 
-The panel's ILI9341-class controller sits on the FMC as a 16-bit 8080 bus
-(command at `0x60000000`, data at `0x60020000`); its driver is part of the
-H743 port (ROADMAP §2, IC_GUIDE §8).
+The panel's ILI9341 sits on the FMC as a 16-bit 8080 bus: command at
+`0x60000000`, data at `0x60020000` (A16 is D/CX). `App/HW/Display/lcd.c`
+drives it; every rule is in IC_GUIDE §8.
 
-LVGL is configured with a 320x240 logical canvas. All application code works
-in landscape coordinates.
+- **Bus:** CubeMX sets the pins and the 80 MHz kernel clock (PLL1Q);
+  `Lcd_Init()` writes FMC_BCR1/BTR1/BWTR1 from `lcd_logic.c` (write 75 ns,
+  read 475 ns, FMCEN set), values the host tests check against the panel's
+  limits. The MPU maps the bank as Device. Only aligned 16-bit writes.
+- **Boot:** RESX pulse (carrier R1 keeps the panel from resetting itself),
+  ID check (RDID4 = 00 93 41; without it the calculator runs blind), the init
+  sequence (`lcd_init_seq`: the vendor's power and gamma, 8080 interface,
+  COLMOD 55h, TEON), Sleep Out 120 ms after the reset, a black frame,
+  Display On. ≈ 130 ms.
+- **Drawing:** LVGL renders a 320 × 240 landscape canvas in 10-row strips;
+  `Lcd_Flush()` rotates each strip into the panel's native 240 × 320 order
+  and writes it through the data register (`lcd_rotate_copy`). Native order
+  keeps the write ahead of the panel's scan, so there is no diagonal tear.
+  `LCD_ROTATION` in `lcd.c` picks which way round (checked at first light).
+- **Not yet:** the CPU writes the pixels; IC_GUIDE §8 rule 6's DMA would need
+  a contiguous source, which the rotation doesn't give (≈ 5.8 ms per full
+  frame either way). Starting large updates on TE (rule 7) waits for a
+  measured tear.
+- **Off:** `Lcd_Sleep()` / `Lcd_Wake()` (Display Off + Sleep In, GRAM kept;
+  the 120 ms spacing enforced) for the low-power off.
+
+All application code works in landscape coordinates.
 
 ---
 

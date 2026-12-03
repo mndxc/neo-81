@@ -62,7 +62,7 @@ The project follows a layered architecture to maximize host-testability.
 graph TD
     subgraph "Hardware Layer"
         HW_B["board_boot.c + rev_policy.c (chip setup)"]
-        HW_D["lv_port_disp.c"]
+        HW_D["lv_port_disp.c + lcd.c + lcd_logic.c (panel over the FMC)"]
         PF["platform_h743.c (implements platform.h)"]
     end
 

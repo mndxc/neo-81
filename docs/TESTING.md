@@ -84,7 +84,8 @@ cannot check the device's heap budget; the hardware checklist does.
 Each H743 driver in `App/HW/<area>/` is a thin HAL wrapper over a pure file
 (register values, decode tables, timing) that builds on the host. The pure
 file has its own suite, under "Board drivers" in `App/Tests/CMakeLists.txt`
-(`test_rev_policy.c`: the silicon-revision rules and CRS values). The HAL
+(`test_rev_policy.c`: the silicon-revision rules and CRS values;
+`test_lcd_logic.c`: FMC timing, the panel's init sequence, the rotation). The HAL
 wrappers are checked by the firmware build only, until the board arrives.
 
 ### Adding a test

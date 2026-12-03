@@ -90,55 +90,10 @@ static void set_window(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1)
 
 static void init_registers(void)
 {
-    /* Power, VCOM and gamma values from EastRising's 8080-16bit demo for the
-     * ER-TFT028A2-4 (_reference/datasheets/ER-TFT028A2-4_buydisplay/
-     * ER-TFT028A2-4_8051_Tutorial.zip), as IC_GUIDE §8 Gotchas asks ("start
-     * from EastRising's sample init"). Deviations, all from IC_GUIDE §8:
-     * F6h = 01 00 00 (the demo sends 01 1D), no B0h, TEON added. */
-    static const uint8_t pwr_b[]   = { 0x00, 0xC3, 0x30 };
-    static const uint8_t pwr_seq[] = { 0x64, 0x03, 0x12, 0x81 };
-    static const uint8_t drv_a[]   = { 0x85, 0x10, 0x79 };
-    static const uint8_t pwr_a[]   = { 0x39, 0x2C, 0x00, 0x34, 0x02 };
-    static const uint8_t pump[]    = { 0x20 };
-    static const uint8_t drv_b[]   = { 0x00, 0x00 };
-    static const uint8_t pwr1[]    = { 0x22 };
-    static const uint8_t pwr2[]    = { 0x11 };
-    static const uint8_t vcom1[]   = { 0x3A, 0x1C };
-    static const uint8_t vcom2[]   = { 0xA9 };
-    static const uint8_t madctl[]  = { 0x08 };              /* BGR, native portrait */
-    static const uint8_t colmod[]  = { 0x55 };              /* 16 bit/px */
-    static const uint8_t frmctr[]  = { 0x00, 0x1B };        /* 70 Hz */
-    static const uint8_t dfc[]     = { 0x0A, 0xA2 };
-    static const uint8_t ifctl[]   = { 0x01, 0x00, 0x00 };  /* system interface, internal clock */
-    static const uint8_t g3[]      = { 0x00 };
-    static const uint8_t gamma[]   = { 0x01 };
-    static const uint8_t pgam[]    = { 0x0F, 0x3F, 0x2F, 0x0C, 0x10, 0x0A, 0x53, 0xD5,
-                                       0x40, 0x0A, 0x13, 0x03, 0x08, 0x03, 0x00 };
-    static const uint8_t ngam[]    = { 0x00, 0x00, 0x10, 0x03, 0x0F, 0x05, 0x2C, 0xA2,
-                                       0x3F, 0x05, 0x0E, 0x0C, 0x37, 0x3C, 0x0F };
-    static const uint8_t teon[]    = { 0x00 };              /* TE mode 1: V-blank only */
-
-    cmd_params(0xCF, pwr_b, 3);
-    cmd_params(0xED, pwr_seq, 4);
-    cmd_params(0xE8, drv_a, 3);
-    cmd_params(0xCB, pwr_a, 5);
-    cmd_params(0xF7, pump, 1);
-    cmd_params(0xEA, drv_b, 2);
-    cmd_params(0xC0, pwr1, 1);
-    cmd_params(0xC1, pwr2, 1);
-    cmd_params(0xC5, vcom1, 2);
-    cmd_params(0xC7, vcom2, 1);
-    cmd_params(0x36, madctl, 1);
-    cmd_params(0x3A, colmod, 1);
-    cmd_params(0xB1, frmctr, 2);
-    cmd_params(0xB6, dfc, 2);
-    cmd_params(0xF6, ifctl, 3);
-    cmd_params(0xF2, g3, 1);
-    cmd_params(0x26, gamma, 1);
-    cmd_params(0xE0, pgam, 15);
-    cmd_params(0xE1, ngam, 15);
-    cmd(0x21);                       /* INVON: the vendor demo uses it for this IPS panel */
-    cmd_params(0x35, teon, 1);
+    /* The calculator's own init sequence (App/HW/Display/lcd_logic.c): the
+     * vendor's power, VCOM and gamma values with IC_GUIDE §8's changes. */
+    for (unsigned i = 0; i < lcd_init_seq_len; i++)
+        cmd_params(lcd_init_seq[i].cmd, lcd_init_seq[i].p, lcd_init_seq[i].n);
 }
 
 static void fill_rect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16_t c)
