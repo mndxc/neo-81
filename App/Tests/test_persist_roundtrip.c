@@ -23,6 +23,7 @@
 #include "unity.h"
 #include "../Inc/persist.h"
 #include "../Inc/calc_engine.h"
+#include "calc_test_ctx.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>
@@ -146,7 +147,7 @@ static void test_validate_invalid(void)
     b.version = PERSIST_VERSION + 1;
     TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "wrong version fails");
 
-    /* Corrupt one variable byte (flip low bit of calc_variables[0]) */
+    /* Corrupt one variable byte (flip low bit of CalcState_Get()->vars[0]) */
     fill_block(&b);
     ((uint8_t *)&b.calc_variables[0])[0] ^= 0x01;
     TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "corrupted variable fails checksum");

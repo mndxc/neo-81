@@ -27,6 +27,7 @@
 #  include "ui_stat.h"
 #endif
 #include "expr_util.h"
+#include "calc_state.h"
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
@@ -73,8 +74,7 @@ static bool sto_mat_commit_whole(void)
     ExprEditor_SetStoPending(false);
     s_sto_mat_dst = 0xFF;
 
-    CalcResult_t r = Calc_Evaluate(ebuf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                   Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), ebuf);
 
     char expr_hist[MAX_EXPR_LEN + 8];
     snprintf(expr_hist, sizeof(expr_hist), "%s->%s", ebuf, mat_names[mat_idx]);
@@ -97,15 +97,15 @@ static bool sto_mat_commit_whole(void)
 #endif
     } else if (r.has_matrix) {
         /* Matrix-to-matrix copy: dimensions follow source */
-        calc_matrices[mat_idx] = calc_matrices[r.matrix_idx];
-        Calc_SetAnsMatrix((double)mat_idx);
+        CalcState_Get()->matrices[mat_idx] = CalcState_Get()->matrices[r.matrix_idx];
+        CalcState_SetAnsMatrix((uint8_t)mat_idx);
         Calc_CommitMatrixToHistory(expr_hist, mat_idx);
         lvgl_lock();
         ui_update_status_bar();
         lvgl_unlock();
     } else {
         /* Scalar fills every element; requires existing dimensions */
-        CalcMatrix_t *m = &calc_matrices[mat_idx];
+        CalcMatrix_t *m = &CalcState_Get()->matrices[mat_idx];
         if (m->rows == 0 || m->cols == 0) {
             CalcHistory_Commit(expr_hist, "ERR:DIMENSION", false, 0, 0, 0);
             lvgl_lock();
@@ -116,7 +116,7 @@ static bool sto_mat_commit_whole(void)
             for (uint8_t ri = 0; ri < m->rows; ri++)
                 for (uint8_t ci = 0; ci < m->cols; ci++)
                     m->data[ri][ci] = r.value;
-            Calc_SetAnsMatrix((double)mat_idx);
+            CalcState_SetAnsMatrix((uint8_t)mat_idx);
             Calc_CommitMatrixToHistory(expr_hist, mat_idx);
             lvgl_lock();
             ui_update_status_bar();
@@ -140,8 +140,7 @@ static bool sto_mat_commit_elem(void)
     ExprEditor_SetStoPending(false);
     s_sto_mat_dst = 0xFF;
 
-    CalcResult_t r = Calc_Evaluate(ebuf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                   Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), ebuf);
 
     char expr_hist[MAX_EXPR_LEN + 16];
     snprintf(expr_hist, sizeof(expr_hist), "%s->%s(%u,%u)",
@@ -173,14 +172,14 @@ static bool sto_mat_commit_elem(void)
         strncpy(result_str, "ERR:DATA TYPE", MAX_RESULT_LEN - 1);
         result_str[MAX_RESULT_LEN - 1] = '\0';
     } else {
-        CalcMatrix_t *m = &calc_matrices[mat_idx];
+        CalcMatrix_t *m = &CalcState_Get()->matrices[mat_idx];
         if (row == 0 || col == 0 || row > m->rows || col > m->cols) {
             strncpy(result_str, "ERR:DIMENSION", MAX_RESULT_LEN - 1);
             result_str[MAX_RESULT_LEN - 1] = '\0';
         } else {
             m->data[row - 1][col - 1] = r.value;
-            Calc_SetAnsScalar(r.value);
-            Calc_FormatResult(r.value, result_str, MAX_RESULT_LEN);
+            CalcState_SetAnsValue(r.value);
+            Calc_FormatResult(CalcState_Get(), r.value, result_str, MAX_RESULT_LEN);
         }
     }
 
@@ -281,8 +280,7 @@ static bool sto_list_commit(void)
     ExprEditor_SetStoPending(false);
     s_sto_list_is_y = 0xFF;
 
-    CalcResult_t r = Calc_Evaluate(ebuf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                   Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), ebuf);
 
     char expr_hist[MAX_EXPR_LEN + 12];
     snprintf(expr_hist, sizeof(expr_hist), "%s->{%c}(%u)",
@@ -320,8 +318,8 @@ static bool sto_list_commit(void)
         else
             Stat_WriteListX(idx, r.value);
 #endif
-        Calc_SetAnsScalar(r.value);
-        Calc_FormatResult(r.value, result_str, MAX_RESULT_LEN);
+        CalcState_SetAnsValue(r.value);
+        Calc_FormatResult(CalcState_Get(), r.value, result_str, MAX_RESULT_LEN);
     }
 
     CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);
@@ -377,8 +375,7 @@ static bool sto_commit_scalar(uint8_t var_idx, const char *dest_str)
     const char *ebuf = ExprEditor_GetBuf();
     ExprEditor_SetStoPending(false);
 
-    CalcResult_t result = Calc_Evaluate(ebuf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                        Calc_GetAngleDegrees());
+    CalcResult_t result = Calc_Evaluate(CalcState_Get(), ebuf);
 
     char result_str[MAX_RESULT_LEN];
     char expr_hist[MAX_EXPR_LEN + 8];
@@ -408,9 +405,9 @@ static bool sto_commit_scalar(uint8_t var_idx, const char *dest_str)
         strncpy(result_str, "ERR:DATA TYPE", MAX_RESULT_LEN - 1);
         result_str[MAX_RESULT_LEN - 1] = '\0';
     } else {
-        calc_variables[var_idx] = result.value;
-        Calc_SetAnsScalar(result.value);
-        Calc_FormatResult(result.value, result_str, MAX_RESULT_LEN);
+        CalcState_Get()->vars[var_idx] = result.value;
+        CalcState_SetAnsValue(result.value);
+        Calc_FormatResult(CalcState_Get(), result.value, result_str, MAX_RESULT_LEN);
     }
 
     CalcHistory_Commit(expr_hist, result_str, false, 0, 0, 0);

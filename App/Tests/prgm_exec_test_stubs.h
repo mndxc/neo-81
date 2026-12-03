@@ -77,9 +77,6 @@ typedef struct {
  * Shared state — defined in test_prgm_exec.c
  *---------------------------------------------------------------------------*/
 extern CalcMode_t current_mode;
-extern double      ans;
-extern bool       ans_is_matrix;
-extern bool       angle_degrees;
 
 extern HistoryEntry_t history[HISTORY_LINE_COUNT];
 extern uint8_t        history_count;
@@ -174,22 +171,6 @@ static inline void CalcHistory_ResetRecallOffset(void) { history_recall_offset =
  *---------------------------------------------------------------------------*/
 static inline void        Calc_SetMode(CalcMode_t m) { current_mode = m; }
 static inline CalcMode_t  Calc_GetMode(void)         { return current_mode; }
-
-/*---------------------------------------------------------------------------
- * Angle getter/setter stubs — operate on the test-owned extern angle_degrees
- * defined in test_prgm_exec.c.  Mirror the API in calculator_core.h.
- *---------------------------------------------------------------------------*/
-static inline void Calc_SetAngleDegrees(bool degrees) { angle_degrees = degrees; }
-static inline bool Calc_GetAngleDegrees(void)          { return angle_degrees; }
-
-/*---------------------------------------------------------------------------
- * ANS getter/setter stubs — operate on the test-owned extern ans/ans_is_matrix
- * defined in test_prgm_exec.c.  Mirror the API in calculator_core.h.
- *---------------------------------------------------------------------------*/
-static inline void  Calc_SetAnsScalar(double value)  { ans = value; ans_is_matrix = false; }
-static inline void  Calc_SetAnsMatrix(double idx)    { ans = idx;   ans_is_matrix = true;  }
-static inline double Calc_GetAns(void)               { return ans; }
-static inline bool  Calc_GetAnsIsMatrix(void)       { return ans_is_matrix; }
 
 /* Calc_ClearExpr — clears the test-owned expression buffer. */
 static inline void Calc_ClearExpr(void) { ExprBuffer_Clear(&expr); }

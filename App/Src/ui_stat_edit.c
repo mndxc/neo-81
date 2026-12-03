@@ -19,6 +19,7 @@
 #include "calculator_core.h"
 #include "ui_shared.h"
 #include "ui_palette.h"
+#include "calc_state.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -58,7 +59,7 @@ static lv_obj_t *stat_edit_down_lbl    = NULL;
 
 static void stat_fmt(double v, char *buf, size_t len)
 {
-    Calc_FormatResult(v, buf, (uint8_t)(len < 255 ? len : 255));
+    Calc_FormatResult(CalcState_Get(), v, buf, (uint8_t)(len < 255 ? len : 255));
 }
 
 /** Load the value at (row, col) into stat_edit_buf.

@@ -164,9 +164,6 @@ extern osMessageQId      keypadQueueHandle;
 extern CalcMode_t  current_mode;
 extern CalcMode_t  return_mode;
 extern bool        insert_mode;
-extern double       ans;
-extern bool        ans_is_matrix;
-extern bool        angle_degrees;
 
 /* These three are defined in expr_editor.c (non-static in HOST_TEST mode) */
 extern bool        sto_pending;
@@ -231,11 +228,6 @@ void ui_update_status_bar(void);
 void ui_refresh_display(void);
 void ui_output_row(uint8_t row_1based, const char *text);
 void format_calc_result(const CalcResult_t *r, char *buf, int buf_size);
-/* ANS API — defined in calculator_core.c, usable from ui_input.c etc. in HOST_TEST */
-void  Calc_SetAnsScalar(double value);
-void  Calc_SetAnsMatrix(double matrix_idx);
-double Calc_GetAns(void);
-bool  Calc_GetAnsIsMatrix(void);
 void handle_history_nav(Token_t t);        /* defined in calculator_core.c */
 void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx); /* defined in calculator_core.c */
 void lvgl_lock(void);

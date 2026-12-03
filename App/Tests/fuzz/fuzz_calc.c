@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "calc_engine.h"
+#include "calc_test_ctx.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
@@ -25,11 +26,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 
     bool param   = (data[0] & 1u) != 0;
     bool degrees = (data[0] & 2u) != 0;
-    CalcResult_t r = Calc_Evaluate(expr, 1.5, param, degrees);
+    CalcResult_t r = eval_expr(expr, 1.5, param, degrees);
 
     if (r.error == CALC_OK && !r.has_matrix) {
         char out[32];
-        Calc_FormatResult(r.value, out, sizeof(out));
+        Calc_FormatResult(CalcState_Get(), r.value, out, sizeof(out));
         if (!isfinite(r.value) || fabs(r.value) >= 1e100 ||
             strlen(out) > 16) {           /* "-1.234567891E-99" is the widest */
             fprintf(stderr, "bad result for \"%s\" (mode %u): %.17g \"%s\"\n",

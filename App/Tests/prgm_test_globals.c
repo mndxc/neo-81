@@ -8,9 +8,6 @@
 #include "prgm_exec_test_stubs.h"
 
 CalcMode_t     current_mode          = MODE_NORMAL;
-double         ans                   = 0.0;
-bool           ans_is_matrix         = false;
-bool           angle_degrees         = false;
 
 HistoryEntry_t history[HISTORY_LINE_COUNT];
 uint8_t        history_count         = 0;

@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "calc_engine.h"
+#include "calc_test_ctx.h"
 
 /* =========================================================================
  * Group 1 — Calc_GetErrorString()
@@ -58,27 +59,27 @@ static void test_error_offset(void)
 {
 
     /* Successful evaluation: error_offset stays 0 */
-    CalcResult_t r = Calc_Evaluate("1+2", 0.0, false, true);
+    CalcResult_t r = eval_expr("1+2", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK, "1+2 succeeds");
     TEST_ASSERT_TRUE_MESSAGE(r.error_offset == 0, "no error => offset 0");
 
     /* Syntax error from unknown character '@' at position 2 ("1+@") */
-    r = Calc_Evaluate("1+@", 0.0, false, true);
+    r = eval_expr("1+@", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error != CALC_OK, "1+@ fails");
     TEST_ASSERT_TRUE_MESSAGE(r.error_offset == 2, "unknown char '@' at byte offset 2");
 
     /* Syntax error at start: '@' at position 0 */
-    r = Calc_Evaluate("@+1", 0.0, false, true);
+    r = eval_expr("@+1", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error != CALC_OK, "@+1 fails");
     TEST_ASSERT_TRUE_MESSAGE(r.error_offset == 0, "unknown char '@' at byte offset 0");
 
     /* Empty expression: no offset info (0) */
-    r = Calc_Evaluate("", 0.0, false, true);
+    r = eval_expr("", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error != CALC_OK, "empty expression fails");
     TEST_ASSERT_TRUE_MESSAGE(r.error_offset == 0, "empty expression offset 0");
 
     /* Division by zero: eval-time error, offset stays 0 */
-    r = Calc_Evaluate("1/0", 0.0, false, true);
+    r = eval_expr("1/0", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DIV_ZERO, "1/0 => CALC_ERR_DIV_ZERO");
     TEST_ASSERT_TRUE_MESSAGE(r.error_offset == 0, "eval-time error offset is 0");
 }
@@ -89,6 +90,7 @@ static void test_error_offset(void)
 
 void setUp(void)
 {
+    CalcContext_Init(CalcState_Get());   /* a fresh calculator for every test */
 }
 
 void tearDown(void) {}

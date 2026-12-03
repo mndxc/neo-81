@@ -12,11 +12,12 @@
 #include "persist.h"
 #include <string.h>
 #ifndef HOST_TEST
-#  include "calc_engine.h"      /* calc_variables, calc_matrices, Calc_Set/GetNotationMode, Calc_Set/GetDecimalMode, Calc_GetAns, Calc_SetAnsScalar, Calc_Get/SetAngleDegrees */
+#  include "calc_engine.h"
 #  include "ui_mode.h"          /* UiMode_GetCommittedArray, UiMode_RestoreCommittedArray, MODE_ROW_COUNT */
 #  include "graph.h"            /* Graph_GetState, Graph_Set*, Graph_GetEquationBuf, … */
 #  include "graph_ui_range.h"   /* graph_ui_get_zoom_x_fact, graph_ui_set_zoom_facts */
 #  include "ui_stat.h"          /* Stat_GetData, Stat_GetResults, Stat_SetData */
+#include "calc_state.h"
 #endif
 
 /*---------------------------------------------------------------------------
@@ -129,9 +130,9 @@ static void build_graph_state(PersistBlock_t *out)
 static void build_matrix_state(PersistBlock_t *out)
 {
     for (int m = 0; m < 3; m++) {
-        out->matrix.rows[m] = calc_matrices[m].rows;
-        out->matrix.cols[m] = calc_matrices[m].cols;
-        memcpy(out->matrix.data[m], calc_matrices[m].data,
+        out->matrix.rows[m] = CalcState_Get()->matrices[m].rows;
+        out->matrix.cols[m] = CalcState_Get()->matrices[m].cols;
+        memcpy(out->matrix.data[m], CalcState_Get()->matrices[m].data,
                CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM * sizeof(double));
     }
 }
@@ -182,9 +183,9 @@ static void apply_matrix_state(const PersistBlock_t *block)
     for (int m = 0; m < 3; m++) {
         uint8_t rows = block->matrix.rows[m];
         uint8_t cols = block->matrix.cols[m];
-        calc_matrices[m].rows = (rows >= 1 && rows <= CALC_MATRIX_MAX_DIM) ? rows : 3;
-        calc_matrices[m].cols = (cols >= 1 && cols <= CALC_MATRIX_MAX_DIM) ? cols : 3;
-        memcpy(calc_matrices[m].data, block->matrix.data[m],
+        CalcState_Get()->matrices[m].rows = (rows >= 1 && rows <= CALC_MATRIX_MAX_DIM) ? rows : 3;
+        CalcState_Get()->matrices[m].cols = (cols >= 1 && cols <= CALC_MATRIX_MAX_DIM) ? cols : 3;
+        memcpy(CalcState_Get()->matrices[m].data, block->matrix.data[m],
                CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM * sizeof(double));
     }
 }
@@ -262,8 +263,8 @@ void Persist_BuildBlock(PersistBlock_t *out)
 {
     memset(out, 0, sizeof(*out));
 
-    memcpy(out->calc_variables, calc_variables, sizeof(calc_variables));
-    out->ans = Calc_GetAns();
+    memcpy(out->calc_variables, CalcState_Get()->vars, sizeof(CalcState_Get()->vars));
+    out->ans = CalcState_Get()->ans;
 
     out->graph_ver  = GRAPH_PERSIST_VERSION;
     out->stat_ver   = STAT_PERSIST_VERSION;
@@ -286,14 +287,14 @@ void Persist_BuildBlock(PersistBlock_t *out)
  */
 void Persist_ApplyBlock(const PersistBlock_t *block)
 {
-    memcpy(calc_variables, block->calc_variables, sizeof(calc_variables));
-    Calc_SetAnsScalar(block->ans);
+    memcpy(CalcState_Get()->vars, block->calc_variables, sizeof(CalcState_Get()->vars));
+    CalcState_SetAnsValue(block->ans);
     UiMode_RestoreCommittedArray(block->mode.committed, MODE_ROW_COUNT);
 
     /* Re-derive state computed from mode.committed */
-    Calc_SetNotationMode(block->mode.committed[0]);
-    Calc_SetDecimalMode(block->mode.committed[1]);
-    Calc_SetAngleDegrees(block->mode.committed[2] == 1);
+    CalcState_Get()->notation = (uint8_t)(block->mode.committed[0]);
+    CalcState_Get()->decimal_mode = (uint8_t)(block->mode.committed[1]);
+    CalcState_Get()->degrees = block->mode.committed[2] == 1;
 
     apply_graph_state(block);
     apply_matrix_state(block);
@@ -330,7 +331,7 @@ void Persist_Reset(void)
     }
 
     /* All other fields (variables, equations, stat, mode) remain zeroed:
-     * – calc_variables[27] = 0  → A–Z, θ all zero
+     * – CalcState_Get()->vars[27] = 0  → A–Z, θ all zero
      * – ans = 0
      * – mode_committed[8] = 0  → all row-0: Normal/Float/Radian/Function/Connected/Sequential/GridOff/Rect
      * – matrix_data = 0        → all matrix elements zero

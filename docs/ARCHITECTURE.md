@@ -52,7 +52,8 @@ graph TD
     end
 
     subgraph "Application Core (Host-Testable)"
-        CE["calc_engine.c (Math Engine)"]
+        CE["calc_engine.c (Math Engine, stateless)"]
+        CST["calc_state.c (the CalcContext_t: variables, matrices, ANS, MODE)"]
         CS["calc_stat.c (Statistical Math)"]
         CH["calc_history.c (History Ring Buffer)"]
         EU["expr_util.c (Buffer Logic)"]
@@ -70,6 +71,8 @@ graph TD
     HW_K --> CC
     CC --> GUI
     CC --> CE
+    CC --> CST
+    CE -. "context passed in" .- CST
     CC --> CS
     CC --> EU
     CC --> PE
@@ -112,11 +115,12 @@ Execute_Token()  [calculator_core.c]
     │  builds expression[] string character by character
     │
     ▼  (on ENTER)
-Calc_Evaluate()  [calc_engine.c]
+Calc_Evaluate(CalcState_Get(), expr)  [calc_engine.c]
     │
-    ├─ Tokenize()       infix string → TokenList_t
-    ├─ ShuntingYard()   infix tokens → postfix (RPN) tokens
-    └─ EvaluateRPN()    postfix tokens → CalcResult_t (float or matrix)
+    ├─ Tokenize()        infix string → tokens (variables read from the context)
+    ├─ ImplicitMulPass() implied multiplication
+    ├─ ShuntingYard()    infix → postfix, TI-81 order of evaluation
+    └─ EvaluateRPN()     postfix → CalcResult_t (number or matrix)
 ```
 
 ---
@@ -129,4 +133,4 @@ How to add a new feature screen and which modules own which modes: [TECHNICAL.md
 
 ## Adding a New Math Function
 
-Four-step procedure (keypad_map.h → keypad_map.c → calculator_core.c → calc_engine.c): [TECHNICAL.md — Adding New Functions](TECHNICAL.md#adding-new-functions).
+Four-step procedure (keypad_map.h → keypad_map.c → key_text.c → calc_engine.c): [TECHNICAL.md — Adding New Functions](TECHNICAL.md#adding-new-functions).

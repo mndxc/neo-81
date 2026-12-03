@@ -3,12 +3,13 @@
  * @brief   Pure statistical math layer — 1-Var, regressions, sort, clear.
  *
  * No LVGL, HAL, or RTOS dependencies. Operates only on StatData_t /
- * StatResults_t; writes regression coefficients to calc_variables per TI-81
- * convention (a → calc_variables[0], b → calc_variables[1]).
+ * StatResults_t; writes regression coefficients to CalcState_Get()->vars per TI-81
+ * convention (a → CalcState_Get()->vars[0], b → CalcState_Get()->vars[1]).
  */
 
 #include "calc_stat.h"
-#include "calc_engine.h"   /* calc_variables */
+#include "calc_engine.h"   /* CalcState_Get()->vars */
+#include "calc_state.h"
 #include <math.h>
 #include <string.h>
 
@@ -112,8 +113,8 @@ bool CalcStat_ComputeLinReg(const StatData_t *d, StatResults_t *r)
     r->last_model = 0;
 
     /* TI-81 convention: store a in variable A (index 0), b in variable B (index 1) */
-    calc_variables[0] = intercept;
-    calc_variables[1] = slope;
+    CalcState_Get()->vars[0] = intercept;
+    CalcState_Get()->vars[1] = slope;
 
     return true;
 }
@@ -138,8 +139,8 @@ bool CalcStat_ComputeLnReg(const StatData_t *d, StatResults_t *r)
     r->reg_b = slope;
     r->reg_r = rval;
     r->last_model = 1;
-    calc_variables[0] = intercept;
-    calc_variables[1] = slope;
+    CalcState_Get()->vars[0] = intercept;
+    CalcState_Get()->vars[1] = slope;
     return true;
 }
 
@@ -163,8 +164,8 @@ bool CalcStat_ComputeExpReg(const StatData_t *d, StatResults_t *r)
     r->reg_b = exp(slope);
     r->reg_r = rval;
     r->last_model = 2;
-    calc_variables[0] = r->reg_a;
-    calc_variables[1] = r->reg_b;
+    CalcState_Get()->vars[0] = r->reg_a;
+    CalcState_Get()->vars[1] = r->reg_b;
     return true;
 }
 
@@ -189,8 +190,8 @@ bool CalcStat_ComputePwrReg(const StatData_t *d, StatResults_t *r)
     r->reg_b = slope;
     r->reg_r = rval;
     r->last_model = 3;
-    calc_variables[0] = r->reg_a;
-    calc_variables[1] = slope;
+    CalcState_Get()->vars[0] = r->reg_a;
+    CalcState_Get()->vars[1] = slope;
     return true;
 }
 

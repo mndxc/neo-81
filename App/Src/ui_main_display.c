@@ -64,6 +64,7 @@
 #  include "calc_mode_topology.h"
 #endif
 #include "ui_main_display.h"
+#include "calc_state.h"
 #include <assert.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -108,11 +109,11 @@ void UiDisplay_PushMatrixToRing(uint8_t mat_idx,
                                 uint8_t *rows_cache_out)
 {
     uint8_t ring_idx = (uint8_t)(matrix_ring_write_count % MATRIX_RING_COUNT);
-    matrix_ring[ring_idx]           = calc_matrices[mat_idx];
+    matrix_ring[ring_idx]           = CalcState_Get()->matrices[mat_idx];
     matrix_ring_gen_table[ring_idx] = matrix_ring_write_count;
     *ring_idx_out   = ring_idx;
     *ring_gen_out   = matrix_ring_write_count;
-    *rows_cache_out = calc_matrices[mat_idx].rows;
+    *rows_cache_out = CalcState_Get()->matrices[mat_idx].rows;
     matrix_ring_write_count++;
 }
 
@@ -303,12 +304,12 @@ void cursor_render(lv_obj_t *box, lv_obj_t *inner,
  */
 void format_calc_result(const CalcResult_t *r, char *buf, int buf_size)
 {
-    Calc_FormatResultStr(r, buf, buf_size);
+    Calc_FormatResultStr(CalcState_Get(), r, buf, buf_size);
     if (r->error == CALC_OK) {
         if (r->has_matrix) {
-            Calc_SetAnsMatrix((double)r->matrix_idx);
+            CalcState_SetAnsMatrix((uint8_t)r->matrix_idx);
         } else {
-            Calc_SetAnsScalar(r->value);
+            CalcState_SetAnsValue(r->value);
         }
     }
 }
@@ -354,7 +355,7 @@ static void matrix_col_widths(const CalcMatrix_t *m,
     for (int r = 0; r < (int)m->rows; r++) {
         for (int c = 0; c < (int)m->cols; c++) {
             char cell[12];
-            Calc_FormatResult(m->data[r][c], cell, sizeof(cell));
+            Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
             cell[8] = '\0';
             uint8_t len = (uint8_t)strlen(cell);
             if (len > widths[c]) widths[c] = len;
@@ -383,7 +384,7 @@ static void matrix_format_row(const CalcMatrix_t *m, int row_idx,
     for (int c = 0; c < (int)m->cols && pos < (int)sizeof(full) - 2; c++) {
         if (c > 0) full[pos++] = ' ';
         char cell[12];
-        Calc_FormatResult(m->data[row_idx][c], cell, sizeof(cell));
+        Calc_FormatResult(CalcState_Get(), m->data[row_idx][c], cell, sizeof(cell));
         cell[8] = '\0';
         int cl = (int)strlen(cell);
         int cw = (int)widths[c];

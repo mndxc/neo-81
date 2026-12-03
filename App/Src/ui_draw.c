@@ -24,6 +24,7 @@
 #include "graph.h"
 #include "graph_draw.h"
 #include "ui_palette.h"
+#include "calc_state.h"
 #include <string.h>
 
 /*---------------------------------------------------------------------------
@@ -214,7 +215,7 @@ static double eval_draw_arg(const char *start, const char *end)
     if (len == 0 || len >= sizeof(buf)) return 0.0;
     memcpy(buf, start, len);
     buf[len] = '\0';
-    CalcResult_t r = Calc_Evaluate(buf, Calc_GetAns(), Calc_GetAnsIsMatrix(), Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), buf);
     return (r.error == CALC_OK && !r.has_matrix) ? r.value : 0.0;
 }
 

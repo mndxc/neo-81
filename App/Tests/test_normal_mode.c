@@ -11,7 +11,7 @@
  *
  * Testing strategy:
  *   - Call handle_normal_mode(TOKEN_*) directly; inspect shared state.
- *   - Observables: expression[], expr_len, cursor_pos, ans, ans_is_matrix,
+ *   - Observables: expression[], expr_len, cursor_pos, CalcState_Get()->ans, CalcState_Get()->ans_is_matrix,
  *     history[], history_count, history_recall_offset, sto_pending,
  *     insert_mode, current_mode.
  *   - All LVGL / RTOS calls are no-ops (see calculator_core_test_stubs.h).
@@ -33,6 +33,7 @@
 #include "prgm_exec.h"
 #include "calculator_core_test_stubs.h"
 #include "ui_input.h"
+#include "calc_test_ctx.h"
 
 /* Compatibility aliases: the shared expression buffer is now ExprBuffer_t expr
  * (defined in calculator_core.c, declared extern via calculator_core_test_stubs.h).
@@ -57,10 +58,10 @@ extern int8_t         history_recall_offset;
 /** Full state reset — call before each test group. */
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
-    ans                   = 0.0;
-    ans_is_matrix         = false;
-    angle_degrees         = true;
+    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
+    CalcState_Get()->ans                   = 0.0;
+    CalcState_Get()->ans_is_matrix         = false;
+    CalcState_Get()->degrees         = true;
     current_mode          = MODE_NORMAL;
     return_mode           = MODE_NORMAL;
     insert_mode           = false;
@@ -140,7 +141,7 @@ static void test_digit_key(void)
 
     /* 7. Digit does not auto-prepend ANS on empty expression */
     reset_state();
-    ans = 42.0;
+    CalcState_Get()->ans = 42.0;
     handle_normal_mode(TOKEN_7);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(expr.buf, "7") == 0, "digit: no ANS prepend on digit");
 }
@@ -160,14 +161,14 @@ static void test_arithmetic_op(void)
 
     /* 1. ADD on empty expression prepends ANS */
     reset_state();
-    ans = 5.0;
+    CalcState_Get()->ans = 5.0;
     handle_normal_mode(TOKEN_ADD);
     TEST_ASSERT_TRUE_MESSAGE(strncmp(expr.buf, "ANS", 3) == 0, "arith: ADD on empty prepends ANS");
     TEST_ASSERT_TRUE_MESSAGE(expr.buf[3] == '+',               "arith: ADD inserts '+' after ANS");
 
     /* 2. SUB on empty expression prepends ANS */
     reset_state();
-    ans = 3.0;
+    CalcState_Get()->ans = 3.0;
     handle_normal_mode(TOKEN_SUB);
     TEST_ASSERT_TRUE_MESSAGE(strncmp(expr.buf, "ANS", 3) == 0, "arith: SUB on empty prepends ANS");
     TEST_ASSERT_TRUE_MESSAGE(expr.buf[3] == '-',               "arith: SUB inserts '-' after ANS");
@@ -310,7 +311,7 @@ static void test_history_nav(void)
     handle_normal_mode(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1,                                  "nav: ENTER increments history_count");
     TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "2+3") == 0,      "nav: ENTER stores expression");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 5.0),                                              "nav: ENTER evaluates 2+3=5");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 5.0),                                              "nav: ENTER evaluates 2+3=5");
     TEST_ASSERT_TRUE_MESSAGE(expr_len == 0,                                                "nav: ENTER clears expression");
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetRecallOffset() == 0,                           "nav: ENTER resets recall offset");
 
@@ -320,7 +321,7 @@ static void test_history_nav(void)
     handle_normal_mode(TOKEN_ENTER);
     handle_normal_mode(TOKEN_ENTER);   /* empty expr, re-evaluate "4*4" */
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 2,    "nav: ENTER empty re-eval increments history again");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 16.0),      "nav: ENTER empty re-eval result correct");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 16.0),      "nav: ENTER empty re-eval result correct");
 
     /* 3. UP recalls last history entry */
     reset_state();
@@ -386,13 +387,13 @@ static void test_history_nav(void)
     reset_state();
     load_expr("3*3");
     handle_normal_mode(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 9.0), "nav: ENTER evaluates 3*3=9");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 9.0), "nav: ENTER evaluates 3*3=9");
 
     /* 12. ANS is updated after ENTER */
     reset_state();
     load_expr("6+6");
     handle_normal_mode(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 12.0), "nav: ans updated after ENTER 6+6=12");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 12.0), "nav: ans updated after ENTER 6+6=12");
 
     /* 13. History expression matches what was typed */
     reset_state();
@@ -456,7 +457,7 @@ static void test_sto_key(void)
 
     /* 2. STO on empty expression prepends ANS first */
     reset_state();
-    ans = 7.0;
+    CalcState_Get()->ans = 7.0;
     handle_normal_mode(TOKEN_STO);
     TEST_ASSERT_TRUE_MESSAGE(strncmp(expr.buf, "ANS", 3) == 0, "sto: STO on empty prepends ANS");
     TEST_ASSERT_TRUE_MESSAGE(sto_pending == true,                "sto: sto_pending set after ANS prepend");
@@ -585,16 +586,16 @@ static void test_expr_building(void)
     handle_normal_mode(TOKEN_ADD);
     handle_normal_mode(TOKEN_5);
     handle_normal_mode(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 9.0), "build: 4+5 evaluates to 9");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 9.0), "build: 4+5 evaluates to 9");
 
     /* 2. sin(0) = 0 (radian mode from reset_state) */
     reset_state();
-    angle_degrees = false;
+    CalcState_Get()->degrees = false;
     handle_normal_mode(TOKEN_SIN);
     handle_normal_mode(TOKEN_0);
     handle_normal_mode(TOKEN_R_PAR);
     handle_normal_mode(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 0.0), "build: sin(0)=0");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 0.0), "build: sin(0)=0");
 
     /* 3. ANS is used in subsequent expression */
     reset_state();
@@ -603,7 +604,7 @@ static void test_expr_building(void)
     handle_normal_mode(TOKEN_ADD);   /* empty expr → ANS prepended */
     handle_normal_mode(TOKEN_5);
     handle_normal_mode(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 15.0), "build: ANS+5=15 (ANS=10)");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 15.0), "build: ANS+5=15 (ANS=10)");
 
     /* 4. STO + variable letter stores the value */
     reset_state();
@@ -722,7 +723,7 @@ static void test_graph_mode_accessors(void)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
- *   - STO→[M] fills all elements with the scalar; sets ans_is_matrix=true and ans=matrix index.
+ *   - STO→[M] fills all elements with the scalar; sets CalcState_Get()->ans_is_matrix=true and CalcState_Get()->ans=matrix index.
  *   - STO→[M](r,c) stores the scalar to the specified cell (1-based row/col); updates ans to scalar.
  *   - Dimension errors (0×0 matrix, out-of-range row/col) commit an ERR history entry, no crash.
  *   - STO→Y_VARS clears sto_pending, clears the expr buffer, and opens MODE_YVARS_MENU.
@@ -749,27 +750,27 @@ static void test_sto_matrix_yvars(void)
 
     /* 3. STO+MTRX_A+ENTER fills all matrix elements with scalar (DIMENSION guard) */
     reset_state();
-    calc_matrices[0].rows = 2;
-    calc_matrices[0].cols = 2;
+    CalcState_Get()->matrices[0].rows = 2;
+    CalcState_Get()->matrices[0].cols = 2;
     load_expr("7");
     handle_normal_mode(TOKEN_STO);
     handle_sto_pending(TOKEN_MTRX_A);
     handle_sto_pending(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(sto_pending == false,
           "sto_mat: whole-matrix STO clears sto_pending");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(calc_matrices[0].data[0][0], 7.0),
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[0][0], 7.0),
           "sto_mat: element (0,0) filled with 7");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(calc_matrices[0].data[1][1], 7.0),
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[1][1], 7.0),
           "sto_mat: element (1,1) filled with 7");
-    TEST_ASSERT_TRUE_MESSAGE(ans_is_matrix == true,
+    TEST_ASSERT_TRUE_MESSAGE(CalcState_Get()->ans_is_matrix == true,
           "sto_mat: ANS becomes matrix after whole-matrix STO");
-    TEST_ASSERT_TRUE_MESSAGE((int)ans == 0,
+    TEST_ASSERT_TRUE_MESSAGE((int)CalcState_Get()->ans == 0,
           "sto_mat: ANS matrix index is 0 ([A])");
 
     /* 4. STO+MTRX_A+ENTER on uninitialized matrix commits ERR:DIMENSION */
     reset_state();
-    calc_matrices[0].rows = 0;
-    calc_matrices[0].cols = 0;
+    CalcState_Get()->matrices[0].rows = 0;
+    CalcState_Get()->matrices[0].cols = 0;
     load_expr("9");
     handle_normal_mode(TOKEN_STO);
     handle_sto_pending(TOKEN_MTRX_A);
@@ -781,9 +782,9 @@ static void test_sto_matrix_yvars(void)
 
     /* 5. STO→[A](r,c): full element sequence stores scalar to correct cell */
     reset_state();
-    calc_matrices[0].rows = 3;
-    calc_matrices[0].cols = 3;
-    calc_matrices[0].data[0][1] = 0.0;   /* row=1, col=2 → index [0][1] */
+    CalcState_Get()->matrices[0].rows = 3;
+    CalcState_Get()->matrices[0].cols = 3;
+    CalcState_Get()->matrices[0].data[0][1] = 0.0;   /* row=1, col=2 → index [0][1] */
     load_expr("42");
     handle_normal_mode(TOKEN_STO);
     handle_sto_pending(TOKEN_MTRX_A);
@@ -795,15 +796,15 @@ static void test_sto_matrix_yvars(void)
     handle_sto_pending(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(sto_pending == false,
           "sto_elem: element STO clears sto_pending");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(calc_matrices[0].data[0][1], 42.0),
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[0][1], 42.0),
           "sto_elem: element [1][2] stores 42");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(ans, 42.0),
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 42.0),
           "sto_elem: ANS becomes stored scalar");
 
     /* 6. Element STO out of bounds gives ERR:DIMENSION in history */
     reset_state();
-    calc_matrices[0].rows = 2;
-    calc_matrices[0].cols = 2;
+    CalcState_Get()->matrices[0].rows = 2;
+    CalcState_Get()->matrices[0].cols = 2;
     load_expr("1");
     handle_normal_mode(TOKEN_STO);
     handle_sto_pending(TOKEN_MTRX_A);
@@ -818,8 +819,8 @@ static void test_sto_matrix_yvars(void)
 
     /* 7. STO→[A](row,col) history expression contains the element address */
     reset_state();
-    calc_matrices[1].rows = 2;
-    calc_matrices[1].cols = 2;
+    CalcState_Get()->matrices[1].rows = 2;
+    CalcState_Get()->matrices[1].cols = 2;
     load_expr("5");
     handle_normal_mode(TOKEN_STO);
     handle_sto_pending(TOKEN_MTRX_B);

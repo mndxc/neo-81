@@ -155,7 +155,7 @@ typedef struct {
 
 /**
  * @brief Cached postfix (RPN) form of a Y= equation.
- *        Produced by Calc_PrepareGraphEquation(); evaluated by Calc_EvalGraphEquation().
+ *        The postfix half of a ParsedExpr_t.
  *        Stores MATH_VAR_X tokens so X is substituted at evaluation time, not at
  *        parse time — allows the postfix to be reused across all pixel columns.
  */
@@ -192,269 +192,91 @@ typedef struct {
 } ParsedExpr_t;
 
 /*---------------------------------------------------------------------------
- * Variable storage
+ * Calculator context
  *--------------------------------------------------------------------------*/
 
-/* Direct write to either array is safe: no internal cached state depends on
- * their contents. Write sites outside calc_engine.c: calc_stat.c (regression
- * results → [0]/[1]), ui_sto.c (STO token), graph.c (polar/parametric cursor
- * coords: R, θ, X, Y), prgm_exec.c (IS>/DS< counters, prgm STO), ui_prgm.c
- * (graph-Input X/Y), persist.c (restore on load). Callers that store to
- * calc_variables[] are responsible for calling Calc_ClearHistory() if the
- * change should be reflected in the history display. */
+#define CALC_VAR_COUNT  27   /* A–Z, then θ */
+#define CALC_VAR_THETA  26
 
-/** User variable storage — A through Z, indexed by (ch - 'A'); [26] = θ. */
-extern double calc_variables[27];
+/**
+ * @brief Everything an evaluation reads or writes: the user's variables and
+ *        matrices, ANS, the MODE settings, and where to find Y= and stat data.
+ *
+ * The engine has no globals; every call takes a context. The firmware has
+ * one (CalcState_Get()); a test makes its own with CalcContext_Init().
+ * Evaluation writes to it: R>P stores R and θ, P>R stores X and Y, and a
+ * matrix result goes to matrices[3]. It does not update ANS: that is the
+ * caller's decision.
+ */
+typedef struct {
+    double       vars[CALC_VAR_COUNT];           /* A–Z by (letter - 'A'); θ at CALC_VAR_THETA */
+    CalcMatrix_t matrices[CALC_MATRIX_COUNT];    /* [A] [B] [C]; [3] holds the last matrix result */
+    double       ans;                            /* scalar, or the matrix index when ans_is_matrix */
+    bool         ans_is_matrix;
 
-/** Matrix storage — [A]=0, [B]=1, [C]=2, ANS=3.
- *  INVARIANT: calc_matrices[3] (ANS) is transient — it is never written to FLASH.
- *  Do not rely on its value surviving a power cycle or a Persist_Reset() call. */
-extern CalcMatrix_t calc_matrices[CALC_MATRIX_COUNT];
+    bool         degrees;                        /* MODE: Deg (true) or Rad */
+    uint8_t      decimal_mode;                   /* MODE: 0 Float, 1..10 Fix 0..9 */
+    uint8_t      notation;                       /* MODE: 0 Normal, 1 Sci, 2 Eng */
 
+    const char (*y_equations)[64];               /* Y₁..Y₄ text for Y references, or NULL */
+    uint8_t      y_count;
+    double     (*stat_x)(int n);                 /* {x}(n), 1-based, or NULL */
+    double     (*stat_y)(int n);                 /* {y}(n), 1-based, or NULL */
+    int        (*stat_len)(void);
+
+    /* Engine workspace, not state: kept here so an evaluation needs little stack. */
+    uint8_t      y_depth;
+    ParsedExpr_t work[2];                        /* [0] Calc_Evaluate, [1] a Y reference */
+} CalcContext_t;
+
+/** Zeroed variables, 3×3 zero matrices, Float, Normal, Radian, nothing registered. */
+void CalcContext_Init(CalcContext_t *ctx);
 
 /*---------------------------------------------------------------------------
- * Function declarations
+ * Evaluation
  *--------------------------------------------------------------------------*/
 
 /**
- * @brief Registers the Y= equation string array so that Y₁–Y₄ references in
- *        expressions can be evaluated recursively.
+ * @brief Parse and evaluate an expression, e.g. "3.76/(-7.9+√5)+2log 45".
  *
- * Must be called once at startup, passing a pointer to
- * graph_state.equations[][64].  In HOST_TEST builds the pointer can be NULL
- * — references then evaluate to 0.
- *
- * @param eqs    Pointer to an array of GRAPH_NUM_EQ strings (each [64] bytes)
- * @param count  Number of valid equation slots (must be <= GRAPH_NUM_EQ)
+ * X is the stored variable X. On a syntax error, error_offset is the byte
+ * where the parser stopped.
  */
-void Calc_RegisterYEquations(const char (*eqs)[64], uint8_t count);
+CalcResult_t Calc_Evaluate(CalcContext_t *ctx, const char *expr);
+
+/** @brief As Calc_Evaluate, with X = x_val (graph trace, DrawF). */
+CalcResult_t Calc_EvaluateAt(CalcContext_t *ctx, const char *expr, double x_val);
 
 /**
- * @brief Registers stat list accessor callbacks so that {x}(n) / {y}(n)
- *        can be evaluated without coupling calc_engine to the UI stat layer.
- *        Pass NULL to disable; evaluates to CALC_ERR_DOMAIN when not registered.
- *
- * @param get_x   Returns list_x value at 1-based index n
- * @param get_y   Returns list_y value at 1-based index n
- * @param get_len Returns number of valid data points
+ * @brief Parse once, for an expression evaluated many times (a graph: 240
+ *        columns). Variables are read now; X and (with param_mode) T are
+ *        left as placeholders for Calc_Eval.
  */
-void Calc_RegisterStatAccessors(double (*get_x)(int n),
-                                 double (*get_y)(int n),
-                                 int   (*get_len)(void));
+CalcError_t Calc_Parse(const CalcContext_t *ctx, const char *expr, bool param_mode,
+                       ParsedExpr_t *out);
+
+/** @brief Evaluate a parsed expression with X = x_val and T = t_val. */
+CalcResult_t Calc_Eval(CalcContext_t *ctx, const ParsedExpr_t *parsed,
+                       double x_val, double t_val);
+
+/*---------------------------------------------------------------------------
+ * Display
+ *--------------------------------------------------------------------------*/
 
 /**
- * @brief Evaluates an infix expression string.
- *
- * @param expr           Null-terminated infix expression e.g. "3+sin(45)*2"
- * @param ans            Current ANS value. Holds a scalar result normally, or a
- *                       matrix slot index (cast to double) when ans_is_matrix is true.
- * @param ans_is_matrix  True when the previous result was a matrix stored in
- *                       calc_matrices[3]. Causes "ANS" to tokenize as MATH_MATRIX_VAL
- *                       rather than MATH_NUMBER.
- * @param angle_degrees  True for degrees, false for radians
- * @return               CalcResult_t containing value or error
+ * @brief A number as the TI-81 shows it in the context's MODE: 10 digits,
+ *        leading zero dropped (.5), Sci/Eng/Fix as set (guidebook p. 1-15).
  */
-CalcResult_t Calc_Evaluate(const char *expr, double ans, bool ans_is_matrix,
-                            bool angle_degrees);
+void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len);
 
 /**
- * @brief Formats a double result into a clean display string.
- *
- * Produces integers without decimal points, trims trailing zeros,
- * and switches to scientific notation for very large or small values.
- *
- * @param value   Float to format
- * @param buf     Output buffer
- * @param buf_len Buffer size
+ * @brief A result as text: the error message, a matrix as rows "[1 2]\n[3 4]",
+ *        or the number. Does not touch ANS.
  */
-void Calc_FormatResult(double value, char *buf, uint8_t buf_len);
+void Calc_FormatResultStr(const CalcContext_t *ctx, const CalcResult_t *r,
+                          char *buf, int buf_size);
 
-/**
- * @brief Formats a CalcResult_t into a display string (pure — no ANS side-effect).
- *
- * For error results: copies r->error_msg into buf.
- * For matrix results: produces a newline-separated grid "[a b c]\n[d e f]...".
- * For scalar results: calls Calc_FormatResult on r->value.
- *
- * Does NOT update ANS or ans_is_matrix — that is the caller's responsibility.
- * Use this from Application Core modules (e.g. prgm_exec.c) that must not
- * depend on the UI Logic layer.  calculator_core.c's format_calc_result()
- * wraps this and additionally updates ANS.
- *
- * @param r        Result from Calc_Evaluate or Calc_Eval
- * @param buf      Output buffer
- * @param buf_size Buffer size in bytes
- */
-void Calc_FormatResultStr(const CalcResult_t *r, char *buf, int buf_size);
-
-/**
- * @brief Sets the decimal display mode used by Calc_FormatResult.
- *
- * @param mode  0 = Float (auto), 1 = Fix 0, 2 = Fix 1, … 10 = Fix 9.
- *              Matches mode_committed[1] from the MODE screen directly.
- */
-void Calc_SetDecimalMode(uint8_t mode);
-uint8_t Calc_GetDecimalMode(void);
-
-/**
- * @brief Sets the notation mode used by Calc_FormatResult.
- *
- * @param mode  0 = Normal, 1 = Sci, 2 = Eng.
- *              Matches mode_committed[0] from the MODE screen directly.
- */
-void Calc_SetNotationMode(uint8_t mode);
-uint8_t Calc_GetNotationMode(void);
-
-/**
- * @brief Returns the TI-81 error string for an error code, e.g. "ERROR 06 SYNTAX".
- *
- * The returned pointer is to a string literal — do not free or modify it.
- * CALC_OK returns an empty string "".
- */
+/** @brief "ERROR 06 SYNTAX" and so on; "" for CALC_OK. */
 const char *Calc_GetErrorString(CalcError_t err);
-
-/**
- * @brief Evaluates an infix expression with a specific value substituted for X.
- *
- * Used by the graphing subsystem — the graph x coordinate overrides whatever
- * is stored in calc_variables['X'-'A'] for the duration of this call.
- *
- * @param expr          Null-terminated infix expression in terms of x
- * @param x_val         Value to substitute for the variable x/X
- * @param ans           Current ANS value substituted for "ANS" in expression
- * @param angle_degrees True for degrees, false for radians
- * @return              CalcResult_t containing value or error
- */
-CalcResult_t Calc_EvaluateAt(const char *expr, double x_val,
-                              double ans, bool angle_degrees);
-
-/**
- * @brief Compiles a Y= equation string into a cached postfix form.
- *
- * Runs Tokenize + ImplicitMulPass + ShuntingYard once per equation. The
- * resulting GraphEquation_t can be passed to Calc_EvalGraphEquation() for
- * each pixel column, avoiding repeated parsing on every call.
- *
- * MATH_VAR_X tokens in the output are placeholders; the actual x value is
- * supplied at evaluation time by Calc_EvalGraphEquation().
- *
- * @param expr  Null-terminated infix expression (e.g. "sin(X)")
- * @param ans   ANS value to bake in for any "ANS" reference in the expression
- * @param out   Output postfix cache — must not be NULL
- * @return      CALC_OK, or an error code if the expression is invalid
- */
-CalcError_t Calc_PrepareGraphEquation(const char *expr, double ans,
-                                      GraphEquation_t *out);
-
-/**
- * @brief Evaluates a pre-compiled graph equation at a specific x coordinate.
- *
- * Calls EvaluateRPN on the cached postfix, substituting x_val for every
- * MATH_VAR_X token. No string parsing or shunting-yard conversion is done.
- *
- * @param eq            Postfix cache produced by Calc_PrepareGraphEquation()
- * @param x_val         X coordinate to evaluate at
- * @param angle_degrees True for degrees, false for radians
- * @return              CalcResult_t containing value or error
- */
-CalcResult_t Calc_EvalGraphEquation(const GraphEquation_t *eq, double x_val,
-                                    bool angle_degrees);
-
-/**
- * @brief Compiles a parametric equation string into a cached postfix form.
- *
- * Identical to Calc_PrepareGraphEquation() except "T" (or "t") is tokenized
- * as MATH_VAR_T rather than as a stored variable.  "X" still tokenizes as
- * MATH_VAR_X.  Pass the result to Calc_EvalParamEquation().
- *
- * @param expr  Null-terminated infix expression in terms of T (e.g. "cos(T)")
- * @param ans   ANS value to bake in for any "ANS" reference in the expression
- * @param out   Output postfix cache — must not be NULL
- * @return      CALC_OK, or an error code if the expression is invalid
- */
-CalcError_t Calc_PrepareParamEquation(const char *expr, double ans,
-                                      GraphEquation_t *out);
-
-/**
- * @brief Evaluates a pre-compiled parametric equation at a specific t value.
- *
- * Substitutes t_val for every MATH_VAR_T token; MATH_VAR_X tokens resolve
- * to the stored calc_variables['X'-'A'] value (not overridden).
- *
- * @param eq            Postfix cache produced by Calc_PrepareParamEquation()
- * @param t_val         Parametric parameter value to substitute for T
- * @param angle_degrees True for degrees, false for radians
- * @return              CalcResult_t containing value or error
- */
-CalcResult_t Calc_EvalParamEquation(const GraphEquation_t *eq, double t_val,
-                                    bool angle_degrees);
-
-/**
- * @brief Tokenizes, applies implicit multiplication, and shunting-yards an
- *        infix expression into a @c ParsedExpr_t ready for Calc_Eval().
- *
- * Separates the parse pass from the evaluation pass so callers that evaluate
- * the same expression repeatedly (e.g. 240 pixel columns per graph render)
- * avoid re-parsing on every call.
- *
- * If the expression contains @c nDeriv(), the inner sub-expression is
- * compiled into @c out->nested; otherwise @c out->nested.count is 0.
- *
- * @param expr           Null-terminated infix expression
- * @param ans            ANS value substituted for "ANS" tokens
- * @param ans_is_matrix  True when ANS holds a matrix slot index
- * @param param_mode     True to tokenize 'T'/'t' as MATH_VAR_T (parametric)
- * @param out            Output ParsedExpr_t — must not be NULL
- * @return               CALC_OK or an error code
- */
-CalcError_t Calc_Parse(const char *expr, double ans, bool ans_is_matrix,
-                       bool param_mode, ParsedExpr_t *out);
-
-/**
- * @brief Evaluates a pre-parsed expression at specific x and t coordinates.
- *
- * No string parsing or shunting-yard conversion — pure RPN evaluation.
- * Unifies the function-graph (x_val varies, t_val=0) and parametric-graph
- * (x_val=stored X, t_val varies) cases under one call.
- *
- * @param parsed         ParsedExpr_t produced by Calc_Parse()
- * @param x_val          Value substituted for MATH_VAR_X tokens
- * @param t_val          Value substituted for MATH_VAR_T tokens (0 for function mode)
- * @param angle_degrees  True for degrees, false for radians
- * @return               CalcResult_t containing value or error
- */
-CalcResult_t Calc_Eval(const ParsedExpr_t *parsed, double x_val, double t_val,
-                       bool angle_degrees);
-
-/*---------------------------------------------------------------------------
- * ANS and angle-mode state accessors
- *
- * Implementations live in calculator_core.c.  Declared here (not only in
- * calculator_core.h) so Application Core modules (persist.c, prgm_exec.c)
- * can read/write ANS and angle mode without depending on the UI Logic layer.
- *
- * Rules: always update ans + ans_is_matrix together via the setters; never
- * write the backing statics directly from outside calculator_core.c.
- *
- * Guarded with HOST_TEST because prgm_exec_test_stubs.h provides static
- * inline definitions in host-test builds — redeclaring them as non-static
- * here would cause a C declaration-conflict error.
- *--------------------------------------------------------------------------*/
-#ifndef HOST_TEST
-double Calc_GetAns(void);
-bool  Calc_GetAnsIsMatrix(void);
-void  Calc_SetAnsScalar(double value);
-void  Calc_SetAnsMatrix(double matrix_idx);
-bool  Calc_GetAngleDegrees(void);
-void  Calc_SetAngleDegrees(bool degrees);
-
-/*
- * Expression buffer clear — wraps ExprEditor_Clear() so Application Core
- * modules (prgm_exec.c) can clear the expression without including
- * expr_editor.h or calculator_core.h.
- */
-void Calc_ClearExpr(void);
-
-#endif /* !HOST_TEST */
 
 #endif /* CALC_ENGINE_H */

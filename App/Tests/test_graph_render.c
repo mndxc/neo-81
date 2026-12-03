@@ -34,12 +34,12 @@
 #include "graph.h"
 #include "graph_coord.h"     /* graph_coord_* inline transforms */
 #include "ui_palette.h"      /* COLOR_CURVE_Y1 for expected pixel value */
+#include "calc_test_ctx.h"
 
 /* -------------------------------------------------------------------------
  * Stubs for calculator_core.c symbols referenced by graph.c / graph_draw.c
  * ---------------------------------------------------------------------- */
 
-bool Calc_GetAngleDegrees(void) { return false; }   /* radians mode */
 
 /* -------------------------------------------------------------------------
  * Test accessor declared in graph.c's HOST_TEST section

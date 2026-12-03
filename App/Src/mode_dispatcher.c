@@ -66,6 +66,7 @@
 #endif
 #include "mode_dispatcher.h"
 #include "ui_main_display.h"
+#include "calc_state.h"
 #include <assert.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -587,11 +588,13 @@ void StartCalcCoreTask(void const *argument)
     ui_update_stat_display();
     ui_update_vars_display();
     ui_update_yvars_display();
-    Calc_RegisterYEquations(
-        Graph_GetState()->equations,
-        GRAPH_NUM_EQ);
+    CalcContext_t *ctx = CalcState_Get();
+    ctx->y_equations = Graph_GetState()->equations;
+    ctx->y_count     = GRAPH_NUM_EQ;
 #ifndef HOST_TEST
-    Calc_RegisterStatAccessors(calc_stat_get_x, calc_stat_get_y, calc_stat_get_len);
+    ctx->stat_x   = calc_stat_get_x;
+    ctx->stat_y   = calc_stat_get_y;
+    ctx->stat_len = calc_stat_get_len;
 #endif
     Prgm_Init();
 

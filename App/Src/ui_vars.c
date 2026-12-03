@@ -6,7 +6,7 @@
  *   XY  — n, x̄, Sx, σx, ȳ, Sy, σy          (7 items, from stat_results / stat_data)
  *   Σ   — Σx, Σx², Σy, Σy², Σxy             (5 items, from stat_results / stat_data)
  *   LR  — a, b, r, RegEQ                     (4 items, from stat_results)
- *   DIM — Arow, Acol, Brow, Bcol, Crow, Ccol (6 items, from calc_matrices)
+ *   DIM — Arow, Acol, Brow, Bcol, Crow, Ccol (6 items, from CalcState_Get()->matrices)
  *   RNG — Xmin…Tstep                         (10 items, from graph_state; scrolls)
  *
  * ENTER inserts the current numeric value of the selected variable into the
@@ -29,6 +29,7 @@
 #include "ui_stat.h"
 #include "calc_stat.h"
 #include "ui_palette.h"
+#include "calc_state.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -130,8 +131,8 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
         if (item == 3) {
             /* RegEQ: model-aware string per guidebook p. 7-9 */
             char abuf[16], bbuf[16];
-            Calc_FormatResult(sr->reg_a, abuf, (uint8_t)sizeof(abuf));
-            Calc_FormatResult(sr->reg_b, bbuf, (uint8_t)sizeof(bbuf));
+            Calc_FormatResult(CalcState_Get(), sr->reg_a, abuf, (uint8_t)sizeof(abuf));
+            Calc_FormatResult(CalcState_Get(), sr->reg_b, bbuf, (uint8_t)sizeof(bbuf));
             switch (sr->last_model) {
             case 1:  snprintf(buf, len, "%s+%s*ln(X)", abuf, bbuf); break; /* LnReg */
             case 2:  snprintf(buf, len, "%s*%s^X",     abuf, bbuf); break; /* ExpReg */
@@ -150,12 +151,12 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
 
     case 3: /* DIM */
         switch (item) {
-        case 0: v = (double)calc_matrices[0].rows;       break;
-        case 1: v = (double)calc_matrices[0].cols;       break;
-        case 2: v = (double)calc_matrices[1].rows;       break;
-        case 3: v = (double)calc_matrices[1].cols;       break;
-        case 4: v = (double)calc_matrices[2].rows;       break;
-        case 5: v = (double)calc_matrices[2].cols;       break;
+        case 0: v = (double)CalcState_Get()->matrices[0].rows;       break;
+        case 1: v = (double)CalcState_Get()->matrices[0].cols;       break;
+        case 2: v = (double)CalcState_Get()->matrices[1].rows;       break;
+        case 3: v = (double)CalcState_Get()->matrices[1].cols;       break;
+        case 4: v = (double)CalcState_Get()->matrices[2].rows;       break;
+        case 5: v = (double)CalcState_Get()->matrices[2].cols;       break;
         case 6: v = (double)Stat_GetData()->list_len;    break;
         default: snprintf(buf, len, "0"); return;
         }
@@ -184,7 +185,7 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
         return;
     }
 
-    Calc_FormatResult(v, buf, (uint8_t)(len < 255u ? len : 255u));
+    Calc_FormatResult(CalcState_Get(), v, buf, (uint8_t)(len < 255u ? len : 255u));
 }
 
 /*---------------------------------------------------------------------------

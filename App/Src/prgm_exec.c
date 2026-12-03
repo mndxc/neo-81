@@ -21,6 +21,7 @@
 #  include "graph.h"
 #endif
 #include "calc_engine.h"
+#include "calc_state.h"
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -307,8 +308,7 @@ static void cmd_goto(const char *line, uint16_t ln)
 static void cmd_if(const char *line, uint16_t ln)
 {
     (void)ln;
-    CalcResult_t r = Calc_Evaluate(line + 3, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                   Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), line + 3);
     bool cond = (r.error == CALC_OK && !r.has_matrix && r.value != 0.0);
     if (!cond)
         prgm_run_pc++; /* single-line If: skip one statement */
@@ -343,11 +343,10 @@ static void cmd_is_gt(const char *line, uint16_t ln)
 {
     char var, val_buf[MAX_EXPR_LEN];
     if (!parse_incdec_args(line, 4, &var, val_buf)) return;
-    CalcResult_t r = Calc_Evaluate(val_buf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                   Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), val_buf);
     if (r.error != CALC_OK || r.has_matrix) return;
-    calc_variables[var - 'A'] += 1.0;
-    if (calc_variables[var - 'A'] > r.value)
+    CalcState_Get()->vars[var - 'A'] += 1.0;
+    if (CalcState_Get()->vars[var - 'A'] > r.value)
         prgm_run_pc = ln + 2; /* skip next line */
 }
 
@@ -358,11 +357,10 @@ static void cmd_ds_lt(const char *line, uint16_t ln)
 {
     char var, val_buf[MAX_EXPR_LEN];
     if (!parse_incdec_args(line, 4, &var, val_buf)) return;
-    CalcResult_t r = Calc_Evaluate(val_buf, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                   Calc_GetAngleDegrees());
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), val_buf);
     if (r.error != CALC_OK || r.has_matrix) return;
-    calc_variables[var - 'A'] -= 1.0;
-    if (calc_variables[var - 'A'] < r.value)
+    CalcState_Get()->vars[var - 'A'] -= 1.0;
+    if (CalcState_Get()->vars[var - 'A'] < r.value)
         prgm_run_pc = ln + 2; /* skip next line */
 }
 
@@ -475,16 +473,15 @@ static void cmd_disp(const char *line, uint16_t ln)
     } else {
         /* Variable or expression: right-aligned in result row */
         char disp_buf[MAX_RESULT_LEN];
-        CalcResult_t r = Calc_Evaluate(arg, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                       Calc_GetAngleDegrees());
-        Calc_FormatResultStr(&r, disp_buf, MAX_RESULT_LEN);
+        CalcResult_t r = Calc_Evaluate(CalcState_Get(), arg);
+        Calc_FormatResultStr(CalcState_Get(), &r, disp_buf, MAX_RESULT_LEN);
         if (s_out) s_out->disp_text("", disp_buf);
     }
 }
 
 /* CMD: Input
  * Syntax: Input         (no argument) or Input <A-Z>
- * Effect (no arg):  Activates the graph free-moving cursor; calc_variables X
+ * Effect (no arg):  Activates the graph free-moving cursor; CalcState_Get()->vars X
  *                   and Y are updated as the cursor moves; execution resumes
  *                   when ENTER is pressed (guidebook p. 8-13).
  * Effect (with var): Displays "?" prompt, clears the expression buffer, and
@@ -523,7 +520,7 @@ static void cmd_input(const char *line, uint16_t ln)
 static void cmd_norm(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    Calc_SetNotationMode(0);
+    CalcState_Get()->notation = 0;
 }
 
 /* CMD: Sci
@@ -532,7 +529,7 @@ static void cmd_norm(const char *line, uint16_t ln)
 static void cmd_sci(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    Calc_SetNotationMode(1);
+    CalcState_Get()->notation = 1;
 }
 
 /* CMD: Eng
@@ -541,7 +538,7 @@ static void cmd_sci(const char *line, uint16_t ln)
 static void cmd_eng(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    Calc_SetNotationMode(2);
+    CalcState_Get()->notation = 2;
 }
 
 /* CMD: Fix
@@ -553,7 +550,7 @@ static void cmd_fix(const char *line, uint16_t ln)
     (void)ln;
     const char *arg = line + 4; /* "Fix " is 4 chars */
     if (*arg >= '0' && *arg <= '9')
-        Calc_SetDecimalMode((uint8_t)(*arg - '0') + 1u);
+        CalcState_Get()->decimal_mode = (uint8_t)(*arg - '0') + 1u;
 }
 
 /* CMD: Float
@@ -562,7 +559,7 @@ static void cmd_fix(const char *line, uint16_t ln)
 static void cmd_float(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    Calc_SetDecimalMode(0);
+    CalcState_Get()->decimal_mode = 0;
 }
 
 /* CMD: Rad
@@ -571,7 +568,7 @@ static void cmd_float(const char *line, uint16_t ln)
 static void cmd_rad(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    Calc_SetAngleDegrees(false);
+    CalcState_Get()->degrees = false;
 }
 
 /* CMD: Deg
@@ -580,7 +577,7 @@ static void cmd_rad(const char *line, uint16_t ln)
 static void cmd_deg(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    Calc_SetAngleDegrees(true);
+    CalcState_Get()->degrees = true;
 }
 
 /*---------------------------------------------------------------------------
@@ -767,20 +764,18 @@ static void prgm_execute_line(uint16_t ln)
             left[llen] = '\0';
             const char *varname = sto_arrow + 2;
             if (*varname >= 'A' && *varname <= 'Z') {
-                CalcResult_t r = Calc_Evaluate(left, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                               Calc_GetAngleDegrees());
+                CalcResult_t r = Calc_Evaluate(CalcState_Get(), left);
                 if (r.error == CALC_OK && !r.has_matrix) {
-                    calc_variables[*varname - 'A'] = r.value;
-                    Calc_SetAnsScalar(r.value);
+                    CalcState_Get()->vars[*varname - 'A'] = r.value;
+                    CalcState_SetAnsValue(r.value);
                 }
             } else if ((unsigned char)varname[0] == 0xCEu &&
                        (unsigned char)varname[1] == 0xB8u) {
                 /* STO → θ (U+03B8, UTF-8: CE B8) */
-                CalcResult_t r = Calc_Evaluate(left, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                               Calc_GetAngleDegrees());
+                CalcResult_t r = Calc_Evaluate(CalcState_Get(), left);
                 if (r.error == CALC_OK && !r.has_matrix) {
-                    calc_variables[26] = r.value;
-                    Calc_SetAnsScalar(r.value);
+                    CalcState_Get()->vars[26] = r.value;
+                    CalcState_SetAnsValue(r.value);
                 }
             }
         }
@@ -789,13 +784,12 @@ static void prgm_execute_line(uint16_t ln)
 
     /* General expression line — evaluate and update ANS */
     {
-        CalcResult_t r = Calc_Evaluate(line, Calc_GetAns(), Calc_GetAnsIsMatrix(),
-                                       Calc_GetAngleDegrees());
+        CalcResult_t r = Calc_Evaluate(CalcState_Get(), line);
         if (r.error == CALC_OK) {
             if (!r.has_matrix)
-                Calc_SetAnsScalar(r.value);
+                CalcState_SetAnsValue(r.value);
             else
-                Calc_SetAnsMatrix((double)r.matrix_idx);
+                CalcState_SetAnsMatrix((uint8_t)r.matrix_idx);
         }
     }
 }

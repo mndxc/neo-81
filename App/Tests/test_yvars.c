@@ -24,6 +24,7 @@
 #include <math.h>
 #include <string.h>
 #include "calc_engine.h"
+#include "calc_test_ctx.h"
 
 #define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
 
@@ -38,7 +39,7 @@ static void reset_eqs(void)
 {
     for (int i = 0; i < EQ_SLOTS; i++)
         s_eqs[i][0] = '\0';
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
+    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
 }
 
 /* =========================================================================
@@ -46,20 +47,20 @@ static void reset_eqs(void)
  * ====================================================================== */
 static void test_unregistered(void)
 {
-    Calc_RegisterYEquations(NULL, 0);
+    CalcState_Get()->y_equations = NULL, CalcState_Get()->y_count = (uint8_t)(0);
 
     CalcResult_t r;
 
-    r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1 unregistered = 0");
 
-    r = Calc_Evaluate("Y\xE2\x82\x82", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x82", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y2 unregistered = 0");
 
-    r = Calc_Evaluate("Y\xE2\x82\x83", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x83", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y3 unregistered = 0");
 
-    r = Calc_Evaluate("Y\xE2\x82\x84", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x84", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y4 unregistered = 0");
 }
 
@@ -70,17 +71,17 @@ static void test_constant_eq(void)
 {
     reset_eqs();
     strncpy(s_eqs[0], "5", 63);
-    Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
+    CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     CalcResult_t r;
 
-    r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1 = 5");
 
-    r = Calc_Evaluate("Y\xE2\x82\x81+1", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x81+1", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 6.0), "Y1+1 = 6");
 
-    r = Calc_Evaluate("2*Y\xE2\x82\x81", 0, false, false);
+    r = eval_expr("2*Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 10.0), "2*Y1 = 10");
 }
 
@@ -91,19 +92,19 @@ static void test_x_substitution(void)
 {
     reset_eqs();
     strncpy(s_eqs[0], "X", 63);
-    Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
+    CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     /* Store X=3, then evaluate Y₁ — should give 3 */
-    calc_variables['X' - 'A'] = 3.0;
-    CalcResult_t r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
+    CalcState_Get()->vars['X' - 'A'] = 3.0;
+    CalcResult_t r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "Y1=X, X=3 → 3");
 
     /* Y₁+2 = 5 */
-    r = Calc_Evaluate("Y\xE2\x82\x81+2", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x81+2", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "Y1+2 = 5 when X=3");
 
     /* Calc_EvaluateAt overrides X: Y₁ at X=7 should give 7 */
-    r = Calc_EvaluateAt("Y\xE2\x82\x81", 7.0, 0, false);
+    r = eval_at("Y\xE2\x82\x81", 7.0, 0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=X via EvaluateAt(7) → 7");
 }
 
@@ -117,24 +118,23 @@ static void test_multiple_slots(void)
     strncpy(s_eqs[1], "3",     63);   /* Y2=3 */
     strncpy(s_eqs[2], "4",     63);   /* Y3=4 */
     strncpy(s_eqs[3], "5",     63);   /* Y4=5 */
-    Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
+    CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     CalcResult_t r;
 
-    r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 2.0), "Y1=2");
 
-    r = Calc_Evaluate("Y\xE2\x82\x82", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x82", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "Y2=3");
 
-    r = Calc_Evaluate("Y\xE2\x82\x83", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x83", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0), "Y3=4");
 
-    r = Calc_Evaluate("Y\xE2\x82\x84", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x84", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "Y4=5");
 
-    r = Calc_Evaluate("Y\xE2\x82\x81+Y\xE2\x82\x82+Y\xE2\x82\x83+Y\xE2\x82\x84",
-                      0, false, false);
+    r = eval_expr("Y\xE2\x82\x81+Y\xE2\x82\x82+Y\xE2\x82\x83+Y\xE2\x82\x84", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 14.0), "Y1+Y2+Y3+Y4 = 14");
 }
 
@@ -146,14 +146,14 @@ static void test_empty_slot(void)
     reset_eqs();
     strncpy(s_eqs[0], "7", 63);   /* Y1=7 */
     /* s_eqs[1] left empty */
-    Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
+    CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     CalcResult_t r;
 
-    r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1=7 (non-empty)");
 
-    r = Calc_Evaluate("Y\xE2\x82\x82", 0, false, false);
+    r = eval_expr("Y\xE2\x82\x82", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y2=empty → 0");
 }
 
@@ -165,11 +165,11 @@ static void test_reentrancy_guard(void)
     reset_eqs();
     /* Y₁ equation itself references Y₁ — inner call must not loop */
     strncpy(s_eqs[0], "Y\xE2\x82\x81+1", 63);   /* Y1 = Y1 + 1 */
-    Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
+    CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     /* Outer Y₁ calls EvaluateAt("Y₁+1", ...). Inner Y₁ hits depth guard,
      * evaluates to 0. So result should be 0+1 = 1. */
-    CalcResult_t r = Calc_Evaluate("Y\xE2\x82\x81", 0, false, false);
+    CalcResult_t r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0),
           "Y1=Y1+1: inner Y1→0, outer→0+1=1");
 }
@@ -181,14 +181,14 @@ static void test_trig_equation(void)
 {
     reset_eqs();
     strncpy(s_eqs[0], "sin(X)", 63);
-    Calc_RegisterYEquations((const char (*)[64])s_eqs, EQ_SLOTS);
+    CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     /* sin(0) = 0 */
-    CalcResult_t r = Calc_EvaluateAt("Y\xE2\x82\x81", 0.0, 0, false);
+    CalcResult_t r = eval_at("Y\xE2\x82\x81", 0.0, 0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Y1=sin(0)=0");
 
     /* sin(π/2) = 1 (radians) */
-    r = Calc_EvaluateAt("Y\xE2\x82\x81", 3.14159265 / 2.0, 0, false);
+    r = eval_at("Y\xE2\x82\x81", 3.14159265 / 2.0, 0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0), "Y1=sin(pi/2)=1");
 }
 
@@ -197,6 +197,7 @@ static void test_trig_equation(void)
  * ====================================================================== */
 void setUp(void)
 {
+    CalcContext_Init(CalcState_Get());   /* a fresh calculator for every test */
 }
 
 void tearDown(void) {}

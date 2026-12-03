@@ -19,6 +19,7 @@
    /* Remaining LVGL stubs (lv_obj_t already defined by graph.h HOST_TEST guard) */
 #  include "graph_render_test_stubs.h"
 #endif
+#include "calc_state.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -354,7 +355,7 @@ static bool ensure_eq_postfix(uint8_t eq)
     if (eq_postfix_valid[eq] &&
         strncmp(eqstr, eq_postfix_str[eq], sizeof(eq_postfix_str[eq])) == 0)
         return true;
-    if (Calc_Parse(eqstr, 0.0, false, false, &eq_postfix[eq]) == CALC_OK) {
+    if (Calc_Parse(CalcState_Get(), eqstr, false, &eq_postfix[eq]) == CALC_OK) {
         strncpy(eq_postfix_str[eq], eqstr, sizeof(eq_postfix_str[eq]) - 1);
         eq_postfix_str[eq][sizeof(eq_postfix_str[eq]) - 1] = '\0';
         eq_postfix_valid[eq] = true;
@@ -371,7 +372,7 @@ static bool ensure_param_postfix(uint8_t p)
     const char *ystr = graph_state.param_y[p];
     if (!param_postfix_valid[p] ||
         strncmp(xstr, param_postfix_x_str[p], sizeof(param_postfix_x_str[p])) != 0) {
-        if (Calc_Parse(xstr, 0.0, false, true, &param_postfix_x[p]) == CALC_OK) {
+        if (Calc_Parse(CalcState_Get(), xstr, true, &param_postfix_x[p]) == CALC_OK) {
             strncpy(param_postfix_x_str[p], xstr, sizeof(param_postfix_x_str[p]) - 1);
             param_postfix_x_str[p][sizeof(param_postfix_x_str[p]) - 1] = '\0';
         } else {
@@ -381,7 +382,7 @@ static bool ensure_param_postfix(uint8_t p)
     }
     if (!param_postfix_valid[p] ||
         strncmp(ystr, param_postfix_y_str[p], sizeof(param_postfix_y_str[p])) != 0) {
-        if (Calc_Parse(ystr, 0.0, false, true, &param_postfix_y[p]) == CALC_OK) {
+        if (Calc_Parse(CalcState_Get(), ystr, true, &param_postfix_y[p]) == CALC_OK) {
             strncpy(param_postfix_y_str[p], ystr, sizeof(param_postfix_y_str[p]) - 1);
             param_postfix_y_str[p][sizeof(param_postfix_y_str[p]) - 1] = '\0';
             param_postfix_valid[p] = true;
@@ -447,10 +448,10 @@ static void draw_connected_param(int32_t prev_px, int32_t prev_py,
 
 /* Evaluate one function sample at pixel column px and plot it. */
 static void plot_func_sample(uint8_t eq, int32_t px, double x,
-                             bool connected, uint16_t color, bool angle_degrees,
+                             bool connected, uint16_t color,
                              int32_t *prev_px, int32_t *prev_py, bool *prev_valid)
 {
-    CalcResult_t r = Calc_Eval(&eq_postfix[eq], x, 0.0, angle_degrees);
+    CalcResult_t r = Calc_Eval(CalcState_Get(), &eq_postfix[eq], x, 0.0);
     if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
         *prev_valid = false;
         return;
@@ -471,11 +472,11 @@ static void plot_func_sample(uint8_t eq, int32_t px, double x,
 
 /* Evaluate one parametric sample at parameter t and plot it. */
 static void plot_param_sample(uint8_t p, double t,
-                              bool connected, uint16_t color, bool angle_degrees,
+                              bool connected, uint16_t color,
                               int32_t *prev_px, int32_t *prev_py, bool *prev_valid)
 {
-    CalcResult_t rx = Calc_Eval(&param_postfix_x[p], calc_variables['X' - 'A'], t, angle_degrees);
-    CalcResult_t ry = Calc_Eval(&param_postfix_y[p], calc_variables['X' - 'A'], t, angle_degrees);
+    CalcResult_t rx = Calc_Eval(CalcState_Get(), &param_postfix_x[p], CalcState_Get()->vars['X' - 'A'], t);
+    CalcResult_t ry = Calc_Eval(CalcState_Get(), &param_postfix_y[p], CalcState_Get()->vars['X' - 'A'], t);
     if (rx.error != CALC_OK || ry.error != CALC_OK ||
         isnan(rx.value) || isinf(rx.value) ||
         isnan(ry.value) || isinf(ry.value)) {
@@ -570,8 +571,6 @@ void Graph_Render(void)
         graph_state.y_min >= graph_state.y_max)
         return;
 
-    bool angle_degrees = Calc_GetAngleDegrees();
-
     if (graph_state.param_mode) {
         Graph_RenderParametric();
         return;
@@ -604,8 +603,7 @@ void Graph_Render(void)
                 double x = graph_state.x_min +
                           (double)px / (double)(GRAPH_W - 1) *
                           (graph_state.x_max - graph_state.x_min);
-                plot_func_sample(eq, px, x, graph_state.plot_connected, color,
-                                 angle_degrees, &prev_px, &prev_py, &prev_valid);
+                plot_func_sample(eq, px, x, graph_state.plot_connected, color, &prev_px, &prev_py, &prev_valid);
             }
         }
     } else {
@@ -632,8 +630,7 @@ void Graph_Render(void)
                       (graph_state.x_max - graph_state.x_min);
             for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
                 if (skip[eq]) continue;
-                plot_func_sample(eq, px, x, graph_state.plot_connected, colors[eq],
-                                 angle_degrees, &prev_px_s[eq], &prev_py[eq], &prev_valid[eq]);
+                plot_func_sample(eq, px, x, graph_state.plot_connected, colors[eq], &prev_px_s[eq], &prev_py[eq], &prev_valid[eq]);
             }
         }
     }
@@ -671,7 +668,6 @@ void Graph_RenderParametric(void)
 #ifndef HOST_TEST
     if (graph_canvas == NULL) return;
 #endif
-    bool angle_degrees = Calc_GetAngleDegrees();
     graph_render_setup();
 
     static const uint32_t pair_palette[GRAPH_NUM_PARAM] = {
@@ -698,8 +694,7 @@ void Graph_RenderParametric(void)
             for (double t = graph_state.t_min;
                  t <= graph_state.t_max + t_step * 0.5;
                  t += t_step) {
-                plot_param_sample(p, t, graph_state.plot_connected, color,
-                                  angle_degrees, &prev_px, &prev_py, &prev_valid);
+                plot_param_sample(p, t, graph_state.plot_connected, color, &prev_px, &prev_py, &prev_valid);
             }
         }
     } else {
@@ -726,8 +721,7 @@ void Graph_RenderParametric(void)
              t += t_step) {
             for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
                 if (skip[p]) continue;
-                plot_param_sample(p, t, graph_state.plot_connected, colors[p],
-                                  angle_degrees, &prev_px_s[p], &prev_py_s[p], &prev_valid[p]);
+                plot_param_sample(p, t, graph_state.plot_connected, colors[p], &prev_px_s[p], &prev_py_s[p], &prev_valid[p]);
             }
         }
     }
@@ -761,7 +755,7 @@ static void draw_crosshair_px(int32_t px, int32_t py, lv_color_t c)
  * T value on the given pair index.  Called only from Graph_DrawTrace(). */
 static void graph_draw_trace_param(double t, uint8_t pair)
 {
-    bool angle_degrees = Calc_GetAngleDegrees();
+    bool angle_degrees = CalcState_Get()->degrees;
     char t_buf[16], xv_buf[16], yv_buf[16], label_buf[20];
     format_graph_coord(t, t_buf, sizeof(t_buf));
     snprintf(label_buf, sizeof(label_buf), "T=%s", t_buf);
@@ -776,8 +770,8 @@ static void graph_draw_trace_param(double t, uint8_t pair)
         return;
     }
 
-    CalcResult_t rx = Calc_Eval(&param_postfix_x[pair], calc_variables['X' - 'A'], t, angle_degrees);
-    CalcResult_t ry = Calc_Eval(&param_postfix_y[pair], calc_variables['X' - 'A'], t, angle_degrees);
+    CalcResult_t rx = Calc_Eval(CalcState_Get(), &param_postfix_x[pair], CalcState_Get()->vars['X' - 'A'], t);
+    CalcResult_t ry = Calc_Eval(CalcState_Get(), &param_postfix_y[pair], CalcState_Get()->vars['X' - 'A'], t);
 
     if (rx.error != CALC_OK || isnan(rx.value) || isinf(rx.value)) {
         lv_label_set_text(graph_lbl_x, "X=undef");
@@ -796,8 +790,8 @@ static void graph_draw_trace_param(double t, uint8_t pair)
         double R     = sqrt(rx.value * rx.value + ry.value * ry.value);
         double theta = atan2(ry.value, rx.value);
         if (angle_degrees) theta *= (180.0 / 3.14159265358979);
-        calc_variables['R' - 'A'] = R;
-        calc_variables[26]        = theta;
+        CalcState_Get()->vars['R' - 'A'] = R;
+        CalcState_Get()->vars[26]        = theta;
         char r_buf[16], th_buf[16];
         format_graph_coord(R,     r_buf,  sizeof(r_buf));
         format_graph_coord(theta, th_buf, sizeof(th_buf));
@@ -824,7 +818,7 @@ static void graph_draw_trace_param(double t, uint8_t pair)
  * the given equation index.  Called only from Graph_DrawTrace(). */
 static void graph_draw_trace_func(double x, uint8_t eq_idx)
 {
-    bool angle_degrees = Calc_GetAngleDegrees();
+    bool angle_degrees = CalcState_Get()->degrees;
     const char *eqstr = graph_state.equations[eq_idx];
     char x_buf[16], y_buf[16], label_buf[20];
 
@@ -838,7 +832,7 @@ static void graph_draw_trace_func(double x, uint8_t eq_idx)
         return;
     }
 
-    CalcResult_t r = Calc_EvaluateAt(eqstr, x, 0.0, angle_degrees);
+    CalcResult_t r = Calc_EvaluateAt(CalcState_Get(), eqstr, x);
 
     if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
         lv_label_set_text(graph_lbl_y, "Y=undef");
@@ -849,8 +843,8 @@ static void graph_draw_trace_func(double x, uint8_t eq_idx)
         double R     = sqrt(x * x + r.value * r.value);
         double theta = atan2(r.value, x);
         if (angle_degrees) theta *= (180.0 / 3.14159265358979);
-        calc_variables['R' - 'A'] = R;
-        calc_variables[26]        = theta;
+        CalcState_Get()->vars['R' - 'A'] = R;
+        CalcState_Get()->vars[26]        = theta;
         char r_buf[16], th_buf[16];
         format_graph_coord(R,     r_buf,  sizeof(r_buf));
         format_graph_coord(theta, th_buf, sizeof(th_buf));
@@ -929,7 +923,7 @@ void Graph_DrawZBox(int32_t px, int32_t py,
                     bool corner1_set)
 {
     if (graph_canvas == NULL) return;
-    bool angle_degrees = Calc_GetAngleDegrees();
+    bool angle_degrees = CalcState_Get()->degrees;
 
     /* Restore the clean frame — avoids a full re-render on every cursor step */
     if (graph_clean_valid) {
@@ -994,10 +988,10 @@ void Graph_DrawZBox(int32_t px, int32_t py,
         double r     = sqrt(mx * mx + my * my);
         double theta = atan2(my, mx);
         if (angle_degrees) theta *= (180.0 / 3.14159265358979);
-        calc_variables['X' - 'A'] = mx;
-        calc_variables['Y' - 'A'] = my;
-        calc_variables['R' - 'A'] = r;
-        calc_variables[26]        = theta;
+        CalcState_Get()->vars['X' - 'A'] = mx;
+        CalcState_Get()->vars['Y' - 'A'] = my;
+        CalcState_Get()->vars['R' - 'A'] = r;
+        CalcState_Get()->vars[26]        = theta;
         char r_buf[16], th_buf[16];
         format_graph_coord(r,     r_buf,  sizeof(r_buf));
         format_graph_coord(theta, th_buf, sizeof(th_buf));

@@ -3,8 +3,8 @@
  * @brief Pure calculator state: mode, ANS, angle, insert-mode, and history.
  *
  * Remaining responsibilities after extraction:
- *   1. Pure state variables (current_mode, return_mode, ans, ans_is_matrix,
- *      angle_degrees, insert_mode) and their getter/setter API.
+ *   1. Pure state variables (current_mode, return_mode,
+ *      insert_mode) and their getter/setter API.
  *   2. LVGL mutex helpers (lvgl_lock / lvgl_unlock).
  *   3. History evaluation and navigation (commit_history_entry,
  *      history_enter_evaluate, handle_history_nav, Calc_CommitMatrixToHistory).
@@ -70,6 +70,7 @@
 #  include "calc_mode_topology.h"
 #endif
 #include "ui_main_display.h"
+#include "calc_state.h"
 #include <assert.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -94,25 +95,6 @@ CalcMode_t   return_mode  = MODE_NORMAL;
 static CalcMode_t   current_mode = MODE_NORMAL;
 static CalcMode_t   return_mode  = MODE_NORMAL;
 #endif
-bool         angle_degrees = true;
-
-#ifdef HOST_TEST
-double ans           = 0.0;
-bool  ans_is_matrix = false;
-#else
-static double ans           = 0.0;
-static bool  ans_is_matrix = false;
-#endif
-
-/*---------------------------------------------------------------------------
- * ANS getter/setter API (declared in calculator_core.h)
- *---------------------------------------------------------------------------*/
-
-void  Calc_SetAnsScalar(double value)  { ans = value; ans_is_matrix = false; }
-void  Calc_SetAnsMatrix(double idx)    { ans = idx;   ans_is_matrix = true;  }
-double Calc_GetAns(void)               { return ans; }
-bool  Calc_GetAnsIsMatrix(void)       { return ans_is_matrix; }
-
 /*---------------------------------------------------------------------------
  * Mode getter/setter API (declared in calculator_core.h)
  *---------------------------------------------------------------------------*/
@@ -127,8 +109,6 @@ void Calc_SetMode(CalcMode_t mode)
 void        Calc_SetReturnMode(CalcMode_t mode) { return_mode  = mode; }
 CalcMode_t  Calc_GetMode(void)                  { return current_mode; }
 CalcMode_t  Calc_GetReturnMode(void)            { return return_mode; }
-bool        Calc_GetAngleDegrees(void)          { return angle_degrees; }
-void        Calc_SetAngleDegrees(bool degrees)  { angle_degrees = degrees; }
 const char *Calc_GetExprBuf(void)      { return ExprEditor_GetBuf(); }
 void        Calc_ResetInputState(void) { ExprEditor_Reset(); }
 void        Calc_ClearExpr(void)       { ExprEditor_Clear(); }
@@ -240,7 +220,7 @@ static void history_enter_evaluate(void)
         return;
     }
 #endif /* HOST_TEST */
-    CalcResult_t result = Calc_Evaluate(ebuf, ans, ans_is_matrix, angle_degrees);
+    CalcResult_t result = Calc_Evaluate(CalcState_Get(), ebuf);
     if (result.error != CALC_OK) {
 #ifndef HOST_TEST
         Error_Open(result.error, ebuf, result.error_offset, true);
@@ -296,7 +276,7 @@ void handle_history_nav(Token_t t)
                     for (int r = 0; r < (int)m->rows; r++) {
                         for (int c = 0; c < (int)m->cols; c++) {
                             char cell[12];
-                            Calc_FormatResult(m->data[r][c], cell, sizeof(cell));
+                            Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
                             cell[8] = '\0';
                             uint8_t len = (uint8_t)strlen(cell);
                             if (len > widths[c]) widths[c] = len;
@@ -354,8 +334,7 @@ void handle_history_nav(Token_t t)
         if (ExprEditor_GetLen() == 0 && CalcHistory_GetCount() > 0) {
             uint8_t last_idx = (CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT;
             const HistoryEntry_t *last = CalcHistory_GetEntry(last_idx);
-            CalcResult_t result = Calc_Evaluate(last->expression,
-                                                ans, ans_is_matrix, angle_degrees);
+            CalcResult_t result = Calc_Evaluate(CalcState_Get(), last->expression);
             char result_str[MAX_RESULT_LEN];
             format_calc_result(&result, result_str, MAX_RESULT_LEN);
             commit_history_entry(last->expression, result_str, &result);

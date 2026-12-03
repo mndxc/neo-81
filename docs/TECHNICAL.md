@@ -15,7 +15,8 @@ App/                            ← Custom application code (never touched by Cu
   Src/
     app_init.c                  RTOS object creation, hardware bring-up, LVGL init, render loop
     calculator_core.c           Calculator UI, token processing, expression building
-    calc_engine.c               Expression parser and evaluator (shunting-yard + RPN)
+    calc_engine.c               Expression parser and evaluator (shunting-yard + RPN); no state of its own
+    calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/Clear/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
@@ -57,11 +58,12 @@ App/                            ← Custom application code (never touched by Cu
   Inc/
     app_init.h                  App_RTOS_Init() and App_DefaultTask_Run() declarations
     app_common.h                Shared types, handles and function declarations
-    calc_engine.h               Math engine interface
+    calc_engine.h               Math engine interface and CalcContext_t
+    calc_state.h                CalcState_Get(), CalcState_SetAnsValue/Matrix()
     calc_history.h              History ring buffer API (HistoryEntry_t, HISTORY_LINE_COUNT, CalcHistory_* declarations; CalcHistory_UpdateDisplay declared here, defined in calculator_core.c)
     calc_internal.h             Shared internal state for calculator UI modules
     calc_mode_topology.h        CalcMode_t transition guard — CalcMode_IsValidTransition(from, to); header-only static inline; shared by Calc_SetMode() assert and test_mode_topology.c
-    calculator_core.h           Public API for calculator_core.c (ANS getter/setter: Calc_GetAns, Calc_SetAnsScalar, Calc_SetAnsMatrix, Calc_GetAnsIsMatrix)
+    calculator_core.h           Public API for calculator_core.c (mode, expression buffer)
     calc_stat.h                 Statistical math API (no LVGL/HAL dependencies)
     expr_util.h                 Expression buffer utility API
     graph.h                     Graphing subsystem interface (Y= renderer, trace, ZBox, stat plots)
@@ -504,24 +506,36 @@ Each new function requires four small additions:
 
 1. `keypad_map.h` — add `TOKEN_XXX` to the `Token_t` enum
 2. `keypad_map.c` — map the token to a physical key in `TI81_LookupTable`
-3. `calculator_core.c` — add a case in `Execute_Token()` to append the function string to the expression (e.g. `"sqrt("`)
-4. `calc_engine.c` — add the function name to `Tokenize()` and its computation to `EvaluateRPN()`
+3. `key_text.c` — the text the key inserts (TI-81 style, no `(`: `"sin "`, `"√"`)
+4. `calc_engine.c` — the name in the tokenizer's function table, the computation in `eval_unary_func()`; a test in `test_calc_engine.c` and, if the guidebook has an example, a line in `test_guidebook.c`
 
 The shunting-yard algorithm never needs to change.
 
 ### Public API
 
+The engine keeps no state. Every call takes a `CalcContext_t`: the
+variables, matrices, ANS and MODE settings, and where to find the Y= and
+stat data. The firmware has one, `CalcState_Get()` (`calc_state.c`); a test
+can make its own with `CalcContext_Init()`.
+
 ```c
-CalcResult_t Calc_Evaluate(const char *expr, double ans, bool ans_is_matrix, bool angle_degrees);
-CalcResult_t Calc_EvaluateAt(const char *expr, double x_val, double ans, bool angle_degrees);
-void         Calc_FormatResult(double value, char *buf, uint8_t buf_len);
+CalcResult_t Calc_Evaluate  (CalcContext_t *ctx, const char *expr);
+CalcResult_t Calc_EvaluateAt(CalcContext_t *ctx, const char *expr, double x);
+CalcError_t  Calc_Parse     (const CalcContext_t *ctx, const char *expr, bool param_mode, ParsedExpr_t *out);
+CalcResult_t Calc_Eval      (CalcContext_t *ctx, const ParsedExpr_t *p, double x, double t);
+void         Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_t len);
 ```
+
+`Calc_Parse` + `Calc_Eval` is for an expression evaluated many times (a
+graph: parse once, evaluate 240 columns). Variables are read at parse time;
+X and, in parametric mode, T stay placeholders.
 
 ### Variables
 
-- **ANS** — last result. When the last evaluation produced a matrix, `ans` holds the matrix slot index (3.0) and `ans_is_matrix = true`; `Tokenize` emits `MATH_MATRIX_VAL` instead of `MATH_NUMBER` for the `ANS` token. This lets `det(ANS)` / `[A]+ANS` chain correctly after matrix arithmetic. `ans_is_matrix` is a static in `calculator_core.c`, passed explicitly — there is no shared global for this state. `Calc_EvaluateAt` (graphing) always passes `false` since Y= equations cannot reference a matrix ANS.
-- **x / X** — graph variable; `Calc_EvaluateAt` injects `x_val`; `Calc_Evaluate` uses `calc_variables['X'-'A']`
-- **A–Z** — user variables in `calc_variables[26]` in `calc_engine.c`; stored via `STO→`
+- **A–Z, θ** — `ctx->vars[]`, A–Z by `letter - 'A'`, θ at `CALC_VAR_THETA`. Evaluation writes R, θ (R>P) and X, Y (P>R).
+- **X** — `Calc_Evaluate` uses the stored X; `Calc_EvaluateAt` and `Calc_Eval` take it as an argument.
+- **ANS** — `ctx->ans`, or a matrix index when `ctx->ans_is_matrix` (then `ANS` tokenizes as a matrix, so `det ANS` chains after a matrix result). The engine never sets ANS: the caller decides (`CalcState_SetAnsValue` / `CalcState_SetAnsMatrix`).
+- **Matrices** — `ctx->matrices[]`: [A] [B] [C], and [3] for the last matrix result.
 
 ### Number formatting
 
@@ -642,7 +656,7 @@ Two fields: `XFact=` and `YFact=` (defaults 4.0). State: `zoom_x_fact`, `zoom_y_
 2. Draws grid dots if `graph_state.grid_on` at every (x_scl, y_scl) intersection
 3. Draws axes (grey lines at x=0, y=0 if in window)
 4. Draws tick marks at x_scl, y_scl intervals
-5. Per `x_res` pixel columns: maps to x_math → `Calc_EvaluateAt` → y_px; linearly interpolates between sampled points to fill gaps when `x_res > 1`
+5. Per `x_res` pixel columns: maps to x_math → `Calc_Eval` (parsed once per render) → y_px; linearly interpolates between sampled points to fill gaps when `x_res > 1`
 
 ### Trace mode
 
@@ -818,39 +832,24 @@ must be met before mutating it, and which modules have read access.
 
 Adding a new graph field: update this table and the ownership comment block in `app_common.h` immediately above the `GraphState_t` definition.
 
-### calc_variables[] (`double[27]`)
+### CalcContext_t (variables, matrices, ANS, MODE)
 
-**Defined in:** `calc_engine.c` (private array, `A`–`Z`)  
-**Exported via:** `calc_engine.h` (`Calc_SetVariable` / `Calc_GetVariable` accessors)  
-**Mutation rule:** Write only via `Calc_SetVariable()`; read via `Calc_GetVariable()` or directly during RPN evaluation. Not guarded by `lvgl_lock()` — `calc_engine.c` is a pure computational layer with no LVGL calls. All writes originate from `CalcCoreTask` (the STO→ handler and STAT regression result store), so no concurrent mutation occurs.
+**Defined in:** `calc_state.c`, the firmware's one instance, `CalcState_Get()`
+**Mutation rule:** all reads and writes are on `CalcCoreTask` (key handlers, the program interpreter, graph rendering, persist), so there is no concurrent access and no lock. The engine itself writes only R, θ, X, Y (R>P, P>R) and `matrices[3]`.
 
-| Operation | Writer | Readers |
+| Field | Writers | Readers |
 |---|---|---|
-| STO→ variable | `calculator_core.c` (STO handler) | `calc_engine.c` (`EvaluateRPN`) |
-| LinReg results (A, B) | `calc_stat.c` via `Calc_SetVariable` | `calc_engine.c`, `ui_stat.c` |
-
-### calc_matrices[] (matrix storage)
-
-**Defined in:** `calculator_core.c`  
-**Exported via:** `calc_internal.h` (for the UI super-module)  
-**Mutation rule:** Written by the matrix cell editor under `lvgl_lock()`. The calc engine reads matrices during RPN evaluation on `CalcCoreTask`. Both accesses run on `CalcCoreTask` — no concurrent mutation.
-
-| Operation | Writer | Readers |
-|---|---|---|
-| Cell edit | `ui_matrix.c` | `calc_engine.c`, `persist.c` |
-| Persist load | `persist.c` | `ui_matrix.c`, `calc_engine.c` |
+| `vars[]` | `ui_sto.c` (STO), `calc_stat.c` (regression results), `prgm_exec.c` (IS>, DS<, STO in programs), `graph.c` (trace cursor), `persist.c` (load) | engine, `ui_vars.c`, `persist.c` |
+| `matrices[]` | `ui_matrix.c` (editor), engine (`[3]`), `persist.c` | engine, `ui_matrix.c`, `persist.c` |
+| `ans`, `ans_is_matrix` | `ui_main_display.c`, `ui_sto.c`, `prgm_exec.c`, `persist.c` | engine |
+| `degrees`, `decimal_mode`, `notation` | `ui_mode.c` (MODE), `prgm_exec.c` (mode commands), `persist.c` | engine, display |
+| `y_equations`, `stat_*` | `mode_dispatcher.c` at start-up | engine (Y₁–Y₄, {x}(n), {y}(n)) |
 
 ### stat_data (`StatData_t`)
 
 **Defined in:** `ui_stat.c`  
 **Exported via:** `app_common.h` (extern declaration)  
 **Mutation rule:** Written only from `ui_stat.c` (DATA list editor and Clear operation). Read by `calc_stat.c` (computation), `graph.c` (STAT plot renderers), and `persist.c` (save/load). All writes are on `CalcCoreTask` — no concurrent mutation.
-
-### ans (`double`) / ans_is_matrix (`bool`)
-
-**Defined in:** `calculator_core.c` (static in production builds)  
-**Exported via:** `calculator_core.h` — `Calc_GetAns()`, `Calc_GetAnsIsMatrix()`, `Calc_SetAnsScalar()`, `Calc_SetAnsMatrix()`  
-**Mutation rule:** Updated after every successful `Calc_Evaluate` call via the setter API. When the result is a matrix, `ans` holds the matrix slot index and `ans_is_matrix = true`. Passed explicitly to `Calc_Evaluate`; `Calc_EvaluateAt` (graphing) always receives `false` for `ans_is_matrix` because Y= equations cannot reference a matrix ANS. Direct field writes outside `calculator_core.c` are now compile errors.
 
 ---
 

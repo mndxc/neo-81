@@ -99,7 +99,7 @@ function(neo81_fuzz name)
 endfunction()
 
 # Groups of sources that travel together.
-set(ENGINE      ${SRC}/calc_engine.c)
+set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_state.c)
 set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
 set(PRGM        ${SRC}/prgm_exec.c ${ENGINE} ${EXPR})
 set(PRGM_HOST   ${PRGM} ${CMAKE_CURRENT_SOURCE_DIR}/prgm_test_globals.c)

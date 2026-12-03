@@ -17,7 +17,8 @@
 #include <math.h>
 #include <string.h>
 #include "calc_stat.h"
-#include "calc_engine.h"   /* calc_variables */
+#include "calc_engine.h"   /* CalcState_Get()->vars */
+#include "calc_test_ctx.h"
 
 /* --- Test infrastructure -------------------------------------------------- */
 
@@ -168,13 +169,13 @@ static void test_linreg_stores_vars(void)
     double ys[3] = {3.0, 5.0, 7.0};
     fill_xy(&d, xs, ys, 3);
 
-    /* Clear calc_variables before the call */
-    for (int i = 0; i < 26; i++) calc_variables[i] = 0.0;
+    /* Clear CalcState_Get()->vars before the call */
+    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
     CalcStat_ComputeLinReg(&d, &r);
 
     /* TI-81 p. 7-9: a → variable A (index 0) = intercept=1, b → variable B (index 1) = slope=2 */
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(calc_variables[0], 1.0, 0.001), "linreg_vars: A=a=1 (intercept)");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(calc_variables[1], 2.0, 0.001), "linreg_vars: B=b=2 (slope)");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcState_Get()->vars[0], 1.0, 0.001), "linreg_vars: A=a=1 (intercept)");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcState_Get()->vars[1], 2.0, 0.001), "linreg_vars: B=b=2 (slope)");
 }
 
 static void test_linreg_degenerate(void)
@@ -420,6 +421,7 @@ static void test_delete_row(void)
 
 void setUp(void)
 {
+    CalcContext_Init(CalcState_Get());   /* a fresh calculator for every test */
 }
 
 void tearDown(void) {}

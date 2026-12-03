@@ -16,31 +16,10 @@
 #include "app_common.h"  /* CalcMode_t */
 #include "calc_engine.h" /* CalcResult_t — needed for format_calc_result */
 
-/*
- * ANS getter/setter and angle-mode API.
- *
- * These are also declared in calc_engine.h (included above) so that
- * Application Core modules (persist.c, prgm_exec.c) can access them without
- * including this UI Logic header.  Redundant declarations are compatible in C.
- *
- * In HOST_TEST builds, calc_engine.h hides these declarations (to avoid
- * conflict with the static-inline stubs in prgm_exec_test_stubs.h), so this
- * header remains the authoritative declaration for all other HOST_TEST files.
- *
- * Rules:
- *   - Calc_SetAnsScalar: sets ans = value, ans_is_matrix = false.
- *   - Calc_SetAnsMatrix: sets ans = matrix slot index (as double),
- *                        ans_is_matrix = true.
- *   - Never write the backing statics directly from outside calculator_core.c.
- */
-void  Calc_SetAnsScalar(double value);
-void  Calc_SetAnsMatrix(double matrix_idx);
-double Calc_GetAns(void);
-bool  Calc_GetAnsIsMatrix(void);
-bool  Calc_GetAngleDegrees(void);
-void  Calc_SetAngleDegrees(bool degrees);
+/* ANS, the angle mode and the other MODE settings live in the calculator's
+ * CalcContext_t: see calc_state.h. */
 
-/* Calc_ClearExpr() is also declared in calc_engine.h (included above). */
+/** Clear the expression being edited on the home screen. */
 void Calc_ClearExpr(void);
 
 /*

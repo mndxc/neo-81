@@ -19,6 +19,7 @@
 #include "calculator_core_test_stubs.h"
 #include "calculator_core.h"
 #include "host_key_queue.h"
+#include "calc_test_ctx.h"
 
 extern const KeyDefinition_t TI81_LookupTable[];
 extern const uint32_t TI81_LookupTable_Size;
@@ -147,9 +148,9 @@ void setUp(void)
 {
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    Calc_SetAngleDegrees(false);
-    Calc_SetDecimalMode(0);
-    Calc_SetNotationMode(0);
+    CalcState_Get()->degrees = false;
+    CalcState_Get()->decimal_mode = 0;
+    CalcState_Get()->notation = 0;
     Calc_ResetInputState();
     CalcHistory_Init();
     HostKeyQueue_Clear();

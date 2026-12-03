@@ -8,7 +8,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 |---|---|---|
 | **Now** | [Rev 1 boards in manufacture](#1-rev-1-boards-arrive) | Display carrier rev A ordered 2026-11-30, main board rev 1 ordered 2026-12-01. Both frozen |
 | **Next** | [Bring-up and fit check](#1-rev-1-boards-arrive) | Power, first flash over USB, display, keypad, then the case |
-| **Now** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | Decided 2026-12-03: before the port. Steps 1–3 (CI, `double`, tests) done; next the structure |
+| **Now** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | Decided 2026-12-03: before the port. Steps 1–4 (CI, `double`, tests, context) done; next the logic/view split |
 | **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
 | **Ongoing** | [Validate features on the prototype](#3-feature-validation-on-the-prototype) | A dozen features are written and host-tested but not yet tried on the device |
 | **Ongoing** | [Code health](#4-code-health) | One split pending in the expression engine; fold or retire the bring-up firmware at the port |
@@ -25,7 +25,7 @@ From the 2026-12-03 review. Goal: a codebase that is simple to read, built so te
 1. [x] **CI runs everything** (2026-12-03): every suite under GCC, Clang and ASan + UBSan; coverage; cppcheck; both firmware images; `-Werror -Wshadow -Wfloat-conversion` on `App/`. Still open: a checked `.clang-format` (step 8).
 2. [x] **Numbers are `double`** (2026-12-03): 10 digits shown, comparisons at 13, ERROR 01 at ≥ 1E100, underflow to 0; CRC-32 for saved data.
 3. [x] **Tests** (2026-12-03): Unity; guidebook examples pressed key by key (`test_guidebook.c`, 17 menu examples wait for step 5); fuzzers for expressions, programs and saved data (portable driver in ctest, libFuzzer in CI); interrupted-save tests. The guidebook tests found the function-parenthesis and order-of-evaluation bugs.
-4. **`CalcContext_t`** replaces the `calc_variables[]` / `calc_matrices[]` globals and the engine's mode statics; passed in explicitly.
+4. [x] **`CalcContext_t`** (2026-12-03): the engine keeps no state; variables, matrices, ANS, MODE and the Y=/stat sources come in a context. The firmware's instance is `calc_state.c`; engine tests reset it per test. Five overlapping evaluate/prepare functions became `Calc_Evaluate`, `Calc_EvaluateAt`, `Calc_Parse`, `Calc_Eval`.
 5. **Logic/view split**, one screen at a time: `*_logic.c` (state + key handling, no LVGL) and `*_view.c` (LVGL drawing). Done when `App/Src` has no `#ifdef HOST_TEST` and the stub headers are gone.
 6. **Platform layer** (display, keypad, storage, power, clock) with F429, host and simulator implementations; **LVGL SDL simulator** with a README GIF. The H743 implementation then reuses the `bringup/` drivers.
 7. **Smaller units, one naming rule** (`Module_Verb` public, `snake_case` static): split `calc_engine.c` into tokenizer / parser / evaluator / matrix / format; break up the 110–145-line key handlers; comments state what and why, not session history.

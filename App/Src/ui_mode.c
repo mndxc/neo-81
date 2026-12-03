@@ -28,6 +28,7 @@
 #  include "ui_mode.h"
 #  include "graph.h"
 #  include "ui_palette.h"
+#include "calc_state.h"
 #endif
 
 #include <stdint.h>
@@ -203,11 +204,11 @@ bool handle_mode_screen(Token_t t)
     case TOKEN_ENTER:
         s_mode.committed[s_mode.row_selected] = s_mode.cursor[s_mode.row_selected];
         if (s_mode.row_selected == 0)
-            Calc_SetNotationMode(s_mode.committed[0]);
+            CalcState_Get()->notation = (uint8_t)s_mode.committed[0];
         if (s_mode.row_selected == 1)
-            Calc_SetDecimalMode(s_mode.committed[1]);
+            CalcState_Get()->decimal_mode = (uint8_t)s_mode.committed[1];
         if (s_mode.row_selected == 2)
-            Calc_SetAngleDegrees(s_mode.committed[2] == 1);
+            CalcState_Get()->degrees = s_mode.committed[2] == 1;
         if (s_mode.row_selected == 3) {
             Graph_SetParamMode(s_mode.committed[3] == 1);
             Graph_InvalidateCache();

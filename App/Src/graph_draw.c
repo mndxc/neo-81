@@ -14,6 +14,7 @@
 #include "graph_coord.h"    /* graph_coord_* inline transforms */
 #include "calc_engine.h"    /* Calc_EvaluateAt, CalcResult_t, CALC_OK */
 #include "calculator_core.h"
+#include "calc_state.h"
 #include <math.h>
 #include <string.h>
 
@@ -75,10 +76,12 @@ void Graph_DrawLayerLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
 
 void Graph_DrawF(const char *expr, uint16_t color)
 {
-    bool angle_degrees = Calc_GetAngleDegrees();
+    CalcContext_t *ctx = CalcState_Get();
+    static ParsedExpr_t f;   /* parsed once for all 240 columns; static: 2 KB */
+    if (Calc_Parse(ctx, expr, false, &f) != CALC_OK) return;
     for (int32_t px = 0; px < GRAPH_W; px++) {
         double x = graph_coord_px_to_math_x(Graph_GetState(),px);
-        CalcResult_t r = Calc_EvaluateAt(expr, x, 0.0, angle_degrees);
+        CalcResult_t r = Calc_Eval(ctx, &f, x, 0.0);
         if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) continue;
         int32_t py = graph_coord_math_y_to_px(Graph_GetState(),r.value);
         Graph_DrawLayerSetPixel(px, py, color);
@@ -89,10 +92,10 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
                  int resolution, double x_beg, double x_end,
                  uint16_t fill_color)
 {
-    bool angle_degrees = Calc_GetAngleDegrees();
-    GraphEquation_t lower_eq, upper_eq;
-    if (Calc_PrepareGraphEquation(lower_expr, 0.0, &lower_eq) != CALC_OK) return;
-    if (Calc_PrepareGraphEquation(upper_expr, 0.0, &upper_eq) != CALC_OK) return;
+    CalcContext_t *ctx = CalcState_Get();
+    static ParsedExpr_t lower_eq, upper_eq;   /* static: 2 KB each */
+    if (Calc_Parse(ctx, lower_expr, false, &lower_eq) != CALC_OK) return;
+    if (Calc_Parse(ctx, upper_expr, false, &upper_eq) != CALC_OK) return;
 
     const GraphState_t *gs = Graph_GetState();
     double x_range = gs->x_max - gs->x_min;
@@ -107,8 +110,8 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
 
     for (int32_t px = px_beg; px <= px_end; px++) {
         double x = graph_coord_px_to_math_x(Graph_GetState(),px);
-        CalcResult_t r_lo = Calc_EvalGraphEquation(&lower_eq, x, angle_degrees);
-        CalcResult_t r_hi = Calc_EvalGraphEquation(&upper_eq, x, angle_degrees);
+        CalcResult_t r_lo = Calc_Eval(ctx, &lower_eq, x, 0.0);
+        CalcResult_t r_hi = Calc_Eval(ctx, &upper_eq, x, 0.0);
 
         bool lo_valid = (r_lo.error == CALC_OK && !isnan(r_lo.value) && !isinf(r_lo.value));
         bool hi_valid = (r_hi.error == CALC_OK && !isnan(r_hi.value) && !isinf(r_hi.value));

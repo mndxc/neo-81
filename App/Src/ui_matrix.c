@@ -13,6 +13,7 @@
 #include "ui_shared.h"
 #include "calculator_core.h"
 #include "calc_engine.h"
+#include "calc_state.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -99,10 +100,10 @@ void matrix_edit_cursor_update(void)
 static void matrix_edit_load_cell(void)
 {
     if (matrix_edit_cursor < 0) return;
-    CalcMatrix_t *m = &calc_matrices[matrix_edit_idx];
+    CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
     int r = (int)matrix_edit_cursor / (int)m->cols;
     int c = (int)matrix_edit_cursor % (int)m->cols;
-    Calc_FormatResult(m->data[r][c], matrix_edit_buf, sizeof(matrix_edit_buf));
+    Calc_FormatResult(CalcState_Get(), m->data[r][c], matrix_edit_buf, sizeof(matrix_edit_buf));
     matrix_edit_len        = (uint8_t)strlen(matrix_edit_buf);
     matrix_edit_val_cursor = 0;
 }
@@ -127,7 +128,7 @@ static void matrix_edit_get_label(int idx, char *buf, size_t bufsz)
 {
     snprintf(buf, bufsz, "%d:%s %dx%d",
              idx + 1, matrix_edit_item_names[idx],
-             calc_matrices[idx].rows, calc_matrices[idx].cols);
+             CalcState_Get()->matrices[idx].rows, CalcState_Get()->matrices[idx].cols);
 }
 
 static void matrix_edit_on_select(int idx, lv_obj_t *screen)
@@ -265,7 +266,7 @@ void ui_update_matrix_display(void)
 /* Caller must hold lvgl_lock(). */
 void ui_update_matrix_edit_display(void)
 {
-    CalcMatrix_t *m = &calc_matrices[matrix_edit_idx];
+    CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
     int total_cells = (int)m->rows * (int)m->cols;
 
     char title_buf[24];
@@ -295,7 +296,7 @@ void ui_update_matrix_edit_display(void)
         if (is_cursor && matrix_edit_len > 0) {
             snprintf(val_str, sizeof(val_str), "%s", matrix_edit_buf);
         } else {
-            Calc_FormatResult(m->data[row_1b - 1][col_1b - 1], val_str, sizeof(val_str));
+            Calc_FormatResult(CalcState_Get(), m->data[row_1b - 1][col_1b - 1], val_str, sizeof(val_str));
         }
 
         bool show_down = (more_below && i == 6);
@@ -325,7 +326,7 @@ bool handle_matrix_menu(Token_t t)
 
 void handle_matrix_edit(Token_t t)
 {
-    CalcMatrix_t *m = &calc_matrices[matrix_edit_idx];
+    CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
 
 #define MXEDIT_COMMIT() do { \
     if (matrix_edit_cursor >= 0) { \

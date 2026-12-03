@@ -29,6 +29,7 @@
 #include "graph.h"
 #include "graph_ui_cursor.h"
 #include "ui_menu_screen.h"
+#include "calc_state.h"
 #include <stdio.h>
 #include <string.h>
 
@@ -725,8 +726,8 @@ static void hw_input_ready(void)
  * returns to the home screen, and resumes program execution. */
 static void prgm_graph_resume(double x, double y)
 {
-    calc_variables['X' - 'A'] = x;
-    calc_variables['Y' - 'A'] = y;
+    CalcState_Get()->vars['X' - 'A'] = x;
+    CalcState_Get()->vars['Y' - 'A'] = y;
     lvgl_lock();
     hide_all_screens();
     ui_refresh_display();
@@ -863,12 +864,11 @@ bool handle_prgm_running(Token_t t)
             if (input_var != 0) {
                 /* Evaluate and store to the target variable */
                 const char *ebuf = ExprEditor_GetBuf();
-                CalcResult_t r = Calc_Evaluate(ebuf, Calc_GetAns(),
-                                               Calc_GetAnsIsMatrix(), Calc_GetAngleDegrees());
+                CalcResult_t r = Calc_Evaluate(CalcState_Get(), ebuf);
                 char res_buf[MAX_RESULT_LEN];
                 format_calc_result(&r, res_buf, MAX_RESULT_LEN);
                 if (r.error == CALC_OK && !r.has_matrix) {
-                    calc_variables[input_var - 'A'] = r.value;
+                    CalcState_Get()->vars[input_var - 'A'] = r.value;
                     /* ans already updated by format_calc_result */
                 }
                 /* Append expression + result to history */
