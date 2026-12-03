@@ -57,7 +57,9 @@ void Platform_LvglUnlock(void);
 /** Wait ms milliseconds. 0 yields, so a running program cannot starve the display or the keypad. */
 void Platform_Delay(uint32_t ms);
 
-/** 2nd+ON, after the state is saved: turn off and return when ON is pressed. */
+/** 2nd+ON or APD, after the state is saved: turn off, and return when ON is
+ *  pressed. On the main board a long off ends in Standby, from which ON is a
+ *  cold boot instead (the saved state comes back, not the screen). */
 void Platform_PowerOff(void);
 
 /** Screen brightness, 0 (dimmest) to 9 (brightest): the main board's

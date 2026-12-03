@@ -34,10 +34,4 @@ void App_RTOS_Init(void);
 /** Body of CubeMX's default task: hardware and LVGL init, then the render loop. */
 void App_DefaultTask_Run(void);
 
-/**
- * Stand-in for off until the real low-power off lands: a full-screen black
- * "Powered off" overlay until ON is pressed (ROADMAP §2 "Power off").
- */
-void Power_DisplayBlankAndMessage(void);
-
 #endif /* APP_INIT_H */

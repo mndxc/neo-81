@@ -20,7 +20,7 @@ cppcheck "${CHECKS[@]}" \
     App/HW/Board/rev_policy.c App/HW/Display/lcd_logic.c App/HW/Display/backlight_seq.c \
     App/HW/Keypad/keypad_logic.c App/HW/Storage/flash_store.c App/HW/Storage/qspi_logic.c \
     App/HW/Power/charger_logic.c App/HW/Power/bq25895_regs.c App/HW/Power/i2c_timing.c \
-    App/HW/Power/pi_logic.c
+    App/HW/Power/pi_logic.c App/HW/Power/power_logic.c
 
 cppcheck "${CHECKS[@]}" bringup/src
 

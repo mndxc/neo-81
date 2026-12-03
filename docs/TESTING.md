@@ -33,6 +33,7 @@ infinite loop is a failure, not a hung CI job.
 | `expr_util`, `expr_buffer` | The expression buffer: UTF-8 cursor movement, insert and overwrite, overflow |
 | `keypad` | The board's key scan logic (debounce, matrix → key ID map, ghosts, repeat timing) and what a held key repeats, on the whole calculator |
 | `brightness` | `[2nd][UP]`/`[2nd][DOWN]`: the level, its limits, the upper-right digit, every screen, saved and RESET |
+| `power_off` | `[2nd][OFF]` and APD: saved first, APD leaves the mode as it was, `[2nd][OFF]` goes Home, ON alone doesn't turn off |
 | `normal_mode`, `mode_topology` | Home-screen key handling, stores key by key; every mode has exactly one route |
 | `menu_state`, `ui_menu_screen` | Menu navigation, and what the menu draws (rows, scroll arrows) |
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
@@ -93,7 +94,8 @@ brightness levels; `test_qspi_logic.c`: the W25Q128's ID and status decode;
 `test_flash_store.c`: the saved-data slots on a fake NOR flash, with a power
 cut at every step of a save; `test_charger.c`: the BQ25895 registers and
 start-up rules, the I²C timing, the USB-C CC thresholds and input limit;
-`test_pi_logic.c`: the Pi's power state machine).
+`test_pi_logic.c`: the Pi's power state machine; `test_power_logic.c`:
+APD, wakes from Stop, the drop to Standby, the boot kind).
 These files are shared with the bring-up firmware, which has no tests of
 its own. The HAL
 wrappers are checked by the firmware build only, until the board arrives.

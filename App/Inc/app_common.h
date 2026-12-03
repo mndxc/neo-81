@@ -250,6 +250,12 @@ void Dispatch_HardwareKey(uint8_t key_id);
  *  press, repeats included. */
 void Dispatch_RepeatKey(void);
 
+/** APD (guidebook p. 1-4): no key for about five minutes, so turn off,
+ *  leaving everything exactly as it is (screen, cursor, mode). Saves first,
+ *  quietly, so a long off that ends in a cold boot still has the data.
+ *  Does nothing while a program runs. From the calculator task. */
+void Dispatch_AutoPowerDown(void);
+
 /** The ON key (not part of the key matrix): breaks a running program, or
  *  sends TOKEN_ON. The keypad scan calls it on each press of ON. */
 void Calc_PressOn(void);

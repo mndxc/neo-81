@@ -22,6 +22,9 @@ bool Charger_Init(void);
 /** Call every few ms: does its work once a second. */
 void Charger_Poll(void);
 
+/** The poll's work now, whatever the time: for the check-ins while off. */
+void Charger_Refresh(void);
+
 /** IC_GUIDE §5 rule 7: false only when on battery below the warning. */
 bool Charger_SaveAllowed(void);
 

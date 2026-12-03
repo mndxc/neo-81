@@ -10,6 +10,9 @@
  *   keypad       (1024 words)          the 5 ms key scan (keypad_scan.c); above
  *                                      normal, so ON still breaks a busy program
  *
+ * The low-power off (power.c) runs on this render task: the calculator task
+ * asks (Platform_PowerOff) and waits. APD: five minutes without a key.
+ *
  * Start-up order for the screen: panel init and a black frame (Lcd_Init),
  * the calculator builds its screens and restores the saved brightness, the
  * first real frame is drawn, then the backlight comes on.
@@ -19,10 +22,13 @@
 #include "app_common.h"
 #include "backlight.h"
 #include "board_boot.h"
+#include "calculator_core.h"
 #include "charger.h"
 #include "keypad_scan.h"
 #include "lcd.h"
 #include "pi.h"
+#include "power.h"
+#include "power_logic.h"
 #include "storage.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
@@ -56,16 +62,24 @@ uint8_t ucHeap[configTOTAL_HEAP_SIZE] __attribute__((section(".dtcm")));
 void StartCalcCoreTask(void *argument)
 {
     (void)argument;
-    /* The saved data first: App_UiInit loads it. Without the flash the
-     * calculator runs on defaults and can't save. */
-    Storage_Init();
+    /* The panel first (a boot that is only a charger check while off never
+     * gets past this, and leaves the flash asleep), then the saved data:
+     * App_UiInit loads it. Without the flash the calculator runs on
+     * defaults and can't save. */
     xSemaphoreTake(xLVGL_Ready, portMAX_DELAY);
+    Storage_Init();
     App_UiInit();
     s_ui_built = true;
-    Token_t token;
+    Token_t  token;
+    uint32_t last_key = osKernelGetTickCount();
     for (;;) {
-        if (osMessageQueueGet(keypadQueueHandle, &token, NULL, osWaitForever) == osOK)
+        if (osMessageQueueGet(keypadQueueHandle, &token, NULL, 1000u) == osOK) {
             Dispatch_Token(token);
+            last_key = osKernelGetTickCount();
+        } else if (apd_due(osKernelGetTickCount() - last_key, Calc_GetMode() == MODE_PRGM_RUNNING)) {
+            Dispatch_AutoPowerDown(); /* returns once ON has woken it */
+            last_key = osKernelGetTickCount();
+        }
     }
 }
 
@@ -91,41 +105,6 @@ void App_RTOS_Init(void)
     (void)osThreadNew(Keypad_Task, NULL, &keypad_attr);
 }
 
-void Power_DisplayBlankAndMessage(void)
-{
-    /* 1. A full-screen black overlay on top of whatever screen is showing. */
-    xSemaphoreTake(xLVGL_Mutex, portMAX_DELAY);
-    lv_obj_t *overlay = lv_obj_create(lv_scr_act());
-    lv_obj_set_size(overlay, LV_PCT(100), LV_PCT(100));
-    lv_obj_set_pos(overlay, 0, 0);
-    lv_obj_set_style_bg_color(overlay, lv_color_black(), 0);
-    lv_obj_set_style_bg_opa(overlay, LV_OPA_COVER, 0);
-    lv_obj_set_style_border_width(overlay, 0, 0);
-    lv_obj_set_style_pad_all(overlay, 0, 0);
-    lv_obj_clear_flag(overlay, LV_OBJ_FLAG_SCROLLABLE);
-
-    lv_obj_t *lbl = lv_label_create(overlay);
-    lv_label_set_text(lbl, "Powered off");
-    lv_obj_set_style_text_color(lbl, lv_color_hex(COLOR_GREY_DARK), 0);
-    lv_obj_align(lbl, LV_ALIGN_CENTER, 0, 0);
-    xSemaphoreGive(xLVGL_Mutex);
-
-    /* 2. Let the render loop draw it (GOTCHAS #16: never render from here). */
-    osDelay(20);
-
-    /* 3. Drop every token until ON. */
-    Token_t tok;
-    do {
-        osMessageQueueGet(keypadQueueHandle, &tok, NULL, osWaitForever);
-    } while (tok != TOKEN_ON);
-
-    /* 4. Remove the overlay; the screens beneath are unchanged. */
-    xSemaphoreTake(xLVGL_Mutex, portMAX_DELAY);
-    lv_obj_del(overlay);
-    lv_obj_invalidate(lv_scr_act());
-    xSemaphoreGive(xLVGL_Mutex);
-}
-
 void App_DefaultTask_Run(void)
 {
     /* printf of doubles needs -u _printf_float (GOTCHAS #2); without it
@@ -133,6 +112,10 @@ void App_DefaultTask_Run(void)
     char buf[8];
     snprintf(buf, sizeof(buf), "%.2f", 1.5);
     if (buf[0] != '1') Error_Handler();
+
+    /* A wake-up that was only the off's charger check ends here, back in
+     * Standby; otherwise the off's timer is stopped [power.c]. */
+    Power_Boot();
 
     /* The charger's start-up rules before anything else on I²C1 (charge
      * current, watchdog, detection, then the input limit: IC_GUIDE §2). */
@@ -170,6 +153,7 @@ void App_DefaultTask_Run(void)
         Board_Poll();
         Charger_Poll();
         Pi_Poll();
+        Power_Poll();
         osDelay(5);
     }
 }

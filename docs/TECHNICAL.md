@@ -134,6 +134,8 @@ App/                            ← Custom application code (never touched by Cu
       i2c_timing.c/h            I2C1_TIMINGR (100 kHz with setup margin) and its decode; pure
       pi.c/h                    Pi Zero 2 W: PI_EN (PB0) and USART2, opened only while the Pi is on
       pi_logic.c/h              The Pi's power state machine (start, hold, ask to halt, force off); pure
+      power.c/h                 The low-power off: Stop, RTC check-ins, Standby, the boot that tells them apart
+      power_logic.c/h           APD, wake reasons, Stop → Standby, boot kind; pure
     Storage/
       storage.c/h               The two saved-data regions on the W25Q128: RAM copies loaded at boot, saves
       flash_store.c/h           Rotating slots with sequence numbers and CRC-32, pre-erased; pure (any NOR flash)
@@ -842,6 +844,40 @@ number, length, CRC-32) and the data from the next page.
   the battery voltage, read on the next poll.
 - **Not yet:** the INT line (PB5; the poll covers it), ship mode (the
   low-power off), a battery display.
+
+### Power off
+
+`App/HW/Power/power.c` over `power_logic.c` (host-tested); IC_GUIDE §9.
+User decision 2026-12-03: Stop first, Standby after a long off.
+
+- **Who asks:** `[2nd][OFF]` (`route_token_on`: save, Home screen) and
+  APD (`Dispatch_AutoPowerDown`: save, nothing else changes; the
+  calculator task calls it after 5 minutes without a key, never while a
+  program runs). Both call `Platform_PowerOff` → `Power_Off`, which hands
+  the off to the render task (`Power_Poll`) and waits: that task owns the
+  panel, backlight, charger and Pi, so nothing is mid-transfer.
+- **Going off:** ON released for 50 ms (it is usually still held), the
+  keypad told to ignore the wake-up press, backlight off, panel Display
+  Off + Sleep In (120 ms), flash power-down (B9h), the RTC wake-up timer
+  at 10 minutes, then Stop: kernel locked, interrupts and ticks off,
+  SVOS5, flash powered down, WFE on EXTI0 (PA0) and EXTI19 (RTC).
+- **Each wake:** `SystemClock_Config` + `PeriphCommonClock_Config` (Stop
+  wakes on HSI), then the reason: ON still low after 20 ms → resume
+  (flash, panel Sleep Out + Display On, backlight; no redraw); the timer →
+  `Charger_Refresh` (the input limit follows a charger plugged in while
+  off), then Stop again; anything else (noise on KEY_POWER) → Stop again.
+- **After 4 hours** of timer wakes: Standby, with WKUP pin 1 (PA0,
+  falling, pull-up) armed only while ON is up. The RTC keeps waking it
+  every 10 minutes; `Power_Boot`, first on the render task, sees a
+  Standby wake by the timer alone, runs `Charger_Init` and goes back to
+  Standby before the panel or the flash is touched (the calculator task
+  waits for the panel before `Storage_Init`). ON from Standby is a cold
+  boot with the saved data (DEVIATIONS "APD and long offs").
+- **RTC:** registers, not HAL_RTC (off in the CubeMX config); the clock is
+  chosen once per backup-domain reset at the first off: LSE if it runs,
+  else LSI; the reset prescalers give ≈ 1 Hz from either.
+- **Not yet:** storage off (ship mode); the off currents are unmeasured
+  (IC_GUIDE §9 Still to verify 3).
 
 ### Pi Zero 2 W (IC_GUIDE §4)
 

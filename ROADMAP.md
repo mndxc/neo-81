@@ -79,7 +79,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 4. [x] **Storage** (2026-12-03): `App/HW/Storage/`: W25Q128 driver (`w25q.c`, boot sequence for a chip in any state, ES0392 2.7.4 in `Board_Init`), rotating slots with sequence numbers and CRC (`flash_store.c`, host-tested with power cuts), RAM copies loaded at boot (TECHNICAL "Saved data"). Left for step 5: no save below the low-battery warning (IC_GUIDE §5 rule 7). Left for step 7: `Storage_Sleep` before Stop.
 5. [x] **Charger** (2026-12-03): `App/HW/Power/charger.c` over `charger_logic.c` / `bq25895_regs.c` / `i2c_timing.c` (shared with bring-up, which no longer has tests of its own): §2's start-up rules, CC → input limit, watchdog-fault recovery, battery voltage; saves refused on battery below 3.6 V. Open: a Default (computer) port is held to 100 mA until the firmware enumerates on USB (IC_GUIDE §10); ship mode is step 7.
 6. [x] **Pi power and USART2** (2026-12-03): `App/HW/Power/pi.c` over `pi_logic.c` (IC_GUIDE §4 rules 1–4, 7; host-tested). Open: nothing asks for the Pi yet; the Pi's side (`shutdown` line, a heartbeat for rule 5) is unwritten.
-7. [ ] Low-power off
+7. [x] **Low-power off** (2026-12-03): `App/HW/Power/power.c` over `power_logic.c` (host-tested). `[2nd][OFF]` and APD (5 min, new: DEVIATIONS) save, then backlight off, panel Sleep In, flash power-down, Stop (SVOS5, flash off), woken by ON (EXTI0) or the RTC every 10 min to re-read the USB-C source; after 4 h, Standby (WKUP pin PA0), with the RTC's 10-minute charger checks as short dark boots. Open: measure both off currents and the Standby floating-pin current (IC_GUIDE §9 Still to verify 3) before trusting the 4 h choice; storage off (ship mode, §9 rule 4) has no place in the TI-81's keys and isn't offered yet.
 
 **New drivers**
 
@@ -91,7 +91,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 | Charger | BQ25895 over I²C (address 0x6A, 100 kHz) |
 | Backlight | AW9364 pulse-count dimming on PD12, plus a new user control: `[2nd][UP]` / `[2nd][DOWN]`, level 0–9, saved across power-off |
 | Pi Zero 2 W | Power switch (PI_EN on PB0) and USART2 on PA2/PA3 |
-| Power off | Real low-power off instead of the prototype's stand-in: `route_token_on()` (`mode_dispatcher.c`) calls a new low-power off instead of `Power_DisplayBlankAndMessage()`; the prototype's `Power_EnterStop()` is the model ([POWER_AND_DISPLAY.md](docs/POWER_AND_DISPLAY.md)) |
+| Power off | Stop, then Standby after 4 h, plus APD (`App/HW/Power/power.c`, TECHNICAL "Power off") |
 
 <details>
 <summary><b>Hardware rules the port must follow</b> (from IC_GUIDE; each one prevents a real failure)</summary>

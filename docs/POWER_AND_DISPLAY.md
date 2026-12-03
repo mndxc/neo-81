@@ -1,13 +1,13 @@
 # Power and display on the prototype
 
-How the firmware drove the display and turned itself off on the **STM32F429I-DISC1 prototype**, and what changes on the custom STM32H743 board. The prototype is retired (2026-12-03): its code (`Power_EnterStop()`, `app_pllsai_init()` in `app_init.c`) is in the git history before the H743 port and stays here as the model for the board's low-power off. Today `Power_DisplayBlankAndMessage()` (`App/Src/app_init.c`) is still the stand-in, reached from the `TOKEN_ON` route in `App/Src/mode_dispatcher.c` (`route_token_on()`).
+How the firmware drove the display and turned itself off on the **STM32F429I-DISC1 prototype**, and what changes on the custom STM32H743 board. The prototype is retired (2026-12-03): its code (`Power_EnterStop()`, `app_pllsai_init()`, `Power_DisplayBlankAndMessage()` in `app_init.c`) is in the git history before the H743 port. The board's own off (Stop, then Standby, and APD) is `App/HW/Power/power.c`: [TECHNICAL.md "Power off"](TECHNICAL.md#power-off).
 
 ## In short
 
-| | Prototype (today) | Custom board (after the port) |
+| | Prototype | Custom board |
 |---|---|---|
 | Display interface | RGB through the LTDC, framebuffer in SDRAM | 8080 parallel bus through the FMC; the panel keeps its own image |
-| `2nd` + `ON` | Shows a black "Powered off" screen and waits for `ON` (a stand-in) | Real low-power off |
+| `2nd` + `ON` | Showed a black "Powered off" screen and waited for `ON` (a stand-in) | Real low-power off: Stop, then Standby after 4 h |
 | Why | In RGB mode the panel fades to white once the pixel clock stops | The panel holds its image, so "off" looks off |
 | Plain `ON` | Saves state; doesn't sleep | Same |
 
@@ -27,9 +27,9 @@ The setting survives CubeMX regeneration because it is applied in App code: at t
 
 ---
 
-## Power off: the stand-in (`Power_DisplayBlankAndMessage`)
+## Power off: the stand-in (`Power_DisplayBlankAndMessage`, removed)
 
-`2nd` + `ON` saves state, then calls `Power_DisplayBlankAndMessage()`. It draws a full-screen black overlay with a dim "Powered off" label and blocks the calculator task until `ON` is pressed. Nothing actually powers down.
+`2nd` + `ON` saved state, then called `Power_DisplayBlankAndMessage()`. It draws a full-screen black overlay with a dim "Powered off" label and blocks the calculator task until `ON` is pressed. Nothing actually powers down.
 
 It exists because of the prototype's display interface. In RGB mode the ILI9341 has no frame memory: it shows only what the LTDC is clocking in, and when the clock stops the liquid crystal relaxes to white. A real Stop mode on this board ends in a bright white screen.
 

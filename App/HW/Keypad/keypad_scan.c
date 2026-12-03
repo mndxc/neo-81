@@ -20,6 +20,8 @@
 #define SCAN_MS   5u
 #define SETTLE_US 20u /* a ≈ 40 kΩ pull-up into tens of pF of key track: a few µs */
 
+static volatile bool s_on_disarm;
+
 typedef struct {
     GPIO_TypeDef *port;
     uint16_t      pin;
@@ -89,6 +91,11 @@ static void on_event(const kp_state_t *st, kp_repeat_t *rep, const kp_event_t *e
     kp_repeat_press(rep, e->row, e->col);
 }
 
+void Keypad_IgnoreOnUntilReleased(void)
+{
+    s_on_disarm = true;
+}
+
 void Keypad_Task(void *argument)
 {
     (void)argument;
@@ -102,6 +109,10 @@ void Keypad_Task(void *argument)
         kp_event_t ev[8];
         scan(raw);
         int n = kp_update(&st, raw, ev, 8);
+        if (s_on_disarm) {
+            s_on_disarm = false;
+            on_armed    = false;
+        }
         for (int i = 0; i < n; i++)
             on_event(&st, &rep, &ev[i], &on_armed);
         if (kp_repeat_tick(&rep, SCAN_MS)) Dispatch_RepeatKey();

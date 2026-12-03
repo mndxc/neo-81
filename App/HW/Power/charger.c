@@ -117,6 +117,12 @@ bool Charger_Init(void)
 void Charger_Poll(void)
 {
     if (!s_present || HAL_GetTick() - s_last_poll < POLL_MS) return;
+    Charger_Refresh();
+}
+
+void Charger_Refresh(void)
+{
+    if (!s_present) return;
     s_last_poll = HAL_GetTick();
 
     /* REG0C twice: the latched faults, then the present state [§2 rule 6].

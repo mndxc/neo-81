@@ -173,6 +173,7 @@ neo81_test(menu_state     CORE)
 neo81_ui_test(ui_menu_screen)
 neo81_ui_test(normal_mode)
 neo81_ui_test(brightness)
+neo81_ui_test(power_off)
 neo81_ui_test(keypad)
 target_sources(test_keypad PRIVATE ${APP}/HW/Keypad/keypad_logic.c)
 neo81_ui_test(mode_topology)
@@ -196,6 +197,8 @@ neo81_test(charger        SOURCES ${HW}/Power/charger_logic.c ${HW}/Power/bq2589
 target_include_directories(test_charger PRIVATE ${HW}/Power)
 neo81_test(pi_logic       SOURCES ${HW}/Power/pi_logic.c ${HW}/Power/charger_logic.c ${HW}/Power/bq25895_regs.c)
 target_include_directories(test_pi_logic PRIVATE ${HW}/Power)
+neo81_test(power_logic    SOURCES ${HW}/Power/power_logic.c)
+target_include_directories(test_power_logic PRIVATE ${HW}/Power)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

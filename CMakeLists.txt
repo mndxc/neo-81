@@ -79,6 +79,8 @@ set(APP_SOURCES
     App/HW/Power/i2c_timing.c
     App/HW/Power/pi.c
     App/HW/Power/pi_logic.c
+    App/HW/Power/power.c
+    App/HW/Power/power_logic.c
     App/HW/Storage/flash_store.c
     App/HW/Storage/qspi_logic.c
     App/HW/Storage/storage.c

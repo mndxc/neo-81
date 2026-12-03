@@ -237,6 +237,22 @@ static bool dispatch_stat_menu(Token_t t) { return Stat_HandleKey(t); }
  * Route handlers
  *---------------------------------------------------------------------------*/
 
+/* The state block and the programs, to the platform's storage. */
+static void save_all(void)
+{
+    static PersistBlock_t block;   /* ~4 KB: static, not on the task stack */
+    Persist_BuildBlock(&block);
+    Persist_Save(&block);
+    Prgm_Save();
+}
+
+void Dispatch_AutoPowerDown(void)
+{
+    if (Calc_GetMode() == MODE_PRGM_RUNNING) return;
+    save_all();
+    Platform_PowerOff();
+}
+
 static bool route_token_on(Token_t t)
 {
     (void)t;
@@ -254,10 +270,7 @@ static bool route_token_on(Token_t t)
     Platform_LvglUnlock();
     Platform_Delay(20);   /* let the render loop draw "Saving..." */
 
-    static PersistBlock_t block;   /* ~4 KB: static, not on the task stack */
-    Persist_BuildBlock(&block);
-    Persist_Save(&block);
-    Prgm_Save();
+    save_all();
 
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);

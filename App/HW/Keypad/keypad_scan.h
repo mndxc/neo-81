@@ -16,4 +16,8 @@
 /** The keypad task's body (created by App_RTOS_Init). Never returns. */
 void Keypad_Task(void *argument);
 
+/** The next ON press isn't a key press, only its release re-arms ON: for
+ *  the press that wakes the calculator from Off. */
+void Keypad_IgnoreOnUntilReleased(void);
+
 #endif /* KEYPAD_SCAN_H */
