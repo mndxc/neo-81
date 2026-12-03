@@ -45,6 +45,9 @@ bool wait_bits(volatile uint32_t *reg, uint32_t mask, uint32_t want, uint32_t ti
     uint32_t n = timeout_us * (g_cpu_hz / 1000000u);
     for (;;) {
         if ((*reg & mask) == want) return true;
+        /* One last read after the timeout: the register is volatile and may
+         * have changed since the check above. */
+        // cppcheck-suppress identicalConditionAfterEarlyExit
         if ((uint32_t)(DWT->CYCCNT - start) >= n) return ((*reg & mask) == want);
     }
 }

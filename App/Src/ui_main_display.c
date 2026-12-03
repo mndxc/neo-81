@@ -270,7 +270,7 @@ void cursor_render(lv_obj_t *box, lv_obj_t *inner,
         return;
     }
 
-    lv_point_t pos;
+    lv_point_t pos = {0};
     lv_label_get_letter_pos(parent_label, glyph_pos, &pos);
 
     int32_t lx = lv_obj_get_x(parent_label);

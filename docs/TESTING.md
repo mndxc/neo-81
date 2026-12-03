@@ -64,16 +64,13 @@ Or run individual suites:
 3.  Use the `EXPECT_TRUE`, `EXPECT_EQ`, `EXPECT_STR_EQ` macros.
 4.  Register your test in the `main()` function or the appropriate test group.
 
-### Code Coverage
+### Sanitizers and coverage
 
-To check coverage on the host (run from repo root):
 ```bash
-cmake -S App/Tests -B build-tests -DCOVERAGE=ON
-cmake --build build-tests
-./build-tests/test_calc_engine
-# View results with gcov or lcov
+cmake -S App/Tests -B build-asan -DSANITIZE=ON     # AddressSanitizer + UBSan, stops at the first report
+cmake -S App/Tests -B build-cov  -DCOVERAGE=ON     # then: gcovr --root . --filter App/Src/ --branch build-cov
+scripts/static_analysis.sh                         # cppcheck, fails on any finding
 ```
-Target: **>80% branch coverage** for any new logic in `calc_engine.c`.
 
 ---
 
@@ -84,5 +81,11 @@ Since the UI and hardware peripheral interactions (FLASH, LCD, Keypad) cannot be
 ### Hardware Test Checklist
 All hardware validation (normal mode, MODE menu, VARS/Y-VARS, MATRIX, graphing, DRAW, STAT, PRGM) is in [docs/hardware_checklist.md](hardware_checklist.md).
 
-### CI Quality Gate
-The project enforces `-Werror` on all `App/` sources. Pull Requests will not be merged if they introduce compiler warnings.
+### CI quality gate
+
+Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
+
+- all host suites (firmware and bring-up) under GCC, Clang, and Clang with ASan + UBSan;
+- branch coverage of every `App/Src` file the tests compile;
+- cppcheck over `App/Src` and `bringup/src`;
+- both firmware images (STM32F429 calculator, STM32H743 bring-up), with `-Werror` on all `App/` sources.

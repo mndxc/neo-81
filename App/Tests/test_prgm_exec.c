@@ -63,9 +63,9 @@ ProgramStore_t g_prgm_store;
  * clr_home / disp_graph / show_home / input_ready / input_graph: no-op in tests.
  * ---------------------------------------------------------------------- */
 
-static void test_disp_text(const char *expr, const char *result)
+static void test_disp_text(const char *line, const char *result)
 {
-    CalcHistory_Commit(expr, result, false, 0, 0, 0);
+    CalcHistory_Commit(line, result, false, 0, 0, 0);
 }
 
 static void test_prog_done(void)    {}

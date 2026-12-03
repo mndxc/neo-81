@@ -132,10 +132,10 @@ typedef void *SemaphoreHandle_t;
 typedef void *osMessageQId;
 #define portMAX_DELAY           ((uint32_t)0xFFFFFFFFU)
 #define pdPASS                  ((int)1)
-#define xSemaphoreTake(m, t)    ((void)(m), (void)(t), pdPASS)
-#define xSemaphoreGive(m)       ((void)(m))
-#define xQueueSend(q, v, t)     ((void)(q), (void)(v), (void)(t), pdPASS)
-#define xQueueReceive(q, v, t)  ((void)(q), (void)(v), (void)(t), 0)
+static inline int xSemaphoreTake(SemaphoreHandle_t m, uint32_t t) { (void)m; (void)t; return pdPASS; }
+static inline int xSemaphoreGive(SemaphoreHandle_t m) { (void)m; return pdPASS; }
+static inline int xQueueSend(osMessageQId q, const void *v, uint32_t t) { (void)q; (void)v; (void)t; return pdPASS; }
+static inline int xQueueReceive(osMessageQId q, void *v, uint32_t t) { (void)q; (void)v; (void)t; return 0; }
 #define osDelay(ms)             ((void)(ms))
 #define vTaskDelete(h)          ((void)(h))
 
