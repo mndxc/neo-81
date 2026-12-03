@@ -253,6 +253,31 @@ static void test_every_bit_flip_detected(void)
     TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "paired same-bit flips detected");
 }
 
+/* A save cut off by power loss leaves the rest of the sector erased (0xFF).
+ * Every possible cut point must be rejected, and so must a block written by
+ * the previous firmware (version 9, float numbers, XOR checksum). */
+static void test_interrupted_and_old_saves_rejected(void)
+{
+    static PersistBlock_t good, b;
+    fill_block(&good);
+    TEST_ASSERT_TRUE(Persist_Validate(&good));
+
+    int accepted = 0;
+    /* FLASH is written a word at a time; a cut after the checksum loses only
+     * the unused tail pad, so the block is complete */
+    for (size_t cut = 0; cut <= offsetof(PersistBlock_t, checksum); cut += 4) {
+        memset(&b, 0xFF, sizeof(b));
+        memcpy(&b, &good, cut);
+        if (Persist_Validate(&b)) accepted++;
+    }
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, accepted, "no partially written block is accepted");
+
+    b = good;
+    b.version  = 9;
+    b.checksum = Persist_Checksum(&b);
+    TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "version 9 block rejected");
+}
+
 /* -------------------------------------------------------------------------- */
 /* main                                                                         */
 /* -------------------------------------------------------------------------- */
@@ -272,5 +297,6 @@ int main(void)
     RUN_TEST(test_field_roundtrip);
     RUN_TEST(test_block_properties);
     RUN_TEST(test_every_bit_flip_detected);
+    RUN_TEST(test_interrupted_and_old_saves_rejected);
     return UNITY_END();
 }

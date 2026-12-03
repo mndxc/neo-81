@@ -29,31 +29,13 @@
 #include "prgm_exec.h"          /* ProgramStore_t, Prgm_RunStart, etc. */
 #include "prgm_exec_test_stubs.h" /* CalcMode_t, HistoryEntry_t, externs */
 
-/* -------------------------------------------------------------------------
- * Global state definitions (declared extern in prgm_exec_test_stubs.h)
- * ---------------------------------------------------------------------- */
-
-CalcMode_t    current_mode          = MODE_NORMAL;
-double         ans                   = 0.0;
-bool          ans_is_matrix         = false;
-bool          angle_degrees         = false;
-
-HistoryEntry_t history[HISTORY_LINE_COUNT];
-uint8_t        history_count        = 0;
-int8_t         history_recall_offset = 0;
-
-ExprBuffer_t expr;  /* .buf, .len, .cursor — replaces the former three variables */
+/* The globals prgm_exec_test_stubs.h declares live in prgm_test_globals.c. */
 
 /* Compatibility aliases so existing test assertions and helpers compile unchanged.
  * NOTE: 'expression' is intentionally NOT aliased — HistoryEntry_t also has an
  * '.expression' field, so a global #define would silently corrupt those accesses. */
 #define expr_len     expr.len
 #define cursor_pos   expr.cursor
-
-char    prgm_edit_lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN];
-uint8_t prgm_edit_num_lines = 0;
-
-ProgramStore_t g_prgm_store;
 
 /* -------------------------------------------------------------------------
  * Test output callbacks (PrgmOutput_t)

@@ -32,7 +32,7 @@ infinite loop is a failure, not a hung CI job.
 | `normal_mode`, `mode_topology` | Home-screen key handling; every mode has exactly one route |
 | `menu_state`, `ui_menu_screen` | Menu navigation |
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter |
-| `persist_roundtrip` | Saved data: round trip, CRC-32, every single-bit corruption detected |
+| `persist_roundtrip` | Saved data: round trip, CRC-32, every single-bit corruption detected, every save cut off by power loss rejected |
 | `graph_render` | Function plotting into an in-memory framebuffer, pixel by pixel |
 
 ### Guidebook examples
@@ -59,6 +59,31 @@ ignored until the menu logic runs on the host (ROADMAP refactor step 5).
 Prefer a table of cases over repeated code, and say in the message which
 case failed.
 
+### Fuzzing
+
+`App/Tests/fuzz/` has three fuzz targets, each a `LLVMFuzzerTestOneInput`:
+
+| Target | Input | Must hold |
+|---|---|---|
+| `fuzz_calc` | any expression | `Calc_Evaluate` returns; a result is finite, below 1E100, and formats in 16 characters |
+| `fuzz_prgm` | any program body | the interpreter finishes, stops or waits for input (inputs with `Goto` are skipped: a backward `Goto` is a legal endless loop) |
+| `fuzz_persist` | any bytes, short inputs padded as erased FLASH | `Persist_Validate` accepts exactly the blocks `Persist_Save` would write |
+
+Each builds two ways. `fuzz_<name>` links a small portable driver that feeds
+the target its seeds and 20,000 inputs spliced from a dictionary of
+calculator tokens; it runs in `ctest` with every compiler
+(`./build-tests/fuzz_calc 1000000 7` runs a million with seed 7). With clang,
+`-DFUZZ=ON` also builds `libfuzz_<name>` against libFuzzer for
+coverage-guided runs; CI runs each for 60 seconds:
+
+```bash
+CC=clang cmake -S App/Tests -B build-fuzz -DFUZZ=ON
+cmake --build build-fuzz
+build-fuzz/libfuzz_calc -max_total_time=300
+```
+
+(Apple's clang has no libFuzzer: use Homebrew LLVM or Linux.)
+
 ### Sanitizers and coverage
 
 ```bash
@@ -82,5 +107,6 @@ Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
 
 - all host suites (firmware and bring-up) under GCC, Clang, and Clang with ASan + UBSan;
 - branch coverage of every `App/Src` file the tests compile;
+- libFuzzer on each fuzz target for 60 seconds;
 - cppcheck over `App/Src` and `bringup/src`;
 - both firmware images (STM32F429 calculator, STM32H743 bring-up), with `-Werror` on all `App/` sources.

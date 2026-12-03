@@ -8,7 +8,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 |---|---|---|
 | **Now** | [Rev 1 boards in manufacture](#1-rev-1-boards-arrive) | Display carrier rev A ordered 2026-11-30, main board rev 1 ordered 2026-12-01. Both frozen |
 | **Next** | [Bring-up and fit check](#1-rev-1-boards-arrive) | Power, first flash over USB, display, keypad, then the case |
-| **Now** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | Decided 2026-12-03: before the port. CI first, then `double`, then the structure |
+| **Now** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | Decided 2026-12-03: before the port. Steps 1–3 (CI, `double`, tests) done; next the structure |
 | **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
 | **Ongoing** | [Validate features on the prototype](#3-feature-validation-on-the-prototype) | A dozen features are written and host-tested but not yet tried on the device |
 | **Ongoing** | [Code health](#4-code-health) | One split pending in the expression engine; fold or retire the bring-up firmware at the port |
@@ -22,9 +22,9 @@ The calculator itself covers about 95% of the TI-81 Guidebook. What it does diff
 
 From the 2026-12-03 review. Goal: a codebase that is simple to read, built so tests catch as many classes of bug as possible. Done before the H743 port, so the port lands as one new platform implementation. Decisions: **`double`** for numbers, **refactor before the port**, **a desktop simulator**, **Unity** for tests.
 
-1. **CI runs everything.** `ctest` for all 16 suites (CI runs 4 today); coverage on every file; an ASan + UBSan job (the suites are clean under both today); `bringup/` built and tested; cppcheck or clang-tidy, `-Wconversion -Wshadow`, and a checked `.clang-format`.
-2. **Numbers become `double`** (defect: `float` gives 7 digits, and `10^50` returns `inf` with no error; the guidebook wants 10 shown, 13 internal, overflow error at ≥ 1E100). One `calc_real_t` typedef, overflow check, 10-digit formatting.
-3. **Unity** replaces the per-file `CHECK` macros. **Guidebook example tests:** a table of key sequences and expected screen text, taken from the guidebook. **Fuzzers** (libFuzzer) on `Calc_Evaluate`, the program parser and persist load; corruption tests for saved data.
+1. [x] **CI runs everything** (2026-12-03): every suite under GCC, Clang and ASan + UBSan; coverage; cppcheck; both firmware images; `-Werror -Wshadow -Wfloat-conversion` on `App/`. Still open: a checked `.clang-format` (step 8).
+2. [x] **Numbers are `double`** (2026-12-03): 10 digits shown, comparisons at 13, ERROR 01 at ≥ 1E100, underflow to 0; CRC-32 for saved data.
+3. [x] **Tests** (2026-12-03): Unity; guidebook examples pressed key by key (`test_guidebook.c`, 17 menu examples wait for step 5); fuzzers for expressions, programs and saved data (portable driver in ctest, libFuzzer in CI); interrupted-save tests. The guidebook tests found the function-parenthesis and order-of-evaluation bugs.
 4. **`CalcContext_t`** replaces the `calc_variables[]` / `calc_matrices[]` globals and the engine's mode statics; passed in explicitly.
 5. **Logic/view split**, one screen at a time: `*_logic.c` (state + key handling, no LVGL) and `*_view.c` (LVGL drawing). Done when `App/Src` has no `#ifdef HOST_TEST` and the stub headers are gone.
 6. **Platform layer** (display, keypad, storage, power, clock) with F429, host and simulator implementations; **LVGL SDL simulator** with a README GIF. The H743 implementation then reuses the `bringup/` drivers.

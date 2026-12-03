@@ -49,6 +49,23 @@ jobs:
       - name: Branch coverage of every App/Src file the tests compile
         run: gcovr --root . --filter 'App/Src/' --branch --print-summary --txt build/tests
 
+  fuzz:
+    name: Fuzzing (libFuzzer, 60 s per target)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
+      - env: { CC: clang }
+        run: |
+          cmake -G Ninja -S App/Tests -B build/fuzz -DFUZZ=ON
+          cmake --build build/fuzz
+      - name: Run each target
+        run: |
+          for t in calc prgm persist; do
+            mkdir -p corpus/$t
+            build/fuzz/libfuzz_$t corpus/$t -max_total_time=60 -timeout=5 -max_len=512
+          done
+
   static-analysis:
     name: Static analysis (cppcheck)
     runs-on: ubuntu-latest
