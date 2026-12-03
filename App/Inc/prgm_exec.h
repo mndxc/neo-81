@@ -172,9 +172,6 @@ void Prgm_ClearSlot(uint8_t slot);
  * @brief  Zero g_prgm_store then load the saved programs, if valid.
  *         Safe to call before RTOS starts.  Silently keeps defaults on
  *         blank / corrupt sector.
- *
- * HOST_TEST note: guarded out of prgm_exec.c under HOST_TEST; define as a
- * real (non-static) stub in any test .c file that links prgm_exec.c.
  */
 void Prgm_Init(void);
 
@@ -184,18 +181,12 @@ void Prgm_Init(void);
  *
  * Must be called with LVGL and other tasks stable (same rule as Persist_Save).
  * All write routines run from RAM to avoid AHB stall.
- *
- * HOST_TEST note: guarded out of prgm_exec.c under HOST_TEST; define as a
- * real (non-static) stub in any test .c file that links prgm_exec.c.
  */
 bool Prgm_Save(void);
 
 /**
  * @brief  Load g_prgm_store from FLASH sector 11.
  * @return true on success, false if blank or corrupt.
- *
- * HOST_TEST note: guarded out of prgm_exec.c under HOST_TEST; define as a
- * real (non-static) stub in any test .c file that links prgm_exec.c.
  */
 bool Prgm_Load(void);
 
@@ -255,16 +246,18 @@ char Prgm_GetInputVar(void);
  */
 void Prgm_ClearInputWait(void);
 
-#ifdef HOST_TEST
 /**
- * @brief  Validate cmd_table[] prefix ordering.
- *
- * Walks every pair (i, j) where i < j. If entry i is non-exact and its
- * prefix is a prefix of entry j's prefix, i would silently shadow j.
- * Prints a diagnostic to stderr and returns false on any violation.
- * Available only in HOST_TEST builds; call from test_prgm_cmd_table.c.
+ * @brief  The program-slot identifier shown in menus and used by prgm<id>:
+ *         slots 0-8 → "1"-"9", 9 → "0", 10-35 → "A"-"Z", 36 → "θ".
+ *         @p out needs 3 bytes.
  */
-bool Prgm_CmdTableValidate(void);
-#endif /* HOST_TEST */
+void prgm_slot_id_str(uint8_t slot, char *out);
+
+/**
+ * @brief  Check the command table's order: commands are matched by prefix,
+ *         so an earlier, shorter one could hide a later one that starts with it.
+ * @return The first hidden command's name, or NULL if none is hidden.
+ */
+const char *Prgm_CmdTableShadowed(void);
 
 #endif /* PRGM_EXEC_H */

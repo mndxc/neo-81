@@ -14,14 +14,10 @@
 #include "prgm_exec.h"
 #include "crc32.h"
 #include "platform.h"
-#ifdef HOST_TEST
-#  include "prgm_exec_test_stubs.h"
-#else
-#  include "calc_history.h"
-#  include "calculator_core.h"
-#  include "prgm_store_access.h"
-#  include "graph.h"
-#endif
+#include "calc_history.h"
+#include "calculator_core.h"
+#include "prgm_store_access.h"
+#include "graph.h"
 #include "calc_engine.h"
 #include "calc_state.h"
 #include "calc_store.h"
@@ -29,12 +25,6 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
-
-/* Defined in ui_prgm.c / declared in ui_prgm.h.  Forward-declared here to
- * avoid pulling in the full UI Logic header from Application Core. */
-#ifndef HOST_TEST
-void prgm_slot_id_str(uint8_t slot, char *out);
-#endif
 
 /*---------------------------------------------------------------------------
  * Output callback table — set once by Prgm_Init (embedded) or
@@ -44,7 +34,6 @@ static const PrgmOutput_t *s_out = NULL;
 
 void Prgm_SetOutput(const PrgmOutput_t *out) { s_out = out; }
 
-#ifndef HOST_TEST
 /*---------------------------------------------------------------------------
  * Global store — placed in CCMRAM (64 KB, CPU-only, 0% used elsewhere).
  * At 19280 B the store fits easily; CCMRAM cannot be used for DMA but
@@ -101,21 +90,10 @@ bool Prgm_Load(void)
     memcpy(&g_prgm_store, &f->store, sizeof(g_prgm_store));
     return true;
 }
-#endif /* HOST_TEST */
 
 /*---------------------------------------------------------------------------
  * Store accessor API
- *
- * g_prgm_store is defined in the #ifndef HOST_TEST block above (embedded
- * builds) or in the test translation unit (HOST_TEST builds).  The forward
- * declaration below makes it visible to these accessor functions in both
- * compilation modes without re-exporting it via the public header.
  *---------------------------------------------------------------------------*/
-
-#ifdef HOST_TEST
-/* In host-test builds g_prgm_store is defined in test_prgm_exec.c. */
-extern ProgramStore_t g_prgm_store;
-#endif
 
 const char *Prgm_GetName(uint8_t slot)
 {
@@ -155,6 +133,14 @@ void Prgm_SetBody(uint8_t slot, const char *body)
 {
     strncpy(g_prgm_store.bodies[slot], body, PRGM_BODY_LEN - 1);
     g_prgm_store.bodies[slot][PRGM_BODY_LEN - 1] = '\0';
+}
+
+void prgm_slot_id_str(uint8_t slot, char *out)
+{
+    if (slot <= 8)       { out[0] = (char)('1' + slot); out[1] = '\0'; }
+    else if (slot == 9)  { out[0] = '0';                out[1] = '\0'; }
+    else if (slot <= 35) { out[0] = (char)('A' + (slot - 10)); out[1] = '\0'; }
+    else                 { out[0] = '\xCE'; out[1] = '\xB8'; out[2] = '\0'; } /* θ U+03B8 */
 }
 
 void Prgm_ClearSlot(uint8_t slot)
@@ -547,8 +533,6 @@ static void cmd_deg(const char *line, uint16_t ln)
 /*---------------------------------------------------------------------------
  * PRGM MODE — GRAPH tab handlers
  * Each calls the same Graph_Set* accessor used by ui_mode.c.
- * All Graph_Set* calls are guarded by #ifndef HOST_TEST because graph.h
- * is not available in host-test builds.
  *---------------------------------------------------------------------------*/
 
 /* CMD: Function
@@ -557,9 +541,7 @@ static void cmd_deg(const char *line, uint16_t ln)
 static void cmd_function(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetParamMode(false);
-#endif
 }
 
 /* CMD: Param
@@ -568,9 +550,7 @@ static void cmd_function(const char *line, uint16_t ln)
 static void cmd_param(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetParamMode(true);
-#endif
 }
 
 /* CMD: Connected
@@ -579,9 +559,7 @@ static void cmd_param(const char *line, uint16_t ln)
 static void cmd_connected(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetConnectedMode(true);
-#endif
 }
 
 /* CMD: Dot
@@ -590,9 +568,7 @@ static void cmd_connected(const char *line, uint16_t ln)
 static void cmd_dot(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetConnectedMode(false);
-#endif
 }
 
 /* CMD: Sequence
@@ -601,9 +577,7 @@ static void cmd_dot(const char *line, uint16_t ln)
 static void cmd_sequence(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetSequentialMode(true);
-#endif
 }
 
 /* CMD: Simul
@@ -612,9 +586,7 @@ static void cmd_sequence(const char *line, uint16_t ln)
 static void cmd_simul(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetSequentialMode(false);
-#endif
 }
 
 /* CMD: Grid Off
@@ -623,9 +595,7 @@ static void cmd_simul(const char *line, uint16_t ln)
 static void cmd_grid_off(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetGridOn(false);
-#endif
 }
 
 /* CMD: Grid On
@@ -634,9 +604,7 @@ static void cmd_grid_off(const char *line, uint16_t ln)
 static void cmd_grid_on(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetGridOn(true);
-#endif
 }
 
 /* CMD: Rect
@@ -645,9 +613,7 @@ static void cmd_grid_on(const char *line, uint16_t ln)
 static void cmd_rect(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetPolarDisplay(false);
-#endif
 }
 
 /* CMD: Polar
@@ -656,9 +622,7 @@ static void cmd_rect(const char *line, uint16_t ln)
 static void cmd_polar(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-#ifndef HOST_TEST
     Graph_SetPolarDisplay(true);
-#endif
 }
 
 /*---------------------------------------------------------------------------
@@ -811,30 +775,16 @@ bool Prgm_IsWaitingInput(void) { return prgm_waiting_input; }
 char Prgm_GetInputVar(void)    { return prgm_input_var; }
 void Prgm_ClearInputWait(void) { prgm_waiting_input = false; prgm_input_var = 0; }
 
-#ifdef HOST_TEST
-/**
- * Walk every pair (i, j) where i < j. If entry i is non-exact and its prefix
- * is a prefix of entry j's prefix, entry i would silently shadow j at runtime.
- * Returns true when the table is clean; prints a diagnostic and returns false
- * on the first violation found.
- */
-bool Prgm_CmdTableValidate(void)
+/* A non-exact entry i matches by prefix, so it would hide a later entry j
+ * whose name starts with it. Returns the first hidden command's name. */
+const char *Prgm_CmdTableShadowed(void)
 {
-    bool ok = true;
     size_t n = sizeof(cmd_table) / sizeof(cmd_table[0]);
     for (size_t i = 0; i < n; i++) {
         if (cmd_table[i].exact) continue;
-        for (size_t j = i + 1; j < n; j++) {
-            if (strncmp(cmd_table[j].prefix, cmd_table[i].prefix,
-                        cmd_table[i].len) == 0) {
-                fprintf(stderr,
-                        "FAIL: cmd_table[%zu] \"%s\" (non-exact) shadows "
-                        "cmd_table[%zu] \"%s\"\n",
-                        i, cmd_table[i].prefix, j, cmd_table[j].prefix);
-                ok = false;
-            }
-        }
+        for (size_t j = i + 1; j < n; j++)
+            if (strncmp(cmd_table[j].prefix, cmd_table[i].prefix, cmd_table[i].len) == 0)
+                return cmd_table[j].prefix;
     }
-    return ok;
+    return NULL;
 }
-#endif /* HOST_TEST */

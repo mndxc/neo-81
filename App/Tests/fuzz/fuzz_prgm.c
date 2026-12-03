@@ -10,7 +10,6 @@
 #include <stdint.h>
 #include <string.h>
 #include "prgm_exec.h"
-#include "prgm_exec_test_stubs.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 

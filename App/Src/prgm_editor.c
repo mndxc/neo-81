@@ -126,11 +126,6 @@ static void scroll_to_line(void)
         s_edit_scroll = (uint8_t)(s_edit_line - PRGM_EDITOR_VISIBLE + 1);
 }
 
-/* prgm_slot_id_str is defined in ui_prgm.c and declared in ui_prgm.h.
- * Forward-declare here to avoid including ui_prgm.h (which would create a
- * mutual-include dependency since ui_prgm.c includes prgm_editor.h). */
-void prgm_slot_id_str(uint8_t slot, char *out);
-
 /* Redraws all editor labels, scroll indicators, and cursor.
  * Must be called under Platform_LvglLock(). */
 static void update_display_locked(void)

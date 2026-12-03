@@ -11,8 +11,8 @@
  * Testing strategy:
  *   - Programs are loaded into slot 0 (ID "1") via Prgm_SetName/Prgm_SetBody.
  *   - Prgm_RunStart(0) runs the program synchronously.
- *   - Observables: current_mode, CalcState_Get()->vars[], CalcState_Get()->ans, history_count,
- *     history[].result, history[].expression.
+ *   - Observables: Calc_GetMode(), CalcState_Get()->vars[], CalcState_Get()->ans,
+ *     and s_disp, the lines the program displayed (its PrgmOutput_t).
  *   - MODE_NORMAL after run = program completed.
  *   - MODE_PRGM_RUNNING after run = program paused (Pause/Input/Prompt).
  *
@@ -27,46 +27,40 @@
 #include <math.h>
 #include <string.h>
 #include "prgm_exec.h"          /* ProgramStore_t, Prgm_RunStart, etc. */
-#include "prgm_exec_test_stubs.h" /* CalcMode_t, HistoryEntry_t, externs */
+#include "calc_history.h"
+#include "calc_state.h"
+#include "calculator_core.h"
 #include "calc_test_ctx.h"
 
-/* The globals prgm_exec_test_stubs.h declares live in prgm_test_globals.c. */
-
-/* Compatibility aliases so existing test assertions and helpers compile unchanged.
- * NOTE: 'expression' is intentionally NOT aliased — HistoryEntry_t also has an
- * '.expression' field, so a global #define would silently corrupt those accesses. */
-#define expr_len     expr.len
-#define cursor_pos   expr.cursor
-
 /* -------------------------------------------------------------------------
- * Test output callbacks (PrgmOutput_t)
- *
- * disp_text: records into history[] via the stub CalcHistory_Commit so that
- *   existing assertions on history[].expression / history_count still work.
- * prog_done: no-op — tests verify program completion via current_mode.
- * clr_home / disp_graph / show_home / input_ready / input_graph: no-op in tests.
+ * The program's output, as the home screen would show it: Disp and Input
+ * add a line; ClrHome empties the screen.
  * ---------------------------------------------------------------------- */
+
+static struct {
+    int  count;                    /* lines since the screen was cleared */
+    char text[MAX_EXPR_LEN];       /* the last line: text (left) ...     */
+    char result[MAX_RESULT_LEN];   /* ... or a value (right)             */
+} s_disp;
 
 static void test_disp_text(const char *line, const char *result)
 {
-    CalcHistory_Commit(line, result, false, 0, 0, 0);
+    s_disp.count++;
+    snprintf(s_disp.text,   sizeof(s_disp.text),   "%s", line);
+    snprintf(s_disp.result, sizeof(s_disp.result), "%s", result);
 }
 
-static void test_prog_done(void)    {}
-static void test_clr_home(void)     {}
-static void test_disp_graph(void)   {}
-static void test_show_home(void)    {}
-static void test_input_ready(void)  {}
-static void test_input_graph(void)  {} /* graph-exploration Input — no graph in host tests */
+static void test_clr_home(void) { memset(&s_disp, 0, sizeof(s_disp)); }
+static void test_none(void)     {}
 
 static const PrgmOutput_t k_test_output = {
     .disp_text   = test_disp_text,
-    .prog_done   = test_prog_done,
+    .prog_done   = test_none,
     .clr_home    = test_clr_home,
-    .disp_graph  = test_disp_graph,
-    .show_home   = test_show_home,
-    .input_ready = test_input_ready,
-    .input_graph = test_input_graph,
+    .disp_graph  = test_none,
+    .show_home   = test_none,
+    .input_ready = test_none,
+    .input_graph = test_none,
 };
 
 #define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
@@ -82,16 +76,12 @@ static void reset_state(void)
     CalcState_Get()->ans            = 0.0;
     CalcState_Get()->ans_is_matrix  = false;
     CalcState_Get()->degrees  = false;
-    current_mode   = MODE_NORMAL;
-    history_count  = 0;
-    history_recall_offset = 0;
-    memset(history, 0, sizeof(history));
-    memset(expr.buf, 0, sizeof(expr.buf));
-    expr_len   = 0;
-    cursor_pos = 0;
+    Calc_SetMode(MODE_NORMAL);
+    CalcHistory_Init();
+    Calc_ClearExpr();
+    memset(&s_disp, 0, sizeof(s_disp));
     for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++) Prgm_ClearSlot(s);
-    memset(prgm_edit_lines, 0, sizeof(prgm_edit_lines));
-    prgm_edit_num_lines = 0;
+    Prgm_ResetExecutionState();
     Prgm_SetOutput(&k_test_output);
 }
 
@@ -121,7 +111,7 @@ static void test_goto_lbl(void)
     /* 1. Goto jumps past lines to Lbl */
     reset_state();
     run_program("Goto A\n99->B\nLbl A\n5->C");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "goto: program completes");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "goto: program completes");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 5.0), "goto: C=5 after label");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "goto: B skipped");
 
@@ -140,7 +130,7 @@ static void test_goto_lbl(void)
     /* 4. Goto non-existent label aborts program */
     reset_state();
     run_program("Goto Z\n5->A");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "goto: unknown label aborts cleanly");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "goto: unknown label aborts cleanly");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "goto: A not set after abort");
 
     /* 5. Goto forward to end of program */
@@ -187,7 +177,7 @@ static void test_if_single(void)
     /* 5. If at end of program (no next line — no crash) */
     reset_state();
     run_program("1->A\nIf A");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "if-single: at end of program no crash");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "if-single: at end of program no crash");
 }
 
 /* -------------------------------------------------------------------------
@@ -266,13 +256,13 @@ static void test_stop_pause_return(void)
     /* 1. Stop halts program — following lines do not run */
     reset_state();
     run_program("5->A\nStop\n9->A");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "stop: program completes");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "stop: program completes");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 5.0), "stop: A=5 before stop");
 
     /* 2. Pause suspends execution (MODE_PRGM_RUNNING) */
     reset_state();
     run_program("3->A\nPause\n9->A");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_PRGM_RUNNING, "pause: mode is RUNNING");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_RUNNING, "pause: mode is RUNNING");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "pause: A=3 before pause");
 
     /* 3. Stop after some computation */
@@ -285,19 +275,20 @@ static void test_stop_pause_return(void)
     /* 5. Program ends normally without explicit Stop */
     reset_state();
     run_program("1->A\n2->B");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "normal end: mode NORMAL");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "normal end: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "normal end: A=1");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "normal end: B=2");
 }
 
 /* -------------------------------------------------------------------------
- * Group 8: STO (6 tests)
+ * Group 8: STO
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
  *   - "expr->VAR" evaluates the left side and stores the result; updates ans.
  *   - A syntax error in the expression leaves the variable unchanged; mode=NORMAL (non-fatal).
- *   - NOT tested: STO to matrix element or Y= slot (those are in test_normal_mode.c Group 12). */
+ *   - Programs store through calc_store.c, as the home screen does: matrices,
+ *     elements with expression subscripts, θ (more in test_calc_store.c).  */
 static void test_sto(void)
 {
 
@@ -332,9 +323,22 @@ static void test_sto(void)
     /* 6. STO does not run on syntax error (no crash) */
     reset_state();
     run_program("(->A");   /* malformed — STO arrow found but expr error */
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "sto: syntax error no crash");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "sto: syntax error no crash");
     /* A remains 0 since evaluation failed */
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "sto: A unchanged on error");
+
+    /* 7. A loop filling a matrix element by element: I*J->[A](I,J) */
+    reset_state();
+    CalcState_Get()->matrices[0].rows = 2;
+    CalcState_Get()->matrices[0].cols = 3;
+    run_program("1->I\nLbl R\n1->J\nLbl C\nI*J->[A](I,J)\nIS>(J,3)\nGoto C\nIS>(I,2)\nGoto R");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[1][2], 6.0), "sto: [A](2,3)=6");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[0][1], 2.0), "sto: [A](1,2)=2");
+
+    /* 8. Store to θ */
+    reset_state();
+    run_program("5->\xCE\xB8");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars[26], 5.0), "sto: 5->theta");
 }
 
 /* -------------------------------------------------------------------------
@@ -367,7 +371,7 @@ static void test_general_expr(void)
     /* 4. Evaluation error in expression is non-fatal */
     reset_state();
     run_program("1->A\n(+)\n2->B");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "expr: error non-fatal");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "expr: error non-fatal");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "expr: A=1 before error");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "expr: B=2 after error");
 }
@@ -379,7 +383,7 @@ static void test_general_expr(void)
 /* Invariants:
  *   - Disp "string" places the text in the expression column (left-aligned) with an empty result.
  *   - Disp <var/expr> places the formatted value in the result column.
- *   - Each Disp call increments history_count by exactly 1.
+ *   - Each Disp call increments s_disp.count by exactly 1.
  *   - NOT tested: Disp with matrix result, Disp with no argument.                         */
 static void test_disp(void)
 {
@@ -387,31 +391,31 @@ static void test_disp(void)
     /* 1. Disp "string" adds history entry: string in expression (left-aligned) */
     reset_state();
     run_program("Disp \"hello\"");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 1, "disp: history_count=1");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(history[0].expression, "hello") == 0, "disp: expression=hello");
-    TEST_ASSERT_TRUE_MESSAGE(history[0].result[0] == '\0', "disp: result empty");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 1, "disp: s_disp.count=1");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(s_disp.text, "hello") == 0, "disp: expression=hello");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.result[0] == '\0', "disp: result empty");
 
     /* 2. Disp variable: displays its formatted value */
     reset_state();
     CalcState_Get()->vars['A'-'A'] = 42.0;
     run_program("Disp A");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 1, "disp: A count=1");
-    TEST_ASSERT_TRUE_MESSAGE(strlen(history[0].result) > 0, "disp: A result not empty");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 1, "disp: A count=1");
+    TEST_ASSERT_TRUE_MESSAGE(strlen(s_disp.result) > 0, "disp: A result not empty");
 
     /* 3. Disp expression evaluates first */
     reset_state();
     run_program("Disp 2+3");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 1, "disp: expr count=1");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 1, "disp: expr count=1");
 
-    /* 4. Disp increments history_count for each call */
+    /* 4. Disp increments s_disp.count for each call */
     reset_state();
     run_program("Disp \"a\"\nDisp \"b\"\nDisp \"c\"");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 3, "disp: three calls = count 3");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 3, "disp: three calls = count 3");
 
     /* 5. Disp string: text in expression row (E1 left-aligned) */
     reset_state();
     run_program("Disp \"test\"");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(history[0].expression, "test") == 0, "disp: quotes stripped to expression");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(s_disp.text, "test") == 0, "disp: quotes stripped to expression");
 }
 
 /* -------------------------------------------------------------------------
@@ -419,7 +423,7 @@ static void test_disp(void)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
- *   - Input suspends execution (current_mode=PRGM_RUNNING) and creates a prompt history entry.
+ *   - Input suspends execution (Calc_GetMode()=PRGM_RUNNING) and creates a prompt history entry.
  *   - The history entry makes the variable name visible on screen while waiting.
  *   - NOT tested: resume path (Prgm_ContinueAfterInput), Input with a string prompt argument. */
 static void test_input_prompt(void)
@@ -428,47 +432,43 @@ static void test_input_prompt(void)
     /* 1. Input suspends execution */
     reset_state();
     run_program("Input A");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_PRGM_RUNNING, "input: suspends (RUNNING)");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_RUNNING, "input: suspends (RUNNING)");
 
     /* 2. Input adds a prompt history entry */
     reset_state();
     run_program("Input B");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 1, "input: history entry added");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 1, "input: history entry added");
     /* Expression should contain "B=?" */
-    TEST_ASSERT_TRUE_MESSAGE(strstr(history[0].expression, "B") != NULL ||
-          strstr(history[0].expression, "?") != NULL,
+    TEST_ASSERT_TRUE_MESSAGE(strstr(s_disp.text, "B") != NULL ||
+          strstr(s_disp.text, "?") != NULL,
           "input: prompt in history");
 
 }
 
 /* -------------------------------------------------------------------------
- * Group 12: ClrHome (3 tests)
+ * Group 12: ClrHome
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
- *   - ClrHome resets history_count and history_recall_offset to 0.
+ *   - ClrHome empties the screen: no lines, no home-screen entries, recall offset 0.
  *   - A subsequent Disp after ClrHome begins counting from 0 again.
  *   - NOT tested: ClrHome inside a subroutine (affects the same global state as the caller). */
 static void test_clrhome(void)
 {
 
-    /* 1. ClrHome clears history_count */
+    /* 1. ClrHome empties the home screen */
     reset_state();
-    history_count = 5;
-    run_program("ClrHome");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 0, "clrhome: history_count reset to 0");
+    CalcHistory_Commit("1+1", "2", false, 0, 0, 0);
+    run_program("Disp \"a\"\nClrHome");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_disp.count, "clrhome: screen cleared");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, CalcHistory_GetScreenCount(), "clrhome: home-screen entries cleared");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, CalcHistory_GetRecallOffset(), "clrhome: recall offset reset");
 
-    /* 2. ClrHome clears history_recall_offset */
+    /* 2. ClrHome followed by Disp: one line on the screen */
     reset_state();
-    history_recall_offset = 3;
-    run_program("ClrHome");
-    TEST_ASSERT_TRUE_MESSAGE(history_recall_offset == 0, "clrhome: recall_offset reset");
-
-    /* 3. ClrHome followed by Disp: count starts from 0 */
-    reset_state();
-    history_count = 10;
-    run_program("ClrHome\nDisp \"hi\"");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 1, "clrhome: then Disp gives count=1");
+    run_program("Disp \"a\"\nDisp \"b\"\nClrHome\nDisp \"hi\"");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_disp.count, "clrhome: then Disp gives count=1");
+    TEST_ASSERT_EQUAL_STRING("hi", s_disp.text);
 }
 
 /* -------------------------------------------------------------------------
@@ -503,7 +503,7 @@ static void test_subroutine(void)
     /* 3. Call to non-existent ID is a no-op (continues) */
     reset_state();
     run_program("1->A\nprgmZ\n2->B");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "call: unknown id no crash");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "call: unknown id no crash");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "call: continues after unknown id");
 
     /* 4. Subroutine with computation */
@@ -545,7 +545,7 @@ static void test_complex_programs(void)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
- *   - An empty or newline-only body runs to completion: mode=NORMAL, history_count=0.
+ *   - An empty or newline-only body runs to completion: mode=NORMAL, s_disp.count=0.
  *   - A slot with no user name still executes when addressed by slot index via Prgm_RunStart.
  *   - NOT tested: body containing only whitespace characters other than '\n'.              */
 static void test_empty_body(void)
@@ -554,14 +554,14 @@ static void test_empty_body(void)
     /* 1. Completely empty body — program completes, mode NORMAL, no history */
     reset_state();
     run_program("");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "empty: mode NORMAL");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 0, "empty: no history");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "empty: mode NORMAL");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 0, "empty: no history");
 
     /* 2. Newline-only body (blank lines) — same as empty */
     reset_state();
     run_program("\n\n");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "empty-nl: mode NORMAL");
-    TEST_ASSERT_TRUE_MESSAGE(history_count == 0, "empty-nl: no history");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "empty-nl: mode NORMAL");
+    TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 0, "empty-nl: no history");
 
     /* 3. Slot with body but no user name still executes via Prgm_RunStart */
     reset_state();
@@ -651,7 +651,7 @@ static void test_nested_subroutine(void)
     Prgm_SetBody(4, "prgm6");
     Prgm_SetBody(5, "99->E");
     run_program("prgm2");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "overflow: no crash on 5-deep call");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "overflow: no crash on 5-deep call");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E'-'A'], 0.0), "overflow: slot-6 body not executed");
 }
 
@@ -670,13 +670,13 @@ static void test_end_command(void)
     /* 1. End in top-level terminates (like Stop) */
     reset_state();
     run_program("5->A\nEnd\n9->A");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "end-top: mode NORMAL");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "end-top: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 5.0), "end-top: lines after End not run");
 
     /* 2. End at very end of top-level program — normal completion */
     reset_state();
     run_program("3->A\nEnd");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "end-top-last: mode NORMAL");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "end-top-last: mode NORMAL");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "end-top-last: A=3");
 
     /* 3. End in subroutine returns control to caller — caller resumes */
@@ -715,8 +715,7 @@ static void test_end_command(void)
 /* -------------------------------------------------------------------------
  * Group 14: PRGM MODE commands — NUMBER tab (8 tests)
  * Tests the Norm/Sci/Eng/Fix/Float/Rad/Deg command handlers via a running
- * program.  Graph_Set* commands are host-guarded so only the number/angle
- * commands are verifiable here.
+ * program.
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
@@ -732,7 +731,7 @@ static void test_prgm_mode_cmds(void)
     (CalcState_Get()->notation = (uint8_t)(2)); /* start with Eng */
     run_program("Norm");
     TEST_ASSERT_TRUE_MESSAGE(CalcState_Get()->notation == 0, "Norm: notation mode = 0");
-    TEST_ASSERT_TRUE_MESSAGE(current_mode == MODE_NORMAL, "Norm: program completes");
+    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "Norm: program completes");
 
     /* 2. Sci sets notation mode to 1 */
     reset_state();

@@ -13,24 +13,20 @@
  *   Non-exact entries use strncmp prefix matching, so a shorter non-exact
  *   prefix appearing before a longer prefix it starts with would silently
  *   shadow the later entry (the longer command would never be reached).
- *   Prgm_CmdTableValidate() checks every (i, j) pair where i < j and
- *   entry i is non-exact; it fails if cmd_table[i].prefix is a prefix of
- *   cmd_table[j].prefix.
+ *   Prgm_CmdTableShadowed() checks every (i, j) pair where i < j and
+ *   entry i is non-exact, and names the first command j that i hides.
  */
 
 #include "unity.h"
 #include <stdio.h>
 #include <string.h>
 #include "prgm_exec.h"
-#include "prgm_exec_test_stubs.h"
-
-/* The globals prgm_exec.c needs on the host live in prgm_test_globals.c. */
 
 static void test_cmd_table_prefix_order(void)
 {
     /* T1-A: no non-exact prefix in cmd_table[] may shadow a later entry */
-    TEST_ASSERT_TRUE_MESSAGE(Prgm_CmdTableValidate(),
-          "cmd_table[] — no non-exact prefix shadows a later entry");
+    const char *hidden = Prgm_CmdTableShadowed();
+    TEST_ASSERT_NULL_MESSAGE(hidden, hidden);   /* the message names the hidden command */
 }
 
 void setUp(void) {}

@@ -100,7 +100,7 @@ graph TD
     GUI --> CS
     PE -- "platform.h" --> PF
     PRE -- "platform.h" --> PF
-    PRE -. "embedded only\n(#ifndef HOST_TEST)\ncalls handle_normal_mode()" .-> CC
+    PRE -- "Calc_SetMode, Calc_ClearExpr" --> CC
 ```
 
 `Core/` (CubeMX-generated) is a dependency of everything but is never modified by hand.

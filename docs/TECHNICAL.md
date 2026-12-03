@@ -139,7 +139,6 @@ App/                            ← Custom application code (never touched by Cu
     ui_test.c/h                 The whole calculator on the real LVGL, headless, for tests (UiTest_Start/Press)
     platform_test.c/h           platform.h for tests: RAM storage, token FIFO
     lvgl/lv_conf.h              The device's LVGL config for a 64-bit host (heap, assert handler)
-    prgm_exec_test_stubs.h      Inline stubs for host-compilation of prgm_exec.c
 
 Core/                           ← CubeMX-generated code (regenerated from .ioc)
   Src/

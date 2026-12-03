@@ -25,7 +25,6 @@ bool Prgm_IsEditorScreenVisible(void);
 bool Prgm_IsNewScreenVisible(void);
 
 /* Helpers used by the slot browser, sub-menus, and execution engine */
-void prgm_slot_id_str(uint8_t slot, char *out);
 bool prgm_slot_is_used(uint8_t slot);
 
 /* Thin wrapper — delegates to PrgmEditor_FlattenToStore().

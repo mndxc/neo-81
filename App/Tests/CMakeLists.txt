@@ -67,13 +67,17 @@ function(neo81_sanitize target)
     endif()
 endfunction()
 
-# neo81_fuzz(<name> [HOST_TEST] SOURCES <files...>)
+# neo81_fuzz(<name> [HOST_TEST] [APP] [SOURCES <files...>])
 #   fuzz/fuzz_<name>.c is the target (LLVMFuzzerTestOneInput) and
 #   fuzz/fuzz_dict_<name>.c its seeds and dictionary. Always builds
 #   fuzz_<name> with the portable driver and runs it as a test; with FUZZ=ON
-#   also builds libfuzz_<name> against libFuzzer.
+#   also builds libfuzz_<name> against libFuzzer. APP: against the whole
+#   calculator (neo81_app's sources), as neo81_ui_test does.
 function(neo81_fuzz name)
-    cmake_parse_arguments(F "HOST_TEST" "" "SOURCES" ${ARGN})
+    cmake_parse_arguments(F "HOST_TEST;APP" "" "SOURCES" ${ARGN})
+    if(F_APP)
+        list(APPEND F_SOURCES ${NEO81_APP_SOURCES})
+    endif()
     set(dir ${CMAKE_CURRENT_SOURCE_DIR}/fuzz)
     set(target fuzz_${name})
     add_executable(${target} ${dir}/fuzz_${name}.c ${dir}/fuzz_dict_${name}.c
@@ -89,6 +93,9 @@ function(neo81_fuzz name)
         target_include_directories(${t} PRIVATE ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
         target_compile_options(${t} PRIVATE ${NEO81_WARNINGS})
         target_link_libraries(${t} PRIVATE m)
+        if(F_APP)
+            target_link_libraries(${t} PRIVATE lvgl_host)
+        endif()
         if(F_HOST_TEST)
             target_compile_definitions(${t} PRIVATE HOST_TEST=1)
         endif()
@@ -102,8 +109,6 @@ endfunction()
 set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
 set(PLATFORM    ${CMAKE_CURRENT_SOURCE_DIR}/platform_test.c)
 set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
-set(PRGM        ${SRC}/prgm_exec.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE} ${EXPR})
-set(PRGM_HOST   ${PRGM} ${CMAKE_CURRENT_SOURCE_DIR}/prgm_test_globals.c)
 
 # The whole calculator on the real LVGL, headless (ui_test.h): every portable
 # App source as the firmware builds it, with platform_test.c as the platform.
@@ -116,10 +121,11 @@ neo81_sanitize(lvgl_host)
 
 file(GLOB APP_SOURCES ${SRC}/*.c)
 list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_f429.c)
-add_library(neo81_app STATIC ${APP_SOURCES}
+set(NEO81_APP_SOURCES ${APP_SOURCES}
     ${APP}/HW/Keypad/keypad_map.c ${APP}/HW/Keypad/key_names.c
     ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c
-    ${PLATFORM} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c)
+    ${PLATFORM})
+add_library(neo81_app STATIC ${NEO81_APP_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c)
 target_include_directories(neo81_app PUBLIC ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(neo81_app PRIVATE ${NEO81_WARNINGS})
 target_link_libraries(neo81_app PUBLIC lvgl_host unity m)
@@ -150,8 +156,8 @@ neo81_test(calc_history   SOURCES ${SRC}/calc_history.c)
 
 # --- Persistence and programs -----------------------------------------------
 neo81_test(persist_roundtrip HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})
-neo81_test(prgm_exec      HOST_TEST SOURCES ${PRGM_HOST})
-neo81_test(prgm_cmd_table HOST_TEST SOURCES ${PRGM_HOST})
+neo81_ui_test(prgm_exec)
+neo81_ui_test(prgm_cmd_table)
 
 # --- Menus, key handling, rendering -----------------------------------------
 neo81_test(menu_state     HOST_TEST SOURCES ${SRC}/menu_state.c)
@@ -163,5 +169,5 @@ neo81_ui_test(guidebook)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})
-neo81_fuzz(prgm         HOST_TEST SOURCES ${PRGM_HOST})
+neo81_fuzz(prgm         APP)
 neo81_fuzz(persist      HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})

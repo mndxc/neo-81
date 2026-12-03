@@ -210,16 +210,6 @@ static void ui_init_prgm_menu_screen(void)
  * Slot & display utilities
  *===========================================================================*/
 
-/* Returns the display identifier string for a program slot (0-based index).
- * out must have room for 3 bytes.  Mapping: 0-8→'1'-'9', 9→'0', 10-35→'A'-'Z', 36→θ. */
-void prgm_slot_id_str(uint8_t slot, char *out)
-{
-    if (slot <= 8)       { out[0] = (char)('1' + slot); out[1] = '\0'; }
-    else if (slot == 9)  { out[0] = '0';                out[1] = '\0'; }
-    else if (slot <= 35) { out[0] = (char)('A' + (slot - 10)); out[1] = '\0'; }
-    else                 { out[0] = '\xCE'; out[1] = '\xB8'; out[2] = '\0'; } /* θ U+03B8 */
-}
-
 /* Returns true if the slot has a program (name is non-empty). */
 bool prgm_slot_is_used(uint8_t slot)
 {
