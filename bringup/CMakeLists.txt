@@ -23,7 +23,7 @@ set(APP_SOURCES
   src/main.c
   src/system.c
   src/clock.c
-  src/rev_policy.c
+  ../App/HW/Board/rev_policy.c
   src/tick.c
   src/gpio.c
   src/console.c
@@ -59,6 +59,7 @@ add_executable(neo81_bringup
 
 target_include_directories(neo81_bringup PRIVATE
   src
+  ../App/HW/Board
   ${TP}/cmsis_core/Include
   ${TP}/cmsis_device_h7/Include
   ${TUSB}

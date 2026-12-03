@@ -9,7 +9,7 @@ Thanks for your interest. Bug reports, features, tests and documentation fixes a
 3. **Find something to do:** [ROADMAP.md](ROADMAP.md), or the open issues.
 4. **Open a pull request** from a branch off `main`, using the PR template. CI builds the firmware with `-Werror` and runs the host tests.
 
-**Reporting a bug:** use the Bug Report template, with the hardware (e.g. STM32F429I-DISC1), the keys pressed, and what you expected against what happened. **Suggesting a feature:** use the Feature Request template.
+**Reporting a bug:** use the Bug Report template, with the hardware (e.g. main board rev 1, or the simulator), the keys pressed, and what you expected against what happened. **Suggesting a feature:** use the Feature Request template.
 
 ---
 

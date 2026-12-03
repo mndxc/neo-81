@@ -106,8 +106,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: STM32F429 calculator
-            configure: cmake -G Ninja -B build/fw -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake
+          - name: STM32H743 calculator, Debug
+            configure: cmake -G Ninja -B build/fw -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Debug
+            build: cmake --build build/fw
+          - name: STM32H743 calculator, Release
+            configure: cmake -G Ninja -B build/fw -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
             build: cmake --build build/fw
           - name: STM32H743 bring-up
             configure: cmake -G Ninja -S bringup -B build/bringup -DCMAKE_TOOLCHAIN_FILE=$PWD/bringup/cmake/arm-gcc.cmake

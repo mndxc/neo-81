@@ -11,7 +11,7 @@ assignees: ''
 A clear and concise description of what the bug is.
 
 **Hardware Setup**
-- **Hardware Revision:** (e.g., STM32F429I-DISC1, custom PCB Rev1)
+- **Hardware Revision:** (e.g., main board rev 1, or the desktop simulator)
 - **Wiring Patch:** (e.g., standard ribbon setup, custom breadboard)
 - **Power Source:** (e.g., USB, LiPo battery)
 

@@ -8,16 +8,38 @@
 #   h743/generate.sh code <file.ioc> <out-dir>
 #                                     copy the .ioc to <out-dir>/Neo81-H743/ and
 #                                     generate the HAL project there
+#   h743/generate.sh sync <scratch-dir>
+#                                     regenerate the firmware's CubeMX code from
+#                                     the root Neo81-H743.ioc: generate in the
+#                                     scratch dir (with the repo's Core/ copied
+#                                     in, so USER CODE blocks survive), then copy
+#                                     back only the paths CubeMX owns (below)
 #
-# Making h743/Neo81-H743.ioc from nothing: base, then turn FreeRTOS on in the
-# GUI (README), then rtos. Fails if CubeMX answers KO to any command. Never
-# generate code inside the repo. CUBEMX overrides the CubeMX binary.
+# Making Neo81-H743.ioc from nothing: base, then turn FreeRTOS on in the
+# GUI (README), then rtos. Fails if CubeMX answers KO to any command. CubeMX
+# never writes inside the repo: sync copies its output back path by path.
+# CUBEMX overrides the CubeMX binary.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/.." && pwd)
 cubemx=${CUBEMX:-/Applications/STMicroelectronics/STM32CubeMX.app/Contents/MacOs/STM32CubeMX}
 name=Neo81-H743
-usage="usage: h743/generate.sh base <out-dir> | rtos <file.ioc> | code <file.ioc> <out-dir>"
+usage="usage: h743/generate.sh base <out-dir> | rtos <file.ioc> | code <file.ioc> <out-dir> | sync <scratch-dir>"
+
+# What CubeMX owns in the repo; sync replaces exactly these. Everything else
+# (App/, the root CMakeLists.txt, cmake/gcc-arm-none-eabi.cmake and the
+# hand-written linker script) is ours: CubeMX writes its own copies of those
+# only once and sync never copies them.
+owned=(Core Drivers Middlewares/Third_Party/FreeRTOS cmake/stm32cubemx startup_stm32h743xx.s)
+
+# The project settings the firmware layout needs: generated code in Core/,
+# only the library files the project uses copied.
+layout() {
+    sed -i.bak -e 's#^ProjectManager.MainLocation=.*#ProjectManager.MainLocation=Core/Src#' \
+               -e 's#^ProjectManager.LibraryCopy=.*#ProjectManager.LibraryCopy=1#' "$1"
+    rm -f "$1.bak"
+}
 
 # The commands of a .cubemx file, without comments and blank lines.
 commands() { grep -v -e '^#' -e '^[[:space:]]*$' "$1"; }
@@ -48,6 +70,7 @@ base)
         echo "project toolchain CMake"
         echo "config saveas $out/$name/$name.ioc"
     } | run "$out"
+    layout "$out/$name/$name.ioc"
     echo "wrote $out/$name/$name.ioc"
     ;;
 rtos)
@@ -68,6 +91,24 @@ code)
     cp "$ioc" "$out/$name/$name.ioc"
     { echo "config load $out/$name/$name.ioc"; echo "project generate"; } | run "$out"
     echo "generated $out/$name"
+    ;;
+sync)
+    out=${2:?$usage}
+    mkdir -p "$out" && out=$(cd "$out" && pwd)
+    case "$out/" in "$root"/*) echo "sync: the scratch dir must be outside the repo" >&2; exit 1 ;; esac
+    rm -rf "${out:?}/$name" && mkdir -p "$out/$name"
+    cp "$root/$name.ioc" "$out/$name/$name.ioc"
+    [ -d "$root/Core" ] && cp -R "$root/Core" "$out/$name/Core"
+    { echo "config load $out/$name/$name.ioc"; echo "project generate"; } | run "$out"
+    for p in "${owned[@]}"; do
+        [ -e "$out/$name/$p" ] || { echo "sync: CubeMX produced no $p" >&2; exit 1; }
+    done
+    for p in "${owned[@]}"; do
+        rm -rf "${root:?}/$p"
+        mkdir -p "$(dirname "$root/$p")"
+        cp -R "$out/$name/$p" "$root/$p"
+    done
+    echo "synced ${owned[*]} from $out/$name"
     ;;
 *)
     echo "$usage" >&2

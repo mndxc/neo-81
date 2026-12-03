@@ -620,11 +620,10 @@
 #define LV_ATTRIBUTE_LARGE_CONST
 
 /** Compiler prefix for a large array declaration in RAM.
- *  Redirected to external SDRAM (.sdram section, ORIGIN = 0xD0070800) so that
- *  the 64 KB LVGL heap pool does not consume internal RAM.
- *  BSP_SDRAM_Init() in App_DefaultTask_Run() runs before lv_init(), so the
- *  SDRAM is ready before LVGL's TLSF allocator touches this array.          */
-#define LV_ATTRIBUTE_LARGE_RAM_ARRAY __attribute__((section(".sdram")))
+ *  The LVGL heap (LV_MEM_SIZE) goes to the H743's D2 SRAM (.ram_d2 in
+ *  STM32H743VG_neo81.ld), whose clocks Board_EarlyInit() turns on before
+ *  lv_init() runs. The section is not zeroed; LVGL's allocator needs not. */
+#define LV_ATTRIBUTE_LARGE_RAM_ARRAY __attribute__((section(".ram_d2")))
 
 /** Place performance critical functions into a faster memory (e.g RAM) */
 #define LV_ATTRIBUTE_FAST_MEM

@@ -267,7 +267,7 @@ and for `qspi test`, five lines ending in `OK`.
 | Path | What |
 |---|---|
 | `src/main.c` | boot order, command menu |
-| `src/clock.c`, `rev_policy.c`, `system.c` | supply, clocks, LSE/CRS per revision, MPU, the `dfu` jump |
+| `src/clock.c`, `App/HW/Board/rev_policy.c`, `system.c` | supply, clocks, LSE/CRS per revision, MPU, the `dfu` jump |
 | `src/console.c`, `usb_descriptors.c`, `tusb_config.h` | USB CDC (TinyUSB) + USART1 mirror |
 | `src/bq25895*.c`, `i2c_timing.c` | program 2 |
 | `src/backlight*.c` | program 3 |
@@ -277,6 +277,6 @@ and for `qspi test`, five lines ending in `OK`.
 | `src/board.h`, `gpio.c` | every pin from PIN_PLAN; unused pins analog |
 | `linker/stm32h743vg_bank1.ld` | bank 1 only, `_estack` = DTCM end − 16 |
 | `third_party/` | trimmed CMSIS and TinyUSB; versions and licences in [VERSIONS.md](third_party/VERSIONS.md) |
-| `tests/` | host tests (`*_logic.c`, `*_regs.c`, `rev_policy.c`, `i2c_timing.c`) |
+| `tests/` | host tests (`*_logic.c`, `*_regs.c`, `i2c_timing.c`; `rev_policy.c`'s are in `App/Tests/`) |
 
 Files named `*_logic.c`, `*_regs.c` or `*_seq.c` hold no register access: they are the parts the host tests cover.

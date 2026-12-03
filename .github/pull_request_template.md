@@ -11,7 +11,7 @@ Closes # (issue number)
 
 Please describe the tests that you ran to verify your changes. Provide instructions so we can reproduce.
 
-- [ ] **Hardware Test:** Tested on STM32F429I-DISC1.
+- [ ] **Hardware Test:** Tested on the main board (rev 1), or says why not.
 - [ ] **Simulator Test:** Tested using the PC simulator (if applicable).
 - [ ] **Unit Tests:** Passed existing unit tests (if applicable).
 

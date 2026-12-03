@@ -9,7 +9,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 | **Now** | [Rev 1 boards in manufacture](#1-rev-1-boards-arrive) | Display carrier rev A ordered 2026-11-30, main board rev 1 ordered 2026-12-01. Both frozen |
 | **Next** | [Bring-up and fit check](#1-rev-1-boards-arrive) | Power, first flash over USB, display, keypad, then the case |
 | **Done** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | All eight steps finished 2026-12-03 |
-| **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
+| **Now** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | Started 2026-12-03: the root project is the H743 and builds; drivers next, one at a time |
 | **After the port** | [Validate features on the rev 1 board](#3-feature-validation-on-the-rev-1-board) | A dozen features are written and tested on the host and in the simulator, but not yet tried on real hardware |
 | **Ongoing** | [Code health](#4-code-health) | Fold or retire the bring-up firmware at the port |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
@@ -70,6 +70,17 @@ Neither design changes now: anything found on the real boards goes into each boa
 
 The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the main board (STM32H743, 8080 display bus through the FMC, everything in internal RAM). Pin map: [PIN_PLAN.md](hardware/h7b0-board/PIN_PLAN.md). Every hardware rule below comes from [IC_GUIDE.md](hardware/h7b0-board/IC_GUIDE.md), which gives the datasheet reasons; read the section before writing the driver.
 
+**Progress** (one driver at a time, each with host tests for its pure logic; verified by builds, host tests and the simulator only until the board arrives):
+
+0. [x] **Skeleton** (2026-12-03): `Neo81-H743.ioc` at the root generating into `Core/` (`h743/generate.sh sync`), the F429 files retired, CMSIS-RTOS v2, `platform_h743.c`, the two-bank linker script `STM32H743VG_neo81.ld` (LVGL in bank 2, built `-Os`), RAM split over DTCM / AXI / D2, D-cache on (no DMA anywhere), REV_ID → LSEDRV and CRS source, LSE started without waiting (`App/HW/Board/`). CI builds Debug and Release.
+1. [ ] Display (FMC + panel init + LVGL flush)
+2. [ ] Backlight, then the `[2nd][UP]` / `[2nd][DOWN]` level
+3. [ ] Keypad (10 × 5 + ON on PA0)
+4. [ ] Storage on the W25Q128 (decided 2026-12-03: IC_GUIDE §5's rotating slots, not internal flash sectors)
+5. [ ] Charger
+6. [ ] Pi power and USART2
+7. [ ] Low-power off
+
 **New drivers**
 
 | Driver | What changes |
@@ -80,15 +91,14 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 | Charger | BQ25895 over I²C (address 0x6A, 100 kHz) |
 | Backlight | AW9364 pulse-count dimming on PD12, plus a new user control: `[2nd][UP]` / `[2nd][DOWN]`, level 0–9, saved across power-off |
 | Pi Zero 2 W | Power switch (PI_EN on PB0) and USART2 on PA2/PA3 |
-| Project files | A new CubeMX project for the H743: started in [h743/](h743/README.md) (pins, clocks, FMC, QUADSPI, MPU, FreeRTOS; pin-checked, the generated project builds). FreeRTOS moves to CMSIS_V2 (the H7 package dropped V1): rewrite the few `osThreadCreate` / `osMessageCreate` calls. The F429 names (`STM32F429-TI81-Calculator.ioc`, the CMake project, the F429 linker and startup files) retire with the Discovery |
 | Power off | Real low-power off instead of the prototype's stand-in: `route_token_on()` (`mode_dispatcher.c`) calls a new low-power off instead of `Power_DisplayBlankAndMessage()`; the prototype's `Power_EnterStop()` is the model ([POWER_AND_DISPLAY.md](docs/POWER_AND_DISPLAY.md)) |
 
 <details>
 <summary><b>Hardware rules the port must follow</b> (from IC_GUIDE; each one prevents a real failure)</summary>
 
 **Flash layout and flashing** (IC_GUIDE §1)
-- The STM32H743VG's 1 MB flash is split: 512 KB at `0x08000000` and 512 KB at `0x08100000`, with a gap between. The ≈ 820 KB image needs a two-region linker script (≈ 300 KB in bank 2).
-- Only eight 128 KB sectors: the persist and PRGM blocks (`persist.h`, `prgm_exec.h`) each need whole sectors of their own.
+- The STM32H743VG's 1 MB flash is split: 512 KB at `0x08000000` and 512 KB at `0x08100000`, with a gap between. Done: `STM32H743VG_neo81.ld` has two regions (Debug ≈ 245 KB + 272 KB; Release ≈ 163 + 272 KB; the old "≈ 820 KB" was the F429's `-O0` build).
+- Only eight 128 KB sectors. Saved data (persist, PRGM) goes to the W25Q128 instead (decided 2026-12-03, IC_GUIDE §5), so no internal sector is erased at run time.
 - Flash as ELF/HEX or a multi-element `.dfu`, not one `.bin`. ROM DFU V9.1 has a bank 2 erase bug.
 - Keep `_estack` at least 16 bytes below the end of RAM, so `dfu-util :leave` and the jump to the bootloader work.
 
@@ -163,7 +173,7 @@ These features are written and pass the host tests and the simulator, but haven'
 
 The project keeps a rule that complexity is paid down as fast as it is added (see [CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
-- **`bringup/` is a second firmware next to the calculator** (added 2026-12-02, ≈ 3 k lines plus vendored CMSIS and TinyUSB). At the start of the H743 port, decide for each bring-up driver whether the port reuses it (the pure `*_logic.c` / `*_regs.c` / `*_seq.c` files and their tests are written to be lifted as they are) or replaces it. Once bring-up is done and the port covers every program, retire `bringup/`, so two copies of the same hardware rules don't drift.
+- **`bringup/` is a second firmware next to the calculator** (added 2026-12-02, ≈ 3 k lines plus vendored CMSIS and TinyUSB). Decided at the start of the port (2026-12-03): each pure `*_logic.c` / `*_regs.c` / `*_seq.c` file moves into `App/HW/<area>/`, `bringup/` builds it from there, and its test moves to Unity in `App/Tests/`, so there is one copy of each hardware rule (done: `rev_policy`). Bring-up's register-level drivers stay its own (the port uses the HAL). Once bring-up is done on the board, retire `bringup/`.
 
 ---
 

@@ -215,7 +215,7 @@ typedef enum {
 /**
  * @brief Maps hardware key IDs to their token triples (normal, 2nd, alpha).
  *
- * Indexed directly by the key ID returned from Keypad_Scan().
+ * Indexed directly by the key ID (keypad.h).
  * Defined in keypad_map.c.
  */
 extern const KeyDefinition_t TI81_LookupTable[];

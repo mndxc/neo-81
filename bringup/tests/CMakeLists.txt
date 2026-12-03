@@ -15,7 +15,6 @@ function(bringup_test name)
   add_test(NAME ${name} COMMAND ${name})
 endfunction()
 
-bringup_test(test_rev_policy   ${SRC}/rev_policy.c)
 bringup_test(test_bq25895      ${SRC}/bq25895_regs.c ${SRC}/i2c_timing.c)
 bringup_test(test_backlight    ${SRC}/backlight_seq.c)
 bringup_test(test_lcd_logic    ${SRC}/lcd_logic.c)

@@ -1,6 +1,6 @@
 # Power and display on the prototype
 
-How the firmware drives the display and turns itself off on the **STM32F429I-DISC1 prototype**, and what changes on the custom STM32H743 board. Code: `App/Src/app_init.c` (`Power_EnterStop()`, `Power_DisplayBlankAndMessage()`, `app_pllsai_init()`) and the `TOKEN_ON` route in `App/Src/mode_dispatcher.c` (`route_token_on()`).
+How the firmware drove the display and turned itself off on the **STM32F429I-DISC1 prototype**, and what changes on the custom STM32H743 board. The prototype is retired (2026-12-03): its code (`Power_EnterStop()`, `app_pllsai_init()` in `app_init.c`) is in the git history before the H743 port and stays here as the model for the board's low-power off. Today `Power_DisplayBlankAndMessage()` (`App/Src/app_init.c`) is still the stand-in, reached from the `TOKEN_ON` route in `App/Src/mode_dispatcher.c` (`route_token_on()`).
 
 ## In short
 

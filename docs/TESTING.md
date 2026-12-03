@@ -79,6 +79,14 @@ LVGL's heap is larger here than on the device (512 KB, not 128 KB): its
 objects hold pointers, which are twice as wide on a 64-bit PC. The host
 cannot check the device's heap budget; the hardware checklist does.
 
+### Board drivers
+
+Each H743 driver in `App/HW/<area>/` is a thin HAL wrapper over a pure file
+(register values, decode tables, timing) that builds on the host. The pure
+file has its own suite, under "Board drivers" in `App/Tests/CMakeLists.txt`
+(`test_rev_policy.c`: the silicon-revision rules and CRS values). The HAL
+wrappers are checked by the firmware build only, until the board arrives.
+
 ### Adding a test
 
 1. Add `static void test_something(void)` to the suite it belongs to, using
@@ -142,4 +150,4 @@ Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
 - libFuzzer on each fuzz target for 60 seconds;
 - cppcheck over `App/Src` and `bringup/src`;
 - clang-format over `App/` and `sim/` (`scripts/check_format.sh`);
-- both firmware images (STM32F429 calculator, STM32H743 bring-up), with `-Werror` on all `App/` sources.
+- the firmware images (the STM32H743 calculator, Debug and Release, and the bring-up firmware), with `-Werror` on all `App/` sources.

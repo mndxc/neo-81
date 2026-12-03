@@ -5,11 +5,9 @@
  * The calculator code (App/Src) calls only these functions for anything
  * board- or OS-specific. Each target implements them once:
  *
- *   App/Src/platform_f429.c   STM32F429 Discovery: FreeRTOS, HAL FLASH, SDRAM
+ *   App/Src/platform_h743.c   the main board (STM32H743): FreeRTOS, internal RAM
  *   sim/platform_sim.c        desktop simulator: SDL, files
  *   App/Tests/platform_test.c host tests: plain memory, a token FIFO
- *
- * The STM32H743 port is one more implementation of this file.
  */
 
 #ifndef PLATFORM_H
@@ -76,9 +74,10 @@ typedef enum {
 
 uint16_t *Platform_GraphFrame(PlatformFrame_t frame);
 
-/** Place a large, CPU-only variable in the device's fast core-coupled RAM. */
+/** Place a large, CPU-only variable in the device's fast core-coupled RAM
+ *  (the H743's DTCM; zeroed at boot like .bss). */
 #if defined(__arm__)
-#define PLATFORM_FAST_RAM __attribute__((section(".ccmram")))
+#define PLATFORM_FAST_RAM __attribute__((section(".dtcm")))
 #else
 #define PLATFORM_FAST_RAM
 #endif

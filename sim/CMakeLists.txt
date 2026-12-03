@@ -29,7 +29,7 @@ endif()
 file(GLOB APP_SOURCES ${ROOT}/App/Src/*.c)
 list(REMOVE_ITEM APP_SOURCES
     ${ROOT}/App/Src/app_init.c          # FreeRTOS tasks, clocks, LCD bring-up
-    ${ROOT}/App/Src/platform_f429.c)    # replaced by platform_sim.c
+    ${ROOT}/App/Src/platform_h743.c)    # replaced by platform_sim.c
 
 add_executable(neo81-sim
     main.c platform_sim.c sim_keys.c

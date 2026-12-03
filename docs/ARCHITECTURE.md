@@ -32,9 +32,9 @@ graph TD
     LM -- "Protects" --> CT
 ```
 
-- **KeypadTask**: Scans the 7×8 matrix every 20ms and generates tokens.
+- **KeypadTask**: Scans the keypad and generates tokens (the main board's 10 × 5 matrix driver is part of the H743 port).
 - **CalcCoreTask**: The main logic processor. It waits for tokens from the queue and updates the calculator state and UI.
-- **DefaultTask**: Handles LVGL initialisation (SDRAM, LTDC) and the display refresh loop.
+- **DefaultTask**: Handles LVGL and display initialisation and the display refresh loop.
 
 **LVGL mutex rule:** all `lv_*` API calls must be wrapped with `Platform_LvglLock()` / `Platform_LvglUnlock()`. Never call `Platform_LvglLock()` inside `cursor_timer_cb()` — it runs inside `lv_task_handler()` which DefaultTask already holds the lock for.
 
@@ -46,11 +46,11 @@ Everything board- or OS-specific that the calculator needs is one header, `App/I
 
 | Target | Implementation | Notes |
 |---|---|---|
-| STM32F429 Discovery | `App/Src/platform_f429.c` | FreeRTOS queue and mutex, FLASH sectors 11 / 12, SDRAM frames |
+| Main board (STM32H743) | `App/Src/platform_h743.c` | FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM, saved data on the W25Q128 (in RAM until that driver lands) |
 | Host tests | `App/Tests/platform_test.c` | Storage in RAM, a token FIFO the tests drain, no-op lock |
 | Desktop simulator | `sim/platform_sim.c` | Files on disk; one thread, so the lock does nothing |
 
-Outside `platform_f429.c` and `app_init.c` (task creation and bring-up), nothing in `App/Src` includes a FreeRTOS, CMSIS or HAL header. The H743 port adds one more implementation file.
+Outside `platform_h743.c` and `app_init.c` (task creation and bring-up), nothing in `App/Src` includes a FreeRTOS, CMSIS or HAL header. The board drivers live in `App/HW/` (for example `board_boot.c`), each a thin HAL wrapper over pure logic that the host tests cover (`rev_policy.c`).
 
 ---
 
@@ -61,9 +61,9 @@ The project follows a layered architecture to maximize host-testability.
 ```mermaid
 graph TD
     subgraph "Hardware Layer"
-        HW_K["keypad.c"]
+        HW_B["board_boot.c + rev_policy.c (chip setup)"]
         HW_D["lv_port_disp.c"]
-        PF["platform_f429.c (implements platform.h)"]
+        PF["platform_h743.c (implements platform.h)"]
     end
 
     subgraph "Application Core (Host-Testable)"
@@ -84,7 +84,6 @@ graph TD
         G["graph.c + graph_draw.c (Renderer + Draw Layer + Graph_HandleKey dispatcher)"]
     end
 
-    HW_K --> CC
     CC --> GUI
     CC --> CE
     CC --> STO
@@ -119,7 +118,7 @@ The key distinction: **`App/` is yours, `Core/` is CubeMX's.** Never place custo
 
 ## Memory Layout
 
-RAM/CCMRAM/FLASH usage, SDRAM layout, and full FLASH sector map: [TECHNICAL.md — Memory Layout](TECHNICAL.md#memory-layout).
+Flash banks, DTCM, AXI and D2 SRAM, and what lives where: [TECHNICAL.md — Memory Layout](TECHNICAL.md#memory-layout).
 
 ---
 

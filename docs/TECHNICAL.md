@@ -13,7 +13,7 @@ or managed by STM32CubeMX (safe to regenerate without touching application code)
 ```
 App/                            ← Custom application code (never touched by CubeMX)
   Src/
-    app_init.c                  RTOS object creation, hardware bring-up, LVGL init, render loop
+    app_init.c                  RTOS objects and tasks (CMSIS-RTOS v2), LVGL init, render loop, the off stand-in
     calculator_core.c           Calculator UI, token processing, expression building
     calc_engine.c               The maths engine's entry points (Calc_Parse/Eval/Evaluate); no state of its own
     calc_parse.c                Engine stage 1: string -> postfix (tokenizer, implied multiplication, shunting-yard)
@@ -23,12 +23,12 @@ App/                            ← Custom application code (never touched by Cu
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
     calc_store.c                Store instructions "value->dest" (STO), for the home screen and programs
     crc32.c                     CRC-32 for saved data
-    platform_f429.c             platform.h for the F429 Discovery: FreeRTOS queue and mutex, FLASH sectors 11/12, SDRAM graph frames
+    platform_h743.c             platform.h for the main board (STM32H743): FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM; saved data in RAM until the W25Q128 driver lands
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
     graph.c                     Graph canvas, axes, tick marks, curve renderer, STAT plot renderers, Graph_HandleKey() graph-mode key dispatcher
-    graph_draw.c                Draw layer — persistent user-drawn overlay (DRAW menu; SDRAM 0xD0080800)
+    graph_draw.c                Draw layer — persistent user-drawn overlay (DRAW menu; PLATFORM_FRAME_DRAW)
     graph_ui.c                  Graph screen UI and handlers (Y=, TRACE, ZBox)
     graph_ui_cursor.c           Trace and free-cursor mode state machines for the graph canvas (extracted from graph_ui.c)
     graph_ui_range.c            RANGE field editor and ZOOM FACTORS editor screens (extracted from graph_ui.c)
@@ -36,8 +36,8 @@ App/                            ← Custom application code (never touched by Cu
     mode_dispatcher.c           Dispatch_Token() routing table (k_route_table[]) and the FreeRTOS calculator core task
     ui_main_display.c           Main screen LVGL layout, cursor rendering, and history display (extracted from calculator_core.c)
     ui_cursor.c                 UICursor_t — shared blink-timer cursor lifecycle for UI modules
-    persist.c                   FLASH sector 10 erase/write/load for calculator state
-    prgm_exec.c                 Program storage (FLASH sector 11 erase/write/load) and execution engine
+    persist.c                   Calculator state save/load through platform.h (PLATFORM_STORE_STATE)
+    prgm_exec.c                 Program storage (PLATFORM_STORE_PROGRAMS) and execution engine
     expr_editor.c               Expression editor module — owns ExprBuffer_t expr, cursor_visible, LVGL cursor objects (extracted from calculator_core.c)
     ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c); STO inserts "->" and ALPHA
     key_text.c                  Text each key inserts into an editor (one table for home, Y=, program editor)
@@ -62,7 +62,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_reset.c                  RESET confirmation screen (2nd++) — memory usage display, 1:No / 2:Reset handler
     ui_error.c                  TI-81 error overlay screen — shows "ERROR nn type" title, 1:Goto Error / 2:Quit; Goto Error restores expression with cursor at fault offset
   Inc/
-    app_init.h                  App_RTOS_Init() and App_DefaultTask_Run() declarations
+    app_init.h                  App_RTOS_Init(), App_DefaultTask_Run(), the RTOS handles
     app_common.h                Shared types, handles and function declarations
     calc_engine.h               Math engine interface and CalcContext_t
     calc_engine_internal.h      Shared by the engine's own files only: token list, number rules, operator table
@@ -116,16 +116,18 @@ App/                            ← Custom application code (never touched by Cu
     JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄) and U+E001 (⁻¹); required for font regeneration
     jetbrains_mono_24.c              LVGL bitmap font 24px (generated from Custom TTF)
     jetbrains_mono_20.c              LVGL bitmap font 20px (generated from Custom TTF)
-  HW/
+  HW/                           Board drivers: a HAL wrapper plus the pure logic it uses (host-tested)
+    Board/
+      board_boot.c/h            Chip setup CubeMX leaves to firmware: RAM sections, D-cache, REV_ID, LSE, CRS
+      rev_policy.c/h            What the silicon revision changes (LSEDRV, CRS sync source); pure
     Keypad/
-      keypad.c                  Matrix scan driver, FreeRTOS scan task, arrow auto-repeat
-      keypad.h                  Key ID enum and scan function prototype
+      keypad.h                  Key ID enum (the TI-81's matrix numbering) and KeyDefinition_t
       keypad_map.c              Hardware key to token lookup table
       key_names.c               Keys by their printed name ("2nd", "x^2", "ENTER"), for the tests and the simulator
       keypad_map.h              Token_t enum and lookup table declaration
   Display/
     lv_conf.h                   LVGL configuration
-    lv_port_disp.c/h            LVGL display port — LTDC framebuffer flush with rotation
+    lv_port_disp.c/h            LVGL display port — 320×240 partial strips (panel driver: port in progress)
     lv_port_indev.c/h           LVGL input device port — keypad registration
   Tests/
     CMakeLists.txt              Host test build (see docs/TESTING.md for suite list and counts)
@@ -144,28 +146,29 @@ App/                            ← Custom application code (never touched by Cu
     platform_test.c/h           platform.h for tests: RAM storage, token FIFO
     lvgl/lv_conf.h              The device's LVGL config for a 64-bit host (heap, assert handler)
 
-Core/                           ← CubeMX-generated code (regenerated from .ioc)
+Core/                           ← CubeMX output from Neo81-H743.ioc (h743/generate.sh sync)
   Src/
-    main.c                      HAL init, peripheral setup, minimal USER CODE call-throughs
-    freertos.c                  Generated FreeRTOS task stubs
-    stm32f4xx_it.c              Interrupt handlers
-    stm32f4xx_hal_msp.c         Peripheral init callbacks
-    system_stm32f4xx.c          Clock and memory initialisation
+    main.c                      HAL init, peripheral setup, USER CODE call-throughs (Board_*, App_*)
+    freertos.c                  Generated FreeRTOS hooks
+    stm32h7xx_it.c              Interrupt handlers
+    stm32h7xx_hal_msp.c         Peripheral init callbacks (pins, kernel clocks)
+    system_stm32h7xx.c          Clock and memory initialisation
     sysmem.c / syscalls.c       libc stubs
   Inc/
-    main.h                      Generated declarations
-    FreeRTOSConfig.h            FreeRTOS configuration (check after every CubeMX regen)
-    stm32f4xx_hal_conf.h        HAL middleware configuration
-    stm32f4xx_it.h              Interrupt handler declarations
+    main.h                      Generated declarations, pin names (KEY_ROW1_Pin...)
+    FreeRTOSConfig.h            FreeRTOS configuration (from the .ioc; one USER CODE define)
+    stm32h7xx_hal_conf.h        HAL module selection
+    stm32h7xx_it.h              Interrupt handler declarations
 
-Drivers/
-  BSP/
-    STM32F429I-Discovery/       ST board support package (LCD, SDRAM)
-    Components/                 ILI9341 driver and fonts
+Neo81-H743.ioc                  The CubeMX project (source of truth; h743/README.md)
+STM32H743VG_neo81.ld            Linker script: two flash banks, DTCM / AXI / D2 SRAM (hand-written)
+startup_stm32h743xx.s           CubeMX startup code
+Drivers/                        ST's H7 HAL and CMSIS (CubeMX copies only the files used)
 
 Middlewares/
   Third_Party/
-    lvgl/                       LVGL v9.x source (unmodified, gitignored)
+    FreeRTOS/                   FreeRTOS 10.6 with the CMSIS-RTOS v2 wrapper (CubeMX)
+    lvgl/                       LVGL v9.x source (unmodified)
 ```
 
 ---
@@ -174,15 +177,17 @@ Middlewares/
 
 Three FreeRTOS tasks coordinate the system:
 
-**DefaultTask** (8192 word stack)
-Initialises SDRAM, LCD, and LVGL in sequence. Drives the LVGL timer handler
+Tasks are created through CMSIS-RTOS v2 (`osThreadNew`, `osMessageQueueNew`);
+the rest of the code uses plain FreeRTOS calls. Every task stack comes from
+the FreeRTOS heap (64 KB, in DTCM).
+
+**DefaultTask** (4096 word stack, created by CubeMX's `main.c`)
+Initialises LVGL and the display. Drives the LVGL timer handler
 every 5ms. Signals `xLVGL_Ready` when initialisation is complete.
 
-**KeypadTask** (2048 word stack)
-Scans the 7×8 key matrix every 20ms. On a new keypress, calls
-`Dispatch_HardwareKey()` which translates the hardware ID into a token and
-posts it to `keypadQueueHandle`. Arrow keys auto-repeat when held (400ms
-initial delay, 80ms repeat rate).
+**Keypad** (H743 port in progress)
+The 10 × 5 matrix scan translates each key to a TI-81 key ID and calls
+`Dispatch_HardwareKey()`, which turns it into a token on `keypadQueueHandle`.
 
 **CalcCoreTask** (2048 word stack)
 Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
@@ -212,13 +217,9 @@ Each screen is a `ui_<feature>.c/.h` pair with one prefix (`Matrix_`, `Vars_`, `
 
 ## Keypad Driver
 
-`App/HW/Keypad/keypad.c` implements the 7×8 matrix scan and auto-repeat:
-
-- A-lines (columns) are driven HIGH one at a time; B-lines (rows) are read back
-- Key ID = `(row * 7) + col`; range 1–55; `0xFF` = no key pressed
-- `StartKeypadTask` scans every 20 ms; calls `Dispatch_HardwareKey()` on a new keypress
-- Arrow keys auto-repeat: 400 ms initial delay, 80 ms repeat rate (`KEY_REPEAT_DELAY_TICKS=20`, `KEY_REPEAT_RATE_TICKS=4`)
-- All other keys fire once on initial press only
+The main board's 10 × 5 matrix driver is part of the H743 port (ROADMAP §2).
+Key IDs keep the TI-81's own 7 × 8 numbering (`keypad.h`), so the lookup
+table, the simulator and the tests are unchanged by the new matrix.
 
 `Dispatch_HardwareKey()` in `calculator_core.c`:
 - Translates raw key ID → `Token_t` using `TI81_LookupTable` in `keypad_map.c`
@@ -229,19 +230,12 @@ Each screen is a `ui_<feature>.c/.h` pair with one prefix (`Matrix_`, `Vars_`, `
 
 ## Display
 
-The ILI9341 is driven via the STM32 LTDC RGB interface. In this mode the
-display controller's internal MADCTL rotation register has no effect — the
-LTDC scans the framebuffer directly to the panel in a fixed portrait order.
-
-Landscape orientation is achieved by rotating pixel coordinates in software
-inside the LVGL flush callback:
-
-```
-logical (x, y) on 320x240 → physical (y, 319-x) on 240x320
-```
+The panel's ILI9341-class controller sits on the FMC as a 16-bit 8080 bus
+(command at `0x60000000`, data at `0x60020000`); its driver is part of the
+H743 port (ROADMAP §2, IC_GUIDE §8).
 
 LVGL is configured with a 320x240 logical canvas. All application code works
-in landscape coordinates. The rotation is invisible above the port layer.
+in landscape coordinates.
 
 ---
 
@@ -686,26 +680,13 @@ Two fields: `XFact=` and `YFact=` (defaults 4.0). State: `zoom_x_fact`, `zoom_y_
 Several settings are not obvious and some are reset by STM32CubeMX when
 regenerating code. Check these every time you regenerate:
 
-### 1. FreeRTOS heap size — `FreeRTOSConfig.h`
-CubeMX resets this to 32KB which is insufficient for three tasks.
-```c
-#define configTOTAL_HEAP_SIZE    ((size_t)(65536))
-```
+### 1. FreeRTOS options — the `.ioc`
+The heap (64 KB), stack-overflow check, hooks and the default task's stack
+(4096 words) come from the `.ioc` (`h743/neo81-h743-rtos.cubemx`); the heap's
+placement in DTCM is the one USER CODE define in `FreeRTOSConfig.h`
+(GOTCHAS #1). The calcCore task's stack (2048 words) is set in `app_init.c`.
 
-### 2. FreeRTOS stack sizes
-CubeMX resets task stack sizes. Required values:
-
-`main.c` (defaultTask — generated, outside USER CODE):
-```c
-osThreadDef(defaultTask, StartDefaultTask, osPriorityNormal, 0, 4096 * 2);
-```
-`App/Src/app_init.c` — `App_RTOS_Init()` (keypad and calc tasks — application code, not reset by CubeMX):
-```c
-osThreadDef(keypadTask, StartKeypadTask, osPriorityNormal, 0, 1024 * 2);
-osThreadDef(calcCore,   StartCalcCoreTask, osPriorityNormal, 0, 1024 * 2);
-```
-
-### 3. LVGL OS integration — `App/Display/lv_conf.h`
+### 2. LVGL OS integration — `App/Display/lv_conf.h`
 Must be `LV_OS_NONE`. Setting this to `LV_OS_FREERTOS` causes LVGL to
 attempt creating its own internal task which fails silently and breaks
 the render pipeline.
@@ -713,114 +694,51 @@ the render pipeline.
 #define LV_USE_OS   LV_OS_NONE
 ```
 
-### 4. BSP pixel format fix — `stm32f429i_discovery_lcd.c`
-The BSP hardcodes ARGB8888 in `BSP_LCD_LayerDefaultInit()`. Change it
-to RGB565 to match the LTDC and LVGL configuration:
-```c
-/* In BSP_LCD_LayerDefaultInit(): */
-LTDC_PIXEL_FORMAT_RGB565   /* was LTDC_PIXEL_FORMAT_ARGB8888 */
-```
-
-### 5. Pixel clock — CubeMX Clock Configuration
-Set via PLLSAI. The recommended setting for comfortable rendering:
-```
-PLLSAIN = 176
-PLLSAIR = 4
-PLLSAIDivR = 8
-→ 5.5 MHz pixel clock
-```
-Below ~6 MHz produces visible diagonal motion artifacts on mid-range
-background colours. Above ~20 MHz exceeds the ILI9341 specification.
-
-### 6. Float printf — `CMakeLists.txt`
+### 3. Float printf — `cmake/gcc-arm-none-eabi.cmake`
 `--specs=nano.specs` disables `%f`/`%g`/`%e` in `snprintf` by default.
-The linker flags include `-u _printf_float` to re-enable it:
-```cmake
-set(CMAKE_EXE_LINKER_FLAGS "... --specs=nano.specs -u _printf_float")
-```
+The linker flags include `-u _printf_float` to re-enable it; the firmware
+checks at boot and stops in `Error_Handler()` without it.
 
-### 7. App-managed peripherals (no CubeMX configuration needed)
-
-The peripherals below are initialised entirely in App code. Do not add them to the `.ioc` — CubeMX will generate conflicting GPIO init code.
-
-| Concern | Where |
-|---|---|
-| Keypad A-line GPIO (PE2–PE5, PB3, PB4, PB7) | `Keypad_GPIO_Init()` in `keypad.c` |
-| Keypad B-line GPIO (PA5, PC3, PC8, PC11, PD7, PG2, PG3, PG9) | `Keypad_GPIO_Init()` in `keypad.c` |
-| ON button EXTI (PE6) | `on_button_init()` in `app_init.c` |
-| LTDC framebuffer address (0xD0000000) | `BSP_LCD_LayerDefaultInit()` in `App_DefaultTask_Run()` |
-| FreeRTOS heap size, stack overflow check, mutex/semaphore APIs | USER CODE overrides in `FreeRTOSConfig.h` |
+### 4. Left to firmware on purpose
+CubeMX sets the pins, clocks and peripherals; the firmware does what it
+can't: the REV_ID rules, the LSE start and the CRS (`board_boot.c`), the
+D-cache, the linker script, and USART2 to the Pi once it is powered
+([h743/README.md](../h743/README.md)).
 
 ---
 
 ## Building
 
-**Requirements:**
-- STM32CubeMX (to generate vendor library sources)
-- arm-none-eabi-gcc
-- CMake 3.22+
-- OpenOCD for flashing
+**Requirements:** arm-none-eabi-gcc 14, CMake 3.22+, Ninja; dfu-util or
+STM32CubeProgrammer to flash. STM32CubeMX 6.19 only to change the `.ioc`.
 
-First-time CubeMX setup (generating vendor sources, FreeRTOS hooks, and App integration steps) is documented in [docs/GETTING_STARTED.md](GETTING_STARTED.md) section 5. After generating, re-apply the manual changes in [Build Configuration](#build-configuration--read-before-building) — CubeMX resets them.
-
-### Step 1 — Build
-
-The project includes a `CMakePresets.json` that configures the ARM toolchain automatically.
-
-**VSCode (recommended):** Use the CMake build button — the stm32-cube-clangd extension handles the toolchain.
-
-**Command line** (ARM toolchain must be on PATH):
 ```bash
-export PATH="$HOME/Library/Application Support/stm32cube/bundles/gnu-tools-for-stm32/14.3.1+st.2/bin:$PATH"
 cmake --preset Debug
 cmake --build build/Debug
 ```
 
-### Step 2 — Flash
-
-```bash
-openocd \
-  -f /opt/homebrew/Cellar/open-ocd/0.12.0_1/share/openocd/scripts/board/stm32f429disc1.cfg \
-  -c "program build/Debug/STM32F429-TI81-Calculator.elf verify reset exit"
-```
+Outputs: `neo81.elf`, `neo81.hex`, and `neo81-bank1.bin` / `neo81-bank2.bin`
+for `dfu-util` ([GETTING_STARTED.md](GETTING_STARTED.md#3-build-and-flash)).
+LVGL is compiled with `-Os` in every build type.
 
 ---
 
 ## Memory Layout
 
-```
-RAM:     192 KB @ 0x20000000   (~47% used — LVGL heap moved to SDRAM, Session 18)
-CCMRAM:   64 KB @ 0x10000000   (~59% used: prgm_store 19 KB + prgm_flash_buf 19 KB + RamFunc code)
-FLASH:     2 MB @ 0x08000000   (~38% used)
-SDRAM:    64 MB @ 0xD0000000   (external, IS42S16400J; linker SDRAM region defined from 0xD0070800)
-```
+From `STM32H743VG_neo81.ld` (Debug build, 2026-12-03):
 
-SDRAM layout:
 ```
-0xD0000000  LCD framebuffer     320×240×2 = 153,600 bytes  (fixed pointer, app_init.c)
-0xD0025800  PLATFORM_FRAME_PLOT  320×240×2 = 153,600 bytes  (platform_f429.c; graph.c's graph_buf)
-0xD004B000  PLATFORM_FRAME_CLEAN 320×240×2 = 153,600 bytes  (platform_f429.c; graph.c's trace cache)
-0xD0070800  .sdram section      128 KB — LVGL heap pool (work_mem_int, NOLOAD, linker-placed)
-0xD0090800  PLATFORM_FRAME_DRAW  320×240×2 = 153,600 bytes  (platform_f429.c; graph_draw.c's DRAW layer)
-0xD00B6000  free SDRAM          ~63 MB remaining
+FLASH   bank 1  512 KB @ 0x08000000   vectors, App, HAL, FreeRTOS, fonts   (≈ 245 KB)
+FLASH2  bank 2  512 KB @ 0x08100000   .bank2: LVGL code and constants      (≈ 272 KB)
+DTCM            128 KB @ 0x20000000   .dtcm: FreeRTOS heap 64 KB, PLATFORM_FAST_RAM (program store ≈ 38 KB);
+                                      newlib heap; main stack at the top − 16 B
+AXI SRAM        512 KB @ 0x24000000   .data, .bss: PLATFORM_FRAME_PLOT and _CLEAN (150 KB each), the rest
+D2 SRAM         288 KB @ 0x30000000   .ram_d2: LVGL heap 128 KB, PLATFORM_FRAME_DRAW 150 KB (NOLOAD)
 ```
 
-FLASH sector map (STM32F429ZIT6, 2 MB dual-bank):
-
-| Sector | Address      | Size        | Contents                                   |
-|--------|--------------|-------------|--------------------------------------------|
-| 0–3    | 0x08000000   | 16 KB each  | Firmware                                   |
-| 4      | 0x08010000   | 64 KB       | Firmware                                   |
-| 5–9    | 0x08020000   | 128 KB each | Firmware                                   |
-| **10** | **0x080C0000** | **128 KB** | **Calculator state (`PersistBlock_t`, 2060 B, v6)** |
-| **11** | **0x080E0000** | **128 KB** | **Program storage (37 slots)**             |
-
-> [!CAUTION]
-> **FLASH_SECTOR_7 is at 0x08060000 — inside the firmware image for a ~684 KB build.**
-> Using the wrong sector number for user data will erase firmware and put the board into
-> a HardFault boot loop. Always use sector 10 (0x080C0000) for calculator state and
-> sector 11 (0x080E0000) for programs. The authoritative definitions are in
-> `App/Inc/persist.h` and `App/Inc/prgm_exec.h`.
+There is no DMA, so no region needs to be non-cacheable except the FMC
+window (MPU region 1, Device). Saved data is not in internal flash: it goes
+to the W25Q128 (IC_GUIDE §5).
 
 ---
 
@@ -923,15 +841,6 @@ structural transition; the sub-section migration infrastructure is for future in
 ---
 
 ## Known Limitations
-
-- Background colours with mixed RGB565 bit patterns show a faint diagonal
-  motion artifact at certain pixel clock frequencies due to the LTDC RGB
-  interface. Fully saturated colours are not affected. This is a characteristic
-  of the RGB interface on this display and will not be present on the target
-  8080 parallel interface hardware.
-
-- The software rotation in `disp_flush` is pixel-by-pixel and CPU intensive.
-  A DMA2D accelerated solution would improve performance on a more demanding UI.
 
 - The math engine uses binary `double`; the TI-81 used BCD with 13 digits. Display
   rounding to 10 digits hides the difference in almost every case (`.1+.2` shows `.3`),

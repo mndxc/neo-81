@@ -44,7 +44,7 @@ The originals are now over 30 years old and their displays are failing. Rather t
 | [**Main board**](hardware/h7b0-board/README.md) | Cut to the TI-81's own outline. STM32H743 (Cortex-M7, 400 MHz), USB-C charging for a LiPo cell, 16 MB flash for user data, power for an optional Raspberry Pi Zero 2 W. 6 layers, 84 parts, all assembled by JLCPCB |
 | [**Display carrier**](hardware/display-carrier/README.md) | Holds a 2.8" 240 × 320 panel on the case's original screen posts and links it to the main board by a flat cable |
 
-Until the boards arrive, the firmware runs on an **STM32F429I-DISC1** development board with a TI-81 keypad wired to it, as in the photo above. Everything about the hardware: [hardware/](hardware/README.md).
+The firmware was developed on an **STM32F429I-DISC1** development board with a TI-81 keypad wired to it, as in the photo above. That prototype is retired: the firmware now targets the main board's STM32H743, and until the boards arrive it runs in the host tests and the desktop simulator. Everything about the hardware: [hardware/](hardware/README.md).
 
 ## How the firmware is built
 

@@ -129,7 +129,7 @@ target_compile_definitions(lvgl_host PUBLIC LV_CONF_INCLUDE_SIMPLE)
 neo81_sanitize(lvgl_host)
 
 file(GLOB APP_SOURCES ${SRC}/*.c)
-list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_f429.c ${CORE_SOURCES})
+list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_h743.c ${CORE_SOURCES})
 set(NEO81_APP_SOURCES ${APP_SOURCES}
     ${APP}/HW/Keypad/keypad_map.c ${APP}/HW/Keypad/key_names.c
     ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c
@@ -176,6 +176,11 @@ neo81_ui_test(mode_topology)
 neo81_ui_test(graph_render)
 neo81_ui_test(guidebook)
 neo81_ui_test(graph_keys)
+
+# --- Board drivers: the pure logic under each H743 driver (no HAL) ----------
+set(HW ${APP}/HW)
+neo81_test(rev_policy     SOURCES ${HW}/Board/rev_policy.c)
+target_include_directories(test_rev_policy PRIVATE ${HW}/Board)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

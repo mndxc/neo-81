@@ -1,19 +1,23 @@
 /**
  * @file    app_init.h
- * @brief   Application initialisation — RTOS objects, hardware bring-up, UI loop.
+ * @brief   Application start-up on the board: RTOS objects, tasks, the LVGL
+ *          render loop. The only App file besides platform_h743.c that uses
+ *          FreeRTOS or the HAL directly.
  *
- * Call App_RTOS_Init() from main() before osKernelStart() to create all
- * application RTOS objects and tasks.
+ * main.c (CubeMX) calls Board_EarlyInit() and Board_Init() (board_boot.h),
+ * App_RTOS_Init() before osKernelStart(), and App_DefaultTask_Run() as the
+ * body of its default task.
  */
 
 #ifndef APP_INIT_H
 #define APP_INIT_H
 
-#include <stdbool.h>
-#include "cmsis_os.h"
+#include "cmsis_os2.h"
+#include "FreeRTOS.h"
+#include "semphr.h"
 
-/** Keypad tokens, from the keypad task to the calculator task. */
-extern osMessageQId keypadQueueHandle;
+/** Keypad tokens (Token_t), from the keypad side to the calculator task. */
+extern osMessageQueueId_t keypadQueueHandle;
 
 /** Held by whichever task is calling LVGL (Platform_LvglLock). */
 extern SemaphoreHandle_t xLVGL_Mutex;
@@ -21,46 +25,19 @@ extern SemaphoreHandle_t xLVGL_Mutex;
 /** Given by the default task once LVGL is initialised. */
 extern SemaphoreHandle_t xLVGL_Ready;
 
-/** FreeRTOS task bodies. */
-void StartCalcCoreTask(void const *argument);
-void StartKeypadTask(void const *argument);
+/** Calculator task body: builds the UI, then runs every key token. */
+void StartCalcCoreTask(void *argument);
 
-/**
- * @brief  Creates application RTOS objects (mutex, semaphore, queue, tasks).
- *         Must be called from main() before osKernelStart().
- */
+/** Creates the mutex, semaphore, queue and tasks. Call before osKernelStart(). */
 void App_RTOS_Init(void);
 
-/**
- * @brief  Application body of the default FreeRTOS task.
- *         Called from StartDefaultTask() in main.c after MX_USB_HOST_Init().
- */
+/** Body of CubeMX's default task: hardware and LVGL init, then the render loop. */
 void App_DefaultTask_Run(void);
 
 /**
- * @brief  Saves state, suspends tasks, and enters STM32 Stop mode.
- *         Returns after the ON button EXTI wakes the CPU.
- *         Restores all clocks, SDRAM, LTDC, and the render task before returning.
- */
-void Power_EnterStop(void);
-
-/**
- * @brief  Prototype stand-in for Stop mode sleep.
- *         Shows a full-screen black "Powered off" overlay and blocks until
- *         the ON button is pressed.  Replaces Power_EnterStop() on the
- *         STM32F429I-DISC1 where the display cannot be held dark in hardware.
+ * Stand-in for off until the real low-power off lands: a full-screen black
+ * "Powered off" overlay until ON is pressed (ROADMAP §2 "Power off").
  */
 void Power_DisplayBlankAndMessage(void);
-
-/**
- * @brief  Wrapper around the static SystemClock_Config() so App code can
- *         call it after waking from Stop mode.  Defined in main.c USER CODE.
- */
-void App_SystemClock_Reinit(void);
-
-/** Set to true while the CPU is entering / in Stop mode.
- *  Read from ISR context — must be volatile.
- *  The EXTI callback checks this flag to skip posting TOKEN_ON during wake. */
-extern volatile bool g_sleeping;
 
 #endif /* APP_INIT_H */

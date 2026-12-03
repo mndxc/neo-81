@@ -12,7 +12,7 @@ and the H743 port would have meant editing every one.
 ## Decision
 
 All of it sits behind `platform.h`, with one implementation per target:
-`platform_f429.c` (the prototype board), `platform_test.c` (host tests) and
+`platform_f429.c` (the prototype board; replaced by `platform_h743.c` at the H743 port), `platform_test.c` (host tests) and
 `sim/platform_sim.c` (the SDL simulator). No `HOST_TEST` remains in `App/`.
 
 ## Consequences

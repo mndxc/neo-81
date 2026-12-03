@@ -8,7 +8,8 @@ cmake_minimum_required(VERSION 3.22)
 #
 # Note: STM32CubeMX-generated build config is in cmake/stm32cubemx/CMakeLists.txt
 # (HAL libraries, FreeRTOS, USB, startup sources, include dirs, linker flags).
-# That file is not hand-edited — regenerate via CubeMX if peripheral config changes.
+# That file is not hand-edited: after an .ioc change, h743/generate.sh sync
+# regenerates it with the rest of CubeMX's output (h743/README.md).
 #
 
 # Setup compiler settings
@@ -25,7 +26,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 # Set the project name
-set(CMAKE_PROJECT_NAME STM32F429-TI81-Calculator)
+set(CMAKE_PROJECT_NAME neo81)
 
 # Enable compile command to ease indexing with e.g. clangd
 set(CMAKE_EXPORT_COMPILE_COMMANDS TRUE)
@@ -43,6 +44,11 @@ add_executable(${CMAKE_PROJECT_NAME})
 # Add STM32CubeMX generated sources
 add_subdirectory(cmake/stm32cubemx)
 
+# CubeMX's and ST's headers are vendor code: treat them as system headers so
+# App's stricter warnings (-Wundef...) apply to App code only.
+get_target_property(MX_INCLUDES stm32cubemx INTERFACE_INCLUDE_DIRECTORIES)
+set_target_properties(stm32cubemx PROPERTIES INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${MX_INCLUDES}")
+
 # Link directories setup
 target_link_directories(${CMAKE_PROJECT_NAME} PRIVATE
     # Add user defined library search paths
@@ -59,7 +65,8 @@ file(GLOB_RECURSE LVGL_SOURCES
 set(APP_SOURCES
     App/Fonts/jetbrains_mono_24.c
     App/Fonts/jetbrains_mono_20.c
-    App/HW/Keypad/keypad.c
+    App/HW/Board/board_boot.c
+    App/HW/Board/rev_policy.c
     App/HW/Keypad/keypad_map.c
     App/Src/app_init.c
     App/Src/calc_history.c
@@ -78,7 +85,7 @@ set(APP_SOURCES
     App/Src/calc_state.c
     App/Src/calc_store.c
     App/Src/crc32.c
-    App/Src/platform_f429.c
+    App/Src/platform_h743.c
     App/Src/expr_util.c
     App/Src/expr_buffer.c
     App/Src/expr_editor.c
@@ -115,24 +122,13 @@ set(APP_SOURCES
 
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user sources here
-    # --- BSP SOURCES ---
-    Drivers/BSP/STM32F429I-Discovery/stm32f429i_discovery.c
-    Drivers/BSP/STM32F429I-Discovery/stm32f429i_discovery_lcd.c
-    Drivers/BSP/STM32F429I-Discovery/stm32f429i_discovery_sdram.c
-    
-    # --- COMPONENT SOURCES ---
-    Drivers/BSP/Components/ili9341/ili9341.c
-    
-    # --- FONT SOURCES ---
-    Drivers/BSP/Components/Fonts/font24.c   # Required by BSP LCD driver (Font24 symbol)
-    
-    # All App Source files
     ${APP_SOURCES}
-
-    # Add all LVGL Source files
     ${LVGL_SOURCES}
 )
+
+# LVGL is vendor code nobody steps through: -Os in every build type, so a
+# Debug image still fits flash bank 2 (STM32H743VG_neo81.ld).
+set_source_files_properties(${LVGL_SOURCES} PROPERTIES COMPILE_OPTIONS "-Os")
 
 # Strict warnings, as errors, on App sources only (CubeMX and vendor code are left alone)
 set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS
@@ -140,14 +136,8 @@ set_source_files_properties(${APP_SOURCES} PROPERTIES COMPILE_OPTIONS
 
 # Add include paths
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
-    # Add user defined include paths
-    # --- ADDED BSP PATHS ---
-    Drivers/BSP/STM32F429I-Discovery
-    Drivers/BSP/Components/ili9341
-    Drivers/BSP/Components/Common
-    Drivers/BSP/Components/Fonts
-
     App/Inc
+    App/HW/Board
     App/HW/Keypad
     App/Display
 
@@ -162,6 +152,20 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
 
 # Remove wrong libob.a library dependency when using cpp files
 list(REMOVE_ITEM CMAKE_C_IMPLICIT_LINK_LIBRARIES ob)
+
+# Relink when the linker script changes.
+set_target_properties(${CMAKE_PROJECT_NAME} PROPERTIES LINK_DEPENDS
+    ${CMAKE_CURRENT_SOURCE_DIR}/STM32H743VG_neo81.ld)
+
+# The image spans both flash banks (STM32H743VG_neo81.ld), so it is never
+# one .bin [IC_GUIDE §1 Gotchas]: ELF or HEX for SWD and CubeProgrammer, one
+# .bin per bank for dfu-util (docs/GETTING_STARTED.md step 3).
+add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
+    COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_PROJECT_NAME}.hex
+    COMMAND ${CMAKE_OBJCOPY} -O binary -R .bank2 $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_PROJECT_NAME}-bank1.bin
+    COMMAND ${CMAKE_OBJCOPY} -O binary -j .bank2 $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_PROJECT_NAME}-bank2.bin
+    COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
+    COMMENT "${CMAKE_PROJECT_NAME}: .hex, one .bin per flash bank, size")
 
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}

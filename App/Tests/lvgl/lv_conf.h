@@ -4,7 +4,7 @@
  */
 #include "../../Display/lv_conf.h"
 
-/* The device puts LVGL's heap in SDRAM; here it is an ordinary array. */
+/* The device puts LVGL's heap in its D2 SRAM; here it is an ordinary array. */
 #undef  LV_ATTRIBUTE_LARGE_RAM_ARRAY
 #define LV_ATTRIBUTE_LARGE_RAM_ARRAY
 

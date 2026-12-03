@@ -2,7 +2,7 @@
  * @file    keypad_map.c
  * @brief   TI-81 hardware key to token lookup table.
  *
- * Maps each physical key ID (from Keypad_Scan) to its three token layers:
+ * Maps each key ID (keypad.h) to its three token layers:
  *   - normal: primary key function
  *   - second: function when 2nd modifier is active (yellow labels)
  *   - alpha:  function when ALPHA modifier is active (letters)

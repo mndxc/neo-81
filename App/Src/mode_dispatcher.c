@@ -427,7 +427,7 @@ void Dispatch_Token(Token_t t)
 
 /**
  * @brief Translates a hardware key ID into a token and posts it to the queue.
- * @param key_id  Raw hardware key identifier from Keypad_Scan().
+ * @param key_id  Key ID (keypad.h), from the keypad driver or the simulator.
  */
 void Dispatch_HardwareKey(uint8_t key_id)
 {

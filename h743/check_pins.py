@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check an H743 .ioc's pin assignments against hardware/h7b0-board/PIN_PLAN.md.
 
-    h743/check_pins.py [file.ioc]      (default: h743/Neo81-H743.ioc)
+    h743/check_pins.py [file.ioc]      (default: Neo81-H743.ioc at the repo root)
 
 The expected table below is PIN_PLAN transcribed: when the pin plan changes,
 change it here too. Every pin listed must carry exactly this signal, and the
@@ -61,7 +61,7 @@ def read_ioc(path):
 
 
 def main():
-    path = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).with_name("Neo81-H743.ioc")
+    path = sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent / "Neo81-H743.ioc"
     found = read_ioc(path)
     errors = [f"{pin}: expected {want}, found {found.get(pin, 'nothing')}"
               for pin, want in EXPECTED.items() if found.get(pin) != want]

@@ -14,7 +14,7 @@
 #define LV_SDL_DIRECT_EXIT      1
 #define LV_SDL_MOUSEWHEEL_MODE  LV_SDL_MOUSEWHEEL_MODE_ENCODER
 
-/* The device puts LVGL's heap in SDRAM; on the desktop it is an ordinary array. */
+/* The device puts LVGL's heap in its D2 SRAM; on the desktop it is an ordinary array. */
 #undef  LV_ATTRIBUTE_LARGE_RAM_ARRAY
 #define LV_ATTRIBUTE_LARGE_RAM_ARRAY
 
