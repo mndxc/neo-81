@@ -12,18 +12,18 @@
 uint8_t ExprUtil_Utf8CharSize(const char *s)
 {
     uint8_t c = (uint8_t)s[0];
-    if (c == 0)    return 0;
-    if (c < 0x80)  return 1;   /* ASCII */
-    if (c < 0xC0)  return 1;   /* Continuation byte — skip safely */
-    if (c < 0xE0)  return 2;   /* 2-byte sequence (e.g. U+00C0–U+07FF) */
-    if (c < 0xF0)  return 3;   /* 3-byte sequence (e.g. √ U+221A, ↑ U+2191) */
+    if (c == 0) return 0;
+    if (c < 0x80) return 1;   /* ASCII */
+    if (c < 0xC0) return 1;   /* Continuation byte — skip safely */
+    if (c < 0xE0) return 2;   /* 2-byte sequence (e.g. U+00C0–U+07FF) */
+    if (c < 0xF0) return 3;   /* 3-byte sequence (e.g. √ U+221A, ↑ U+2191) */
     return 4;                   /* 4-byte sequence */
 }
 
 uint32_t ExprUtil_Utf8ByteToGlyph(const char *s, uint32_t byte_idx)
 {
     uint32_t glyph = 0;
-    uint32_t i = 0;
+    uint32_t i     = 0;
     while (i < byte_idx && s[i] != '\0') {
         uint8_t sz = ExprUtil_Utf8CharSize(&s[i]);
         i += sz;
@@ -56,8 +56,9 @@ void ExprUtil_MoveCursorLeft(const char *buf, uint8_t *cursor)
     if (ExprUtil_MatrixTokenSizeBefore(buf, *cursor) == 3) {
         *cursor -= 3;
     } else {
-        do { (*cursor)--; }
-        while (*cursor > 0 && ((uint8_t)buf[*cursor] & 0xC0) == 0x80);
+        do {
+            (*cursor)--;
+        } while (*cursor > 0 && ((uint8_t)buf[*cursor] & 0xC0) == 0x80);
     }
 }
 
@@ -86,7 +87,7 @@ void ExprUtil_InsertChar(char *buf, uint8_t *len, uint8_t *cursor,
         memmove(&buf[*cursor + 1], &buf[*cursor + cur_size],
                 *len - *cursor - cur_size + 1);
         buf[*cursor] = c;
-        *len = *len - cur_size + 1;
+        *len         = *len - cur_size + 1;
         (*cursor)++;
     } else {
         /* Insert: shift tail right, then write */
@@ -105,7 +106,7 @@ void ExprUtil_InsertStr(char *buf, uint8_t *len, uint8_t *cursor,
     if (*len + slen >= max_len) return;
     memmove(&buf[*cursor + slen], &buf[*cursor], *len - *cursor + 1);
     memcpy(&buf[*cursor], s, slen);
-    *len    += slen;
+    *len += slen;
     *cursor += slen;
 }
 
@@ -117,7 +118,7 @@ void ExprUtil_DeleteAtCursor(char *buf, uint8_t *len, uint8_t *cursor)
     if (mat) {
         uint8_t start = *cursor - mat;
         memmove(&buf[start], &buf[*cursor], *len - *cursor + 1);
-        *len   -= mat;
+        *len -= mat;
         *cursor = start;
         return;
     }
@@ -129,7 +130,7 @@ void ExprUtil_DeleteAtCursor(char *buf, uint8_t *len, uint8_t *cursor)
         start--;
     uint8_t char_bytes = *cursor - start;
     memmove(&buf[start], &buf[*cursor], *len - *cursor + 1);
-    *len   -= char_bytes;
+    *len -= char_bytes;
     *cursor = start;
 }
 

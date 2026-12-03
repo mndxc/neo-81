@@ -27,7 +27,7 @@
  * Copies calc_matrices[mat_idx] into the next ring slot and advances the write
  * counter.  Fills *ring_idx_out, *ring_gen_out, *rows_cache_out for the caller.
  */
-void UiDisplay_PushMatrixToRing(uint8_t mat_idx,
+void UiDisplay_PushMatrixToRing(uint8_t  mat_idx,
                                 uint8_t *ring_idx_out,
                                 uint8_t *ring_gen_out,
                                 uint8_t *rows_cache_out);

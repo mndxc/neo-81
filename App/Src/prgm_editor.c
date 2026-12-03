@@ -28,40 +28,40 @@
 #include <string.h>
 
 /* Geometry constants shared with ui_prgm.c */
-#define PRGM_EDITOR_VISIBLE  7   /* visible editor rows */
+#define PRGM_EDITOR_VISIBLE 7   /* visible editor rows */
 
 /*===========================================================================
  * Editor state — all private to this module
  *===========================================================================*/
 
-static lv_obj_t  *s_editor_screen       = NULL;
-static lv_obj_t  *s_title_lbl           = NULL;
-static lv_obj_t  *s_line_labels[PRGM_EDITOR_VISIBLE];
-static lv_obj_t  *s_scroll_up           = NULL;
-static lv_obj_t  *s_scroll_down         = NULL;
-static lv_obj_t  *s_cursor_box          = NULL;
-static lv_obj_t  *s_cursor_inner        = NULL;
+static lv_obj_t *s_editor_screen = NULL;
+static lv_obj_t *s_title_lbl     = NULL;
+static lv_obj_t *s_line_labels[PRGM_EDITOR_VISIBLE];
+static lv_obj_t *s_scroll_up    = NULL;
+static lv_obj_t *s_scroll_down  = NULL;
+static lv_obj_t *s_cursor_box   = NULL;
+static lv_obj_t *s_cursor_inner = NULL;
 
-static uint8_t    s_edit_idx            = 0;   /* slot being edited */
-static uint8_t    s_edit_line           = 0;   /* current line (0-based) */
-static uint8_t    s_edit_scroll         = 0;   /* first visible line */
-static uint8_t    s_edit_col            = 0;   /* cursor byte-offset in current line */
-static uint8_t    s_edit_num_lines      = 0;   /* total lines in active program */
-static bool       s_from_new            = false; /* editor opened from new-name screen */
+static uint8_t s_edit_idx       = 0;   /* slot being edited */
+static uint8_t s_edit_line      = 0;   /* current line (0-based) */
+static uint8_t s_edit_scroll    = 0;   /* first visible line */
+static uint8_t s_edit_col       = 0;   /* cursor byte-offset in current line */
+static uint8_t s_edit_num_lines = 0;   /* total lines in active program */
+static bool    s_from_new       = false; /* editor opened from new-name screen */
 
 /* Working line buffer — plain .bss */
 static char s_edit_lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN];
 
 /* Cross-module callbacks set by ui_prgm.c */
-static void (*s_nav_up_cb)(void)            = NULL;
-static void (*s_return_to_menu_cb)(void)    = NULL;
+static void (*s_nav_up_cb)(void)         = NULL;
+static void (*s_return_to_menu_cb)(void) = NULL;
 
 /*===========================================================================
  * Public accessors used by prgm_exec.c (declared in ui_prgm.h for compat)
  *===========================================================================*/
 
-const char *Prgm_GetLine(uint8_t ln)     { return s_edit_lines[ln]; }
-uint8_t     Prgm_GetNumLines(void)       { return s_edit_num_lines; }
+const char *Prgm_GetLine(uint8_t ln) { return s_edit_lines[ln]; }
+uint8_t     Prgm_GetNumLines(void) { return s_edit_num_lines; }
 
 /* Parses program body from FLASH store into s_edit_lines working buffer. */
 void Prgm_ParseFromStore(uint8_t idx)
@@ -75,8 +75,8 @@ void Prgm_ParseFromStore(uint8_t idx)
     }
     const char *p = body;
     while (*p && s_edit_num_lines < PRGM_MAX_LINES) {
-        const char *nl = strchr(p, '\n');
-        size_t len = nl ? (size_t)(nl - p) : strlen(p);
+        const char *nl  = strchr(p, '\n');
+        size_t      len = nl ? (size_t)(nl - p) : strlen(p);
         if (len >= PRGM_MAX_LINE_LEN) len = PRGM_MAX_LINE_LEN - 1;
         memcpy(s_edit_lines[s_edit_num_lines], p, len);
         s_edit_lines[s_edit_num_lines][len] = '\0';
@@ -95,7 +95,7 @@ void Prgm_ParseFromStore(uint8_t idx)
 /* Reassembles s_edit_lines and writes to the FLASH store. */
 static void flatten_to_store_internal(void)
 {
-    char body[PRGM_BODY_LEN];
+    char   body[PRGM_BODY_LEN];
     size_t off = 0;
     for (int i = 0; i < (int)s_edit_num_lines; i++) {
         size_t len = strlen(s_edit_lines[i]);
@@ -113,7 +113,7 @@ static void flatten_to_store_internal(void)
 static bool prgm_label_full(void)
 {
     const char *line = s_edit_lines[s_edit_line];
-    return (strncmp(line, "Lbl ",  4) == 0 && strlen(line) > 4) ||
+    return (strncmp(line, "Lbl ", 4) == 0 && strlen(line) > 4) ||
            (strncmp(line, "Goto ", 5) == 0 && strlen(line) > 5);
 }
 
@@ -132,7 +132,7 @@ static void update_display_locked(void)
 {
     char id[3];
     Prgm_SlotId(s_edit_idx, id);
-    char title[20];
+    char        title[20];
     const char *ename = Prgm_GetName(s_edit_idx);
     if (ename[0] != '\0')
         snprintf(title, sizeof(title), "Prgm%s  %s", id, ename);
@@ -147,7 +147,7 @@ static void update_display_locked(void)
             snprintf(buf, sizeof(buf), ":%s", s_edit_lines[line]);
             lv_label_set_text(s_line_labels[i], buf);
             lv_obj_set_style_text_color(s_line_labels[i],
-                lv_color_hex(line == (int)s_edit_line ? COLOR_YELLOW : COLOR_WHITE), 0);
+                                        lv_color_hex(line == (int)s_edit_line ? COLOR_YELLOW : COLOR_WHITE), 0);
         } else {
             lv_label_set_text(s_line_labels[i], "");
         }
@@ -171,8 +171,8 @@ static void update_display_locked(void)
     lv_obj_t *lbl = s_line_labels[vis];
     /* +1 for the ":" prefix rendered in the label */
     Ui_RenderCursor(s_cursor_box, s_cursor_inner, lbl,
-                  (uint32_t)(s_edit_col + 1),
-                  Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+                    (uint32_t)(s_edit_col + 1),
+                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
 /* Text a key inserts into a program line. STO and X,T differ from the
@@ -196,7 +196,9 @@ static void editor_handle_nav(Token_t t)
             s_edit_line--;
             s_edit_col = 0;
             scroll_to_line();
-            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            update_display_locked();
+            Platform_LvglUnlock();
         } else if (s_edit_col == 0 && s_from_new) {
             /* back up to the name-entry title */
             flatten_to_store_internal();
@@ -221,19 +223,25 @@ static void editor_handle_nav(Token_t t)
         }
         s_edit_col = 0;
         scroll_to_line();
-        Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        update_display_locked();
+        Platform_LvglUnlock();
         break;
     case TOKEN_LEFT:
         if (s_edit_col > 0) {
             s_edit_col--;
-            Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            PrgmEditor_CursorUpdate();
+            Platform_LvglUnlock();
         }
         break;
     case TOKEN_RIGHT: {
         uint8_t len = (uint8_t)strlen(s_edit_lines[s_edit_line]);
         if (s_edit_col < len) {
             s_edit_col++;
-            Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            PrgmEditor_CursorUpdate();
+            Platform_LvglUnlock();
         }
         break;
     }
@@ -253,7 +261,9 @@ static void editor_handle_del_clear(Token_t t)
                     len - s_edit_col + 1);
             s_edit_col--;
             flatten_to_store_internal();
-            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            update_display_locked();
+            Platform_LvglUnlock();
         } else if (len == 0 && s_edit_num_lines > 1) {
             for (int i = (int)s_edit_line; i < (int)s_edit_num_lines - 1; i++)
                 memcpy(s_edit_lines[i], s_edit_lines[i + 1], PRGM_MAX_LINE_LEN);
@@ -262,16 +272,20 @@ static void editor_handle_del_clear(Token_t t)
             s_edit_col = (uint8_t)strlen(s_edit_lines[s_edit_line]);
             scroll_to_line();
             flatten_to_store_internal();
-            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            update_display_locked();
+            Platform_LvglUnlock();
         }
         break;
     }
     case TOKEN_CLEAR:
         if (strlen(line) > 0) {
-            line[0] = '\0';
+            line[0]    = '\0';
             s_edit_col = 0;
             flatten_to_store_internal();
-            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            update_display_locked();
+            Platform_LvglUnlock();
         } else if (s_edit_num_lines == 1) {
             Calc_SetMode(MODE_PRGM_MENU);
             Platform_LvglLock();
@@ -292,7 +306,9 @@ static void editor_handle_insert(Token_t t)
         char c[2] = {(char)('0' + (t - TOKEN_0)), '\0'};
         PrgmEditor_InsertStr(c);
         flatten_to_store_internal();
-        Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        update_display_locked();
+        Platform_LvglUnlock();
         break;
     }
     case TOKEN_A ... TOKEN_Z: {
@@ -300,7 +316,9 @@ static void editor_handle_insert(Token_t t)
         char c[2] = {(char)('A' + (t - TOKEN_A)), '\0'};
         PrgmEditor_InsertStr(c);
         flatten_to_store_internal();
-        Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        update_display_locked();
+        Platform_LvglUnlock();
         break;
     }
     default: {
@@ -308,7 +326,9 @@ static void editor_handle_insert(Token_t t)
         if (s) {
             PrgmEditor_InsertStr(s);
             flatten_to_store_internal();
-            Platform_LvglLock(); update_display_locked(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            update_display_locked();
+            Platform_LvglUnlock();
         }
         break;
     }
@@ -405,7 +425,9 @@ bool PrgmEditor_HandleToken(Token_t t)
         return true;
     case TOKEN_INS:
         Calc_SetInsertMode(!Calc_GetInsertMode());
-        Platform_LvglLock(); PrgmEditor_CursorUpdate(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        PrgmEditor_CursorUpdate();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_TEST:
         Ui_MenuOpen(TOKEN_TEST, MODE_PRGM_EDITOR);
@@ -451,7 +473,7 @@ bool PrgmEditor_HandleToken(Token_t t)
 void PrgmEditor_InsertStr(const char *s)
 {
     if (!s || !*s) return;
-    char *line = s_edit_lines[s_edit_line];
+    char   *line = s_edit_lines[s_edit_line];
     uint8_t len  = (uint8_t)strlen(line);
     uint8_t slen = (uint8_t)strlen(s);
     if ((int)len + (int)slen >= PRGM_MAX_LINE_LEN) return;
@@ -484,8 +506,8 @@ void PrgmEditor_CursorUpdate(void)
     }
     lv_obj_t *lbl = s_line_labels[vis];
     Ui_RenderCursor(s_cursor_box, s_cursor_inner, lbl,
-                  (uint32_t)(s_edit_col + 1),
-                  Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+                    (uint32_t)(s_edit_col + 1),
+                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
 void PrgmEditor_MenuInsert(const char *s)

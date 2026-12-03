@@ -33,7 +33,7 @@ uint32_t Persist_Checksum(const PersistBlock_t *b)
  */
 bool Persist_Validate(const PersistBlock_t *b)
 {
-    if (b->magic   != PERSIST_MAGIC)   return false;
+    if (b->magic != PERSIST_MAGIC) return false;
     if (b->version != PERSIST_VERSION) return false;
     if (Persist_Checksum(b) != b->checksum) return false;
     return true;
@@ -52,13 +52,13 @@ static void build_graph_state(PersistBlock_t *out)
         memcpy(out->graph.equations[i], Graph_GetEquationBuf((uint8_t)i), GRAPH_EQUATION_BUF_LEN);
         out->graph.enabled[i] = gs->enabled[i] ? 1u : 0u;
     }
-    out->graph.x_min = gs->x_min;
-    out->graph.x_max = gs->x_max;
-    out->graph.y_min = gs->y_min;
-    out->graph.y_max = gs->y_max;
-    out->graph.x_scl = gs->x_scl;
-    out->graph.y_scl = gs->y_scl;
-    out->graph.x_res = gs->x_res;
+    out->graph.x_min  = gs->x_min;
+    out->graph.x_max  = gs->x_max;
+    out->graph.y_min  = gs->y_min;
+    out->graph.y_max  = gs->y_max;
+    out->graph.x_scl  = gs->x_scl;
+    out->graph.y_scl  = gs->y_scl;
+    out->graph.x_res  = gs->x_res;
     out->mode.grid_on = gs->grid_on ? 1u : 0u;
     for (int i = 0; i < GRAPH_NUM_PARAM; i++) {
         memcpy(out->graph.param_x[i], Graph_GetParamEquationXBuf((uint8_t)i), GRAPH_EQUATION_BUF_LEN);
@@ -66,9 +66,9 @@ static void build_graph_state(PersistBlock_t *out)
         out->graph.param_enabled[i] = gs->param_enabled[i] ? 1u : 0u;
     }
     out->graph.param_mode = gs->param_mode ? 1u : 0u;
-    out->graph.t_min  = gs->t_min;
-    out->graph.t_max  = gs->t_max;
-    out->graph.t_step = gs->t_step;
+    out->graph.t_min      = gs->t_min;
+    out->graph.t_max      = gs->t_max;
+    out->graph.t_step     = gs->t_step;
 }
 
 static void build_matrix_state(PersistBlock_t *out)
@@ -111,7 +111,7 @@ static void apply_graph_state(const PersistBlock_t *block)
         char *px = Graph_GetParamEquationXBuf((uint8_t)i);
         memcpy(px, block->graph.param_x[i], GRAPH_EQUATION_BUF_LEN);
         px[GRAPH_EQUATION_BUF_LEN - 1] = '\0';
-        char *py = Graph_GetParamEquationYBuf((uint8_t)i);
+        char *py                       = Graph_GetParamEquationYBuf((uint8_t)i);
         memcpy(py, block->graph.param_y[i], GRAPH_EQUATION_BUF_LEN);
         py[GRAPH_EQUATION_BUF_LEN - 1] = '\0';
         Graph_SetParamEnabled((uint8_t)i, (block->graph.param_enabled[i] != 0));
@@ -125,8 +125,8 @@ static void apply_graph_state(const PersistBlock_t *block)
 static void apply_matrix_state(const PersistBlock_t *block)
 {
     for (int m = 0; m < 3; m++) {
-        uint8_t rows = block->matrix.rows[m];
-        uint8_t cols = block->matrix.cols[m];
+        uint8_t rows                      = block->matrix.rows[m];
+        uint8_t cols                      = block->matrix.cols[m];
         CalcState_Get()->matrices[m].rows = (rows >= 1 && rows <= CALC_MATRIX_MAX_DIM) ? rows : 3;
         CalcState_Get()->matrices[m].cols = (cols >= 1 && cols <= CALC_MATRIX_MAX_DIM) ? cols : 3;
         memcpy(CalcState_Get()->matrices[m].data, block->matrix.data[m],
@@ -140,7 +140,8 @@ static void apply_stat_state(const PersistBlock_t *block)
     memcpy(sd.list_x, block->stat.list_x, STAT_MAX_POINTS * sizeof(double));
     memcpy(sd.list_y, block->stat.list_y, STAT_MAX_POINTS * sizeof(double));
     sd.list_len = (block->stat.list_len <= STAT_MAX_POINTS)
-                  ? block->stat.list_len : 0u;
+                      ? block->stat.list_len
+                      : 0u;
     Stat_SetData(&sd);
 }
 
@@ -207,7 +208,6 @@ void Persist_BuildBlock(PersistBlock_t *out)
     build_graph_state(out);
     build_matrix_state(out);
     build_stat_state(out);
-
 }
 
 /**
@@ -223,9 +223,9 @@ void Persist_ApplyBlock(const PersistBlock_t *block)
     UiMode_RestoreCommittedArray(block->mode.committed, MODE_ROW_COUNT);
 
     /* Re-derive state computed from mode.committed */
-    CalcState_Get()->notation = (uint8_t)(block->mode.committed[0]);
+    CalcState_Get()->notation     = (uint8_t)(block->mode.committed[0]);
     CalcState_Get()->decimal_mode = (uint8_t)(block->mode.committed[1]);
-    CalcState_Get()->degrees = block->mode.committed[2] == 1;
+    CalcState_Get()->degrees      = block->mode.committed[2] == 1;
 
     apply_graph_state(block);
     apply_matrix_state(block);
@@ -244,12 +244,16 @@ void Persist_Reset(void)
     memset(&block, 0, sizeof(block));
 
     /* RANGE: standard defaults (guidebook p. 1-28, p. 3-2) */
-    block.graph.x_min  = -10.0;  block.graph.x_max  =  10.0;
-    block.graph.y_min  = -10.0;  block.graph.y_max  =  10.0;
-    block.graph.x_scl  =   1.0;  block.graph.y_scl  =   1.0;
-    block.graph.x_res  =   1.0;
-    block.graph.t_min  =   0.0;  block.graph.t_max  =   6.2832;
-    block.graph.t_step =   0.10472; /* π/30, guidebook p. 4-5 */
+    block.graph.x_min  = -10.0;
+    block.graph.x_max  = 10.0;
+    block.graph.y_min  = -10.0;
+    block.graph.y_max  = 10.0;
+    block.graph.x_scl  = 1.0;
+    block.graph.y_scl  = 1.0;
+    block.graph.x_res  = 1.0;
+    block.graph.t_min  = 0.0;
+    block.graph.t_max  = 6.2832;
+    block.graph.t_step = 0.10472; /* π/30, guidebook p. 4-5 */
 
     /* Zoom factors: 4 (guidebook p. 1-28) */
     block.graph.zoom_x_fact = 4.0;

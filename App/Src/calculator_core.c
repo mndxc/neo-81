@@ -64,8 +64,8 @@
 
 static bool insert_mode = false;
 
-static CalcMode_t   current_mode = MODE_NORMAL;
-static CalcMode_t   return_mode  = MODE_NORMAL;
+static CalcMode_t current_mode = MODE_NORMAL;
+static CalcMode_t return_mode  = MODE_NORMAL;
 /*---------------------------------------------------------------------------
  * Mode getter/setter API (declared in calculator_core.h)
  *---------------------------------------------------------------------------*/
@@ -77,21 +77,21 @@ void Calc_SetMode(CalcMode_t mode)
 #endif
     current_mode = mode;
 }
-void        Calc_SetReturnMode(CalcMode_t mode) { return_mode  = mode; }
-CalcMode_t  Calc_GetMode(void)                  { return current_mode; }
-CalcMode_t  Calc_GetReturnMode(void)            { return return_mode; }
-const char *Calc_GetExprBuf(void)      { return ExprEditor_GetBuf(); }
+void        Calc_SetReturnMode(CalcMode_t mode) { return_mode = mode; }
+CalcMode_t  Calc_GetMode(void) { return current_mode; }
+CalcMode_t  Calc_GetReturnMode(void) { return return_mode; }
+const char *Calc_GetExprBuf(void) { return ExprEditor_GetBuf(); }
 void        Calc_ResetInputState(void) { ExprEditor_Reset(); }
-void        Calc_ClearExpr(void)       { ExprEditor_Clear(); }
+void        Calc_ClearExpr(void) { ExprEditor_Clear(); }
 
 /*---------------------------------------------------------------------------
  * Expression editor state getter/setter API (declared in calculator_core.h)
  *---------------------------------------------------------------------------*/
 
-bool          Calc_GetInsertMode(void)      { return insert_mode; }
-void          Calc_SetInsertMode(bool v)    { insert_mode = v; }
-bool          Calc_GetCursorVisible(void)   { return ExprEditor_GetCursorVisible(); }
-void          Calc_SetCursorVisible(bool v) { ExprEditor_SetCursorVisible(v); }
+bool Calc_GetInsertMode(void) { return insert_mode; }
+void Calc_SetInsertMode(bool v) { insert_mode = v; }
+bool Calc_GetCursorVisible(void) { return ExprEditor_GetCursorVisible(); }
+void Calc_SetCursorVisible(bool v) { ExprEditor_SetCursorVisible(v); }
 
 /*---------------------------------------------------------------------------
  * Forward declarations for helpers defined later in this file
@@ -131,8 +131,8 @@ static void commit_history_entry(const char *expr_buf, const char *result_str,
 static const char *entry_at(uint8_t offset)
 {
     if (offset == 0 || offset > CalcHistory_GetCount() || offset > HISTORY_LINE_COUNT) return NULL;
-    uint8_t idx = (uint8_t)((CalcHistory_GetCount() - offset) % HISTORY_LINE_COUNT);
-    const char *e = CalcHistory_GetEntry(idx)->expression;
+    uint8_t     idx = (uint8_t)((CalcHistory_GetCount() - offset) % HISTORY_LINE_COUNT);
+    const char *e   = CalcHistory_GetEntry(idx)->expression;
     return (e[0] != '\0') ? e : NULL;
 }
 
@@ -186,89 +186,80 @@ static void history_enter_evaluate(void)
 void Calc_HandleHistoryKey(Token_t t)
 {
     switch (t) {
-
-    case TOKEN_LEFT:
-        {
-            int8_t focus = CalcHistory_GetMatrixScrollFocus();
-            if (ExprEditor_GetLen() == 0 && focus >= 0 &&
-                UiDisplay_GetHistoryMatrix(CalcHistory_GetEntry((uint8_t)focus)) != NULL) {
-                uint8_t off = CalcHistory_GetMatrixScrollOffset();
-                if (off > 0) {
-                    CalcHistory_SetMatrixScrollOffset(off - 1);
-                    Ui_UpdateCalculatorDisplay();
-                }
-            } else if (ExprEditor_GetCursor() > 0) {
-                ExprEditor_Left();
+    case TOKEN_LEFT: {
+        int8_t focus = CalcHistory_GetMatrixScrollFocus();
+        if (ExprEditor_GetLen() == 0 && focus >= 0 &&
+            UiDisplay_GetHistoryMatrix(CalcHistory_GetEntry((uint8_t)focus)) != NULL) {
+            uint8_t off = CalcHistory_GetMatrixScrollOffset();
+            if (off > 0) {
+                CalcHistory_SetMatrixScrollOffset(off - 1);
                 Ui_UpdateCalculatorDisplay();
             }
+        } else if (ExprEditor_GetCursor() > 0) {
+            ExprEditor_Left();
+            Ui_UpdateCalculatorDisplay();
         }
-        break;
+    } break;
 
-    case TOKEN_RIGHT:
-        {
-            int8_t focus = CalcHistory_GetMatrixScrollFocus();
-            if (ExprEditor_GetLen() == 0 && focus >= 0) {
-                const CalcMatrix_t *m =
-                    UiDisplay_GetHistoryMatrix(CalcHistory_GetEntry((uint8_t)focus));
-                if (m != NULL) {
-                    /* matrix_row_total_width computation: [ + cols*width + separators + ] */
-                    /* Re-derive total width inline using the same formula as ui_main_display.c */
-                    uint8_t widths[CALC_MATRIX_MAX_DIM] = {0};
-                    for (int r = 0; r < (int)m->rows; r++) {
-                        for (int c = 0; c < (int)m->cols; c++) {
-                            char cell[12];
-                            Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
-                            cell[8] = '\0';
-                            uint8_t len = (uint8_t)strlen(cell);
-                            if (len > widths[c]) widths[c] = len;
-                        }
-                    }
-                    int total_w = 2;
+    case TOKEN_RIGHT: {
+        int8_t focus = CalcHistory_GetMatrixScrollFocus();
+        if (ExprEditor_GetLen() == 0 && focus >= 0) {
+            const CalcMatrix_t *m =
+                UiDisplay_GetHistoryMatrix(CalcHistory_GetEntry((uint8_t)focus));
+            if (m != NULL) {
+                /* matrix_row_total_width computation: [ + cols*width + separators + ] */
+                /* Re-derive total width inline using the same formula as ui_main_display.c */
+                uint8_t widths[CALC_MATRIX_MAX_DIM] = {0};
+                for (int r = 0; r < (int)m->rows; r++) {
                     for (int c = 0; c < (int)m->cols; c++) {
-                        if (c > 0) total_w++;
-                        total_w += widths[c];
-                    }
-                    int cpr = (int)UiDisplay_GetExprCharsPerRow();
-                    int max_off = (total_w > cpr) ? (total_w - cpr) : 0;
-                    uint8_t off = CalcHistory_GetMatrixScrollOffset();
-                    if ((int)off < max_off) {
-                        CalcHistory_SetMatrixScrollOffset(off + 1);
-                        Ui_UpdateCalculatorDisplay();
+                        char cell[12];
+                        Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
+                        cell[8]     = '\0';
+                        uint8_t len = (uint8_t)strlen(cell);
+                        if (len > widths[c]) widths[c] = len;
                     }
                 }
-            } else if (ExprEditor_GetCursor() < ExprEditor_GetLen()) {
-                ExprEditor_Right();
-                Ui_UpdateCalculatorDisplay();
-            }
-        }
-        break;
-
-    case TOKEN_UP:
-        {
-            int8_t recall = CalcHistory_GetRecallOffset();
-            if ((ExprEditor_GetLen() == 0 || recall > 0) &&
-                entry_at((uint8_t)(recall + 1)) != NULL) {
-                CalcHistory_RecallUp();
-                history_load_offset((uint8_t)CalcHistory_GetRecallOffset());
-            }
-        }
-        break;
-
-    case TOKEN_DOWN:
-        {
-            int8_t recall = CalcHistory_GetRecallOffset();
-            if (recall > 0) {
-                CalcHistory_RecallDown();
-                recall = CalcHistory_GetRecallOffset();
-                if (recall == 0) {
-                    ExprEditor_Clear();
+                int total_w = 2;
+                for (int c = 0; c < (int)m->cols; c++) {
+                    if (c > 0) total_w++;
+                    total_w += widths[c];
+                }
+                int     cpr     = (int)UiDisplay_GetExprCharsPerRow();
+                int     max_off = (total_w > cpr) ? (total_w - cpr) : 0;
+                uint8_t off     = CalcHistory_GetMatrixScrollOffset();
+                if ((int)off < max_off) {
+                    CalcHistory_SetMatrixScrollOffset(off + 1);
                     Ui_UpdateCalculatorDisplay();
-                } else {
-                    history_load_offset((uint8_t)recall);
                 }
             }
+        } else if (ExprEditor_GetCursor() < ExprEditor_GetLen()) {
+            ExprEditor_Right();
+            Ui_UpdateCalculatorDisplay();
         }
-        break;
+    } break;
+
+    case TOKEN_UP: {
+        int8_t recall = CalcHistory_GetRecallOffset();
+        if ((ExprEditor_GetLen() == 0 || recall > 0) &&
+            entry_at((uint8_t)(recall + 1)) != NULL) {
+            CalcHistory_RecallUp();
+            history_load_offset((uint8_t)CalcHistory_GetRecallOffset());
+        }
+    } break;
+
+    case TOKEN_DOWN: {
+        int8_t recall = CalcHistory_GetRecallOffset();
+        if (recall > 0) {
+            CalcHistory_RecallDown();
+            recall = CalcHistory_GetRecallOffset();
+            if (recall == 0) {
+                ExprEditor_Clear();
+                Ui_UpdateCalculatorDisplay();
+            } else {
+                history_load_offset((uint8_t)recall);
+            }
+        }
+    } break;
 
     case TOKEN_ENTER:
         /* ENTER on a blank line runs the last entry again (guidebook p. 1-23),

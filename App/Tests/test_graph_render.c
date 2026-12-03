@@ -43,7 +43,7 @@
  * lv_color_to_u16: (0xFF & 0xF8)<<8 | (0xFF & 0xFC)<<3 | (0xFF>>3)
  *                = 0xF800 | 0x07E0 | 0x001F = 0xFFFF.
  * -------------------------------------------------------------------- */
-#define EXPECTED_Y1_PX  ((uint16_t)0xFFFFu)
+#define EXPECTED_Y1_PX ((uint16_t)0xFFFFu)
 
 /* -------------------------------------------------------------------------
  * Helpers
@@ -91,11 +91,11 @@ static void test_render_empty(void)
 
     const uint16_t *buf = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
     TEST_ASSERT_TRUE_MESSAGE(buf[0] == 0,
-          "empty: top-left pixel is background (0)");
+                             "empty: top-left pixel is background (0)");
     TEST_ASSERT_TRUE_MESSAGE(buf[(GRAPH_H - 1) * GRAPH_W + (GRAPH_W - 1)] == 0,
-          "empty: bottom-right pixel is background (0)");
+                             "empty: bottom-right pixel is background (0)");
     TEST_ASSERT_TRUE_MESSAGE(buf[(GRAPH_H / 2) * GRAPH_W + (GRAPH_W / 2)] == 0,
-          "empty: centre pixel is background (0)");
+                             "empty: centre pixel is background (0)");
 }
 
 /* Invariants:
@@ -114,21 +114,21 @@ static void test_render_constant_y1(void)
     Graph_Render();
 
     /* math_y_to_px(5) with y=[0,10]: (int32_t)(0.5 * 239) = 119 */
-    int32_t row = expected_row(5.0);
+    int32_t         row = expected_row(5.0);
     const uint16_t *buf = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
 
-    TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + 0]           == EXPECTED_Y1_PX,
-          "Y1=5: first column (px=0) has Y1 colour");
+    TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + 0] == EXPECTED_Y1_PX,
+                             "Y1=5: first column (px=0) has Y1 colour");
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
-          "Y1=5: centre column has Y1 colour");
+                             "Y1=5: centre column has Y1 colour");
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + GRAPH_W - 1] == EXPECTED_Y1_PX,
-          "Y1=5: last column (px=319) has Y1 colour");
+                             "Y1=5: last column (px=319) has Y1 colour");
 
     /* Rows away from the curve and both axes should be black */
     TEST_ASSERT_TRUE_MESSAGE(buf[50 * GRAPH_W + GRAPH_W / 2] == 0,
-          "Y1=5: row 50 is background");
+                             "Y1=5: row 50 is background");
     TEST_ASSERT_TRUE_MESSAGE(buf[200 * GRAPH_W + GRAPH_W / 2] == 0,
-          "Y1=5: row 200 is background");
+                             "Y1=5: row 200 is background");
 }
 
 /* Invariants:
@@ -145,10 +145,10 @@ static void test_render_disabled_equation(void)
 
     Graph_Render();
 
-    int32_t row = expected_row(5.0);
+    int32_t         row = expected_row(5.0);
     const uint16_t *buf = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + GRAPH_W / 2] == 0,
-          "disabled Y1=5: no curve pixels at expected row");
+                             "disabled Y1=5: no curve pixels at expected row");
 }
 
 /* Invariants:
@@ -166,10 +166,10 @@ static void test_render_cache_invalidation(void)
 
     Graph_Render();
 
-    int32_t row5 = expected_row(5.0);   /* 119 */
-    const uint16_t *buf = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
+    int32_t         row5 = expected_row(5.0);   /* 119 */
+    const uint16_t *buf  = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
     TEST_ASSERT_TRUE_MESSAGE(buf[row5 * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
-          "cache: first render Y1=5 draws at row 119");
+                             "cache: first render Y1=5 draws at row 119");
 
     /* Change equation string — Graph_Render() detects via strncmp and re-parses */
     strncpy(eq, "2", GRAPH_EQUATION_BUF_LEN - 1);
@@ -179,12 +179,12 @@ static void test_render_cache_invalidation(void)
 
     /* math_y_to_px(2) with y=[0,10]: (int32_t)(0.8 * 239) = 191 */
     int32_t row2 = expected_row(2.0);   /* 191 */
-    buf = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
+    buf          = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
     TEST_ASSERT_TRUE_MESSAGE(buf[row2 * GRAPH_W + GRAPH_W / 2] == EXPECTED_Y1_PX,
-          "cache: second render Y1=2 draws at row 191");
+                             "cache: second render Y1=2 draws at row 191");
     /* memset in graph_render_setup clears the old row before drawing the new curve */
     TEST_ASSERT_TRUE_MESSAGE(buf[row5 * GRAPH_W + GRAPH_W / 2] == 0,
-          "cache: old curve row 119 cleared after re-render with Y1=2");
+                             "cache: old curve row 119 cleared after re-render with Y1=2");
 }
 
 /* Invariants:
@@ -196,39 +196,40 @@ static void test_render_cache_invalidation(void)
  * x=[1,11], y=[0,10] (GRAPH_W=320, GRAPH_H=240). */
 static void test_coord_transforms(void)
 {
-
     GraphState_t s = {
-        .x_min = 1.0, .x_max = 11.0,
-        .y_min = 0.0, .y_max = 10.0,
+        .x_min = 1.0,
+        .x_max = 11.0,
+        .y_min = 0.0,
+        .y_max = 10.0,
     };
 
     /* math_x_to_px: x=1 → px 0, x=11 → px 319 (GRAPH_W-1) */
-    TEST_ASSERT_TRUE_MESSAGE(graph_coord_math_x_to_px(&s, 1.0)  == 0,
-          "coord: math_x_to_px(x=x_min) == 0");
+    TEST_ASSERT_TRUE_MESSAGE(graph_coord_math_x_to_px(&s, 1.0) == 0,
+                             "coord: math_x_to_px(x=x_min) == 0");
     TEST_ASSERT_TRUE_MESSAGE(graph_coord_math_x_to_px(&s, 11.0) == GRAPH_W - 1,
-          "coord: math_x_to_px(x=x_max) == GRAPH_W-1");
+                             "coord: math_x_to_px(x=x_max) == GRAPH_W-1");
 
     /* math_y_to_px: y=10 → row 0 (top), y=0 → row 239 (GRAPH_H-1, bottom) */
     TEST_ASSERT_TRUE_MESSAGE(graph_coord_math_y_to_px(&s, 10.0) == 0,
-          "coord: math_y_to_px(y=y_max) == 0");
-    TEST_ASSERT_TRUE_MESSAGE(graph_coord_math_y_to_px(&s, 0.0)  == GRAPH_H - 1,
-          "coord: math_y_to_px(y=y_min) == GRAPH_H-1");
+                             "coord: math_y_to_px(y=y_max) == 0");
+    TEST_ASSERT_TRUE_MESSAGE(graph_coord_math_y_to_px(&s, 0.0) == GRAPH_H - 1,
+                             "coord: math_y_to_px(y=y_min) == GRAPH_H-1");
 
     /* px_to_math_x: px=0 → x_min, px=GRAPH_W-1 → x_max */
     double mx0 = graph_coord_px_to_math_x(&s, 0);
     double mxN = graph_coord_px_to_math_x(&s, GRAPH_W - 1);
-    TEST_ASSERT_TRUE_MESSAGE(fabs(mx0 - 1.0)  < 1e-4,
-          "coord: px_to_math_x(0) == x_min");
+    TEST_ASSERT_TRUE_MESSAGE(fabs(mx0 - 1.0) < 1e-4,
+                             "coord: px_to_math_x(0) == x_min");
     TEST_ASSERT_TRUE_MESSAGE(fabs(mxN - 11.0) < 1e-4,
-          "coord: px_to_math_x(GRAPH_W-1) == x_max");
+                             "coord: px_to_math_x(GRAPH_W-1) == x_max");
 
     /* px_to_math_y: row=0 → y_max, row=GRAPH_H-1 → y_min */
     double my0 = graph_coord_px_to_math_y(&s, 0);
     double myN = graph_coord_px_to_math_y(&s, GRAPH_H - 1);
     TEST_ASSERT_TRUE_MESSAGE(fabs(my0 - 10.0) < 1e-4,
-          "coord: px_to_math_y(0) == y_max");
-    TEST_ASSERT_TRUE_MESSAGE(fabs(myN - 0.0)  < 1e-4,
-          "coord: px_to_math_y(GRAPH_H-1) == y_min");
+                             "coord: px_to_math_y(0) == y_max");
+    TEST_ASSERT_TRUE_MESSAGE(fabs(myN - 0.0) < 1e-4,
+                             "coord: px_to_math_y(GRAPH_H-1) == y_min");
 }
 
 /* Invariants:
@@ -246,10 +247,10 @@ static void test_render_invalid_expression(void)
     /* Calc_Parse must return !CALC_OK; Graph_Render must not crash */
     Graph_Render();
 
-    int32_t row = expected_row(5.0);
+    int32_t         row = expected_row(5.0);
     const uint16_t *buf = Platform_GraphFrame(PLATFORM_FRAME_PLOT);
     TEST_ASSERT_TRUE_MESSAGE(buf[row * GRAPH_W + GRAPH_W / 2] == 0,
-          "bad expr: no curve pixels drawn for malformed equation");
+                             "bad expr: no curve pixels drawn for malformed equation");
 }
 
 /* -------------------------------------------------------------------------
@@ -259,7 +260,10 @@ static void test_render_invalid_expression(void)
 void setUp(void)
 {
     static bool booted;
-    if (!booted) { UiTest_Start(); booted = true; }   /* creates the graph canvas */
+    if (!booted) {
+        UiTest_Start();
+        booted = true;
+    }   /* creates the graph canvas */
 }
 
 void tearDown(void) {}

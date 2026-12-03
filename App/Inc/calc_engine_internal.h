@@ -27,7 +27,7 @@ typedef struct {
 } TokenList_t;
 
 _Static_assert(sizeof(TokenList_t) == sizeof(GraphEquation_t) &&
-               offsetof(TokenList_t, count) == offsetof(GraphEquation_t, count),
+                   offsetof(TokenList_t, count) == offsetof(GraphEquation_t, count),
                "a GraphEquation_t is a TokenList_t in postfix order");
 
 /*---------------------------------------------------------------------------
@@ -39,9 +39,9 @@ static inline bool is_operator(MathTokenType_t t)
     return (t == MATH_OP_ADD || t == MATH_OP_SUB ||
             t == MATH_OP_MUL || t == MATH_OP_DIV ||
             t == MATH_OP_POW || t == MATH_OP_NEG ||
-            t == MATH_OP_EQ  || t == MATH_OP_NEQ ||
-            t == MATH_OP_GT  || t == MATH_OP_GTE ||
-            t == MATH_OP_LT  || t == MATH_OP_LTE ||
+            t == MATH_OP_EQ || t == MATH_OP_NEQ ||
+            t == MATH_OP_GT || t == MATH_OP_GTE ||
+            t == MATH_OP_LT || t == MATH_OP_LTE ||
             t == MATH_OP_NPR || t == MATH_OP_NCR ||
             t == MATH_OP_IMUL_TIGHT || t == MATH_OP_IMUL_LOOSE);
     /* Note: MATH_OP_FACT is postfix unary — handled separately, not here */
@@ -49,25 +49,25 @@ static inline bool is_operator(MathTokenType_t t)
 
 static inline bool is_function(MathTokenType_t t)
 {
-    return (t == MATH_FUNC_SIN     || t == MATH_FUNC_COS     ||
-            t == MATH_FUNC_TAN     || t == MATH_FUNC_ASIN    ||
-            t == MATH_FUNC_ACOS    || t == MATH_FUNC_ATAN    ||
-            t == MATH_FUNC_SINH    || t == MATH_FUNC_COSH    ||
-            t == MATH_FUNC_TANH    || t == MATH_FUNC_ASINH   ||
-            t == MATH_FUNC_ACOSH   || t == MATH_FUNC_ATANH   ||
-            t == MATH_FUNC_LN      || t == MATH_FUNC_LOG     ||
-            t == MATH_FUNC_SQRT    || t == MATH_FUNC_CBRT    ||
-            t == MATH_FUNC_ABS     ||
-            t == MATH_FUNC_EXP     || t == MATH_FUNC_ROUND   ||
-            t == MATH_FUNC_IPART   || t == MATH_FUNC_FPART   ||
-            t == MATH_FUNC_INT     ||
-            t == MATH_FUNC_R_TO_P  || t == MATH_FUNC_P_TO_R  ||
+    return (t == MATH_FUNC_SIN || t == MATH_FUNC_COS ||
+            t == MATH_FUNC_TAN || t == MATH_FUNC_ASIN ||
+            t == MATH_FUNC_ACOS || t == MATH_FUNC_ATAN ||
+            t == MATH_FUNC_SINH || t == MATH_FUNC_COSH ||
+            t == MATH_FUNC_TANH || t == MATH_FUNC_ASINH ||
+            t == MATH_FUNC_ACOSH || t == MATH_FUNC_ATANH ||
+            t == MATH_FUNC_LN || t == MATH_FUNC_LOG ||
+            t == MATH_FUNC_SQRT || t == MATH_FUNC_CBRT ||
+            t == MATH_FUNC_ABS ||
+            t == MATH_FUNC_EXP || t == MATH_FUNC_ROUND ||
+            t == MATH_FUNC_IPART || t == MATH_FUNC_FPART ||
+            t == MATH_FUNC_INT ||
+            t == MATH_FUNC_R_TO_P || t == MATH_FUNC_P_TO_R ||
             /* Matrix functions */
-            t == MATH_FUNC_DET     || t == MATH_FUNC_ROWSWAP ||
-            t == MATH_FUNC_ROWPLUS || t == MATH_FUNC_MROW    ||
+            t == MATH_FUNC_DET || t == MATH_FUNC_ROWSWAP ||
+            t == MATH_FUNC_ROWPLUS || t == MATH_FUNC_MROW ||
             t == MATH_FUNC_MROWPLUS ||
-            t == MATH_FUNC_NDERIV  ||
-            t == MATH_FUNC_LIST_X  || t == MATH_FUNC_LIST_Y);
+            t == MATH_FUNC_NDERIV ||
+            t == MATH_FUNC_LIST_X || t == MATH_FUNC_LIST_Y);
 }
 
 /* Functions whose '(' is part of their name and that take an argument list:
@@ -75,10 +75,10 @@ static inline bool is_function(MathTokenType_t t)
  * function, like negation: "sin 45", "√5", "det [A]". */
 static inline bool is_call_function(MathTokenType_t t)
 {
-    return (t == MATH_FUNC_ROUND   || t == MATH_FUNC_R_TO_P  || t == MATH_FUNC_P_TO_R ||
-            t == MATH_FUNC_NDERIV  || t == MATH_FUNC_ROWSWAP || t == MATH_FUNC_ROWPLUS ||
-            t == MATH_FUNC_MROW    || t == MATH_FUNC_MROWPLUS ||
-            t == MATH_FUNC_LIST_X  || t == MATH_FUNC_LIST_Y);
+    return (t == MATH_FUNC_ROUND || t == MATH_FUNC_R_TO_P || t == MATH_FUNC_P_TO_R ||
+            t == MATH_FUNC_NDERIV || t == MATH_FUNC_ROWSWAP || t == MATH_FUNC_ROWPLUS ||
+            t == MATH_FUNC_MROW || t == MATH_FUNC_MROWPLUS ||
+            t == MATH_FUNC_LIST_X || t == MATH_FUNC_LIST_Y);
 }
 
 static inline bool is_prefix(MathTokenType_t t)
@@ -101,19 +101,22 @@ static inline int precedence(MathTokenType_t t)
 {
     if (is_prefix(t)) return 5;
     switch (t) {
-    case MATH_OP_POW:        return 7;
+    case MATH_OP_POW: return 7;
     case MATH_OP_IMUL_TIGHT: return 6;
     case MATH_OP_IMUL_LOOSE: return 4;
     case MATH_OP_NPR:
-    case MATH_OP_NCR:        return 3;
+    case MATH_OP_NCR: return 3;
     case MATH_OP_MUL:
-    case MATH_OP_DIV:        return 2;
+    case MATH_OP_DIV: return 2;
     case MATH_OP_ADD:
-    case MATH_OP_SUB:        return 1;
-    case MATH_OP_EQ:  case MATH_OP_NEQ:
-    case MATH_OP_GT:  case MATH_OP_GTE:
-    case MATH_OP_LT:  case MATH_OP_LTE: return 0;
-    default:                 return -1;
+    case MATH_OP_SUB: return 1;
+    case MATH_OP_EQ:
+    case MATH_OP_NEQ:
+    case MATH_OP_GT:
+    case MATH_OP_GTE:
+    case MATH_OP_LT:
+    case MATH_OP_LTE: return 0;
+    default: return -1;
     }
 }
 
@@ -149,16 +152,16 @@ void CalcEval_SetError(CalcResult_t *res, CalcError_t code, const char *msg);
  *--------------------------------------------------------------------------*/
 
 double CalcMatrix_Det(const CalcMatrix_t *m);
-void CalcMatrix_Transpose(const CalcMatrix_t *src, CalcMatrix_t *dst);
-void CalcMatrix_RowSwap(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst);
-void CalcMatrix_RowPlus(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst);
-void CalcMatrix_MRow(double k, const CalcMatrix_t *src, int r, CalcMatrix_t *dst);
-void CalcMatrix_MRowPlus(double k, const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst);
-bool CalcMatrix_Add(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst);
-bool CalcMatrix_Sub(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst);
-bool CalcMatrix_Mul(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst);
-void CalcMatrix_Scale(double k, const CalcMatrix_t *m, CalcMatrix_t *dst);
-void CalcMatrix_Negate(const CalcMatrix_t *m, CalcMatrix_t *dst);
-bool CalcMatrix_Invert(const CalcMatrix_t *m, CalcMatrix_t *dst);
+void   CalcMatrix_Transpose(const CalcMatrix_t *src, CalcMatrix_t *dst);
+void   CalcMatrix_RowSwap(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst);
+void   CalcMatrix_RowPlus(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst);
+void   CalcMatrix_MRow(double k, const CalcMatrix_t *src, int r, CalcMatrix_t *dst);
+void   CalcMatrix_MRowPlus(double k, const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst);
+bool   CalcMatrix_Add(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst);
+bool   CalcMatrix_Sub(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst);
+bool   CalcMatrix_Mul(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst);
+void   CalcMatrix_Scale(double k, const CalcMatrix_t *m, CalcMatrix_t *dst);
+void   CalcMatrix_Negate(const CalcMatrix_t *m, CalcMatrix_t *dst);
+bool   CalcMatrix_Invert(const CalcMatrix_t *m, CalcMatrix_t *dst);
 
 #endif /* CALC_ENGINE_INTERNAL_H */

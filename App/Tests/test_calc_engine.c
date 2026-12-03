@@ -19,14 +19,15 @@
 #include "calc_test_ctx.h"
 
 /* Near-equality with 1e-4 tolerance for double results. */
-#define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
+#define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)
 
 /* -------------------------------------------------------------------------
  * Helper: reset all variables and matrices to zero/default before a group.
  * ---------------------------------------------------------------------- */
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
+    for (int i = 0; i < 26; i++)
+        CalcState_Get()->vars[i] = 0.0;
     for (int m = 0; m < CALC_MATRIX_COUNT; m++) {
         CalcState_Get()->matrices[m].rows = 3;
         CalcState_Get()->matrices[m].cols = 3;
@@ -35,7 +36,7 @@ static void reset_state(void)
                 CalcState_Get()->matrices[m].data[r][c] = 0.0;
     }
     CalcState_Get()->decimal_mode = 0;
-    CalcState_Get()->notation = 0;
+    CalcState_Get()->notation     = 0;
 }
 
 /* =========================================================================
@@ -366,10 +367,14 @@ static void test_comparison_operators(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 0.0, "1=2 → 0");
 
     /* ≠ (U+2260 = \xE2\x89\xA0) */
-    r = eval_expr("2\xE2\x89\xA0" "1", 0, false, false);
+    r = eval_expr("2\xE2\x89\xA0"
+                  "1",
+                  0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 1.0, "neq: 2!=1 -> 1");
 
-    r = eval_expr("1\xE2\x89\xA0" "1", 0, false, false);
+    r = eval_expr("1\xE2\x89\xA0"
+                  "1",
+                  0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 0.0, "neq: 1!=1 -> 0");
 
     /* > */
@@ -380,10 +385,14 @@ static void test_comparison_operators(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 0.0, "gt: 2>3 -> 0");
 
     /* ≥ (U+2265 = \xE2\x89\xA5) */
-    r = eval_expr("3\xE2\x89\xA5" "3", 0, false, false);
+    r = eval_expr("3\xE2\x89\xA5"
+                  "3",
+                  0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 1.0, "gte: 3>=3 -> 1");
 
-    r = eval_expr("2\xE2\x89\xA5" "3", 0, false, false);
+    r = eval_expr("2\xE2\x89\xA5"
+                  "3",
+                  0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 0.0, "gte: 2>=3 -> 0");
 
     /* < */
@@ -394,10 +403,14 @@ static void test_comparison_operators(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 0.0, "lt: 3<2 -> 0");
 
     /* ≤ (U+2264 = \xE2\x89\xA4) */
-    r = eval_expr("3\xE2\x89\xA4" "3", 0, false, false);
+    r = eval_expr("3\xE2\x89\xA4"
+                  "3",
+                  0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 1.0, "lte: 3<=3 -> 1");
 
-    r = eval_expr("4\xE2\x89\xA4" "3", 0, false, false);
+    r = eval_expr("4\xE2\x89\xA4"
+                  "3",
+                  0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 0.0, "lte: 4<=3 -> 0");
 }
 
@@ -473,7 +486,7 @@ static void test_variables(void)
     CalcResult_t r;
 
     CalcState_Get()->vars['A' - 'A'] = 5.0;
-    r = eval_expr("A", 0, false, false);
+    r                                = eval_expr("A", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 5.0, "A → 5");
 
     r = eval_expr("A+3", 0, false, false);
@@ -483,7 +496,7 @@ static void test_variables(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 25.0, "A*A → 25");
 
     CalcState_Get()->vars['X' - 'A'] = 2.0;
-    r = eval_expr("X^2", 0, false, false);
+    r                                = eval_expr("X^2", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 4.0, "X^2 → 4 (X=2)");
 }
 
@@ -513,7 +526,7 @@ static void test_evaluate_at(void)
 
     /* Overrides whatever CalcState_Get()->vars['X'-'A'] holds */
     CalcState_Get()->vars['X' - 'A'] = 99.0;
-    r = eval_at("X^2-1", 1.0, 0.0, false);
+    r                                = eval_at("X^2-1", 1.0, 0.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "X^2-1 at x=1 → 0 (overrides var)");
     CalcState_Get()->vars['X' - 'A'] = 0.0;
 }
@@ -635,13 +648,19 @@ static void test_matrix_ops(void)
     CalcResult_t r;
 
     /* Configure 2×2 matrices */
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 3.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 3.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
-    CalcState_Get()->matrices[1].rows = 2; CalcState_Get()->matrices[1].cols = 2;
-    CalcState_Get()->matrices[1].data[0][0] = 5.0; CalcState_Get()->matrices[1].data[0][1] = 6.0;
-    CalcState_Get()->matrices[1].data[1][0] = 7.0; CalcState_Get()->matrices[1].data[1][1] = 8.0;
+    CalcState_Get()->matrices[1].rows       = 2;
+    CalcState_Get()->matrices[1].cols       = 2;
+    CalcState_Get()->matrices[1].data[0][0] = 5.0;
+    CalcState_Get()->matrices[1].data[0][1] = 6.0;
+    CalcState_Get()->matrices[1].data[1][0] = 7.0;
+    CalcState_Get()->matrices[1].data[1][1] = 8.0;
 
     /* det([A]) = 1*4 - 2*3 = -2 */
     r = eval_expr("det([A])", 0, false, false);
@@ -656,9 +675,9 @@ static void test_matrix_ops(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "[A]+[B] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 6.0)  && NEAR(m->data[0][1], 8.0) &&
-              NEAR(m->data[1][0], 10.0) && NEAR(m->data[1][1], 12.0),
-              "[A]+[B] values: [[6,8],[10,12]]");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 6.0) && NEAR(m->data[0][1], 8.0) &&
+                                     NEAR(m->data[1][0], 10.0) && NEAR(m->data[1][1], 12.0),
+                                 "[A]+[B] values: [[6,8],[10,12]]");
     } else {
         TEST_FAIL_MESSAGE("[A]+[B] produced invalid matrix_idx");
     }
@@ -669,8 +688,8 @@ static void test_matrix_ops(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 19.0) && NEAR(m->data[0][1], 22.0) &&
-              NEAR(m->data[1][0], 43.0) && NEAR(m->data[1][1], 50.0),
-              "[A]*[B] values: [[19,22],[43,50]]");
+                                     NEAR(m->data[1][0], 43.0) && NEAR(m->data[1][1], 50.0),
+                                 "[A]*[B] values: [[19,22],[43,50]]");
     } else {
         TEST_FAIL_MESSAGE("[A]*[B] produced invalid matrix_idx");
     }
@@ -681,8 +700,8 @@ static void test_matrix_ops(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
-              NEAR(m->data[1][0], 2.0) && NEAR(m->data[1][1], 4.0),
-              "[A]T values: [[1,3],[2,4]]");
+                                     NEAR(m->data[1][0], 2.0) && NEAR(m->data[1][1], 4.0),
+                                 "[A]T values: [[1,3],[2,4]]");
     } else {
         TEST_FAIL_MESSAGE("[A]T produced invalid matrix_idx");
     }
@@ -701,9 +720,12 @@ static void test_matrix_row_ops(void)
 {
     CalcResult_t r;
 
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 3.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 3.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
     /* rowSwap([A],1,2) → rows 1 and 2 swapped → [[3,4],[1,2]] */
     r = eval_expr("rowSwap([A],1,2)", 0, false, false);
@@ -711,8 +733,8 @@ static void test_matrix_row_ops(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 3.0) && NEAR(m->data[0][1], 4.0) &&
-              NEAR(m->data[1][0], 1.0) && NEAR(m->data[1][1], 2.0),
-              "rowSwap values: [[3,4],[1,2]]");
+                                     NEAR(m->data[1][0], 1.0) && NEAR(m->data[1][1], 2.0),
+                                 "rowSwap values: [[3,4],[1,2]]");
     } else {
         TEST_FAIL_MESSAGE("rowSwap invalid result");
     }
@@ -723,8 +745,8 @@ static void test_matrix_row_ops(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 4.0) && NEAR(m->data[0][1], 6.0) &&
-              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
-              "row+ values: [[4,6],[3,4]]");
+                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
+                                 "row+ values: [[4,6],[3,4]]");
     } else {
         TEST_FAIL_MESSAGE("row+ invalid result");
     }
@@ -735,8 +757,8 @@ static void test_matrix_row_ops(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 4.0) &&
-              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
-              "*row values: [[2,4],[3,4]]");
+                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
+                                 "*row values: [[2,4],[3,4]]");
     } else {
         TEST_FAIL_MESSAGE("*row invalid result");
     }
@@ -747,8 +769,8 @@ static void test_matrix_row_ops(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 7.0) && NEAR(m->data[0][1], 10.0) &&
-              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
-              "*row+ values: [[7,10],[3,4]]");
+                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
+                                 "*row+ values: [[7,10],[3,4]]");
     } else {
         TEST_FAIL_MESSAGE("*row+ invalid result");
     }
@@ -774,13 +796,19 @@ static void test_matrix_sub_scale(void)
 {
     CalcResult_t r;
 
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 3.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 3.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
-    CalcState_Get()->matrices[1].rows = 2; CalcState_Get()->matrices[1].cols = 2;
-    CalcState_Get()->matrices[1].data[0][0] = 5.0; CalcState_Get()->matrices[1].data[0][1] = 6.0;
-    CalcState_Get()->matrices[1].data[1][0] = 7.0; CalcState_Get()->matrices[1].data[1][1] = 8.0;
+    CalcState_Get()->matrices[1].rows       = 2;
+    CalcState_Get()->matrices[1].cols       = 2;
+    CalcState_Get()->matrices[1].data[0][0] = 5.0;
+    CalcState_Get()->matrices[1].data[0][1] = 6.0;
+    CalcState_Get()->matrices[1].data[1][0] = 7.0;
+    CalcState_Get()->matrices[1].data[1][1] = 8.0;
 
     /* [A]-[B] → [[-4,-4],[-4,-4]] */
     r = eval_expr("[A]-[B]", 0, false, false);
@@ -788,8 +816,8 @@ static void test_matrix_sub_scale(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], -4.0) && NEAR(m->data[0][1], -4.0) &&
-              NEAR(m->data[1][0], -4.0) && NEAR(m->data[1][1], -4.0),
-              "[A]-[B] values: [[-4,-4],[-4,-4]]");
+                                     NEAR(m->data[1][0], -4.0) && NEAR(m->data[1][1], -4.0),
+                                 "[A]-[B] values: [[-4,-4],[-4,-4]]");
     } else {
         TEST_FAIL_MESSAGE("[A]-[B] invalid result");
     }
@@ -800,8 +828,8 @@ static void test_matrix_sub_scale(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 4.0) &&
-              NEAR(m->data[1][0], 6.0) && NEAR(m->data[1][1], 8.0),
-              "2*[A] values: [[2,4],[6,8]]");
+                                     NEAR(m->data[1][0], 6.0) && NEAR(m->data[1][1], 8.0),
+                                 "2*[A] values: [[2,4],[6,8]]");
     } else {
         TEST_FAIL_MESSAGE("2*[A] invalid result");
     }
@@ -811,9 +839,9 @@ static void test_matrix_sub_scale(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "[A]*3 → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 3.0)  && NEAR(m->data[0][1], 6.0) &&
-              NEAR(m->data[1][0], 9.0)  && NEAR(m->data[1][1], 12.0),
-              "[A]*3 values: [[3,6],[9,12]]");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 3.0) && NEAR(m->data[0][1], 6.0) &&
+                                     NEAR(m->data[1][0], 9.0) && NEAR(m->data[1][1], 12.0),
+                                 "[A]*3 values: [[3,6],[9,12]]");
     } else {
         TEST_FAIL_MESSAGE("[A]*3 invalid result");
     }
@@ -836,38 +864,48 @@ static void test_ans_matrix(void)
     CalcResult_t r;
 
     /* Set up [A] = [[1,2],[3,4]] and ANS slot = 2×2 identity */
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 3.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 3.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
-    CalcState_Get()->matrices[3].rows = 2; CalcState_Get()->matrices[3].cols = 2;
-    CalcState_Get()->matrices[3].data[0][0] = 1.0; CalcState_Get()->matrices[3].data[0][1] = 0.0;
-    CalcState_Get()->matrices[3].data[1][0] = 0.0; CalcState_Get()->matrices[3].data[1][1] = 1.0;
+    CalcState_Get()->matrices[3].rows       = 2;
+    CalcState_Get()->matrices[3].cols       = 2;
+    CalcState_Get()->matrices[3].data[0][0] = 1.0;
+    CalcState_Get()->matrices[3].data[0][1] = 0.0;
+    CalcState_Get()->matrices[3].data[1][0] = 0.0;
+    CalcState_Get()->matrices[3].data[1][1] = 1.0;
 
     /* det(ANS) — ANS = 2×2 identity, det = 1 */
     r = eval_expr("det(ANS)", 3.0, true, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && !r.has_matrix && NEAR(r.value, 1.0),
-          "det(ANS) with ans_is_matrix=true → 1");
+                             "det(ANS) with ans_is_matrix=true → 1");
 
     /* ANS+[A] — identity + [[1,2],[3,4]] = [[2,2],[3,5]] */
     /* Reset ANS slot to identity before this test */
-    CalcState_Get()->matrices[3].data[0][0] = 1.0; CalcState_Get()->matrices[3].data[0][1] = 0.0;
-    CalcState_Get()->matrices[3].data[1][0] = 0.0; CalcState_Get()->matrices[3].data[1][1] = 1.0;
+    CalcState_Get()->matrices[3].data[0][0] = 1.0;
+    CalcState_Get()->matrices[3].data[0][1] = 0.0;
+    CalcState_Get()->matrices[3].data[1][0] = 0.0;
+    CalcState_Get()->matrices[3].data[1][1] = 1.0;
 
     r = eval_expr("ANS+[A]", 3.0, true, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "ANS+[A] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 2.0) &&
-              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 5.0),
-              "ANS+[A] values: [[2,2],[3,5]]");
+                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 5.0),
+                                 "ANS+[A] values: [[2,2],[3,5]]");
     } else {
         TEST_FAIL_MESSAGE("ANS+[A] invalid result");
     }
 
     /* [A]T via ANS — transpose the identity */
-    CalcState_Get()->matrices[3].data[0][0] = 1.0; CalcState_Get()->matrices[3].data[0][1] = 0.0;
-    CalcState_Get()->matrices[3].data[1][0] = 0.0; CalcState_Get()->matrices[3].data[1][1] = 1.0;
+    CalcState_Get()->matrices[3].data[0][0] = 1.0;
+    CalcState_Get()->matrices[3].data[0][1] = 0.0;
+    CalcState_Get()->matrices[3].data[1][0] = 0.0;
+    CalcState_Get()->matrices[3].data[1][1] = 1.0;
 
     r = eval_expr("ANST", 3.0, true, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "ANST (transpose of ANS) → matrix");
@@ -885,9 +923,12 @@ static void test_matrix_round(void)
 {
     CalcResult_t r;
 
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.4;  CalcState_Get()->matrices[0].data[0][1] = 2.6;
-    CalcState_Get()->matrices[0].data[1][0] = 3.14; CalcState_Get()->matrices[0].data[1][1] = 0.05;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.4;
+    CalcState_Get()->matrices[0].data[0][1] = 2.6;
+    CalcState_Get()->matrices[0].data[1][0] = 3.14;
+    CalcState_Get()->matrices[0].data[1][1] = 0.05;
 
     /* round([A],0) → [[1,3],[3,0]] */
     r = eval_expr("round([A],0)", 0, false, false);
@@ -895,8 +936,8 @@ static void test_matrix_round(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
-              NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 0.0),
-              "round([A],0) values: [[1,3],[3,0]]");
+                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 0.0),
+                                 "round([A],0) values: [[1,3],[3,0]]");
     } else {
         TEST_FAIL_MESSAGE("round([A],0) invalid result");
     }
@@ -907,8 +948,8 @@ static void test_matrix_round(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.4) && NEAR(m->data[0][1], 2.6) &&
-              NEAR(m->data[1][0], 3.1) && NEAR(m->data[1][1], 0.1),
-              "round([A],1) values: [[1.4,2.6],[3.1,0.1]]");
+                                     NEAR(m->data[1][0], 3.1) && NEAR(m->data[1][1], 0.1),
+                                 "round([A],1) values: [[1.4,2.6],[3.1,0.1]]");
     } else {
         TEST_FAIL_MESSAGE("round([A],1) invalid result");
     }
@@ -928,9 +969,11 @@ static void test_boundary(void)
     CalcResult_t r;
 
     /* det of non-square matrix → CALC_ERR_DOMAIN */
-    CalcState_Get()->matrices[0].rows = 1; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    r = eval_expr("det([A])", 0, false, false);
+    CalcState_Get()->matrices[0].rows       = 1;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    r                                       = eval_expr("det([A])", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "det(non-square) → DOMAIN");
 
     /* Factorial: 0! = 1 */
@@ -950,9 +993,11 @@ static void test_boundary(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3628800.0), "10! = 3628800");
 
     /* mat_mul dimension mismatch: [A](1×2) * [B](2×2) is OK; [B](2×2) * [A](1×2) fails */
-    CalcState_Get()->matrices[1].rows = 2; CalcState_Get()->matrices[1].cols = 2;
-    CalcState_Get()->matrices[1].data[0][0] = 1.0; CalcState_Get()->matrices[1].data[1][1] = 1.0;
-    r = eval_expr("[B]*[A]", 0, false, false); /* 2×2 * 1×2: cols(B)=2 != rows(A)=1 */
+    CalcState_Get()->matrices[1].rows       = 2;
+    CalcState_Get()->matrices[1].cols       = 2;
+    CalcState_Get()->matrices[1].data[0][0] = 1.0;
+    CalcState_Get()->matrices[1].data[1][1] = 1.0;
+    r                                       = eval_expr("[B]*[A]", 0, false, false); /* 2×2 * 1×2: cols(B)=2 != rows(A)=1 */
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "[B](2×2)*[A](1×2) dimension mismatch → DOMAIN");
 
     /* nCr with r > n (boundary: exactly r==n is valid, r==n+1 is not) */
@@ -963,16 +1008,20 @@ static void test_boundary(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "3 nCr 4 → DOMAIN (r > n)");
 
     /* Singleton matrix: det([[k]]) = k */
-    CalcState_Get()->matrices[0].rows = 1; CalcState_Get()->matrices[0].cols = 1;
+    CalcState_Get()->matrices[0].rows       = 1;
+    CalcState_Get()->matrices[0].cols       = 1;
     CalcState_Get()->matrices[0].data[0][0] = 7.0;
-    r = eval_expr("det([A])", 0, false, false);
+    r                                       = eval_expr("det([A])", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 7.0), "det([[7]]) = 7");
 
     /* Singular matrix: det = 0 */
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 2.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
-    r = eval_expr("det([A])", 0, false, false);
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 2.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    r                                       = eval_expr("det([A])", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "det(singular) = 0");
 }
 
@@ -1025,7 +1074,7 @@ static void test_tokenizer_coverage(void)
     /* rand — evaluates at tokenize time to a value in [0, 1) */
     r = eval_expr("rand", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value >= 0.0 && r.value < 1.0,
-          "rand in [0, 1)");
+                             "rand in [0, 1)");
 
     r = eval_expr("rand*0+5", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "rand*0+5 = 5");
@@ -1044,17 +1093,20 @@ static void test_tokenizer_coverage(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_SYNTAX, "1,2 (comma outside func) → SYNTAX");
 
     /* T (transpose) immediately after closing paren — ([A])T */
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 3.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 3.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
     r = eval_expr("([A])T", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "([A])T → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
-              NEAR(m->data[1][0], 2.0) && NEAR(m->data[1][1], 4.0),
-              "([A])T values: [[1,3],[2,4]]");
+                                     NEAR(m->data[1][0], 2.0) && NEAR(m->data[1][1], 4.0),
+                                 "([A])T values: [[1,3],[2,4]]");
     } else {
         TEST_FAIL_MESSAGE("([A])T invalid result");
     }
@@ -1071,10 +1123,10 @@ static void test_pythagorean_identity(void)
 {
     CalcState_Get()->decimal_mode = 0;
     CalcResult_t r;
-    int failures = 0;
+    int          failures = 0;
     for (int i = 0; i < 1000; i++) {
         double x = (double)i * 4.0 * 3.14159265358979 / 1000.0;
-        char expr[64];
+        char   expr[64];
         snprintf(expr, sizeof(expr), "(sin %.17g)^2+(cos %.17g)^2", x, x);
         r = eval_expr(expr, 0.0, false, false);
         if (r.error != CALC_OK || fabs(r.value - 1.0) >= 1e-12) {
@@ -1105,29 +1157,28 @@ static void test_format_sci_boundary(void)
 
     /* Values in the normal display range — must NOT use scientific notation */
     static const double non_sci[] = {
-        9999999999.0, 12345678.0, 1000000.0, 100.0, 1.0, 0.001
-    };
-    for (size_t i = 0; i < sizeof(non_sci)/sizeof(non_sci[0]); i++) {
+        9999999999.0, 12345678.0, 1000000.0, 100.0, 1.0, 0.001};
+    for (size_t i = 0; i < sizeof(non_sci) / sizeof(non_sci[0]); i++) {
         Calc_FormatResult(CalcState_Get(), non_sci[i], buf, sizeof(buf));
         TEST_ASSERT_TRUE_MESSAGE(strpbrk(buf, "eE") == NULL,
-              "value in normal range must not use scientific notation");
+                                 "value in normal range must not use scientific notation");
     }
 
     /* Values at or above the upper threshold — must use scientific (uppercase E) */
-    static const double sci_hi[] = { 1e10, 12345678901.0, -1e10, 9999999999.5 };
-    for (size_t i = 0; i < sizeof(sci_hi)/sizeof(sci_hi[0]); i++) {
+    static const double sci_hi[] = {1e10, 12345678901.0, -1e10, 9999999999.5};
+    for (size_t i = 0; i < sizeof(sci_hi) / sizeof(sci_hi[0]); i++) {
         Calc_FormatResult(CalcState_Get(), sci_hi[i], buf, sizeof(buf));
         TEST_ASSERT_TRUE_MESSAGE(strchr(buf, 'E') != NULL,
-              "value needing > 10 digits must use scientific notation");
+                                 "value needing > 10 digits must use scientific notation");
     }
 
     /* Values below the lower threshold (non-zero) — must use scientific (uppercase E) */
     /* 0.0001 is now below the 1e-3 threshold per TI-81 guidebook */
-    static const double sci_lo[] = { 0.0001, 1e-5, 1e-7, 1e-10, -5e-6 };
-    for (size_t i = 0; i < sizeof(sci_lo)/sizeof(sci_lo[0]); i++) {
+    static const double sci_lo[] = {0.0001, 1e-5, 1e-7, 1e-10, -5e-6};
+    for (size_t i = 0; i < sizeof(sci_lo) / sizeof(sci_lo[0]); i++) {
         Calc_FormatResult(CalcState_Get(), sci_lo[i], buf, sizeof(buf));
         TEST_ASSERT_TRUE_MESSAGE(strchr(buf, 'E') != NULL,
-              "non-zero value with |val| < 1e-3 must use scientific notation");
+                                 "non-zero value with |val| < 1e-3 must use scientific notation");
     }
 
     /* Zero must never use scientific notation */
@@ -1149,7 +1200,7 @@ static void test_notation_modes(void)
     char buf[32];
 
     /* --- Sci mode, Float decimals ---------------------------------------- */
-    CalcState_Get()->notation = 1;
+    CalcState_Get()->notation     = 1;
     CalcState_Get()->decimal_mode = 0;
 
     /* Zero always displays as "0" */
@@ -1171,7 +1222,7 @@ static void test_notation_modes(void)
     /* Value with significant decimal digits — check uppercase E present */
     Calc_FormatResult(CalcState_Get(), 12345.678, buf, sizeof(buf));
     TEST_ASSERT_TRUE_MESSAGE(strchr(buf, 'E') != NULL && strchr(buf, 'e') == NULL,
-          "Sci: 12345.678 uses uppercase E");
+                             "Sci: 12345.678 uses uppercase E");
     /* Exponent must be 4 */
     TEST_ASSERT_TRUE_MESSAGE(strstr(buf, "E4") != NULL, "Sci: 12345.678 exponent is 4");
 
@@ -1221,9 +1272,8 @@ static void test_notation_modes(void)
 
     /* Exponent is always a multiple of 3 */
     static const double eng_vals[] = {
-        1.0, 10.0, 100.0, 1e4, 1e5, 0.01, 0.0001
-    };
-    for (size_t i = 0; i < sizeof(eng_vals)/sizeof(eng_vals[0]); i++) {
+        1.0, 10.0, 100.0, 1e4, 1e5, 0.01, 0.0001};
+    for (size_t i = 0; i < sizeof(eng_vals) / sizeof(eng_vals[0]); i++) {
         Calc_FormatResult(CalcState_Get(), eng_vals[i], buf, sizeof(buf));
         char *ep = strchr(buf, 'E');
         TEST_ASSERT_TRUE_MESSAGE(ep != NULL, "Eng: output contains 'E'");
@@ -1258,7 +1308,7 @@ static void test_notation_modes(void)
  * ~5e-4 for polynomial expressions at values around 2–5.  Use a wider
  * tolerance here while keeping standard NEAR for transcendental functions
  * (where cancellation is negligible near zero). */
-#define NEAR_D(a, b)  (fabs((double)(a) - (double)(b)) < 5e-4)
+#define NEAR_D(a, b) (fabs((double)(a) - (double)(b)) < 5e-4)
 
 static void test_nderiv(void)
 {
@@ -1323,21 +1373,21 @@ static void test_shade_expressions(void)
 
     /* Both expressions compile without error */
     TEST_ASSERT_TRUE_MESSAGE(parse_graph("X+1", 0.0, &eq_lo) == CALC_OK,
-          "Shade lower 'X+1' compiles OK");
+                             "Shade lower 'X+1' compiles OK");
     TEST_ASSERT_TRUE_MESSAGE(parse_graph("X^3-8*X", 0.0, &eq_hi) == CALC_OK,
-          "Shade upper 'X^3-8*X' compiles OK");
+                             "Shade upper 'X^3-8*X' compiles OK");
 
     /* At X=0: lo=1, hi=0  → lower > upper (no shading here) */
     r = eval_graph(&eq_lo, 0.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0),  "lower X+1 at x=0 → 1");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0), "lower X+1 at x=0 → 1");
     r = eval_graph(&eq_hi, 0.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0),  "upper X^3-8X at x=0 → 0");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "upper X^3-8X at x=0 → 0");
 
     /* At X=3: lo=4, hi=27-24=3 → lower > upper (no shading) */
     r = eval_graph(&eq_lo, 3.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0),  "lower X+1 at x=3 → 4");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0), "lower X+1 at x=3 → 4");
     r = eval_graph(&eq_hi, 3.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0),  "upper X^3-8X at x=3 → 3");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "upper X^3-8X at x=3 → 3");
 
     /* At X=-3: lo=-2, hi=-27+24=-3 → lower > upper (no shading) */
     r = eval_graph(&eq_lo, -3.0, false);
@@ -1347,23 +1397,23 @@ static void test_shade_expressions(void)
 
     /* At X=4: lo=5, hi=64-32=32 → lower < upper (shaded) */
     r = eval_graph(&eq_lo, 4.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0),  "lower X+1 at x=4 → 5");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "lower X+1 at x=4 → 5");
     r = eval_graph(&eq_hi, 4.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 32.0), "upper X^3-8X at x=4 → 32");
     TEST_ASSERT_TRUE_MESSAGE(r.value > eval_graph(&eq_lo, 4.0, false).value,
-          "upper > lower at x=4 (shaded region)");
+                             "upper > lower at x=4 (shaded region)");
 
     /* At X=-4: lo=-3, hi=-64+32=-32 → lower > upper (no shading) */
     r = eval_graph(&eq_hi, -4.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, -32.0),"upper X^3-8X at x=-4 → -32");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, -32.0), "upper X^3-8X at x=-4 → -32");
 
     /* Constant expressions compile and evaluate correctly */
     ParsedExpr_t eq_const;
     TEST_ASSERT_TRUE_MESSAGE(parse_graph("3", 0.0, &eq_const) == CALC_OK,
-          "Shade constant '3' compiles OK");
+                             "Shade constant '3' compiles OK");
     r = eval_graph(&eq_const, 99.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0),
-          "constant '3' evaluates to 3 regardless of X");
+                             "constant '3' evaluates to 3 regardless of X");
 
     /* Invalid expression: prepare succeeds but evaluation returns an error */
     ParsedExpr_t eq_bad;
@@ -1382,13 +1432,13 @@ static void test_shade_expressions(void)
  *   - Unregistered accessors (NULL pointers) return CALC_ERR_DOMAIN on any access.
  *   - NOT tested: negative index, accessor that returns NaN or Inf.                       */
 
-static double s_tx[] = { 1.0, 3.0, 5.0, 7.0, 9.0 };
-static double s_ty[] = { 2.0, 4.0, 6.0, 8.0, 10.0 };
-static int   s_tlen = 5;
+static double s_tx[] = {1.0, 3.0, 5.0, 7.0, 9.0};
+static double s_ty[] = {2.0, 4.0, 6.0, 8.0, 10.0};
+static int    s_tlen = 5;
 
-static double test_stat_get_x(int n)   { return s_tx[n - 1]; }
-static double test_stat_get_y(int n)   { return s_ty[n - 1]; }
-static int   test_stat_get_len(void)  { return s_tlen; }
+static double test_stat_get_x(int n) { return s_tx[n - 1]; }
+static double test_stat_get_y(int n) { return s_ty[n - 1]; }
+static int    test_stat_get_len(void) { return s_tlen; }
 
 static void test_list_access(void)
 {
@@ -1513,18 +1563,21 @@ static void test_matrix_invert_sq_neg(void)
 {
     CalcResult_t r;
 
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 1.0; CalcState_Get()->matrices[0].data[0][1] = 2.0;
-    CalcState_Get()->matrices[0].data[1][0] = 3.0; CalcState_Get()->matrices[0].data[1][1] = 4.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 1.0;
+    CalcState_Get()->matrices[0].data[0][1] = 2.0;
+    CalcState_Get()->matrices[0].data[1][0] = 3.0;
+    CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
     /* [A]^-1 → [[-2, 1],[1.5, -0.5]] (inverse of [[1,2],[3,4]]) */
     r = eval_expr("[A]^-1", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "[A]^-1 → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], -2.0)  && NEAR(m->data[0][1],  1.0) &&
-              NEAR(m->data[1][0],  1.5)  && NEAR(m->data[1][1], -0.5),
-              "[A]^-1 values: [[-2,1],[1.5,-0.5]]");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], -2.0) && NEAR(m->data[0][1], 1.0) &&
+                                     NEAR(m->data[1][0], 1.5) && NEAR(m->data[1][1], -0.5),
+                                 "[A]^-1 values: [[-2,1],[1.5,-0.5]]");
     } else {
         TEST_FAIL_MESSAGE("[A]^-1 invalid matrix_idx");
     }
@@ -1534,9 +1587,9 @@ static void test_matrix_invert_sq_neg(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "[A]^2 → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0],  7.0) && NEAR(m->data[0][1], 10.0) &&
-              NEAR(m->data[1][0], 15.0) && NEAR(m->data[1][1], 22.0),
-              "[A]^2 values: [[7,10],[15,22]]");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 7.0) && NEAR(m->data[0][1], 10.0) &&
+                                     NEAR(m->data[1][0], 15.0) && NEAR(m->data[1][1], 22.0),
+                                 "[A]^2 values: [[7,10],[15,22]]");
     } else {
         TEST_FAIL_MESSAGE("[A]^2 invalid matrix_idx");
     }
@@ -1547,17 +1600,20 @@ static void test_matrix_invert_sq_neg(void)
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], -1.0) && NEAR(m->data[0][1], -2.0) &&
-              NEAR(m->data[1][0], -3.0) && NEAR(m->data[1][1], -4.0),
-              "-[A] values: [[-1,-2],[-3,-4]]");
+                                     NEAR(m->data[1][0], -3.0) && NEAR(m->data[1][1], -4.0),
+                                 "-[A] values: [[-1,-2],[-3,-4]]");
     } else {
         TEST_FAIL_MESSAGE("-[A] invalid matrix_idx");
     }
 
     /* Singular matrix ^-1 → CALC_ERR_DOMAIN */
-    CalcState_Get()->matrices[1].rows = 2; CalcState_Get()->matrices[1].cols = 2;
-    CalcState_Get()->matrices[1].data[0][0] = 1.0; CalcState_Get()->matrices[1].data[0][1] = 2.0;
-    CalcState_Get()->matrices[1].data[1][0] = 2.0; CalcState_Get()->matrices[1].data[1][1] = 4.0;
-    r = eval_expr("[B]^-1", 0, false, false);
+    CalcState_Get()->matrices[1].rows       = 2;
+    CalcState_Get()->matrices[1].cols       = 2;
+    CalcState_Get()->matrices[1].data[0][0] = 1.0;
+    CalcState_Get()->matrices[1].data[0][1] = 2.0;
+    CalcState_Get()->matrices[1].data[1][0] = 2.0;
+    CalcState_Get()->matrices[1].data[1][1] = 4.0;
+    r                                       = eval_expr("[B]^-1", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "singular [B]^-1 → DOMAIN");
 
     /* Unsupported exponent [A]^3 → CALC_ERR_DOMAIN */
@@ -1579,9 +1635,12 @@ static void test_matrix_element_read(void)
 {
     CalcResult_t r;
 
-    CalcState_Get()->matrices[0].rows = 2; CalcState_Get()->matrices[0].cols = 2;
-    CalcState_Get()->matrices[0].data[0][0] = 10.0; CalcState_Get()->matrices[0].data[0][1] = 20.0;
-    CalcState_Get()->matrices[0].data[1][0] = 30.0; CalcState_Get()->matrices[0].data[1][1] = 40.0;
+    CalcState_Get()->matrices[0].rows       = 2;
+    CalcState_Get()->matrices[0].cols       = 2;
+    CalcState_Get()->matrices[0].data[0][0] = 10.0;
+    CalcState_Get()->matrices[0].data[0][1] = 20.0;
+    CalcState_Get()->matrices[0].data[1][0] = 30.0;
+    CalcState_Get()->matrices[0].data[1][1] = 40.0;
 
     r = eval_expr("[A](1,1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 10.0), "[A](1,1) = 10");
@@ -1626,21 +1685,24 @@ static void test_matrix_element_read(void)
  *   - Expected strings marked "guidebook" are copied from its worked examples. */
 static void test_precision_and_range(void)
 {
-    static const struct { const char *expr; const char *shown; } cases[] = {
-        { "123456789+1",   "123456790"     },
-        { "2/3",           ".6666666667"   },
-        { "-1/4",          "-.25"          },
-        { "1/3*3",         "1"             },
-        { ".1+.2",         ".3"            },
-        { "2^.5",          "1.414213562"   },
-        { "10^50",         "1E50"          },
-        { "10^99*9",       "9E99"          },
-        { "10^-99/10",     "0"             },   /* underflow to 0 */
-        { "sinh .5",       ".5210953055"   },   /* guidebook */
-        { "cosh .5",       "1.127625965"   },   /* guidebook */
-        { "tanh .5",       ".4621171573"   },   /* guidebook */
-        { "round(-23.45,1)", "-23.5"       },   /* guidebook */
-        { "69!",           "1.711224524E98" },
+    static const struct {
+        const char *expr;
+        const char *shown;
+    } cases[] = {
+        {"123456789+1", "123456790"},
+        {"2/3", ".6666666667"},
+        {"-1/4", "-.25"},
+        {"1/3*3", "1"},
+        {".1+.2", ".3"},
+        {"2^.5", "1.414213562"},
+        {"10^50", "1E50"},
+        {"10^99*9", "9E99"},
+        {"10^-99/10", "0"},   /* underflow to 0 */
+        {"sinh .5", ".5210953055"},   /* guidebook */
+        {"cosh .5", "1.127625965"},   /* guidebook */
+        {"tanh .5", ".4621171573"},   /* guidebook */
+        {"round(-23.45,1)", "-23.5"},   /* guidebook */
+        {"69!", "1.711224524E98"},
     };
     char buf[32];
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
@@ -1652,7 +1714,7 @@ static void test_precision_and_range(void)
         TEST_ASSERT_TRUE_MESSAGE(ok, cases[i].expr);
     }
 
-    static const char *overflow[] = { "10^100", "10^50*10^50", "10^20*10^20*10^20*10^20*10^20", "70!" };
+    static const char *overflow[] = {"10^100", "10^50*10^50", "10^20*10^20*10^20*10^20*10^20", "70!"};
     for (size_t i = 0; i < sizeof(overflow) / sizeof(overflow[0]); i++) {
         CalcResult_t r = eval_expr(overflow[i], 0, false, false);
         if (r.error != CALC_ERR_RESULT_OVERFLOW)
@@ -1661,20 +1723,23 @@ static void test_precision_and_range(void)
     }
 
     /* Arguments that once hung the evaluator or hit undefined behaviour */
-    static const struct { const char *expr; CalcError_t want; } hazards[] = {
-        { "(10^9)!",              CALC_ERR_RESULT_OVERFLOW },  /* was a 1E9-step loop */
-        { "(10^9) nCr (5*10^8)",  CALC_ERR_RESULT_OVERFLOW },  /* stops once past 1E100 */
-        { "(10^9) nPr (10^9)",    CALC_ERR_RESULT_OVERFLOW },
-        { "2.5!",                 CALC_ERR_DOMAIN },           /* integers only (p. B-17) */
-        { "-3!",                  CALC_OK },                   /* -(3!) */
-        { ".1+.2=.3",             CALC_OK },
-        { "(-3)!",                CALC_ERR_DOMAIN },
-        { "5 nCr 2.5",            CALC_ERR_DOMAIN },
-        { "rowSwap([A],10^50,1)", CALC_ERR_DOMAIN },           /* huge index: no UB cast */
-        { "\xE2\x88\x9A-4",      CALC_ERR_IMAGINARY },        /* ERROR 03: root with imaginary result */
-        { "(-8)^.5",              CALC_ERR_IMAGINARY },
-        { "0^-1",                 CALC_ERR_DIV_ZERO },
-        { "\xC2\xB3\xE2\x88\x9A(-8)", CALC_OK },              /* real cube root of a negative */
+    static const struct {
+        const char *expr;
+        CalcError_t want;
+    } hazards[] = {
+        {"(10^9)!", CALC_ERR_RESULT_OVERFLOW},  /* was a 1E9-step loop */
+        {"(10^9) nCr (5*10^8)", CALC_ERR_RESULT_OVERFLOW},  /* stops once past 1E100 */
+        {"(10^9) nPr (10^9)", CALC_ERR_RESULT_OVERFLOW},
+        {"2.5!", CALC_ERR_DOMAIN},           /* integers only (p. B-17) */
+        {"-3!", CALC_OK},                   /* -(3!) */
+        {".1+.2=.3", CALC_OK},
+        {"(-3)!", CALC_ERR_DOMAIN},
+        {"5 nCr 2.5", CALC_ERR_DOMAIN},
+        {"rowSwap([A],10^50,1)", CALC_ERR_DOMAIN},           /* huge index: no UB cast */
+        {"\xE2\x88\x9A-4", CALC_ERR_IMAGINARY},        /* ERROR 03: root with imaginary result */
+        {"(-8)^.5", CALC_ERR_IMAGINARY},
+        {"0^-1", CALC_ERR_DIV_ZERO},
+        {"\xC2\xB3\xE2\x88\x9A(-8)", CALC_OK},              /* real cube root of a negative */
     };
     for (size_t i = 0; i < sizeof(hazards) / sizeof(hazards[0]); i++) {
         CalcResult_t h = eval_expr(hazards[i].expr, 0, false, false);
@@ -1693,22 +1758,27 @@ static void test_precision_and_range(void)
 
     /* Order of evaluation (guidebook p. 1-8): ^ before prefix functions,
      * implied multiplication before a number binds tighter than a function */
-    static const struct { const char *expr; double value; } eos[] = {
-        { "sin 2^2",        -0.7568024953079282 },   /* sin(4) */
-        { "sin (2)^2",      -0.7568024953079282 },   /* parentheses only group */
-        { "(sin 2)^2",       0.8268218104318059 },
-        { "-2^2",           -4.0 },
-        { "\xE2\x88\x9A" "4^2", 4.0 },              /* √(4²) */
-        { "sin 2\xCF\x80", 0.0 },                   /* sin(2π) */
-        { "3log 100",        6.0 },                   /* 3·log 100 */
-        { "6/2(1+2)",        1.0 },                   /* implied × before ÷ */
-        { "6/2*(1+2)",       9.0 },
-        { "abs -1.2+1",      2.2 },
-        { "sin cos 0",       0.8414709848078965 },    /* right to left */
-        { "2^3!",           64.0 },                   /* ! before ^ */
-        { "5 nCr 2*2",      20.0 },                   /* nCr before * */
-        { "\xC2\xB3\xE2\x88\x9A(125", 5.0 },          /* guidebook p. 2-4 */
-        { "\xC2\xB3\xE2\x88\x9A(-8)", -2.0 },
+    static const struct {
+        const char *expr;
+        double      value;
+    } eos[] = {
+        {"sin 2^2", -0.7568024953079282},   /* sin(4) */
+        {"sin (2)^2", -0.7568024953079282},   /* parentheses only group */
+        {"(sin 2)^2", 0.8268218104318059},
+        {"-2^2", -4.0},
+        {"\xE2\x88\x9A"
+         "4^2",
+         4.0},              /* √(4²) */
+        {"sin 2\xCF\x80", 0.0},                   /* sin(2π) */
+        {"3log 100", 6.0},                   /* 3·log 100 */
+        {"6/2(1+2)", 1.0},                   /* implied × before ÷ */
+        {"6/2*(1+2)", 9.0},
+        {"abs -1.2+1", 2.2},
+        {"sin cos 0", 0.8414709848078965},    /* right to left */
+        {"2^3!", 64.0},                   /* ! before ^ */
+        {"5 nCr 2*2", 20.0},                   /* nCr before * */
+        {"\xC2\xB3\xE2\x88\x9A(125", 5.0},          /* guidebook p. 2-4 */
+        {"\xC2\xB3\xE2\x88\x9A(-8)", -2.0},
     };
     for (size_t i = 0; i < sizeof(eos) / sizeof(eos[0]); i++) {
         CalcResult_t e = eval_expr(eos[i].expr, 0, false, false);

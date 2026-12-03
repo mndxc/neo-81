@@ -33,8 +33,8 @@
 /** Row 2 starts at 1 = Degree to match angle_degrees=true default. */
 static ModeScreenState_t s_mode = {
     .row_selected = 0,
-    .cursor    = {0, 0, 1, 0, 0, 0, 0, 0},
-    .committed = {0, 0, 1, 0, 0, 0, 0, 0},
+    .cursor       = {0, 0, 1, 0, 0, 0, 0, 0},
+    .committed    = {0, 0, 1, 0, 0, 0, 0, 0},
 };
 
 void UiMode_GetCommittedArray(uint8_t *out, uint8_t count)
@@ -68,15 +68,15 @@ static lv_obj_t *ui_mode_screen = NULL;
  *---------------------------------------------------------------------------*/
 
 /* MODE screen option strings */
-static const char * const mode_options[MODE_ROW_COUNT][MODE_MAX_COLS] = {
+static const char *const mode_options[MODE_ROW_COUNT][MODE_MAX_COLS] = {
     {"Normal", "Sci", "Eng", NULL},
-    {"Float", "0","1","2","3","4","5","6","7","8","9"},
+    {"Float", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"},
     {"Radian", "Degree", NULL},
-    {"Func",   "Param",  NULL},
+    {"Func", "Param", NULL},
     {"Connected", "Dot", NULL},
-    {"Sequential","Simul",NULL},
-    {"Grid off","Grid on",NULL},
-    {"Rect",   "Pol",    NULL},
+    {"Sequential", "Simul", NULL},
+    {"Grid off", "Grid on", NULL},
+    {"Rect", "Pol", NULL},
 };
 
 static const uint8_t mode_option_count[MODE_ROW_COUNT] = {3, 11, 2, 2, 2, 2, 2, 2};
@@ -107,7 +107,7 @@ void Mode_HideScreen(void) { lv_obj_add_flag(ui_mode_screen, LV_OBJ_FLAG_HIDDEN)
  */
 void UiMode_Init(void)
 {
-    lv_obj_t *scr = lv_scr_act();
+    lv_obj_t *scr  = lv_scr_act();
     ui_mode_screen = Ui_CreateScreen(scr);
 
     memset(mode_option_labels, 0, sizeof(mode_option_labels));
@@ -174,21 +174,29 @@ bool UiMode_HandleKey(Token_t t)
     switch (t) {
     case TOKEN_UP:
         if (s_mode.row_selected > 0) s_mode.row_selected--;
-        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        UiMode_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_DOWN:
         if (s_mode.row_selected < MODE_ROW_COUNT - 1) s_mode.row_selected++;
-        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        UiMode_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_LEFT:
         if (s_mode.cursor[s_mode.row_selected] > 0)
             s_mode.cursor[s_mode.row_selected]--;
-        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        UiMode_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_RIGHT:
         if (s_mode.cursor[s_mode.row_selected] < mode_option_count[s_mode.row_selected] - 1)
             s_mode.cursor[s_mode.row_selected]++;
-        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        UiMode_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_ENTER:
         s_mode.committed[s_mode.row_selected] = s_mode.cursor[s_mode.row_selected];
@@ -214,7 +222,9 @@ bool UiMode_HandleKey(Token_t t)
             Graph_SetGridOn(s_mode.committed[6] == 1);
         if (s_mode.row_selected == 7)
             Graph_SetPolarDisplay(s_mode.committed[7] == 1);
-        Platform_LvglLock(); UiMode_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        UiMode_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_CLEAR:
     case TOKEN_MODE:
@@ -232,4 +242,3 @@ bool UiMode_HandleKey(Token_t t)
         return false; /* fall through to main switch */
     }
 }
-

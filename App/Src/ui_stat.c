@@ -32,19 +32,16 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define STAT_TAB_COUNT      3   /* CALC, DRAW, DATA */
+#define STAT_TAB_COUNT 3   /* CALC, DRAW, DATA */
 
-static const char * const stat_tab_names[STAT_TAB_COUNT] = {"CALC", "DRAW", "DATA"};
+static const char *const stat_tab_names[STAT_TAB_COUNT] = {"CALC", "DRAW", "DATA"};
 
-static const char * const stat_calc_names[5] = {
-    "1:1-Var", "2:LinReg", "3:LnReg", "4:ExpReg", "5:PwrReg"
-};
-static const char * const stat_draw_names[3] = {
-    "1:Hist", "2:Scatter", "3:xyLine"
-};
-static const char * const stat_data_names[4] = {
-    "1:Edit", "2:ClrStat", "3:xSort", "4:ySort"
-};
+static const char *const stat_calc_names[5] = {
+    "1:1-Var", "2:LinReg", "3:LnReg", "4:ExpReg", "5:PwrReg"};
+static const char *const stat_draw_names[3] = {
+    "1:Hist", "2:Scatter", "3:xyLine"};
+static const char *const stat_data_names[4] = {
+    "1:Edit", "2:ClrStat", "3:xSort", "4:ySort"};
 
 /*---------------------------------------------------------------------------
  * Module state
@@ -60,13 +57,17 @@ static MenuScreen_t s_stat_ms;
 static StatData_t    stat_data    = {{0}, {0}, 0};
 static StatResults_t stat_results = {0};
 
-const StatData_t    *Stat_GetData(void)    { return &stat_data; }
+const StatData_t    *Stat_GetData(void) { return &stat_data; }
 const StatResults_t *Stat_GetResults(void) { return &stat_results; }
 void                 Stat_SetData(const StatData_t *src) { memcpy(&stat_data, src, sizeof(stat_data)); }
-void Stat_WriteListX(uint8_t index, double value)
-    { if (index >= 1 && index <= stat_data.list_len) stat_data.list_x[index - 1] = value; }
+void                 Stat_WriteListX(uint8_t index, double value)
+{
+    if (index >= 1 && index <= stat_data.list_len) stat_data.list_x[index - 1] = value;
+}
 void Stat_WriteListY(uint8_t index, double value)
-    { if (index >= 1 && index <= stat_data.list_len) stat_data.list_y[index - 1] = value; }
+{
+    if (index >= 1 && index <= stat_data.list_len) stat_data.list_y[index - 1] = value;
+}
 
 /* LVGL objects — results screen */
 static lv_obj_t *stat_results_lbl = NULL;
@@ -86,9 +87,12 @@ static void stat_run_calc(uint8_t item)
 {
     bool ok = false;
     switch (item) {
-    case 0: CalcStat_Compute1Var(&stat_data, &stat_results); ok = stat_results.valid; break;
+    case 0:
+        CalcStat_Compute1Var(&stat_data, &stat_results);
+        ok = stat_results.valid;
+        break;
     case 1: ok = CalcStat_ComputeLinReg(&stat_data, &stat_results); break;
-    case 2: ok = CalcStat_ComputeLnReg(&stat_data, &stat_results);  break;
+    case 2: ok = CalcStat_ComputeLnReg(&stat_data, &stat_results); break;
     case 3: ok = CalcStat_ComputeExpReg(&stat_data, &stat_results); break;
     case 4: ok = CalcStat_ComputePwrReg(&stat_data, &stat_results); break;
     }
@@ -114,8 +118,8 @@ static void stat_run_draw(uint8_t item)
     Graph_SetVisible(true);
     switch (item) {
     case 0: Graph_DrawHistogram(&stat_data); break;
-    case 1: Graph_DrawScatter(&stat_data);   break;
-    case 2: Graph_DrawXYLine(&stat_data);    break;
+    case 1: Graph_DrawScatter(&stat_data); break;
+    case 2: Graph_DrawXYLine(&stat_data); break;
     }
 
     Calc_SetMode(ret_mode);
@@ -146,15 +150,21 @@ static void stat_data_on_select(int idx, lv_obj_t *screen)
         break;
     case 1:
         CalcStat_Clear(&stat_data);
-        Platform_LvglLock(); MenuScreen_UpdateDisplay(&s_stat_ms); Platform_LvglUnlock();
+        Platform_LvglLock();
+        MenuScreen_UpdateDisplay(&s_stat_ms);
+        Platform_LvglUnlock();
         break;
     case 2:
         CalcStat_SortX(&stat_data);
-        Platform_LvglLock(); MenuScreen_UpdateDisplay(&s_stat_ms); Platform_LvglUnlock();
+        Platform_LvglLock();
+        MenuScreen_UpdateDisplay(&s_stat_ms);
+        Platform_LvglUnlock();
         break;
     case 3:
         CalcStat_SortY(&stat_data);
-        Platform_LvglLock(); MenuScreen_UpdateDisplay(&s_stat_ms); Platform_LvglUnlock();
+        Platform_LvglLock();
+        MenuScreen_UpdateDisplay(&s_stat_ms);
+        Platform_LvglUnlock();
         break;
     }
 }
@@ -169,23 +179,23 @@ static void stat_on_cancel(lv_obj_t *screen)
 static const int s_tab_x[STAT_TAB_COUNT] = {4, 90, 190};
 
 static const MenuTabDesc_t s_tabs[STAT_TAB_COUNT] = {
-    { 5, stat_calc_names, NULL, stat_calc_on_select },
-    { 3, stat_draw_names, NULL, stat_draw_on_select },
-    { 4, stat_data_names, NULL, stat_data_on_select },
+    {5, stat_calc_names, NULL, stat_calc_on_select},
+    {3, stat_draw_names, NULL, stat_draw_on_select},
+    {4, stat_data_names, NULL, stat_data_on_select},
 };
 
 static const MenuScreenDesc_t s_desc = {
-    .tab_count      = STAT_TAB_COUNT,
-    .tab_names      = stat_tab_names,
-    .tab_x          = s_tab_x,
-    .default_tab    = 0,
-    .title          = NULL,
-    .tabs           = s_tabs,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = stat_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = NULL,
+    .tab_count     = STAT_TAB_COUNT,
+    .tab_names     = stat_tab_names,
+    .tab_x         = s_tab_x,
+    .default_tab   = 0,
+    .title         = NULL,
+    .tabs          = s_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = stat_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = NULL,
 };
 
 /*---------------------------------------------------------------------------
@@ -193,13 +203,13 @@ static const MenuScreenDesc_t s_desc = {
  *---------------------------------------------------------------------------*/
 
 /* Caller must hold Platform_LvglLock(). */
-void Stat_ShowMenuScreen(void)    { lv_obj_clear_flag(s_stat_ms.screen,       LV_OBJ_FLAG_HIDDEN); }
+void Stat_ShowMenuScreen(void) { lv_obj_clear_flag(s_stat_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 /* Caller must hold Platform_LvglLock(). */
-void Stat_HideMenuScreen(void)    { lv_obj_add_flag  (s_stat_ms.screen,       LV_OBJ_FLAG_HIDDEN); }
+void Stat_HideMenuScreen(void) { lv_obj_add_flag(s_stat_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 /* Caller must hold Platform_LvglLock(). */
 void Stat_ShowResultsScreen(void) { lv_obj_clear_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN); }
 /* Caller must hold Platform_LvglLock(). */
-void Stat_HideResultsScreen(void) { lv_obj_add_flag  (ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN); }
+void Stat_HideResultsScreen(void) { lv_obj_add_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * UI Initialization
@@ -212,14 +222,14 @@ void Stat_Init(void)
 
 void Stat_InitResults(void)
 {
-    lv_obj_t *scr = lv_scr_act();
+    lv_obj_t *scr          = lv_scr_act();
     ui_stat_results_screen = Ui_CreateScreen(scr);
 
     stat_results_lbl = lv_label_create(ui_stat_results_screen);
     lv_obj_set_pos(stat_results_lbl, 4, 4);
     lv_obj_set_style_text_font(stat_results_lbl, &jetbrains_mono_24, 0);
     lv_obj_set_style_text_color(stat_results_lbl,
-        lv_color_hex(COLOR_WHITE), 0);
+                                lv_color_hex(COLOR_WHITE), 0);
     lv_label_set_text(stat_results_lbl, "");
 }
 
@@ -247,17 +257,17 @@ void Stat_UpdateResultsDisplay(void)
     /* 1-Var results are always present when valid */
     if (stat_results.n > 0.0) {
         char tmp[24];
-        stat_fmt(stat_results.n,       tmp, sizeof(tmp));
+        stat_fmt(stat_results.n, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "n=%s\n", tmp);
-        stat_fmt(stat_results.mean_x,  tmp, sizeof(tmp));
+        stat_fmt(stat_results.mean_x, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "x\xCC\x84=%s\n", tmp);
-        stat_fmt(stat_results.sx,      tmp, sizeof(tmp));
+        stat_fmt(stat_results.sx, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "Sx=%s\n", tmp);
         stat_fmt(stat_results.sigma_x, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\xCF\x83x=%s\n", tmp);
-        stat_fmt(stat_results.sum_x,   tmp, sizeof(tmp));
+        stat_fmt(stat_results.sum_x, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\xCE\xA3x=%s\n", tmp);
-        stat_fmt(stat_results.sum_x2,  tmp, sizeof(tmp));
+        stat_fmt(stat_results.sum_x2, tmp, sizeof(tmp));
         pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\xCE\xA3x\xC2\xB2=%s", tmp);
     }
 

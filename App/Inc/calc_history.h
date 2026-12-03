@@ -19,9 +19,9 @@
 #include <stddef.h>       /* size_t */
 
 /* ---- Constants ----------------------------------------------------------- */
-#define HISTORY_LINE_COUNT  1   /* Expression+result pairs stored (TI-81 spec: 1 entry) */
+#define HISTORY_LINE_COUNT 1   /* Expression+result pairs stored (TI-81 spec: 1 entry) */
 #define MAX_RESULT_LEN     96   /* 32 chars for scalars; up to ~80 for 3x3 matrix rows  */
-#define MATRIX_RING_COUNT   1   /* Ring-buffer slots for matrix history results          */
+#define MATRIX_RING_COUNT  1   /* Ring-buffer slots for matrix history results          */
 
 /* ---- Types --------------------------------------------------------------- */
 typedef struct {
@@ -57,15 +57,15 @@ void CalcHistory_RecallDown(void);
 /* ---- Getters ------------------------------------------------------------- */
 /** Commits so far, as a ring position: the newest entry is
  *  (count - 1) % HISTORY_LINE_COUNT. 0 only before the first commit. */
-uint8_t               CalcHistory_GetCount(void);
+uint8_t CalcHistory_GetCount(void);
 /** How many of the newest entries the home screen shows (0 after CLEAR). */
-uint8_t               CalcHistory_GetScreenCount(void);
-int8_t                CalcHistory_GetRecallOffset(void);
-void                  CalcHistory_ResetRecallOffset(void);
+uint8_t CalcHistory_GetScreenCount(void);
+int8_t  CalcHistory_GetRecallOffset(void);
+void    CalcHistory_ResetRecallOffset(void);
 /** Return a read-only pointer to the entry at slot @p idx. */
 const HistoryEntry_t *CalcHistory_GetEntry(uint8_t idx);
 /** Copy the expression for the current recall offset into @p buf. */
-void                  CalcHistory_GetExprForRecall(char *buf, size_t len);
+void CalcHistory_GetExprForRecall(char *buf, size_t len);
 
 /* ---- Matrix scroll ------------------------------------------------------- */
 void    CalcHistory_ResetMatrixScroll(void);

@@ -26,12 +26,11 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define ZOOM_ITEM_COUNT       8
+#define ZOOM_ITEM_COUNT 8
 
-static const char * const zoom_display_labels[ZOOM_ITEM_COUNT] = {
+static const char *const zoom_display_labels[ZOOM_ITEM_COUNT] = {
     "1:Box", "2:Zoom In", "3:Zoom Out", "4:Set Factors",
-    "5:Square", "6:Standard", "7:Trig", "8:Integer"
-};
+    "5:Square", "6:Standard", "7:Trig", "8:Integer"};
 
 /*---------------------------------------------------------------------------
  * Module state
@@ -44,7 +43,7 @@ static MenuScreen_t s_zoom_ms;
  *---------------------------------------------------------------------------*/
 
 void Zoom_ShowScreen(void) { lv_obj_clear_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); }
-void Zoom_HideScreen(void) { lv_obj_add_flag  (s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); }
+void Zoom_HideScreen(void) { lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * ZOOM action executor helpers
@@ -86,22 +85,21 @@ static void apply_zoom_preset(uint8_t preset)
         Graph_SetWindow(-4.7, 4.7, -3.1, 3.1, 0.5, 0.5, gs->x_res);
         break;
     case 4: /* ZSquare */
-        {
-            double xs = (gs->x_max - gs->x_min) / GRAPH_W;
-            double ys = (gs->y_max - gs->y_min) / GRAPH_H;
-            if (xs > ys) {
-                double yc = (gs->y_max + gs->y_min) * 0.5;
-                double yh = xs * GRAPH_H * 0.5;
-                Graph_SetWindow(gs->x_min, gs->x_max, yc - yh, yc + yh,
-                                gs->x_scl, gs->y_scl, gs->x_res);
-            } else {
-                double xc = (gs->x_max + gs->x_min) * 0.5;
-                double xh = ys * GRAPH_W * 0.5;
-                Graph_SetWindow(xc - xh, xc + xh, gs->y_min, gs->y_max,
-                                gs->x_scl, gs->y_scl, gs->x_res);
-            }
+    {
+        double xs = (gs->x_max - gs->x_min) / GRAPH_W;
+        double ys = (gs->y_max - gs->y_min) / GRAPH_H;
+        if (xs > ys) {
+            double yc = (gs->y_max + gs->y_min) * 0.5;
+            double yh = xs * GRAPH_H * 0.5;
+            Graph_SetWindow(gs->x_min, gs->x_max, yc - yh, yc + yh,
+                            gs->x_scl, gs->y_scl, gs->x_res);
+        } else {
+            double xc = (gs->x_max + gs->x_min) * 0.5;
+            double xh = ys * GRAPH_W * 0.5;
+            Graph_SetWindow(xc - xh, xc + xh, gs->y_min, gs->y_max,
+                            gs->x_scl, gs->y_scl, gs->x_res);
         }
-        break;
+    } break;
     default:
         Graph_SetWindow(-10.0, 10.0, -10.0, 10.0, 1.0, 1.0, gs->x_res);
         break;
@@ -112,17 +110,28 @@ static void zoom_execute_item(uint8_t item_num)
 {
     Zoom_Reset();
     switch (item_num) {
-    case 1: Zoom_EnterBox();                                            break;
-    case 2: Zoom_EnterCursorPick(1);                                    break; /* Zoom In */
-    case 3: Zoom_EnterCursorPick(2);                                    break; /* Zoom Out */
-    case 4: zoom_enter_factors();                                         break;
-    case 5: apply_zoom_preset(4); zoom_show_graph();                      break;
-    case 6: apply_zoom_preset(1); zoom_show_graph();                      break;
-    case 7: apply_zoom_preset(2); zoom_show_graph();                      break;
-    case 8: Zoom_EnterCursorPick(3);                                    break; /* Integer */
+    case 1: Zoom_EnterBox(); break;
+    case 2: Zoom_EnterCursorPick(1); break; /* Zoom In */
+    case 3: Zoom_EnterCursorPick(2); break; /* Zoom Out */
+    case 4: zoom_enter_factors(); break;
+    case 5:
+        apply_zoom_preset(4);
+        zoom_show_graph();
+        break;
+    case 6:
+        apply_zoom_preset(1);
+        zoom_show_graph();
+        break;
+    case 7:
+        apply_zoom_preset(2);
+        zoom_show_graph();
+        break;
+    case 8: Zoom_EnterCursorPick(3); break; /* Integer */
     default:
         Calc_SetMode(MODE_NORMAL);
-        Platform_LvglLock(); lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN); Platform_LvglUnlock();
+        Platform_LvglLock();
+        lv_obj_add_flag(s_zoom_ms.screen, LV_OBJ_FLAG_HIDDEN);
+        Platform_LvglUnlock();
         break;
     }
 }
@@ -159,21 +168,20 @@ static bool zoom_on_extra(Token_t t, MenuScreen_t *ms)
 }
 
 static const MenuTabDesc_t s_tab = {
-    ZOOM_ITEM_COUNT, zoom_display_labels, NULL, zoom_on_select
-};
+    ZOOM_ITEM_COUNT, zoom_display_labels, NULL, zoom_on_select};
 
 static const MenuScreenDesc_t s_desc = {
-    .tab_count      = 0,
-    .tab_names      = NULL,
-    .tab_x          = NULL,
-    .default_tab    = 0,
-    .title          = "ZOOM",
-    .tabs           = &s_tab,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = zoom_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = zoom_on_extra,
+    .tab_count     = 0,
+    .tab_names     = NULL,
+    .tab_x         = NULL,
+    .default_tab   = 0,
+    .title         = "ZOOM",
+    .tabs          = &s_tab,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = zoom_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = zoom_on_extra,
 };
 
 /*---------------------------------------------------------------------------

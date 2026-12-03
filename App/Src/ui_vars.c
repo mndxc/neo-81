@@ -38,16 +38,15 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define VARS_TAB_COUNT  5
+#define VARS_TAB_COUNT 5
 
-static const char * const vars_tab_names[VARS_TAB_COUNT] = {
-    "XY", "\xCE\xA3", "LR", "DIM", "RNG"
-};
+static const char *const vars_tab_names[VARS_TAB_COUNT] = {
+    "XY", "\xCE\xA3", "LR", "DIM", "RNG"};
 
 static const int vars_tab_x[VARS_TAB_COUNT] = {4, 48, 84, 120, 188};
 
 /* Tab 0: XY — statistics summary */
-static const char * const vars_xy_names[7] = {
+static const char *const vars_xy_names[7] = {
     "1:n",
     "2:\xEE\x80\x80",         /* x̄ U+E000 */
     "3:Sx",
@@ -58,7 +57,7 @@ static const char * const vars_xy_names[7] = {
 };
 
 /* Tab 1: Σ — summation variables */
-static const char * const vars_sigma_names[5] = {
+static const char *const vars_sigma_names[5] = {
     "1:\xCE\xA3x",            /* Σx */
     "2:\xCE\xA3x\xC2\xB2",   /* Σx² */
     "3:\xCE\xA3y",            /* Σy */
@@ -67,21 +66,25 @@ static const char * const vars_sigma_names[5] = {
 };
 
 /* Tab 2: LR — linear regression */
-static const char * const vars_lr_names[4] = {
-    "1:a", "2:b", "3:r", "4:RegEQ"
-};
+static const char *const vars_lr_names[4] = {
+    "1:a", "2:b", "3:r", "4:RegEQ"};
 
 /* Tab 3: DIM — matrix dimensions + stat list length */
-static const char * const vars_dim_names[7] = {
-    "1:Arow", "2:Acol", "3:Brow", "4:Bcol", "5:Crow", "6:Ccol", "7:Dim{x}"
-};
+static const char *const vars_dim_names[7] = {
+    "1:Arow", "2:Acol", "3:Brow", "4:Bcol", "5:Crow", "6:Ccol", "7:Dim{x}"};
 
 /* Tab 4: RNG — window range (10 items; item 10 digit-shortcut is TOKEN_0) */
-static const char * const vars_rng_names[10] = {
-    "1:Xmin", "2:Xmax", "3:Xscl",
-    "4:Ymin", "5:Ymax", "6:Yscl",
+static const char *const vars_rng_names[10] = {
+    "1:Xmin",
+    "2:Xmax",
+    "3:Xscl",
+    "4:Ymin",
+    "5:Ymax",
+    "6:Yscl",
     "7:Xres",
-    "8:Tmin", "9:Tmax", "0:Tstep",
+    "8:Tmin",
+    "9:Tmax",
+    "0:Tstep",
 };
 
 /*---------------------------------------------------------------------------
@@ -96,30 +99,36 @@ static MenuScreen_t s_vars_ms;
 
 static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
 {
-    double v = 0.0;
+    double               v  = 0.0;
     const StatResults_t *sr = Stat_GetResults();
 
     switch (tab) {
     case 0: /* XY */
-        if (!sr->valid) { snprintf(buf, len, "0"); return; }
+        if (!sr->valid) {
+            snprintf(buf, len, "0");
+            return;
+        }
         switch (item) {
-        case 0: v = sr->n;       break;
-        case 1: v = sr->mean_x;  break;
-        case 2: v = sr->sx;      break;
+        case 0: v = sr->n; break;
+        case 1: v = sr->mean_x; break;
+        case 2: v = sr->sx; break;
         case 3: v = sr->sigma_x; break;
-        case 4: v = CalcStat_MeanY(Stat_GetData());  break;
-        case 5: v = CalcStat_SxY(Stat_GetData());    break;
+        case 4: v = CalcStat_MeanY(Stat_GetData()); break;
+        case 5: v = CalcStat_SxY(Stat_GetData()); break;
         case 6: v = CalcStat_SigmaY(Stat_GetData()); break;
         default: snprintf(buf, len, "0"); return;
         }
         break;
 
     case 1: /* Σ */
-        if (!sr->valid) { snprintf(buf, len, "0"); return; }
+        if (!sr->valid) {
+            snprintf(buf, len, "0");
+            return;
+        }
         switch (item) {
-        case 0: v = sr->sum_x;  break;
+        case 0: v = sr->sum_x; break;
         case 1: v = sr->sum_x2; break;
-        case 2: v = CalcStat_SumY(Stat_GetData());  break;
+        case 2: v = CalcStat_SumY(Stat_GetData()); break;
         case 3: v = CalcStat_SumY2(Stat_GetData()); break;
         case 4: v = CalcStat_SumXY(Stat_GetData()); break;
         default: snprintf(buf, len, "0"); return;
@@ -127,17 +136,20 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
         break;
 
     case 2: /* LR */
-        if (!sr->valid) { snprintf(buf, len, "0"); return; }
+        if (!sr->valid) {
+            snprintf(buf, len, "0");
+            return;
+        }
         if (item == 3) {
             /* RegEQ: model-aware string per guidebook p. 7-9 */
             char abuf[16], bbuf[16];
             Calc_FormatResult(CalcState_Get(), sr->reg_a, abuf, (uint8_t)sizeof(abuf));
             Calc_FormatResult(CalcState_Get(), sr->reg_b, bbuf, (uint8_t)sizeof(bbuf));
             switch (sr->last_model) {
-            case 1:  snprintf(buf, len, "%s+%s*ln(X)", abuf, bbuf); break; /* LnReg */
-            case 2:  snprintf(buf, len, "%s*%s^X",     abuf, bbuf); break; /* ExpReg */
-            case 3:  snprintf(buf, len, "%s*X^%s",     abuf, bbuf); break; /* PwrReg */
-            default: snprintf(buf, len, "%s+%sX",      abuf, bbuf); break; /* LinReg */
+            case 1: snprintf(buf, len, "%s+%s*ln(X)", abuf, bbuf); break; /* LnReg */
+            case 2: snprintf(buf, len, "%s*%s^X", abuf, bbuf); break; /* ExpReg */
+            case 3: snprintf(buf, len, "%s*X^%s", abuf, bbuf); break; /* PwrReg */
+            default: snprintf(buf, len, "%s+%sX", abuf, bbuf); break; /* LinReg */
             }
             return;
         }
@@ -151,13 +163,13 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
 
     case 3: /* DIM */
         switch (item) {
-        case 0: v = (double)CalcState_Get()->matrices[0].rows;       break;
-        case 1: v = (double)CalcState_Get()->matrices[0].cols;       break;
-        case 2: v = (double)CalcState_Get()->matrices[1].rows;       break;
-        case 3: v = (double)CalcState_Get()->matrices[1].cols;       break;
-        case 4: v = (double)CalcState_Get()->matrices[2].rows;       break;
-        case 5: v = (double)CalcState_Get()->matrices[2].cols;       break;
-        case 6: v = (double)Stat_GetData()->list_len;    break;
+        case 0: v = (double)CalcState_Get()->matrices[0].rows; break;
+        case 1: v = (double)CalcState_Get()->matrices[0].cols; break;
+        case 2: v = (double)CalcState_Get()->matrices[1].rows; break;
+        case 3: v = (double)CalcState_Get()->matrices[1].cols; break;
+        case 4: v = (double)CalcState_Get()->matrices[2].rows; break;
+        case 5: v = (double)CalcState_Get()->matrices[2].cols; break;
+        case 6: v = (double)Stat_GetData()->list_len; break;
         default: snprintf(buf, len, "0"); return;
         }
         break;
@@ -165,15 +177,15 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
     case 4: { /* RNG */
         const GraphState_t *gs = Graph_GetState();
         switch (item) {
-        case 0: v = gs->x_min;  break;
-        case 1: v = gs->x_max;  break;
-        case 2: v = gs->x_scl;  break;
-        case 3: v = gs->y_min;  break;
-        case 4: v = gs->y_max;  break;
-        case 5: v = gs->y_scl;  break;
-        case 6: v = gs->x_res;  break;
-        case 7: v = gs->t_min;  break;
-        case 8: v = gs->t_max;  break;
+        case 0: v = gs->x_min; break;
+        case 1: v = gs->x_max; break;
+        case 2: v = gs->x_scl; break;
+        case 3: v = gs->y_min; break;
+        case 4: v = gs->y_max; break;
+        case 5: v = gs->y_scl; break;
+        case 6: v = gs->x_res; break;
+        case 7: v = gs->t_min; break;
+        case 8: v = gs->t_max; break;
         case 9: v = gs->t_step; break;
         default: snprintf(buf, len, "0"); return;
         }
@@ -255,25 +267,25 @@ static bool vars_on_extra(Token_t t, MenuScreen_t *ms)
 }
 
 static const MenuTabDesc_t s_tabs[VARS_TAB_COUNT] = {
-    { 7,  vars_xy_names,    NULL, vars_xy_on_select    },
-    { 5,  vars_sigma_names, NULL, vars_sigma_on_select },
-    { 4,  vars_lr_names,    NULL, vars_lr_on_select    },
-    { 7,  vars_dim_names,   NULL, vars_dim_on_select   },
-    { 10, vars_rng_names,   NULL, vars_rng_on_select   },
+    {7, vars_xy_names, NULL, vars_xy_on_select},
+    {5, vars_sigma_names, NULL, vars_sigma_on_select},
+    {4, vars_lr_names, NULL, vars_lr_on_select},
+    {7, vars_dim_names, NULL, vars_dim_on_select},
+    {10, vars_rng_names, NULL, vars_rng_on_select},
 };
 
 static const MenuScreenDesc_t s_desc = {
-    .tab_count      = VARS_TAB_COUNT,
-    .tab_names      = vars_tab_names,
-    .tab_x          = vars_tab_x,
-    .default_tab    = 0,
-    .title          = NULL,
-    .tabs           = s_tabs,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = vars_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = vars_on_extra,
+    .tab_count     = VARS_TAB_COUNT,
+    .tab_names     = vars_tab_names,
+    .tab_x         = vars_tab_x,
+    .default_tab   = 0,
+    .title         = NULL,
+    .tabs          = s_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = vars_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = vars_on_extra,
 };
 
 /*---------------------------------------------------------------------------
@@ -281,7 +293,7 @@ static const MenuScreenDesc_t s_desc = {
  *---------------------------------------------------------------------------*/
 
 void Vars_ShowScreen(void) { lv_obj_clear_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
-void Vars_HideScreen(void) { lv_obj_add_flag  (s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
+void Vars_HideScreen(void) { lv_obj_add_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * UI Initialization

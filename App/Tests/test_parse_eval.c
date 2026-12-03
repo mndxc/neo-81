@@ -26,7 +26,8 @@
 
 static void reset_state(void)
 {
-    for (int i = 0; i < 27; i++) CalcState_Get()->vars[i] = 0.0;
+    for (int i = 0; i < 27; i++)
+        CalcState_Get()->vars[i] = 0.0;
 }
 
 /* =========================================================================
@@ -37,31 +38,34 @@ static void test_parse_eval_basic(void)
     reset_state();
 
     /* Note: the tokenizer uses the Unicode √ symbol, not ASCII "sqrt" */
-    struct { const char *expr; double x_val; } cases[] = {
-        { "2+3",         0.0 },
-        { "10-5*2",      0.0 },
-        { "2^3",         0.0 },
-        { "sin(0)",      0.0 },
-        { "abs(9)",      0.0 },
-        { "X^2+1",       3.0 },
-        { "(X+1)*(X-1)", 5.0 },
-        { "abs(-7)",     0.0 },
+    struct {
+        const char *expr;
+        double      x_val;
+    } cases[] = {
+        {"2+3", 0.0},
+        {"10-5*2", 0.0},
+        {"2^3", 0.0},
+        {"sin(0)", 0.0},
+        {"abs(9)", 0.0},
+        {"X^2+1", 3.0},
+        {"(X+1)*(X-1)", 5.0},
+        {"abs(-7)", 0.0},
     };
 
     for (int i = 0; i < (int)(sizeof cases / sizeof cases[0]); i++) {
-        const char *expr = cases[i].expr;
-        double x_val      = cases[i].x_val;
+        const char *expr  = cases[i].expr;
+        double      x_val = cases[i].x_val;
 
         CalcState_Get()->vars['X' - 'A'] = x_val;
-        CalcResult_t ref = eval_expr(expr, 0.0, false, false);
+        CalcResult_t ref                 = eval_expr(expr, 0.0, false, false);
 
         ParsedExpr_t parsed;
-        CalcError_t err = parse_expr(expr, 0.0, false, false, &parsed);
+        CalcError_t  err = parse_expr(expr, 0.0, false, false, &parsed);
         TEST_ASSERT_TRUE_MESSAGE(err == CALC_OK, "parse ok");
 
         CalcResult_t res = eval_parsed(&parsed, x_val, 0.0, false);
-        TEST_ASSERT_TRUE_MESSAGE(res.error == CALC_OK,         expr);
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(res.value, ref.value),   expr);
+        TEST_ASSERT_TRUE_MESSAGE(res.error == CALC_OK, expr);
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(res.value, ref.value), expr);
     }
 }
 
@@ -73,15 +77,15 @@ static void test_reuse(void)
     reset_state();
 
     ParsedExpr_t parsed;
-    CalcError_t err = parse_expr("X^2", 0.0, false, false, &parsed);
+    CalcError_t  err = parse_expr("X^2", 0.0, false, false, &parsed);
     TEST_ASSERT_TRUE_MESSAGE(err == CALC_OK, "parse X^2");
 
-    double test_x[] = { -3.0, 0.0, 1.5, 4.0, 10.0 };
+    double test_x[] = {-3.0, 0.0, 1.5, 4.0, 10.0};
     for (int i = 0; i < 5; i++) {
-        double x = test_x[i];
+        double       x = test_x[i];
         CalcResult_t r = eval_parsed(&parsed, x, 0.0, false);
-        TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK,           "eval X^2 no error");
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(r.value, x * x),         "eval X^2 value");
+        TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK, "eval X^2 no error");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(r.value, x * x), "eval X^2 value");
     }
 }
 
@@ -93,15 +97,15 @@ static void test_parametric(void)
     reset_state();
 
     ParsedExpr_t parsed;
-    CalcError_t err = parse_expr("cos(T)", 0.0, false, true, &parsed);
+    CalcError_t  err = parse_expr("cos(T)", 0.0, false, true, &parsed);
     TEST_ASSERT_TRUE_MESSAGE(err == CALC_OK, "parse cos(T) param_mode");
 
-    double ts[] = { 0.0, 1.5707963, 3.1415927 };
-    double expected[] = { 1.0, 0.0, -1.0 };
+    double ts[]       = {0.0, 1.5707963, 3.1415927};
+    double expected[] = {1.0, 0.0, -1.0};
     for (int i = 0; i < 3; i++) {
         CalcResult_t r = eval_parsed(&parsed, 0.0, ts[i], false); /* radians */
-        TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK,            "cos(T) no error");
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(r.value, expected[i]),    "cos(T) value");
+        TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK, "cos(T) no error");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(r.value, expected[i]), "cos(T) value");
     }
 }
 
@@ -120,14 +124,14 @@ static void test_nderiv(void)
     TEST_ASSERT_TRUE_MESSAGE(NEAR_DERIV(ref.value, 12.0), "reference value ~12");
 
     ParsedExpr_t parsed;
-    CalcError_t err = parse_expr(expr, 0.0, false, false, &parsed);
+    CalcError_t  err = parse_expr(expr, 0.0, false, false, &parsed);
     TEST_ASSERT_TRUE_MESSAGE(err == CALC_OK, "parse nDeriv expr");
     /* nested field must have been populated */
     TEST_ASSERT_TRUE_MESSAGE(parsed.nested.count > 0, "nested.count > 0 after parsing nDeriv");
 
     CalcResult_t res = eval_parsed(&parsed, 0.0, 0.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(res.error == CALC_OK,           "Calc_Eval nDeriv no error");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR_DERIV(res.value, 12.0),   "Calc_Eval nDeriv value ~12");
+    TEST_ASSERT_TRUE_MESSAGE(res.error == CALC_OK, "Calc_Eval nDeriv no error");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR_DERIV(res.value, 12.0), "Calc_Eval nDeriv value ~12");
 }
 
 /* =========================================================================
@@ -152,9 +156,9 @@ static void test_nderiv_independence(void)
     CalcResult_t rB  = eval_parsed(&parsedB, 0.0, 0.0, false);
     CalcResult_t rA2 = eval_parsed(&parsedA, 0.0, 0.0, false);
 
-    TEST_ASSERT_TRUE_MESSAGE(rA1.error == CALC_OK && NEAR_DERIV(rA1.value, 6.0),  "A1 = 6");
-    TEST_ASSERT_TRUE_MESSAGE(rB.error  == CALC_OK && NEAR_DERIV(rB.value,  12.0), "B  = 12");
-    TEST_ASSERT_TRUE_MESSAGE(rA2.error == CALC_OK && NEAR_DERIV(rA2.value, 6.0),  "A2 = 6 (not contaminated by B)");
+    TEST_ASSERT_TRUE_MESSAGE(rA1.error == CALC_OK && NEAR_DERIV(rA1.value, 6.0), "A1 = 6");
+    TEST_ASSERT_TRUE_MESSAGE(rB.error == CALC_OK && NEAR_DERIV(rB.value, 12.0), "B  = 12");
+    TEST_ASSERT_TRUE_MESSAGE(rA2.error == CALC_OK && NEAR_DERIV(rA2.value, 6.0), "A2 = 6 (not contaminated by B)");
 }
 
 /* =========================================================================

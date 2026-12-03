@@ -58,7 +58,7 @@ static void test_long_run_never_empties(void)
     }
 }
 
-void setUp(void)    { CalcHistory_Init(); }
+void setUp(void) { CalcHistory_Init(); }
 void tearDown(void) {}
 
 int main(void)

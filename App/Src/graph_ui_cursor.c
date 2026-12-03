@@ -27,9 +27,9 @@
  * Module-private state
  *---------------------------------------------------------------------------*/
 
-static UICursor_t                s_free_cursor;
-static GraphFreeCursorEnterCb_t  s_prgm_enter_cb = NULL;
-static GraphFreeCursorAbortCb_t  s_prgm_abort_cb = NULL;
+static UICursor_t               s_free_cursor;
+static GraphFreeCursorEnterCb_t s_prgm_enter_cb = NULL;
+static GraphFreeCursorAbortCb_t s_prgm_abort_cb = NULL;
 
 /*---------------------------------------------------------------------------
  * Internal helpers
@@ -39,8 +39,8 @@ static GraphFreeCursorAbortCb_t  s_prgm_abort_cb = NULL;
 static void free_cursor_blink_cb(lv_timer_t *t)
 {
     (void)t;
-    const FreeCursorState_t *fc = Graph_GetFreeCursorState();
-    bool visible = !fc->cursor_visible;
+    const FreeCursorState_t *fc      = Graph_GetFreeCursorState();
+    bool                     visible = !fc->cursor_visible;
     Graph_SetFreeCursorVisible(visible);
     s_free_cursor.visible = visible;
     if (visible)
@@ -82,15 +82,17 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
 static bool graph_nav_key(Token_t t, void (*stop)(void))
 {
     const GraphState_t *gs = Graph_GetState();
-    CalcMode_t to;
+    CalcMode_t          to;
     switch (t) {
     case TOKEN_Y_EQUALS: to = gs->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ; break;
-    case TOKEN_RANGE:    to = MODE_GRAPH_RANGE;       break;
-    case TOKEN_ZOOM:     to = MODE_GRAPH_ZOOM;        break;
-    case TOKEN_GRAPH:    to = MODE_GRAPH_FREE_CURSOR; break;
-    default:             return false;
+    case TOKEN_RANGE: to = MODE_GRAPH_RANGE; break;
+    case TOKEN_ZOOM: to = MODE_GRAPH_ZOOM; break;
+    case TOKEN_GRAPH: to = MODE_GRAPH_FREE_CURSOR; break;
+    default: return false;
     }
-    Platform_LvglLock(); stop(); Platform_LvglUnlock();
+    Platform_LvglLock();
+    stop();
+    Platform_LvglUnlock();
     if (to == MODE_GRAPH_ZOOM) Zoom_Reset();
     Ui_NavTo(to);
     return true;
@@ -102,14 +104,14 @@ static void trace_stop(void) { Graph_ClearTrace(); }
  * direction @p dir (+1 DOWN, -1 UP), wrapping; the current one if none. */
 static uint8_t trace_next_eq(int dir)
 {
-    const GraphState_t *gs = Graph_GetState();
-    int n   = gs->param_mode ? GRAPH_NUM_PARAM : GRAPH_NUM_EQ;
-    int cur = Graph_GetTraceState()->eq_idx;
+    const GraphState_t *gs  = Graph_GetState();
+    int                 n   = gs->param_mode ? GRAPH_NUM_PARAM : GRAPH_NUM_EQ;
+    int                 cur = Graph_GetTraceState()->eq_idx;
     for (int i = 1; i <= n; i++) {
-        int idx = ((cur + dir * i) % n + n) % n;
+        int  idx    = ((cur + dir * i) % n + n) % n;
         bool usable = gs->param_mode
-            ? gs->param_enabled[idx] && gs->param_x[idx][0] != '\0' && gs->param_y[idx][0] != '\0'
-            : gs->enabled[idx] && gs->equations[idx][0] != '\0';
+                          ? gs->param_enabled[idx] && gs->param_x[idx][0] != '\0' && gs->param_y[idx][0] != '\0'
+                          : gs->enabled[idx] && gs->equations[idx][0] != '\0';
         if (usable) return (uint8_t)idx;
     }
     return (uint8_t)cur;
@@ -119,9 +121,9 @@ static uint8_t trace_next_eq(int dir)
  * past the edge of the window it pans by half the window (p. 3-10). */
 static void trace_step(int dir, double step)
 {
-    const GraphState_t *gs = Graph_GetState();
-    double x = Graph_GetTraceState()->x;
-    bool pan = false;
+    const GraphState_t *gs  = Graph_GetState();
+    double              x   = Graph_GetTraceState()->x;
+    bool                pan = false;
     if (gs->param_mode) {
         if (dir < 0 ? x > gs->t_min : x < gs->t_max) x += dir * step;
     } else {
@@ -151,15 +153,15 @@ static void trace_draw(double x, uint8_t eq_idx)
 
 bool Trace_HandleKey(Token_t t)
 {
-    const GraphState_t *gs = Graph_GetState();
-    double step = gs->param_mode ? gs->t_step : (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
+    const GraphState_t *gs   = Graph_GetState();
+    double              step = gs->param_mode ? gs->t_step : (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
     if (step <= 0.0) step = 0.1309;
 
     switch (t) {
-    case TOKEN_LEFT:  trace_step(-1, step); return true;
+    case TOKEN_LEFT: trace_step(-1, step); return true;
     case TOKEN_RIGHT: trace_step(+1, step); return true;
-    case TOKEN_UP:    trace_draw(Graph_GetTraceState()->x, trace_next_eq(-1)); return true;
-    case TOKEN_DOWN:  trace_draw(Graph_GetTraceState()->x, trace_next_eq(+1)); return true;
+    case TOKEN_UP: trace_draw(Graph_GetTraceState()->x, trace_next_eq(-1)); return true;
+    case TOKEN_DOWN: trace_draw(Graph_GetTraceState()->x, trace_next_eq(+1)); return true;
     case TOKEN_TRACE: /* back to the centre; TRACE does not leave trace */
         trace_draw(gs->param_mode ? (gs->t_min + gs->t_max) * 0.5 : (gs->x_min + gs->x_max) * 0.5,
                    Graph_GetTraceState()->eq_idx);
@@ -182,8 +184,8 @@ bool Trace_HandleKey(Token_t t)
 static void free_cursor_move(double dx, double dy)
 {
     const GraphState_t *gs = Graph_GetState();
-    double x = Graph_GetFreeCursorState()->x_math;
-    double y = Graph_GetFreeCursorState()->y_math;
+    double              x  = Graph_GetFreeCursorState()->x_math;
+    double              y  = Graph_GetFreeCursorState()->y_math;
     if ((dx < 0 && x > gs->x_min) || (dx > 0 && x < gs->x_max)) x += dx;
     if ((dy < 0 && y > gs->y_min) || (dy > 0 && y < gs->y_max)) y += dy;
     Graph_SetFreeCursorPos(x, y);
@@ -196,21 +198,23 @@ static void free_cursor_move(double dx, double dy)
 
 bool FreeCursor_HandleKey(Token_t t)
 {
-    const GraphState_t *gs = Graph_GetState();
-    double xstep = (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
-    double ystep = (gs->y_max - gs->y_min) / (double)(GRAPH_H - 1);
+    const GraphState_t *gs    = Graph_GetState();
+    double              xstep = (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
+    double              ystep = (gs->y_max - gs->y_min) / (double)(GRAPH_H - 1);
 
     switch (t) {
-    case TOKEN_LEFT:  free_cursor_move(-xstep, 0);  return true;
-    case TOKEN_RIGHT: free_cursor_move(+xstep, 0);  return true;
-    case TOKEN_UP:    free_cursor_move(0, +ystep);  return true;
-    case TOKEN_DOWN:  free_cursor_move(0, -ystep);  return true;
+    case TOKEN_LEFT: free_cursor_move(-xstep, 0); return true;
+    case TOKEN_RIGHT: free_cursor_move(+xstep, 0); return true;
+    case TOKEN_UP: free_cursor_move(0, +ystep); return true;
+    case TOKEN_DOWN: free_cursor_move(0, -ystep); return true;
     case TOKEN_TRACE: {
         /* Snap crosshair to first active equation at the current X position. */
         double snap_x = gs->param_mode
-                     ? (gs->t_min + gs->t_max) * 0.5
-                     : Graph_GetFreeCursorState()->x_math;
-        Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
+                            ? (gs->t_min + gs->t_max) * 0.5
+                            : Graph_GetFreeCursorState()->x_math;
+        Platform_LvglLock();
+        free_cursor_stop();
+        Platform_LvglUnlock();
         Graph_SetTraceX(snap_x);
         Graph_SetTraceEqIdx(0);
         Ui_NavTo(MODE_GRAPH_TRACE);
@@ -236,10 +240,12 @@ bool FreeCursor_HandleKey(Token_t t)
              * Rectangular mode stores X/Y; Polar mode (R/θ) is a future extension. */
             double x = Graph_GetFreeCursorState()->x_math;
             double y = Graph_GetFreeCursorState()->y_math;
-            Platform_LvglLock(); free_cursor_stop(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            free_cursor_stop();
+            Platform_LvglUnlock();
             GraphFreeCursorEnterCb_t cb = s_prgm_enter_cb;
-            s_prgm_enter_cb = NULL;
-            s_prgm_abort_cb = NULL;
+            s_prgm_enter_cb             = NULL;
+            s_prgm_abort_cb             = NULL;
             cb(x, y);
             return true;
         }
@@ -248,10 +254,13 @@ bool FreeCursor_HandleKey(Token_t t)
     case TOKEN_CLEAR:
         if (s_prgm_abort_cb) {
             /* Abort program on CLEAR during graph-input (same as CLEAR elsewhere). */
-            Platform_LvglLock(); free_cursor_stop(); Ui_HideAllScreens(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            free_cursor_stop();
+            Ui_HideAllScreens();
+            Platform_LvglUnlock();
             GraphFreeCursorAbortCb_t cb = s_prgm_abort_cb;
-            s_prgm_enter_cb = NULL;
-            s_prgm_abort_cb = NULL;
+            s_prgm_enter_cb             = NULL;
+            s_prgm_abort_cb             = NULL;
             cb();
             return true;
         }

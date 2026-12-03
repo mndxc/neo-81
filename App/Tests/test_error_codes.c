@@ -18,37 +18,36 @@
 
 static void test_error_strings(void)
 {
-
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_OK),                  "") == 0,
-          "CALC_OK returns empty string");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_OK), "") == 0,
+                             "CALC_OK returns empty string");
     TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_RESULT_OVERFLOW), "ERROR 01 MATH") == 0,
-          "CALC_ERR_RESULT_OVERFLOW => ERROR 01 MATH");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_DIV_ZERO),        "ERROR 02 MATH") == 0,
-          "CALC_ERR_DIV_ZERO => ERROR 02 MATH");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_IMAGINARY),       "ERROR 03 MATH") == 0,
-          "CALC_ERR_IMAGINARY => ERROR 03 MATH");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_DOMAIN),          "ERROR 04 MATH") == 0,
-          "CALC_ERR_DOMAIN => ERROR 04 MATH");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_MATRIX_OP),       "ERROR 05 MATH") == 0,
-          "CALC_ERR_MATRIX_OP => ERROR 05 MATH");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_SYNTAX),          "ERROR 06 SYNTAX") == 0,
-          "CALC_ERR_SYNTAX => ERROR 06 SYNTAX");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_OVERFLOW),        "ERROR 07 MEMORY") == 0,
-          "CALC_ERR_OVERFLOW => ERROR 07 MEMORY");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_UNDEFINED),       "ERROR 08 MEMORY") == 0,
-          "CALC_ERR_UNDEFINED => ERROR 08 MEMORY");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_RANGE),           "ERROR 11 RANGE") == 0,
-          "CALC_ERR_RANGE => ERROR 11 RANGE");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_ZOOM),            "ERROR 12 ZOOM") == 0,
-          "CALC_ERR_ZOOM => ERROR 12 ZOOM");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_BREAK),           "ERROR 13 BREAK") == 0,
-          "CALC_ERR_BREAK => ERROR 13 BREAK");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_PRGM_NO_LABEL),   "ERROR 14 PRGM") == 0,
-          "CALC_ERR_PRGM_NO_LABEL => ERROR 14 PRGM");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_PRGM_NESTING),    "ERROR 15 PRGM") == 0,
-          "CALC_ERR_PRGM_NESTING => ERROR 15 PRGM");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_INVALID),         "ERROR 16 INVALID") == 0,
-          "CALC_ERR_INVALID => ERROR 16 INVALID");
+                             "CALC_ERR_RESULT_OVERFLOW => ERROR 01 MATH");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_DIV_ZERO), "ERROR 02 MATH") == 0,
+                             "CALC_ERR_DIV_ZERO => ERROR 02 MATH");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_IMAGINARY), "ERROR 03 MATH") == 0,
+                             "CALC_ERR_IMAGINARY => ERROR 03 MATH");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_DOMAIN), "ERROR 04 MATH") == 0,
+                             "CALC_ERR_DOMAIN => ERROR 04 MATH");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_MATRIX_OP), "ERROR 05 MATH") == 0,
+                             "CALC_ERR_MATRIX_OP => ERROR 05 MATH");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_SYNTAX), "ERROR 06 SYNTAX") == 0,
+                             "CALC_ERR_SYNTAX => ERROR 06 SYNTAX");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_OVERFLOW), "ERROR 07 MEMORY") == 0,
+                             "CALC_ERR_OVERFLOW => ERROR 07 MEMORY");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_UNDEFINED), "ERROR 08 MEMORY") == 0,
+                             "CALC_ERR_UNDEFINED => ERROR 08 MEMORY");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_RANGE), "ERROR 11 RANGE") == 0,
+                             "CALC_ERR_RANGE => ERROR 11 RANGE");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_ZOOM), "ERROR 12 ZOOM") == 0,
+                             "CALC_ERR_ZOOM => ERROR 12 ZOOM");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_BREAK), "ERROR 13 BREAK") == 0,
+                             "CALC_ERR_BREAK => ERROR 13 BREAK");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_PRGM_NO_LABEL), "ERROR 14 PRGM") == 0,
+                             "CALC_ERR_PRGM_NO_LABEL => ERROR 14 PRGM");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_PRGM_NESTING), "ERROR 15 PRGM") == 0,
+                             "CALC_ERR_PRGM_NESTING => ERROR 15 PRGM");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_INVALID), "ERROR 16 INVALID") == 0,
+                             "CALC_ERR_INVALID => ERROR 16 INVALID");
 }
 
 /* =========================================================================
@@ -57,7 +56,6 @@ static void test_error_strings(void)
 
 static void test_error_offset(void)
 {
-
     /* Successful evaluation: error_offset stays 0 */
     CalcResult_t r = eval_expr("1+2", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK, "1+2 succeeds");

@@ -78,7 +78,7 @@ void ZoomFactors_UpdateDisplay(void);
 
 double ZoomFactors_GetX(void);
 double ZoomFactors_GetY(void);
-void  ZoomFactors_Set(double x_fact, double y_fact);
+void   ZoomFactors_Set(double x_fact, double y_fact);
 
 /*---------------------------------------------------------------------------
  * Token handlers (called from Dispatch_Token dispatcher)

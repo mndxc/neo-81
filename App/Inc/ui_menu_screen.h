@@ -29,10 +29,10 @@
 #include "menu_state.h"
 
 /* Maximum tabs rendered in the visual tab bar. */
-#define MENU_SCREEN_MAX_TABS   5
+#define MENU_SCREEN_MAX_TABS 5
 
 /* Buffer size for dynamic item labels produced by get_label(). */
-#define MENU_SCREEN_LABEL_MAX  32
+#define MENU_SCREEN_LABEL_MAX 32
 
 /* Forward declaration for on_extra callback signature. */
 typedef struct MenuScreen MenuScreen_t;
@@ -45,9 +45,9 @@ typedef struct MenuScreen MenuScreen_t;
  * but only the entry at default_tab is populated with items.
  */
 typedef struct {
-    uint8_t             item_count;     /**< Number of items in this tab (0 = empty placeholder). */
+    uint8_t item_count;     /**< Number of items in this tab (0 = empty placeholder). */
     /** Static display labels.  Set NULL and provide get_label() instead. */
-    const char * const *display_labels;
+    const char *const *display_labels;
     /** Dynamic label generator; NULL when display_labels is set. */
     void (*get_label)(int idx, char *buf, size_t bufsz);
     /** Called on ENTER or a valid digit shortcut with the 0-based item index. */
@@ -61,13 +61,13 @@ typedef struct {
  */
 typedef struct {
     /* Tab bar — set tab_count = 0 to omit tab bar and show title instead. */
-    uint8_t             tab_count;      /**< Number of visual tabs (= length of tabs[]). */
-    const char * const *tab_names;      /**< Array of tab_count label strings. NULL when tab_count=0. */
-    const int          *tab_x;          /**< Array of tab_count x positions.   NULL when tab_count=0. */
-    uint8_t             default_tab;    /**< Initial active tab index.           */
+    uint8_t            tab_count;      /**< Number of visual tabs (= length of tabs[]). */
+    const char *const *tab_names;      /**< Array of tab_count label strings. NULL when tab_count=0. */
+    const int         *tab_x;          /**< Array of tab_count x positions.   NULL when tab_count=0. */
+    uint8_t            default_tab;    /**< Initial active tab index.           */
 
     /** Optional title shown (yellow) when tab_count == 0. */
-    const char         *title;
+    const char *title;
 
     /**
      * Per-tab item data.  Must have tab_count entries (or 1 for single-tab
@@ -77,8 +77,8 @@ typedef struct {
     const MenuTabDesc_t *tabs;
 
     /* Navigation targets for LEFT / RIGHT sibling-mode (0 = disabled). */
-    CalcMode_t          left_mode;
-    CalcMode_t          right_mode;
+    CalcMode_t left_mode;
+    CalcMode_t right_mode;
 
     /** Called on CLEAR.  Typically Ui_MenuClose() + hide screen. */
     void (*on_cancel)(lv_obj_t *screen);

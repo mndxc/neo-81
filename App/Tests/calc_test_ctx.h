@@ -45,7 +45,7 @@ static inline CalcError_t parse_expr(const char *text, double ans, bool is_matri
 static inline CalcResult_t eval_parsed(const ParsedExpr_t *p, double x, double t, bool degrees)
 {
     CalcContext_t *ctx = CalcState_Get();
-    ctx->degrees = degrees;
+    ctx->degrees       = degrees;
     return Calc_Eval(ctx, p, x, t);
 }
 

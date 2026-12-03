@@ -17,11 +17,15 @@ static void fix_sci_exponent(char *buf, size_t buf_len)
 {
     char *e = strchr(buf, 'e');
     if (e == NULL) return;
-    *e = 'E';
-    char *p = e + 1;
-    int sign = 1;
-    if (*p == '+') { p++; }
-    else if (*p == '-') { sign = -1; p++; }
+    *e         = 'E';
+    char *p    = e + 1;
+    int   sign = 1;
+    if (*p == '+') {
+        p++;
+    } else if (*p == '-') {
+        sign = -1;
+        p++;
+    }
     int exp_val = atoi(p) * sign;
     snprintf(e + 1, buf_len - (size_t)(e + 1 - buf), "%d", exp_val);
 }
@@ -32,7 +36,8 @@ static void trim_trailing_zeros(char *buf)
     char *dot = strchr(buf, '.');
     if (dot == NULL) return;
     char *end = buf + strlen(buf) - 1;
-    while (end > dot && *end == '0') *end-- = '\0';
+    while (end > dot && *end == '0')
+        *end-- = '\0';
     if (*end == '.') *end = '\0';
 }
 
@@ -47,11 +52,11 @@ static void drop_leading_zero(char *buf)
  * Float (10 significant digits, trailing zeros trimmed). */
 static void format_sci(double value, int fix_decimals, char *buf, size_t buf_len)
 {
-    int dec = (fix_decimals >= 0) ? fix_decimals : CALC_DISPLAY_DIGITS - 1;
+    int  dec = (fix_decimals >= 0) ? fix_decimals : CALC_DISPLAY_DIGITS - 1;
     char tmp[40];
     snprintf(tmp, sizeof(tmp), "%.*e", dec, value);
     char *e = strchr(tmp, 'e');
-    char exponent[8];
+    char  exponent[8];
     snprintf(exponent, sizeof(exponent), "%s", e);
     *e = '\0';
     if (fix_decimals < 0) trim_trailing_zeros(tmp);
@@ -65,11 +70,11 @@ static void format_eng(double value, int fix_decimals, char *buf, size_t buf_len
     /* Round to the displayed digits first, so 999.9999999999 becomes 1E3, not 1000E0. */
     char tmp[40];
     snprintf(tmp, sizeof(tmp), "%.*e", CALC_DISPLAY_DIGITS - 1, value);
-    int exp10 = atoi(strchr(tmp, 'e') + 1);
-    int eng_exp = exp10 - (((exp10 % 3) + 3) % 3);
-    double mantissa = value / pow(10.0, eng_exp);
-    int int_digits = exp10 - eng_exp + 1;
-    int dec = (fix_decimals >= 0) ? fix_decimals : CALC_DISPLAY_DIGITS - int_digits;
+    int    exp10      = atoi(strchr(tmp, 'e') + 1);
+    int    eng_exp    = exp10 - (((exp10 % 3) + 3) % 3);
+    double mantissa   = value / pow(10.0, eng_exp);
+    int    int_digits = exp10 - eng_exp + 1;
+    int    dec        = (fix_decimals >= 0) ? fix_decimals : CALC_DISPLAY_DIGITS - int_digits;
     snprintf(tmp, sizeof(tmp), "%.*f", dec, mantissa);
     if (fix_decimals < 0) trim_trailing_zeros(tmp);
     drop_leading_zero(tmp);
@@ -96,8 +101,14 @@ void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_
         snprintf(buf, buf_len, "0");
         return;
     }
-    if (ctx->notation == 1) { format_sci(value, fix_decimals, buf, buf_len); return; }
-    if (ctx->notation == 2) { format_eng(value, fix_decimals, buf, buf_len); return; }
+    if (ctx->notation == 1) {
+        format_sci(value, fix_decimals, buf, buf_len);
+        return;
+    }
+    if (ctx->notation == 2) {
+        format_eng(value, fix_decimals, buf, buf_len);
+        return;
+    }
 
     /* Normal: find the decimal exponent after rounding to 10 significant digits. */
     char tmp[40];
@@ -132,8 +143,8 @@ void Calc_FormatResultStr(const CalcContext_t *ctx, const CalcResult_t *r, char 
         return;
     }
     if (r->has_matrix) {
-        const CalcMatrix_t *m = &ctx->matrices[r->matrix_idx];
-        int pos = 0;
+        const CalcMatrix_t *m   = &ctx->matrices[r->matrix_idx];
+        int                 pos = 0;
         for (int row = 0; row < (int)m->rows && pos < buf_size - 2; row++) {
             if (row > 0 && pos < buf_size - 1) buf[pos++] = '\n';
             if (pos < buf_size - 1) buf[pos++] = '[';
@@ -163,21 +174,21 @@ void Calc_FormatResultStr(const CalcContext_t *ctx, const CalcResult_t *r, char 
 const char *Calc_GetErrorString(CalcError_t err)
 {
     switch (err) {
-    case CALC_OK:                 return "";
+    case CALC_OK: return "";
     case CALC_ERR_RESULT_OVERFLOW: return "ERROR 01 MATH";
-    case CALC_ERR_DIV_ZERO:       return "ERROR 02 MATH";
-    case CALC_ERR_IMAGINARY:      return "ERROR 03 MATH";
-    case CALC_ERR_DOMAIN:         return "ERROR 04 MATH";
-    case CALC_ERR_MATRIX_OP:      return "ERROR 05 MATH";
-    case CALC_ERR_SYNTAX:         return "ERROR 06 SYNTAX";
-    case CALC_ERR_OVERFLOW:       return "ERROR 07 MEMORY";
-    case CALC_ERR_UNDEFINED:      return "ERROR 08 MEMORY";
-    case CALC_ERR_RANGE:          return "ERROR 11 RANGE";
-    case CALC_ERR_ZOOM:           return "ERROR 12 ZOOM";
-    case CALC_ERR_BREAK:          return "ERROR 13 BREAK";
-    case CALC_ERR_PRGM_NO_LABEL:  return "ERROR 14 PRGM";
-    case CALC_ERR_PRGM_NESTING:   return "ERROR 15 PRGM";
-    case CALC_ERR_INVALID:        return "ERROR 16 INVALID";
-    default:                      return "ERROR";
+    case CALC_ERR_DIV_ZERO: return "ERROR 02 MATH";
+    case CALC_ERR_IMAGINARY: return "ERROR 03 MATH";
+    case CALC_ERR_DOMAIN: return "ERROR 04 MATH";
+    case CALC_ERR_MATRIX_OP: return "ERROR 05 MATH";
+    case CALC_ERR_SYNTAX: return "ERROR 06 SYNTAX";
+    case CALC_ERR_OVERFLOW: return "ERROR 07 MEMORY";
+    case CALC_ERR_UNDEFINED: return "ERROR 08 MEMORY";
+    case CALC_ERR_RANGE: return "ERROR 11 RANGE";
+    case CALC_ERR_ZOOM: return "ERROR 12 ZOOM";
+    case CALC_ERR_BREAK: return "ERROR 13 BREAK";
+    case CALC_ERR_PRGM_NO_LABEL: return "ERROR 14 PRGM";
+    case CALC_ERR_PRGM_NESTING: return "ERROR 15 PRGM";
+    case CALC_ERR_INVALID: return "ERROR 16 INVALID";
+    default: return "ERROR";
     }
 }

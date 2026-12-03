@@ -13,9 +13,9 @@
 #include "lvgl.h"
 #include "platform.h"
 
-#define STORE_BYTES   (32u * 1024u)
-#define QUEUE_LEN     32u
-#define GRAPH_PIXELS  (240u * 320u)
+#define STORE_BYTES  (32u * 1024u)
+#define QUEUE_LEN    32u
+#define GRAPH_PIXELS (240u * 320u)
 
 static const char *const k_store_file[PLATFORM_STORE_COUNT] = {
     [PLATFORM_STORE_STATE]    = "neo81-state.bin",
@@ -48,7 +48,7 @@ bool Platform_StoreWrite(PlatformStore_t store, const void *data, size_t len)
     memset(s_store[store], 0xFF, STORE_BYTES);
     memcpy(s_store[store], data, len);
     s_loaded[store] = true;
-    FILE *f = fopen(k_store_file[store], "wb");
+    FILE *f         = fopen(k_store_file[store], "wb");
     if (f == NULL) return false;
     bool ok = fwrite(data, 1, len, f) == len;
     return (fclose(f) == 0) && ok;
@@ -65,13 +65,13 @@ bool Platform_PostToken(Token_t token)
 bool PlatformSim_PopToken(Token_t *out)
 {
     if (s_count == 0) return false;
-    *out = s_queue[s_head];
+    *out   = s_queue[s_head];
     s_head = (s_head + 1u) % QUEUE_LEN;
     s_count--;
     return true;
 }
 
-void Platform_LvglLock(void)   {}
+void Platform_LvglLock(void) {}
 void Platform_LvglUnlock(void) {}
 
 /* A running program calls Platform_Delay(0) after every line: keep the
@@ -80,7 +80,7 @@ void Platform_LvglUnlock(void) {}
 void Platform_Delay(uint32_t ms)
 {
     static uint32_t last_frame;
-    uint32_t now = SDL_GetTicks();
+    uint32_t        now = SDL_GetTicks();
     if (ms > 0 || now - last_frame >= 16u) {
         lv_timer_handler();
         last_frame = now;

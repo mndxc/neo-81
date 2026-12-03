@@ -14,7 +14,7 @@
 /** Determinant for any square matrix (1×1 through 6×6) via Gaussian elimination. */
 double CalcMatrix_Det(const CalcMatrix_t *m)
 {
-    int n = m->rows;
+    int    n = m->rows;
     double a[CALC_MATRIX_MAX_DIM][CALC_MATRIX_MAX_DIM];
     for (int i = 0; i < n; i++)
         for (int j = 0; j < n; j++)
@@ -23,18 +23,20 @@ double CalcMatrix_Det(const CalcMatrix_t *m)
     double det = 1.0;
     for (int col = 0; col < n; col++) {
         /* Partial pivoting */
-        int pivot = col;
+        int    pivot   = col;
         double max_val = fabs(a[col][col]);
         for (int row = col + 1; row < n; row++) {
             if (fabs(a[row][col]) > max_val) {
                 max_val = fabs(a[row][col]);
-                pivot = row;
+                pivot   = row;
             }
         }
         if (max_val < CALC_SINGULARITY_EPS) return 0.0; /* singular */
         if (pivot != col) {
             for (int j = 0; j < n; j++) {
-                double tmp = a[col][j]; a[col][j] = a[pivot][j]; a[pivot][j] = tmp;
+                double tmp  = a[col][j];
+                a[col][j]   = a[pivot][j];
+                a[pivot][j] = tmp;
             }
             det = -det;
         }
@@ -63,7 +65,7 @@ void CalcMatrix_RowSwap(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *d
 {
     *dst = *src;
     for (int c = 0; c < src->cols; c++) {
-        double tmp        = dst->data[r1][c];
+        double tmp       = dst->data[r1][c];
         dst->data[r1][c] = dst->data[r2][c];
         dst->data[r2][c] = tmp;
     }
@@ -87,7 +89,7 @@ void CalcMatrix_MRow(double k, const CalcMatrix_t *src, int r, CalcMatrix_t *dst
 
 /** Copy src to dst then add k*row[r2] into row[r1] (0-based). */
 void CalcMatrix_MRowPlus(double k, const CalcMatrix_t *src, int r1, int r2,
-                          CalcMatrix_t *dst)
+                         CalcMatrix_t *dst)
 {
     *dst = *src;
     for (int c = 0; c < src->cols; c++)
@@ -98,7 +100,8 @@ void CalcMatrix_MRowPlus(double k, const CalcMatrix_t *src, int r1, int r2,
 bool CalcMatrix_Add(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst)
 {
     if (a->rows != b->rows || a->cols != b->cols) return false;
-    dst->rows = a->rows; dst->cols = a->cols;
+    dst->rows = a->rows;
+    dst->cols = a->cols;
     for (int r = 0; r < a->rows; r++)
         for (int c = 0; c < a->cols; c++)
             dst->data[r][c] = a->data[r][c] + b->data[r][c];
@@ -109,7 +112,8 @@ bool CalcMatrix_Add(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *
 bool CalcMatrix_Sub(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst)
 {
     if (a->rows != b->rows || a->cols != b->cols) return false;
-    dst->rows = a->rows; dst->cols = a->cols;
+    dst->rows = a->rows;
+    dst->cols = a->cols;
     for (int r = 0; r < a->rows; r++)
         for (int c = 0; c < a->cols; c++)
             dst->data[r][c] = a->data[r][c] - b->data[r][c];
@@ -120,7 +124,8 @@ bool CalcMatrix_Sub(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *
 bool CalcMatrix_Mul(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *dst)
 {
     if (a->cols != b->rows) return false;
-    dst->rows = a->rows; dst->cols = b->cols;
+    dst->rows = a->rows;
+    dst->cols = b->cols;
     for (int r = 0; r < a->rows; r++)
         for (int c = 0; c < b->cols; c++) {
             double sum = 0.0;
@@ -134,7 +139,8 @@ bool CalcMatrix_Mul(const CalcMatrix_t *a, const CalcMatrix_t *b, CalcMatrix_t *
 /** Scalar × matrix: k * M → dst. */
 void CalcMatrix_Scale(double k, const CalcMatrix_t *m, CalcMatrix_t *dst)
 {
-    dst->rows = m->rows; dst->cols = m->cols;
+    dst->rows = m->rows;
+    dst->cols = m->cols;
     for (int r = 0; r < m->rows; r++)
         for (int c = 0; c < m->cols; c++)
             dst->data[r][c] = k * m->data[r][c];
@@ -143,7 +149,8 @@ void CalcMatrix_Scale(double k, const CalcMatrix_t *m, CalcMatrix_t *dst)
 /** Element-wise negate: -M → dst. */
 void CalcMatrix_Negate(const CalcMatrix_t *m, CalcMatrix_t *dst)
 {
-    dst->rows = m->rows; dst->cols = m->cols;
+    dst->rows = m->rows;
+    dst->cols = m->cols;
     for (int r = 0; r < m->rows; r++)
         for (int c = 0; c < m->cols; c++)
             dst->data[r][c] = -m->data[r][c];
@@ -157,23 +164,25 @@ bool CalcMatrix_Invert(const CalcMatrix_t *m, CalcMatrix_t *dst)
     double a[CALC_MATRIX_MAX_DIM][CALC_MATRIX_MAX_DIM * 2];
     for (int i = 0; i < n; i++) {
         for (int j = 0; j < n; j++)
-            a[i][j]     = m->data[i][j];
+            a[i][j] = m->data[i][j];
         for (int j = 0; j < n; j++)
             a[i][j + n] = (i == j) ? 1.0 : 0.0;
     }
     for (int col = 0; col < n; col++) {
-        int pivot = col;
+        int    pivot   = col;
         double max_val = fabs(a[col][col]);
         for (int row = col + 1; row < n; row++) {
             if (fabs(a[row][col]) > max_val) {
                 max_val = fabs(a[row][col]);
-                pivot = row;
+                pivot   = row;
             }
         }
         if (max_val < CALC_SINGULARITY_EPS) return false;
         if (pivot != col) {
             for (int j = 0; j < 2 * n; j++) {
-                double tmp = a[col][j]; a[col][j] = a[pivot][j]; a[pivot][j] = tmp;
+                double tmp  = a[col][j];
+                a[col][j]   = a[pivot][j];
+                a[pivot][j] = tmp;
             }
         }
         double diag = a[col][col];
@@ -186,7 +195,8 @@ bool CalcMatrix_Invert(const CalcMatrix_t *m, CalcMatrix_t *dst)
                 a[row][j] -= factor * a[col][j];
         }
     }
-    dst->rows = n; dst->cols = n;
+    dst->rows = n;
+    dst->cols = n;
     for (int i = 0; i < n; i++)
         for (int j = 0; j < n; j++)
             dst->data[i][j] = a[i][j + n];

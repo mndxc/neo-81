@@ -25,7 +25,7 @@ void Draw_HideScreen(void);
  *---------------------------------------------------------------------------*/
 
 /** Initialises DRAW menu state and shows the screen. Called under Platform_LvglLock(). */
-void       Draw_MenuOpen(CalcMode_t return_to);
+void Draw_MenuOpen(CalcMode_t return_to);
 
 /** Resets DRAW menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Draw_MenuClose(void);

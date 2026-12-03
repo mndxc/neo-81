@@ -20,33 +20,55 @@
  * NUMBER tab — 7 items, no scroll required
  *---------------------------------------------------------------------------*/
 
-#define PRGM_MODE_NUM_COUNT  7
+#define PRGM_MODE_NUM_COUNT 7
 
-static const char * const prgm_mode_num_display[PRGM_MODE_NUM_COUNT] = {
-    "1:Norm",  "2:Sci",   "3:Eng",
-    "4:Fix",   "5:Float", "6:Rad",  "7:Deg",
+static const char *const prgm_mode_num_display[PRGM_MODE_NUM_COUNT] = {
+    "1:Norm",
+    "2:Sci",
+    "3:Eng",
+    "4:Fix",
+    "5:Float",
+    "6:Rad",
+    "7:Deg",
 };
-static const char * const prgm_mode_num_insert[PRGM_MODE_NUM_COUNT] = {
-    "Norm",    "Sci",     "Eng",
-    "Fix ",    "Float",   "Rad",    "Deg",
+static const char *const prgm_mode_num_insert[PRGM_MODE_NUM_COUNT] = {
+    "Norm",
+    "Sci",
+    "Eng",
+    "Fix ",
+    "Float",
+    "Rad",
+    "Deg",
 };
 
 /*---------------------------------------------------------------------------
  * GRAPH tab — 10 items, scroll required (MENU_VISIBLE_ROWS = 7)
  *---------------------------------------------------------------------------*/
 
-#define PRGM_MODE_GPH_COUNT  10
+#define PRGM_MODE_GPH_COUNT 10
 
-static const char * const prgm_mode_gph_display[PRGM_MODE_GPH_COUNT] = {
-    "1:Function",  "2:Param",    "3:Connected",
-    "4:Dot",       "5:Sequence", "6:Simul",
-    "7:Grid Off",  "8:Grid On",  "9:Rect",
+static const char *const prgm_mode_gph_display[PRGM_MODE_GPH_COUNT] = {
+    "1:Function",
+    "2:Param",
+    "3:Connected",
+    "4:Dot",
+    "5:Sequence",
+    "6:Simul",
+    "7:Grid Off",
+    "8:Grid On",
+    "9:Rect",
     "O:Polar",
 };
-static const char * const prgm_mode_gph_insert[PRGM_MODE_GPH_COUNT] = {
-    "Function",    "Param",      "Connected",
-    "Dot",         "Sequence",   "Simul",
-    "Grid Off",    "Grid On",    "Rect",
+static const char *const prgm_mode_gph_insert[PRGM_MODE_GPH_COUNT] = {
+    "Function",
+    "Param",
+    "Connected",
+    "Dot",
+    "Sequence",
+    "Simul",
+    "Grid Off",
+    "Grid On",
+    "Rect",
     "Polar",
 };
 
@@ -54,8 +76,8 @@ static const char * const prgm_mode_gph_insert[PRGM_MODE_GPH_COUNT] = {
  * Descriptors
  *---------------------------------------------------------------------------*/
 
-static const char * const s_tab_names[2] = {"NUMBER", "GRAPH"};
-static const int           s_tab_x[2]    = {4, 110};
+static const char *const s_tab_names[2] = {"NUMBER", "GRAPH"};
+static const int         s_tab_x[2]     = {4, 110};
 
 static void num_on_select(int idx, lv_obj_t *screen)
 {
@@ -76,42 +98,42 @@ static void gph_on_select(int idx, lv_obj_t *screen)
 /* NUMBER screen: tabs[2] — index 0 = NUMBER items; index 1 = empty placeholder
  * (GRAPH is on a separate screen navigated via on_tab_switch). */
 static const MenuTabDesc_t s_num_tabs[2] = {
-    { PRGM_MODE_NUM_COUNT, prgm_mode_num_display, NULL, num_on_select },
-    { 0, NULL, NULL, NULL },
+    {PRGM_MODE_NUM_COUNT, prgm_mode_num_display, NULL, num_on_select},
+    {0, NULL, NULL, NULL},
 };
 
 /* GRAPH screen: tabs[2] — index 0 = empty placeholder; index 1 = GRAPH items. */
 static const MenuTabDesc_t s_gph_tabs[2] = {
-    { 0, NULL, NULL, NULL },
-    { PRGM_MODE_GPH_COUNT, prgm_mode_gph_display, NULL, gph_on_select },
+    {0, NULL, NULL, NULL},
+    {PRGM_MODE_GPH_COUNT, prgm_mode_gph_display, NULL, gph_on_select},
 };
 
 static const MenuScreenDesc_t s_num_desc = {
-    .tab_count      = 2,
-    .tab_names      = s_tab_names,
-    .tab_x          = s_tab_x,
-    .default_tab    = 0,
-    .title          = NULL,
-    .tabs           = s_num_tabs,
-    .left_mode      = 0,                    /* no LEFT in NUMBER tab */
-    .right_mode     = MODE_PRGM_MODE_GRAPH,
-    .on_cancel      = PrgmUi_ReturnToEditor,
-    .on_tab_switch  = PrgmUi_SwitchSubmenuTab,
-    .on_extra       = NULL,
+    .tab_count     = 2,
+    .tab_names     = s_tab_names,
+    .tab_x         = s_tab_x,
+    .default_tab   = 0,
+    .title         = NULL,
+    .tabs          = s_num_tabs,
+    .left_mode     = 0,                    /* no LEFT in NUMBER tab */
+    .right_mode    = MODE_PRGM_MODE_GRAPH,
+    .on_cancel     = PrgmUi_ReturnToEditor,
+    .on_tab_switch = PrgmUi_SwitchSubmenuTab,
+    .on_extra      = NULL,
 };
 
 static const MenuScreenDesc_t s_gph_desc = {
-    .tab_count      = 2,
-    .tab_names      = s_tab_names,
-    .tab_x          = s_tab_x,
-    .default_tab    = 1,
-    .title          = NULL,
-    .tabs           = s_gph_tabs,
-    .left_mode      = MODE_PRGM_MODE_NUMBER,
-    .right_mode     = 0,                    /* no RIGHT in GRAPH tab */
-    .on_cancel      = PrgmUi_ReturnToEditor,
-    .on_tab_switch  = PrgmUi_SwitchSubmenuTab,
-    .on_extra       = NULL,
+    .tab_count     = 2,
+    .tab_names     = s_tab_names,
+    .tab_x         = s_tab_x,
+    .default_tab   = 1,
+    .title         = NULL,
+    .tabs          = s_gph_tabs,
+    .left_mode     = MODE_PRGM_MODE_NUMBER,
+    .right_mode    = 0,                    /* no RIGHT in GRAPH tab */
+    .on_cancel     = PrgmUi_ReturnToEditor,
+    .on_tab_switch = PrgmUi_SwitchSubmenuTab,
+    .on_extra      = NULL,
 };
 
 /*---------------------------------------------------------------------------
@@ -120,8 +142,8 @@ static const MenuScreenDesc_t s_gph_desc = {
 
 static MenuScreen_t s_num;
 static MenuScreen_t s_gph;
-static lv_obj_t *ui_prgm_mode_num_screen = NULL;
-static lv_obj_t *ui_prgm_mode_gph_screen = NULL;
+static lv_obj_t    *ui_prgm_mode_num_screen = NULL;
+static lv_obj_t    *ui_prgm_mode_gph_screen = NULL;
 
 void PrgmMode_Init(lv_obj_t *parent)
 {
@@ -141,7 +163,13 @@ void PrgmMode_ShowGraph(void)
     lv_obj_clear_flag(ui_prgm_mode_gph_screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_gph);
 }
-void PrgmMode_HideNumber(void) { if (ui_prgm_mode_num_screen) lv_obj_add_flag(ui_prgm_mode_num_screen, LV_OBJ_FLAG_HIDDEN); }
-void PrgmMode_HideGraph(void) { if (ui_prgm_mode_gph_screen) lv_obj_add_flag(ui_prgm_mode_gph_screen, LV_OBJ_FLAG_HIDDEN); }
-bool PrgmMode_HandleNumberKey(Token_t t)    { return MenuScreen_HandleToken(&s_num, t); }
-bool PrgmMode_HandleGraphKey(Token_t t)     { return MenuScreen_HandleToken(&s_gph, t); }
+void PrgmMode_HideNumber(void)
+{
+    if (ui_prgm_mode_num_screen) lv_obj_add_flag(ui_prgm_mode_num_screen, LV_OBJ_FLAG_HIDDEN);
+}
+void PrgmMode_HideGraph(void)
+{
+    if (ui_prgm_mode_gph_screen) lv_obj_add_flag(ui_prgm_mode_gph_screen, LV_OBJ_FLAG_HIDDEN);
+}
+bool PrgmMode_HandleNumberKey(Token_t t) { return MenuScreen_HandleToken(&s_num, t); }
+bool PrgmMode_HandleGraphKey(Token_t t) { return MenuScreen_HandleToken(&s_gph, t); }

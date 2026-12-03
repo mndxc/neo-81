@@ -13,11 +13,11 @@
 /*---------------------------------------------------------------------------
  * Constants
  *--------------------------------------------------------------------------*/
-#define GRAPH_W         320
-#define GRAPH_H         240     /* Full display height */
+#define GRAPH_W 320
+#define GRAPH_H 240     /* Full display height */
 
 /** Byte length of each equation string buffer (including NUL terminator). */
-#define GRAPH_EQUATION_BUF_LEN  64
+#define GRAPH_EQUATION_BUF_LEN 64
 
 /*---------------------------------------------------------------------------
  * Graph state accessor API
@@ -184,35 +184,35 @@ bool Graph_HandleKey(Token_t t);
  *--------------------------------------------------------------------------*/
 
 typedef struct {
-    double   x;       /* Current trace x (or t in param mode) position */
+    double  x;       /* Current trace x (or t in param mode) position */
     uint8_t eq_idx;  /* Which equation / parametric pair the crosshair is on */
 } TraceState_t;
 
 typedef struct {
     double x_math;
     double y_math;
-    bool  cursor_visible;
+    bool   cursor_visible;
 } FreeCursorState_t;
 
 typedef struct {
-    int32_t  px,  py;   /**< Current crosshair cursor position, in pixels. */
-    int32_t  px1, py1;  /**< First anchored corner, in pixels; valid only when corner1_set
+    int32_t px, py;   /**< Current crosshair cursor position, in pixels. */
+    int32_t px1, py1;  /**< First anchored corner, in pixels; valid only when corner1_set
                           *   is true. No ordering guarantee vs. (px,py) — normalize before use. */
-    bool     corner1_set; /**< True after the user has pressed ENTER to anchor the first corner. */
+    bool    corner1_set; /**< True after the user has pressed ENTER to anchor the first corner. */
 } ZBoxState_t;
 
-const TraceState_t      *Graph_GetTraceState(void);
-void Graph_SetTraceX(double x);
-void Graph_SetTraceEqIdx(uint8_t idx);
+const TraceState_t *Graph_GetTraceState(void);
+void                Graph_SetTraceX(double x);
+void                Graph_SetTraceEqIdx(uint8_t idx);
 
 const FreeCursorState_t *Graph_GetFreeCursorState(void);
-void Graph_SetFreeCursorPos(double x, double y);
-void Graph_SetFreeCursorVisible(bool v);
+void                     Graph_SetFreeCursorPos(double x, double y);
+void                     Graph_SetFreeCursorVisible(bool v);
 
-const ZBoxState_t       *Graph_GetZBoxState(void);
-void Graph_SetZBoxCursorPos(int32_t px, int32_t py);
-void Graph_SetZBoxCorner1(int32_t px1, int32_t py1);
-void Graph_ClearZBoxCorner1(void);
-void Graph_ResetZBox(void);
+const ZBoxState_t *Graph_GetZBoxState(void);
+void               Graph_SetZBoxCursorPos(int32_t px, int32_t py);
+void               Graph_SetZBoxCorner1(int32_t px1, int32_t py1);
+void               Graph_ClearZBoxCorner1(void);
+void               Graph_ResetZBox(void);
 
 #endif /* GRAPH_MODULE_H */

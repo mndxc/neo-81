@@ -20,12 +20,12 @@ extern const lv_font_t jetbrains_mono_24;
 extern const lv_font_t jetbrains_mono_20;
 
 /* Layout constants */
-#define MENU_VISIBLE_ROWS   7
-#define DISPLAY_W           320
-#define DISPLAY_H           240
-#define DISP_ROW_COUNT      8
-#define DISP_ROW_H          30
-#define CURSOR_BLINK_MS     530
+#define MENU_VISIBLE_ROWS 7
+#define DISPLAY_W         320
+#define DISPLAY_H         240
+#define DISP_ROW_COUNT    8
+#define DISP_ROW_H        30
+#define CURSOR_BLINK_MS   530
 
 /* LVGL mutex wrappers */
 
@@ -47,8 +47,8 @@ void       Ui_MenuInsertText(const char *ins, CalcMode_t *ret_mode);
 
 /* Cursor rendering — shared across all expression-editor screens */
 void Ui_CreateCursorBox(lv_obj_t *parent, bool start_hidden,
-                       lv_obj_t **out_box, lv_obj_t **out_inner);
+                        lv_obj_t **out_box, lv_obj_t **out_inner);
 void Ui_RenderCursor(lv_obj_t *box, lv_obj_t *inner, lv_obj_t *parent_label,
-                   uint32_t glyph_pos, bool visible, CalcMode_t mode, bool insert);
+                     uint32_t glyph_pos, bool visible, CalcMode_t mode, bool insert);
 
 #endif /* APP_UI_SHARED_H */

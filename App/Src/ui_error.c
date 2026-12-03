@@ -29,23 +29,23 @@
 
 static lv_obj_t *ui_error_screen = NULL;
 
-static lv_obj_t  *s_lbl_title    = NULL;
-static lv_obj_t  *s_lbl_goto     = NULL;
+static lv_obj_t *s_lbl_title = NULL;
+static lv_obj_t *s_lbl_goto  = NULL;
 
-static char      s_saved_expr[MAX_EXPR_LEN];
-static uint16_t  s_saved_offset;
-static bool      s_can_goto;
-static bool      s_in_program;     /* Goto opens the program editor, not the home line */
-static uint8_t   s_prgm_slot;
-static uint16_t  s_prgm_line;
+static char     s_saved_expr[MAX_EXPR_LEN];
+static uint16_t s_saved_offset;
+static bool     s_can_goto;
+static bool     s_in_program;     /* Goto opens the program editor, not the home line */
+static uint8_t  s_prgm_slot;
+static uint16_t s_prgm_line;
 
 /*---------------------------------------------------------------------------
  * Show / hide
  *---------------------------------------------------------------------------*/
 
-void Error_ShowScreen(void)  { lv_obj_clear_flag(ui_error_screen, LV_OBJ_FLAG_HIDDEN); }
-void Error_HideScreen(void)  { lv_obj_add_flag(ui_error_screen,   LV_OBJ_FLAG_HIDDEN); }
-bool Error_IsVisible(void)   { return ui_error_screen != NULL && !lv_obj_has_flag(ui_error_screen, LV_OBJ_FLAG_HIDDEN); }
+void Error_ShowScreen(void) { lv_obj_clear_flag(ui_error_screen, LV_OBJ_FLAG_HIDDEN); }
+void Error_HideScreen(void) { lv_obj_add_flag(ui_error_screen, LV_OBJ_FLAG_HIDDEN); }
+bool Error_IsVisible(void) { return ui_error_screen != NULL && !lv_obj_has_flag(ui_error_screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * UI Initialisation
@@ -53,7 +53,7 @@ bool Error_IsVisible(void)   { return ui_error_screen != NULL && !lv_obj_has_fla
 
 void Error_Init(void)
 {
-    lv_obj_t *scr = lv_scr_act();
+    lv_obj_t *scr   = lv_scr_act();
     ui_error_screen = Ui_CreateScreen(scr);
 
     s_lbl_title = lv_label_create(ui_error_screen);
@@ -148,7 +148,10 @@ bool Error_HandleKey(Token_t t)
 {
     switch (t) {
     case TOKEN_1:
-        if (s_can_goto) { error_goto(); return true; }
+        if (s_can_goto) {
+            error_goto();
+            return true;
+        }
         return true; /* Swallow — no Goto Error available */
 
     case TOKEN_2:

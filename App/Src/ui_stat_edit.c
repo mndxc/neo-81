@@ -24,7 +24,7 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define STAT_EDIT_VISIBLE   7   /* Visible rows in the DATA editor */
+#define STAT_EDIT_VISIBLE 7   /* Visible rows in the DATA editor */
 
 /*---------------------------------------------------------------------------
  * Screen object — non-static so test stubs can supply a NULL definition.
@@ -33,7 +33,7 @@
 lv_obj_t *ui_stat_edit_screen = NULL;
 
 void Stat_ShowEditScreen(void) { lv_obj_clear_flag(ui_stat_edit_screen, LV_OBJ_FLAG_HIDDEN); }
-void Stat_HideEditScreen(void) { lv_obj_add_flag  (ui_stat_edit_screen, LV_OBJ_FLAG_HIDDEN); }
+void Stat_HideEditScreen(void) { lv_obj_add_flag(ui_stat_edit_screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * Editor state
@@ -41,17 +41,17 @@ void Stat_HideEditScreen(void) { lv_obj_add_flag  (ui_stat_edit_screen, LV_OBJ_F
 
 static UICursor_t s_stat_cursor;
 
-static uint8_t  stat_edit_row    = 0;
-static uint8_t  stat_edit_col    = 0;   /* 0=X, 1=Y, 2=row-select (= cursor) */
-static uint8_t  stat_edit_scroll = 0;
-static char     stat_edit_buf[20];
-static uint8_t  stat_edit_len    = 0;
+static uint8_t stat_edit_row    = 0;
+static uint8_t stat_edit_col    = 0;   /* 0=X, 1=Y, 2=row-select (= cursor) */
+static uint8_t stat_edit_scroll = 0;
+static char    stat_edit_buf[20];
+static uint8_t stat_edit_len = 0;
 
 /* LVGL objects */
-static lv_obj_t *stat_edit_title_lbl   = NULL;
+static lv_obj_t *stat_edit_title_lbl = NULL;
 static lv_obj_t *stat_edit_row_labels[STAT_EDIT_VISIBLE];
-static lv_obj_t *stat_edit_up_lbl      = NULL;
-static lv_obj_t *stat_edit_down_lbl    = NULL;
+static lv_obj_t *stat_edit_up_lbl   = NULL;
+static lv_obj_t *stat_edit_down_lbl = NULL;
 
 /*---------------------------------------------------------------------------
  * Internal helpers
@@ -74,8 +74,8 @@ static void stat_edit_load_cell(void)
     const StatData_t *d = Stat_GetData();
     if (stat_edit_row < d->list_len) {
         double v = (stat_edit_col == 0)
-                  ? d->list_x[stat_edit_row]
-                  : d->list_y[stat_edit_row];
+                       ? d->list_x[stat_edit_row]
+                       : d->list_y[stat_edit_row];
         stat_fmt(v, stat_edit_buf, sizeof(stat_edit_buf));
     } else {
         stat_edit_buf[0] = '\0';
@@ -105,7 +105,7 @@ static void stat_edit_commit(void)
         if (stat_edit_row < STAT_MAX_POINTS) {
             tmp.list_len = (uint8_t)(stat_edit_row + 1);
             if (stat_edit_col == 0) tmp.list_y[stat_edit_row] = 0.0;
-            else                    tmp.list_x[stat_edit_row] = 0.0;
+            else tmp.list_x[stat_edit_row] = 0.0;
         }
     }
 
@@ -127,7 +127,7 @@ static void stat_edit_fix_scroll(void)
 
 void Stat_InitEdit(void)
 {
-    lv_obj_t *scr = lv_scr_act();
+    lv_obj_t *scr       = lv_scr_act();
     ui_stat_edit_screen = Ui_CreateScreen(scr);
 
     /* Title row */
@@ -135,7 +135,7 @@ void Stat_InitEdit(void)
     lv_obj_set_pos(stat_edit_title_lbl, 4, 4);
     lv_obj_set_style_text_font(stat_edit_title_lbl, &jetbrains_mono_24, 0);
     lv_obj_set_style_text_color(stat_edit_title_lbl,
-        lv_color_hex(COLOR_WHITE), 0);
+                                lv_color_hex(COLOR_WHITE), 0);
     lv_label_set_text(stat_edit_title_lbl, "L1  X           Y");
 
     /* Visible data rows */
@@ -144,7 +144,7 @@ void Stat_InitEdit(void)
         lv_obj_set_pos(stat_edit_row_labels[i], 4, 34 + i * 30);
         lv_obj_set_style_text_font(stat_edit_row_labels[i], &jetbrains_mono_24, 0);
         lv_obj_set_style_text_color(stat_edit_row_labels[i],
-            lv_color_hex(COLOR_WHITE), 0);
+                                    lv_color_hex(COLOR_WHITE), 0);
         lv_label_set_text(stat_edit_row_labels[i], "");
     }
 
@@ -153,7 +153,7 @@ void Stat_InitEdit(void)
     lv_obj_set_pos(stat_edit_up_lbl, 4, 34);
     lv_obj_set_style_text_font(stat_edit_up_lbl, &jetbrains_mono_24, 0);
     lv_obj_set_style_text_color(stat_edit_up_lbl,
-        lv_color_hex(COLOR_AMBER), 0);
+                                lv_color_hex(COLOR_AMBER), 0);
     lv_label_set_text(stat_edit_up_lbl, "\xE2\x86\x91");
     lv_obj_add_flag(stat_edit_up_lbl, LV_OBJ_FLAG_HIDDEN);
 
@@ -161,7 +161,7 @@ void Stat_InitEdit(void)
     lv_obj_set_pos(stat_edit_down_lbl, 4, 34 + (STAT_EDIT_VISIBLE - 1) * 30);
     lv_obj_set_style_text_font(stat_edit_down_lbl, &jetbrains_mono_24, 0);
     lv_obj_set_style_text_color(stat_edit_down_lbl,
-        lv_color_hex(COLOR_AMBER), 0);
+                                lv_color_hex(COLOR_AMBER), 0);
     lv_label_set_text(stat_edit_down_lbl, "\xE2\x86\x93");
     lv_obj_add_flag(stat_edit_down_lbl, LV_OBJ_FLAG_HIDDEN);
 }
@@ -172,26 +172,26 @@ void Stat_InitEdit(void)
 
 void Stat_UpdateEditDisplay(void)
 {
-    const StatData_t *d = Stat_GetData();
-    uint8_t total = (d->list_len < STAT_MAX_POINTS)
-                    ? d->list_len + 1u
-                    : STAT_MAX_POINTS;
+    const StatData_t *d     = Stat_GetData();
+    uint8_t           total = (d->list_len < STAT_MAX_POINTS)
+                                  ? d->list_len + 1u
+                                  : STAT_MAX_POINTS;
 
     bool more_above = (stat_edit_scroll > 0);
     bool more_below = ((int)stat_edit_scroll + STAT_EDIT_VISIBLE < (int)total);
 
     if (more_above) lv_obj_clear_flag(stat_edit_up_lbl, LV_OBJ_FLAG_HIDDEN);
-    else            lv_obj_add_flag  (stat_edit_up_lbl, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(stat_edit_up_lbl, LV_OBJ_FLAG_HIDDEN);
 
     if (more_below) lv_obj_clear_flag(stat_edit_down_lbl, LV_OBJ_FLAG_HIDDEN);
-    else            lv_obj_add_flag  (stat_edit_down_lbl, LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(stat_edit_down_lbl, LV_OBJ_FLAG_HIDDEN);
 
     for (int i = 0; i < STAT_EDIT_VISIBLE; i++) {
         int row = (int)stat_edit_scroll + i;
         if (row >= (int)total) {
             lv_label_set_text(stat_edit_row_labels[i], "");
             lv_obj_set_style_text_color(stat_edit_row_labels[i],
-                lv_color_hex(COLOR_WHITE), 0);
+                                        lv_color_hex(COLOR_WHITE), 0);
             continue;
         }
 
@@ -227,7 +227,7 @@ void Stat_UpdateEditDisplay(void)
                      row + 1, xbuf, ybuf);
 
         lv_obj_set_style_text_color(stat_edit_row_labels[i],
-            is_cursor_row ? lv_color_hex(COLOR_YELLOW) : lv_color_hex(COLOR_WHITE), 0);
+                                    is_cursor_row ? lv_color_hex(COLOR_YELLOW) : lv_color_hex(COLOR_WHITE), 0);
         lv_label_set_text(stat_edit_row_labels[i], line);
     }
 }
@@ -322,9 +322,10 @@ static void handle_stat_edit_del(void)
 /* ENTER/DOWN — advance col→row in edit mode; advance row in row-select */
 static void handle_stat_edit_enter_down(void)
 {
-    const StatData_t *d = Stat_GetData();
-    uint8_t total = (d->list_len < STAT_MAX_POINTS)
-                    ? d->list_len + 1u : STAT_MAX_POINTS;
+    const StatData_t *d     = Stat_GetData();
+    uint8_t           total = (d->list_len < STAT_MAX_POINTS)
+                                  ? d->list_len + 1u
+                                  : STAT_MAX_POINTS;
     if (stat_edit_col == 2) {
         if ((int)stat_edit_row + 1 < (int)total)
             stat_edit_row++;
@@ -338,7 +339,8 @@ static void handle_stat_edit_enter_down(void)
                 stat_edit_row++;
                 d     = Stat_GetData();
                 total = (d->list_len < STAT_MAX_POINTS)
-                        ? d->list_len + 1u : STAT_MAX_POINTS;
+                            ? d->list_len + 1u
+                            : STAT_MAX_POINTS;
                 if (stat_edit_row >= total)
                     stat_edit_row = (uint8_t)(total - 1);
             }
@@ -374,10 +376,10 @@ static void handle_stat_edit_up(void)
 
 bool Stat_HandleEditKey(Token_t t)
 {
-    const StatData_t *d = Stat_GetData();
-    uint8_t total = (d->list_len < STAT_MAX_POINTS)
-                    ? d->list_len + 1u
-                    : STAT_MAX_POINTS;
+    const StatData_t *d     = Stat_GetData();
+    uint8_t           total = (d->list_len < STAT_MAX_POINTS)
+                                  ? d->list_len + 1u
+                                  : STAT_MAX_POINTS;
 
     /* Pressing a digit/decimal/neg key while in row-select mode (col=2)
      * silently transitions to X-editing with a fresh empty buffer, matching
@@ -386,14 +388,22 @@ bool Stat_HandleEditKey(Token_t t)
     bool is_input_key = ((t >= TOKEN_0 && t <= TOKEN_9) ||
                          t == TOKEN_DECIMAL || t == TOKEN_NEG);
     if (stat_edit_col == 2 && is_input_key) {
-        stat_edit_col = 0;
-        stat_edit_len = 0;
+        stat_edit_col    = 0;
+        stat_edit_len    = 0;
         stat_edit_buf[0] = '\0';
     }
 
     switch (t) {
-    case TOKEN_0: case TOKEN_1: case TOKEN_2: case TOKEN_3: case TOKEN_4:
-    case TOKEN_5: case TOKEN_6: case TOKEN_7: case TOKEN_8: case TOKEN_9:
+    case TOKEN_0:
+    case TOKEN_1:
+    case TOKEN_2:
+    case TOKEN_3:
+    case TOKEN_4:
+    case TOKEN_5:
+    case TOKEN_6:
+    case TOKEN_7:
+    case TOKEN_8:
+    case TOKEN_9:
         if (stat_edit_append_digit(t))
             stat_edit_refresh();
         return true;
@@ -401,7 +411,10 @@ bool Stat_HandleEditKey(Token_t t)
         if (stat_edit_len < (uint8_t)(sizeof(stat_edit_buf) - 1)) {
             bool has_dot = false;
             for (uint8_t i = 0; i < stat_edit_len; i++)
-                if (stat_edit_buf[i] == '.') { has_dot = true; break; }
+                if (stat_edit_buf[i] == '.') {
+                    has_dot = true;
+                    break;
+                }
             if (!has_dot) {
                 stat_edit_buf[stat_edit_len++] = '.';
                 stat_edit_buf[stat_edit_len]   = '\0';

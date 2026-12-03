@@ -30,18 +30,18 @@
  *---------------------------------------------------------------------------*/
 
 typedef struct {
-    uint8_t  field;     /* 0=Xmin 1=Xmax 2=Xscl 3=Ymin 4=Ymax 5=Yscl 6=Xres */
-    char     buf[16];   /* In-progress edit buffer */
-    uint8_t  len;       /* Current length of buf */
-    uint8_t  cursor;    /* Insertion point within buf */
+    uint8_t field;     /* 0=Xmin 1=Xmax 2=Xscl 3=Ymin 4=Ymax 5=Yscl 6=Xres */
+    char    buf[16];   /* In-progress edit buffer */
+    uint8_t len;       /* Current length of buf */
+    uint8_t cursor;    /* Insertion point within buf */
 } RangeEditorState_t;
 
 typedef struct {
-    double    x_fact, y_fact;    /* XFact / YFact zoom multipliers (persisted) */
-    uint8_t  field;             /* 0=XFact, 1=YFact */
-    char     buf[16];           /* In-progress edit buffer */
-    uint8_t  len;
-    uint8_t  cursor;
+    double  x_fact, y_fact;    /* XFact / YFact zoom multipliers (persisted) */
+    uint8_t field;             /* 0=XFact, 1=YFact */
+    char    buf[16];           /* In-progress edit buffer */
+    uint8_t len;
+    uint8_t cursor;
 } ZoomFactorsState_t;
 
 /* A screen of numeric fields edited in place (RANGE, ZOOM FACTORS). */
@@ -52,11 +52,11 @@ typedef struct {
     uint8_t *cursor;
     uint8_t *field;              /* the field being edited */
     uint8_t (*last_field)(void);
-    void   (*load)(void);        /* buf <- the field's value */
-    void   (*commit)(void);      /* the field's value <- buf, if valid */
-    void   (*update)(void);      /* refresh display labels */
-    void   (*highlight)(void);   /* mark the current field */
-    void   (*cursor_fn)(void);   /* reposition cursor widget */
+    void (*load)(void);        /* buf <- the field's value */
+    void (*commit)(void);      /* the field's value <- buf, if valid */
+    void (*update)(void);      /* refresh display labels */
+    void (*highlight)(void);   /* mark the current field */
+    void (*cursor_fn)(void);   /* reposition cursor widget */
 } FieldEditor_t;
 
 /*---------------------------------------------------------------------------
@@ -66,16 +66,14 @@ typedef struct {
 #define RANGE_ROW_COUNT_FUNC  7
 #define RANGE_ROW_COUNT_PARAM 9
 
-static const char * const zoom_factors_names[2] = {"XFact=", "YFact="};
+static const char *const zoom_factors_names[2] = {"XFact=", "YFact="};
 
-static const char * const range_field_names_func[RANGE_ROW_COUNT_FUNC] = {
-    "Xmin=", "Xmax=", "Xscl=", "Ymin=", "Ymax=", "Yscl=", "Xres="
-};
-static const char * const range_field_names_param[RANGE_ROW_COUNT_PARAM] = {
-    "Tmin=", "Tmax=", "Tstep=", "Xmin=", "Xmax=", "Xscl=", "Ymin=", "Ymax=", "Yscl="
-};
+static const char *const range_field_names_func[RANGE_ROW_COUNT_FUNC] = {
+    "Xmin=", "Xmax=", "Xscl=", "Ymin=", "Ymax=", "Yscl=", "Xres="};
+static const char *const range_field_names_param[RANGE_ROW_COUNT_PARAM] = {
+    "Tmin=", "Tmax=", "Tstep=", "Xmin=", "Xmax=", "Xscl=", "Ymin=", "Ymax=", "Yscl="};
 /* Alias pointing to the active name set — updated when param_mode changes */
-static const char * const *range_field_names = range_field_names_func;
+static const char *const *range_field_names = range_field_names_func;
 
 /*---------------------------------------------------------------------------
  * LVGL object pointers
@@ -87,8 +85,8 @@ static lv_obj_t *ui_graph_zoom_factors_screen = NULL;
 
 /* RANGE editor labels and cursor — 9 rows max (7 func, 9 param) */
 static lv_obj_t *ui_lbl_range_rows[RANGE_ROW_COUNT_PARAM];
-static lv_obj_t *range_cursor_box    = NULL;
-static lv_obj_t *range_cursor_inner  = NULL;
+static lv_obj_t *range_cursor_box   = NULL;
+static lv_obj_t *range_cursor_inner = NULL;
 
 /* ZOOM FACTORS labels and cursor */
 static lv_obj_t *ui_lbl_zoom_factors_rows[2];
@@ -100,30 +98,30 @@ static lv_obj_t *zoom_factors_cursor_inner = NULL;
  *---------------------------------------------------------------------------*/
 
 static RangeEditorState_t s_range = {0};
-static ZoomFactorsState_t s_zf    = { .x_fact = 4.0, .y_fact = 4.0 };
+static ZoomFactorsState_t s_zf    = {.x_fact = 4.0, .y_fact = 4.0};
 
 /*---------------------------------------------------------------------------
  * Forward declarations
  *---------------------------------------------------------------------------*/
 
 static double range_field_value(uint8_t field);
-static void zoom_factors_reset(void);
-static void zoom_factors_load_field(void);
-static void zoom_factors_update_highlight(void);
+static void   zoom_factors_reset(void);
+static void   zoom_factors_load_field(void);
+static void   zoom_factors_update_highlight(void);
 
 /*---------------------------------------------------------------------------
  * Screen show/hide/visibility
  *---------------------------------------------------------------------------*/
 
-void Graph_ShowRangeScreen(void) { lv_obj_clear_flag(ui_graph_range_screen,        LV_OBJ_FLAG_HIDDEN); }
-void Graph_HideRangeScreen(void) { lv_obj_add_flag(ui_graph_range_screen,          LV_OBJ_FLAG_HIDDEN); }
+void Graph_ShowRangeScreen(void) { lv_obj_clear_flag(ui_graph_range_screen, LV_OBJ_FLAG_HIDDEN); }
+void Graph_HideRangeScreen(void) { lv_obj_add_flag(ui_graph_range_screen, LV_OBJ_FLAG_HIDDEN); }
 bool Graph_IsRangeScreenVisible(void)
 {
     return ui_graph_range_screen != NULL &&
            !lv_obj_has_flag(ui_graph_range_screen, LV_OBJ_FLAG_HIDDEN);
 }
 void Graph_ShowZoomFactorsScreen(void) { lv_obj_clear_flag(ui_graph_zoom_factors_screen, LV_OBJ_FLAG_HIDDEN); }
-void Graph_HideZoomFactorsScreen(void) { lv_obj_add_flag(ui_graph_zoom_factors_screen,   LV_OBJ_FLAG_HIDDEN); }
+void Graph_HideZoomFactorsScreen(void) { lv_obj_add_flag(ui_graph_zoom_factors_screen, LV_OBJ_FLAG_HIDDEN); }
 bool Graph_IsZoomFactorsScreenVisible(void)
 {
     return ui_graph_zoom_factors_screen != NULL &&
@@ -140,7 +138,7 @@ static void ui_init_range_screen(lv_obj_t *parent)
     lv_obj_set_size(ui_graph_range_screen, DISPLAY_W, DISPLAY_H);
     lv_obj_set_pos(ui_graph_range_screen, 0, 0);
     lv_obj_set_style_bg_color(ui_graph_range_screen,
-                               lv_color_hex(COLOR_BLACK), 0);
+                              lv_color_hex(COLOR_BLACK), 0);
     lv_obj_set_style_border_width(ui_graph_range_screen, 0, 0);
     lv_obj_set_style_pad_all(ui_graph_range_screen, 0, 0);
     lv_obj_clear_flag(ui_graph_range_screen, LV_OBJ_FLAG_SCROLLABLE);
@@ -150,7 +148,7 @@ static void ui_init_range_screen(lv_obj_t *parent)
     lv_obj_set_pos(lbl_range_title, 4, 4);
     lv_obj_set_style_text_font(lbl_range_title, &jetbrains_mono_24, 0);
     lv_obj_set_style_text_color(lbl_range_title,
-                                 lv_color_hex(COLOR_WHITE), 0);
+                                lv_color_hex(COLOR_WHITE), 0);
     lv_label_set_text(lbl_range_title, "RANGE");
 
     for (int i = 0; i < RANGE_ROW_COUNT_PARAM; i++) {
@@ -158,7 +156,7 @@ static void ui_init_range_screen(lv_obj_t *parent)
         lv_obj_set_pos(ui_lbl_range_rows[i], 4, 30 + i * 30);
         lv_obj_set_style_text_font(ui_lbl_range_rows[i], &jetbrains_mono_24, 0);
         lv_obj_set_style_text_color(ui_lbl_range_rows[i],
-                                     lv_color_hex(COLOR_WHITE), 0);
+                                    lv_color_hex(COLOR_WHITE), 0);
         /* Rows 7-8 start off hidden (only visible in parametric mode) */
         if (i >= RANGE_ROW_COUNT_FUNC)
             lv_obj_add_flag(ui_lbl_range_rows[i], LV_OBJ_FLAG_HIDDEN);
@@ -195,7 +193,7 @@ static void ui_init_zoom_factors_screen(lv_obj_t *parent)
     }
 
     Ui_CreateCursorBox(ui_graph_zoom_factors_screen, true,
-                      &zoom_factors_cursor_box, &zoom_factors_cursor_inner);
+                       &zoom_factors_cursor_box, &zoom_factors_cursor_inner);
 }
 
 void Range_Init(lv_obj_t *parent)
@@ -216,8 +214,8 @@ static uint8_t range_field_max(void)
 static void range_sync_names(void)
 {
     /* Update the alias and show/hide extra rows to match current mode */
-    bool param = Graph_GetState()->param_mode;
-    range_field_names = param ? range_field_names_param : range_field_names_func;
+    bool param         = Graph_GetState()->param_mode;
+    range_field_names  = param ? range_field_names_param : range_field_names_func;
     uint8_t show_count = param ? RANGE_ROW_COUNT_PARAM : RANGE_ROW_COUNT_FUNC;
     for (int i = 0; i < RANGE_ROW_COUNT_PARAM; i++) {
         if (ui_lbl_range_rows[i] == NULL) continue;
@@ -230,10 +228,10 @@ static void range_sync_names(void)
 
 static void range_field_reset(void)
 {
-    s_range.field   = 0;
-    s_range.len     = 0;
-    s_range.buf[0]  = '\0';
-    s_range.cursor  = 0;
+    s_range.field  = 0;
+    s_range.len    = 0;
+    s_range.buf[0] = '\0';
+    s_range.cursor = 0;
 }
 
 static double range_field_value(uint8_t field)
@@ -255,8 +253,7 @@ static double range_field_value(uint8_t field)
         double vals[RANGE_ROW_COUNT_FUNC] = {
             gs->x_min, gs->x_max, gs->x_scl,
             gs->y_min, gs->y_max, gs->y_scl,
-            gs->x_res
-        };
+            gs->x_res};
         if (field < RANGE_ROW_COUNT_FUNC) return vals[field];
     }
     return 0.0;
@@ -273,29 +270,42 @@ static void range_commit_field(void)
 {
     if (s_range.len == 0)
         return;
-    double val = strtod(s_range.buf, NULL);
-    const GraphState_t *gs = Graph_GetState();
+    double              val = strtod(s_range.buf, NULL);
+    const GraphState_t *gs  = Graph_GetState();
     if (gs->param_mode) {
         switch (s_range.field) {
         case 0: Graph_SetParamWindow(val, gs->t_max, gs->t_step); break;
         case 1: Graph_SetParamWindow(gs->t_min, val, gs->t_step); break;
-        case 2: if (val > 0.0) Graph_SetParamWindow(gs->t_min, gs->t_max, val); break;
+        case 2:
+            if (val > 0.0) Graph_SetParamWindow(gs->t_min, gs->t_max, val);
+            break;
         case 3: Graph_SetWindow(val, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 4: Graph_SetWindow(gs->x_min, val, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 5: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res); break;
+        case 5:
+            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res);
+            break;
         case 6: Graph_SetWindow(gs->x_min, gs->x_max, val, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 7: Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, val, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 8: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res); break;
+        case 8:
+            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res);
+            break;
         }
     } else {
         switch (s_range.field) {
         case 0: Graph_SetWindow(val, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 1: Graph_SetWindow(gs->x_min, val, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 2: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res); break;
+        case 2:
+            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res);
+            break;
         case 3: Graph_SetWindow(gs->x_min, gs->x_max, val, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 4: Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, val, gs->x_scl, gs->y_scl, gs->x_res); break;
-        case 5: if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res); break;
-        case 6: { int32_t iv = (int32_t)val; if (iv >= 1 && iv <= 8) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, (double)iv); } break;
+        case 5:
+            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res);
+            break;
+        case 6: {
+            int32_t iv = (int32_t)val;
+            if (iv >= 1 && iv <= 8) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, (double)iv);
+        } break;
         }
     }
 }
@@ -307,9 +317,9 @@ static void range_update_highlight(void)
         lv_obj_t *lbl = ui_lbl_range_rows[i];
         if (lbl == NULL) continue;
         lv_obj_set_style_text_color(lbl,
-            (i == s_range.field) ? lv_color_hex(COLOR_YELLOW)
-                                 : lv_color_hex(COLOR_WHITE),
-            0);
+                                    (i == s_range.field) ? lv_color_hex(COLOR_YELLOW)
+                                                         : lv_color_hex(COLOR_WHITE),
+                                    0);
     }
 }
 
@@ -320,8 +330,8 @@ static void range_update_highlight(void)
 void Range_UpdateDisplay(void)
 {
     uint8_t count = Graph_GetState()->param_mode ? RANGE_ROW_COUNT_PARAM : RANGE_ROW_COUNT_FUNC;
-    char row_buf[32];
-    char val_buf[16];
+    char    row_buf[32];
+    char    val_buf[16];
     for (int i = 0; i < count; i++) {
         if (ui_lbl_range_rows[i] == NULL) continue;
         if (i == (int)s_range.field && s_range.len > 0) {
@@ -339,11 +349,10 @@ void Range_UpdateDisplay(void)
 void Range_UpdateCursor(void)
 {
     if (range_cursor_box == NULL || ui_lbl_range_rows[s_range.field] == NULL) return;
-    uint32_t char_pos = (uint32_t)strlen(range_field_names[s_range.field])
-                      + s_range.cursor;
+    uint32_t char_pos = (uint32_t)strlen(range_field_names[s_range.field]) + s_range.cursor;
     Ui_RenderCursor(range_cursor_box, range_cursor_inner,
-                  ui_lbl_range_rows[s_range.field], char_pos,
-                  Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+                    ui_lbl_range_rows[s_range.field], char_pos,
+                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
 /*---------------------------------------------------------------------------
@@ -387,7 +396,7 @@ static void zoom_factors_commit_field(void)
     double val = strtod(s_zf.buf, NULL);
     if (val < 1.0) return;
     if (s_zf.field == 0) s_zf.x_fact = val;
-    else                 s_zf.y_fact = val;
+    else s_zf.y_fact = val;
 }
 
 static void zoom_factors_update_highlight(void)
@@ -395,9 +404,9 @@ static void zoom_factors_update_highlight(void)
     for (int i = 0; i < 2; i++) {
         if (ui_lbl_zoom_factors_rows[i] == NULL) continue;
         lv_obj_set_style_text_color(ui_lbl_zoom_factors_rows[i],
-            (i == (int)s_zf.field) ? lv_color_hex(COLOR_YELLOW)
-                                   : lv_color_hex(COLOR_WHITE),
-            0);
+                                    (i == (int)s_zf.field) ? lv_color_hex(COLOR_YELLOW)
+                                                           : lv_color_hex(COLOR_WHITE),
+                                    0);
     }
 }
 
@@ -407,8 +416,8 @@ static void zoom_factors_update_highlight(void)
 
 void ZoomFactors_UpdateDisplay(void)
 {
-    char buf[32];
-    double vals[2] = { s_zf.x_fact, s_zf.y_fact };
+    char   buf[32];
+    double vals[2] = {s_zf.x_fact, s_zf.y_fact};
     for (int i = 0; i < 2; i++) {
         if (ui_lbl_zoom_factors_rows[i] == NULL) continue;
         if (i == (int)s_zf.field && s_zf.len > 0) {
@@ -426,11 +435,10 @@ void ZoomFactors_UpdateCursor(void)
 {
     if (zoom_factors_cursor_box == NULL) return;
     if (ui_lbl_zoom_factors_rows[s_zf.field] == NULL) return;
-    uint32_t char_pos = (uint32_t)strlen(zoom_factors_names[s_zf.field])
-                      + s_zf.cursor;
+    uint32_t char_pos = (uint32_t)strlen(zoom_factors_names[s_zf.field]) + s_zf.cursor;
     Ui_RenderCursor(zoom_factors_cursor_box, zoom_factors_cursor_inner,
-                  ui_lbl_zoom_factors_rows[s_zf.field], char_pos,
-                  Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+                    ui_lbl_zoom_factors_rows[s_zf.field], char_pos,
+                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
 /*---------------------------------------------------------------------------
@@ -471,15 +479,17 @@ void ZoomFactors_Set(double x_fact, double y_fact)
  * Returns true if the token was consumed, false for any other token. */
 static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
 {
-    char    *buf    = fe->buf;
-    uint8_t *len    = fe->len;
-    uint8_t *cursor = fe->cursor;
-    bool display_dirty = true;
-    char ch = 0;
+    char    *buf           = fe->buf;
+    uint8_t *len           = fe->len;
+    uint8_t *cursor        = fe->cursor;
+    bool     display_dirty = true;
+    char     ch            = 0;
 
     switch (t) {
     case TOKEN_0 ... TOKEN_9: ch = (char)('0' + (t - TOKEN_0)); break;
-    case TOKEN_DECIMAL:       if (strchr(buf, '.') == NULL) ch = '.'; break;
+    case TOKEN_DECIMAL:
+        if (strchr(buf, '.') == NULL) ch = '.';
+        break;
     case TOKEN_DEL:
         if (*cursor == 0) return true;
         memmove(&buf[*cursor - 1], &buf[*cursor], *len - *cursor + 1u);
@@ -502,7 +512,9 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
         break;
     case TOKEN_CLEAR:                   /* empties the field; on an empty field the screen decides */
         if (*len == 0) return false;
-        *len = 0; *cursor = 0; buf[0] = '\0';
+        *len    = 0;
+        *cursor = 0;
+        buf[0]  = '\0';
         break;
     case TOKEN_UP:
     case TOKEN_DOWN:
@@ -547,11 +559,17 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
 static uint8_t range_last_field(void) { return range_field_max(); }
 
 static const FieldEditor_t k_range_editor = {
-    .buf = s_range.buf, .cap = sizeof(s_range.buf), .len = &s_range.len,
-    .cursor = &s_range.cursor, .field = &s_range.field,
-    .last_field = range_last_field, .load = range_load_field,
-    .commit = range_commit_field, .update = Range_UpdateDisplay,
-    .highlight = range_update_highlight, .cursor_fn = Range_UpdateCursor,
+    .buf        = s_range.buf,
+    .cap        = sizeof(s_range.buf),
+    .len        = &s_range.len,
+    .cursor     = &s_range.cursor,
+    .field      = &s_range.field,
+    .last_field = range_last_field,
+    .load       = range_load_field,
+    .commit     = range_commit_field,
+    .update     = Range_UpdateDisplay,
+    .highlight  = range_update_highlight,
+    .cursor_fn  = Range_UpdateCursor,
 };
 
 bool Range_HandleKey(Token_t t)
@@ -603,9 +621,10 @@ bool Range_HandleKey(Token_t t)
     case TOKEN_TRACE:
         range_commit_field();
         if (t == TOKEN_ZOOM) Zoom_Reset();
-        Ui_NavTo(t == TOKEN_ZOOM  ? MODE_GRAPH_ZOOM
-             : t == TOKEN_TRACE ? MODE_GRAPH_TRACE
-             : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
+        Ui_NavTo(t == TOKEN_ZOOM                ? MODE_GRAPH_ZOOM
+                 : t == TOKEN_TRACE             ? MODE_GRAPH_TRACE
+                 : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ
+                                                : MODE_GRAPH_YEQ);
         return true;
 
     default:
@@ -620,11 +639,17 @@ bool Range_HandleKey(Token_t t)
 static uint8_t zoom_factors_last_field(void) { return 1; }
 
 static const FieldEditor_t k_zoom_factors_editor = {
-    .buf = s_zf.buf, .cap = sizeof(s_zf.buf), .len = &s_zf.len,
-    .cursor = &s_zf.cursor, .field = &s_zf.field,
-    .last_field = zoom_factors_last_field, .load = zoom_factors_load_field,
-    .commit = zoom_factors_commit_field, .update = ZoomFactors_UpdateDisplay,
-    .highlight = zoom_factors_update_highlight, .cursor_fn = ZoomFactors_UpdateCursor,
+    .buf        = s_zf.buf,
+    .cap        = sizeof(s_zf.buf),
+    .len        = &s_zf.len,
+    .cursor     = &s_zf.cursor,
+    .field      = &s_zf.field,
+    .last_field = zoom_factors_last_field,
+    .load       = zoom_factors_load_field,
+    .commit     = zoom_factors_commit_field,
+    .update     = ZoomFactors_UpdateDisplay,
+    .highlight  = zoom_factors_update_highlight,
+    .cursor_fn  = ZoomFactors_UpdateCursor,
 };
 
 bool ZoomFactors_HandleKey(Token_t t)
@@ -651,10 +676,11 @@ bool ZoomFactors_HandleKey(Token_t t)
     case TOKEN_TRACE:
         zoom_factors_commit_field();
         zoom_factors_reset();
-        Ui_NavTo(t == TOKEN_RANGE ? MODE_GRAPH_RANGE
-             : t == TOKEN_GRAPH ? MODE_GRAPH_FREE_CURSOR
-             : t == TOKEN_TRACE ? MODE_GRAPH_TRACE
-             : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
+        Ui_NavTo(t == TOKEN_RANGE               ? MODE_GRAPH_RANGE
+                 : t == TOKEN_GRAPH             ? MODE_GRAPH_FREE_CURSOR
+                 : t == TOKEN_TRACE             ? MODE_GRAPH_TRACE
+                 : Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ
+                                                : MODE_GRAPH_YEQ);
         return true;
 
     default:

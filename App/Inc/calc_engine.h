@@ -21,13 +21,13 @@
  * Constants
  *--------------------------------------------------------------------------*/
 
-#define CALC_MAX_TOKENS     64
-#define CALC_MAX_STACK      32
-#define CALC_EXPR_MAX_LEN   64
+#define CALC_MAX_TOKENS   64
+#define CALC_MAX_STACK    32
+#define CALC_EXPR_MAX_LEN 64
 
 /* Matrix dimensions */
-#define CALC_MATRIX_MAX_DIM  6  /* Maximum 6×6; actual size stored in rows/cols */
-#define CALC_MATRIX_COUNT    4  /* [A]=0 [B]=1 [C]=2 ANS=3 — ANS (index 3) is transient; not persisted to FLASH */
+#define CALC_MATRIX_MAX_DIM 6  /* Maximum 6×6; actual size stored in rows/cols */
+#define CALC_MATRIX_COUNT   4  /* [A]=0 [B]=1 [C]=2 ANS=3 — ANS (index 3) is transient; not persisted to FLASH */
 
 /*---------------------------------------------------------------------------
  * Types
@@ -35,7 +35,7 @@
 
 /** Up-to-6×6 double matrix — shared between calc_engine and calculator_core. */
 typedef struct {
-    double   data[CALC_MATRIX_MAX_DIM][CALC_MATRIX_MAX_DIM];
+    double  data[CALC_MATRIX_MAX_DIM][CALC_MATRIX_MAX_DIM];
     uint8_t rows;
     uint8_t cols;
 } CalcMatrix_t;
@@ -150,7 +150,7 @@ typedef enum {
 
 typedef struct {
     MathTokenType_t type;
-    double           value;  /* Only used when type == MATH_NUMBER */
+    double          value;  /* Only used when type == MATH_NUMBER */
 } MathToken_t;
 
 /**
@@ -165,7 +165,7 @@ typedef struct {
 } GraphEquation_t;
 
 typedef struct {
-    double       value;          /* Computed scalar result */
+    double      value;          /* Computed scalar result */
     CalcError_t error;          /* Error code, CALC_OK if successful */
     char        error_msg[24];  /* Human readable error string */
     bool        has_matrix;     /* True if result is a matrix, not a scalar */
@@ -195,8 +195,8 @@ typedef struct {
  * Calculator context
  *--------------------------------------------------------------------------*/
 
-#define CALC_VAR_COUNT  27   /* A–Z, then θ */
-#define CALC_VAR_THETA  26
+#define CALC_VAR_COUNT 27   /* A–Z, then θ */
+#define CALC_VAR_THETA 26
 
 /**
  * @brief Everything an evaluation reads or writes: the user's variables and
@@ -214,16 +214,16 @@ typedef struct {
     double       ans;                            /* scalar, or the matrix index when ans_is_matrix */
     bool         ans_is_matrix;
 
-    bool         degrees;                        /* MODE: Deg (true) or Rad */
-    uint8_t      decimal_mode;                   /* MODE: 0 Float, 1..10 Fix 0..9 */
-    uint8_t      notation;                       /* MODE: 0 Normal, 1 Sci, 2 Eng */
+    bool    degrees;                        /* MODE: Deg (true) or Rad */
+    uint8_t decimal_mode;                   /* MODE: 0 Float, 1..10 Fix 0..9 */
+    uint8_t notation;                       /* MODE: 0 Normal, 1 Sci, 2 Eng */
 
     const char (*y_equations)[64];               /* Y₁..Y₄ text for Y references, or NULL */
-    uint8_t      y_count;
-    double     (*stat_x)(int n);                 /* {x}(n), 1-based, or NULL */
-    double     (*stat_y)(int n);                 /* {y}(n), 1-based, or NULL */
-    int        (*stat_len)(void);
-    bool       (*stat_set)(bool y_list, int n, double value);  /* →{x}(n), →{y}(n); false if n is out of range */
+    uint8_t y_count;
+    double (*stat_x)(int n);                 /* {x}(n), 1-based, or NULL */
+    double (*stat_y)(int n);                 /* {y}(n), 1-based, or NULL */
+    int (*stat_len)(void);
+    bool (*stat_set)(bool y_list, int n, double value);  /* →{x}(n), →{y}(n); false if n is out of range */
 
     /* Engine workspace, not state: kept here so an evaluation needs little stack. */
     uint8_t      y_depth;

@@ -22,8 +22,8 @@ static const struct {
     uint32_t addr;
     uint32_t sector;
 } k_store[PLATFORM_STORE_COUNT] = {
-    [PLATFORM_STORE_STATE]    = { 0x080E0000u, FLASH_SECTOR_11 },
-    [PLATFORM_STORE_PROGRAMS] = { 0x08100000u, FLASH_SECTOR_12 },
+    [PLATFORM_STORE_STATE]    = {0x080E0000u, FLASH_SECTOR_11},
+    [PLATFORM_STORE_PROGRAMS] = {0x08100000u, FLASH_SECTOR_12},
 };
 
 const void *Platform_StoreRead(PlatformStore_t store)
@@ -33,9 +33,8 @@ const void *Platform_StoreRead(PlatformStore_t store)
 
 /* Erase and program run from RAM: the CPU cannot fetch from FLASH while a
  * sector of the same bank is being erased. */
-__attribute__((section(".RamFunc")))
-static void flash_erase_and_write(uint32_t addr, uint32_t sector,
-                                  const uint32_t *words, size_t n_words)
+__attribute__((section(".RamFunc"))) static void flash_erase_and_write(uint32_t addr, uint32_t sector,
+                                                                       const uint32_t *words, size_t n_words)
 {
     FLASH_EraseInitTypeDef e = {
         .TypeErase    = FLASH_TYPEERASE_SECTORS,

@@ -20,7 +20,7 @@
 #include "app_common.h"  /* CalcMode_t */
 #include "expr_util.h"   /* ExprBuffer_t, MAX_EXPR_LEN */
 
-#  include "lvgl.h"
+#include "lvgl.h"
 
 /*---------------------------------------------------------------------------
  * Lifecycle
@@ -62,7 +62,7 @@ void ExprEditor_SetCursorVisible(bool v);
  *---------------------------------------------------------------------------*/
 
 void ExprEditor_CursorUpdate(lv_obj_t *row_label, uint32_t char_pos,
-                              CalcMode_t mode, bool insert_mode);
+                             CalcMode_t mode, bool insert_mode);
 void ExprEditor_CursorHide(void);
 
 /*---------------------------------------------------------------------------

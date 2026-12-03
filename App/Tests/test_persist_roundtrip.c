@@ -56,7 +56,7 @@ static void fill_block(PersistBlock_t *b)
     b->mode.committed[1] = 0;  /* Float */
     b->mode.committed[2] = 1;  /* Degree */
     b->mode.committed[6] = 1;  /* Grid on (stored in committed for MODE row 6) */
-    b->mode.grid_on = 1;
+    b->mode.grid_on      = 1;
 
     /* Graph section */
     b->graph.zoom_x_fact = 4.0;
@@ -66,24 +66,29 @@ static void fill_block(PersistBlock_t *b)
     strncpy(b->graph.equations[1], "cos(X)", 63);
 
     b->graph.x_min = -10.0;
-    b->graph.x_max =  10.0;
-    b->graph.y_min =  -6.5;
-    b->graph.y_max =   6.5;
-    b->graph.x_scl =   1.0;
-    b->graph.y_scl =   1.0;
-    b->graph.x_res =   1.0;
+    b->graph.x_max = 10.0;
+    b->graph.y_min = -6.5;
+    b->graph.y_max = 6.5;
+    b->graph.x_scl = 1.0;
+    b->graph.y_scl = 1.0;
+    b->graph.x_res = 1.0;
 
     /* Matrix section: [A] 2×2 identity, [B] 3×3 sequential, [C] 1×1 */
-    b->matrix.rows[0] = 2;  b->matrix.cols[0] = 2;
-    b->matrix.data[0][0] = 1.0; b->matrix.data[0][1] = 0.0;
-    b->matrix.data[0][2] = 0.0; b->matrix.data[0][3] = 1.0;
+    b->matrix.rows[0]    = 2;
+    b->matrix.cols[0]    = 2;
+    b->matrix.data[0][0] = 1.0;
+    b->matrix.data[0][1] = 0.0;
+    b->matrix.data[0][2] = 0.0;
+    b->matrix.data[0][3] = 1.0;
 
-    b->matrix.rows[1] = 3;  b->matrix.cols[1] = 3;
+    b->matrix.rows[1] = 3;
+    b->matrix.cols[1] = 3;
     for (int r = 0; r < 3; r++)
         for (int c = 0; c < 3; c++)
             b->matrix.data[1][r * CALC_MATRIX_MAX_DIM + c] = (double)(r * 3 + c + 1);
 
-    b->matrix.rows[2] = 1;  b->matrix.cols[2] = 1;
+    b->matrix.rows[2]    = 1;
+    b->matrix.cols[2]    = 1;
     b->matrix.data[2][0] = 7.0;
 
     /* Stamp checksum last */
@@ -96,7 +101,6 @@ static void fill_block(PersistBlock_t *b)
 
 static void test_checksum_stability(void)
 {
-
     PersistBlock_t b;
     fill_block(&b);
     uint32_t c1 = Persist_Checksum(&b);
@@ -104,8 +108,8 @@ static void test_checksum_stability(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(c2, c1, "checksum is deterministic");
 
     /* Changing one field changes the checksum */
-    double old = b.ans;
-    b.ans = old + 1.0;
+    double old  = b.ans;
+    b.ans       = old + 1.0;
     uint32_t c3 = Persist_Checksum(&b);
     TEST_ASSERT_FALSE_MESSAGE(c3 == c1, "checksum changes when ans changes");
     b.ans = old;  /* restore */
@@ -117,7 +121,6 @@ static void test_checksum_stability(void)
 
 static void test_validate_valid(void)
 {
-
     PersistBlock_t b;
     fill_block(&b);
     TEST_ASSERT_TRUE_MESSAGE(Persist_Validate(&b), "valid block passes");
@@ -134,7 +137,6 @@ static void test_validate_valid(void)
 
 static void test_validate_invalid(void)
 {
-
     PersistBlock_t b;
 
     /* Wrong magic */
@@ -172,7 +174,6 @@ static void test_validate_invalid(void)
 
 static void test_field_roundtrip(void)
 {
-
     PersistBlock_t b;
     fill_block(&b);
     TEST_ASSERT_TRUE_MESSAGE(Persist_Validate(&b), "block validates before field checks");
@@ -221,7 +222,6 @@ static void test_field_roundtrip(void)
 
 static void test_block_properties(void)
 {
-
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, sizeof(PersistBlock_t) % 8, "PersistBlock_t size multiple of 8");
     /* Saved with a static buffer, but keep it well inside one 16 KB sector
      * so the H743 port has room to choose. */
@@ -235,12 +235,11 @@ static void test_block_properties(void)
  * (The old XOR checksum missed two flips of the same bit in different words.) */
 static void test_every_bit_flip_detected(void)
 {
-
     static PersistBlock_t b;
     fill_block(&b);
-    uint8_t *bytes = (uint8_t *)&b;
-    size_t n = offsetof(PersistBlock_t, checksum);
-    int missed = 0;
+    uint8_t *bytes  = (uint8_t *)&b;
+    size_t   n      = offsetof(PersistBlock_t, checksum);
+    int      missed = 0;
     for (size_t i = 0; i < n; i++) {
         uint8_t bit = (uint8_t)(1u << (i % 8));
         bytes[i] ^= bit;
@@ -250,7 +249,8 @@ static void test_every_bit_flip_detected(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, missed, "no undetected single-bit flips");
 
     /* Two flips of the same bit, 4 bytes apart: invisible to an XOR of words */
-    bytes[100] ^= 0x01; bytes[104] ^= 0x01;
+    bytes[100] ^= 0x01;
+    bytes[104] ^= 0x01;
     TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "paired same-bit flips detected");
 }
 
@@ -273,7 +273,7 @@ static void test_interrupted_and_old_saves_rejected(void)
     }
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, accepted, "no partially written block is accepted");
 
-    b = good;
+    b          = good;
     b.version  = 9;
     b.checksum = Persist_Checksum(&b);
     TEST_ASSERT_FALSE_MESSAGE(Persist_Validate(&b), "version 9 block rejected");
@@ -290,7 +290,9 @@ static void test_state_survives_power_cycle(void)
     strcpy(Graph_GetEquationBuf(0), "X^2");
     Graph_SetWindow(-5, 5, -2, 8, 1, 1, 1);
     CalcMatrix_t *b = &CalcState_Get()->matrices[1];
-    b->rows = 2; b->cols = 2; b->data[1][1] = 7.0;
+    b->rows         = 2;
+    b->cols         = 2;
+    b->data[1][1]   = 7.0;
     TEST_ASSERT_EQUAL_INT(1, CalcState_Get()->notation);
 
     static PersistBlock_t block;
@@ -298,12 +300,14 @@ static void test_state_survives_power_cycle(void)
     TEST_ASSERT_TRUE(Persist_Save(&block));
 
     /* Power off: the live state is gone */
-    CalcState_Get()->vars[0] = 0;
+    CalcState_Get()->vars[0]  = 0;
     CalcState_Get()->notation = 0;
     UiMode_SetRow(0, 0);
     Graph_GetEquationBuf(0)[0] = '\0';
     Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
-    b->rows = 0; b->cols = 0; b->data[1][1] = 0;
+    b->rows       = 0;
+    b->cols       = 0;
+    b->data[1][1] = 0;
 
     const PersistBlock_t *saved = Persist_Load();
     TEST_ASSERT_NOT_NULL(saved);
@@ -348,7 +352,10 @@ static void test_reset_restores_defaults(void)
 void setUp(void)
 {
     static bool booted;
-    if (!booted) { UiTest_Start(); booted = true; }
+    if (!booted) {
+        UiTest_Start();
+        booted = true;
+    }
 }
 
 void tearDown(void) {}

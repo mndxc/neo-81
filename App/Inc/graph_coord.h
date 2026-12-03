@@ -11,7 +11,7 @@
 #include <math.h>
 #include <stdint.h>
 
-#define GRAPH_COORD_MIN_RANGE  1e-9  /* degenerate range guard — below double resolution */
+#define GRAPH_COORD_MIN_RANGE 1e-9  /* degenerate range guard — below double resolution */
 
 /* Pixel coordinates far off screen are clamped before the cast: converting a
  * double outside int32_t range is undefined behaviour (Y = tan X near an
@@ -21,7 +21,7 @@
 static inline int32_t GraphCoord_ToPx(double v)
 {
     if (!(v > -GRAPH_COORD_PX_LIMIT)) return (int32_t)-GRAPH_COORD_PX_LIMIT;  /* also NaN */
-    if (v > GRAPH_COORD_PX_LIMIT)     return (int32_t)GRAPH_COORD_PX_LIMIT;
+    if (v > GRAPH_COORD_PX_LIMIT) return (int32_t)GRAPH_COORD_PX_LIMIT;
     return (int32_t)v;
 }
 
@@ -43,14 +43,14 @@ static inline double graph_coord_px_to_math_x(const GraphState_t *s, int32_t px)
 {
     return s->x_min +
            (double)px / (double)(GRAPH_W - 1) *
-           (s->x_max - s->x_min);
+               (s->x_max - s->x_min);
 }
 
 static inline double graph_coord_px_to_math_y(const GraphState_t *s, int32_t py)
 {
     return s->y_max -
            (double)py / (double)(GRAPH_H - 1) *
-           (s->y_max - s->y_min);
+               (s->y_max - s->y_min);
 }
 
 #endif /* GRAPH_COORD_H */

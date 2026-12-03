@@ -25,34 +25,40 @@
  *   - NOT tested: window_size > total_items (all items visible, scroll always 0).         */
 static void test_move_up(void)
 {
-
     MenuState_t s;
 
     /* At top (cursor=0, scroll=0): nothing changes */
-    s.cursor = 0; s.scroll = 0; s.tab = 0; s.return_mode = MODE_NORMAL;
+    s.cursor      = 0;
+    s.scroll      = 0;
+    s.tab         = 0;
+    s.return_mode = MODE_NORMAL;
     MenuState_MoveUp(&s, 5, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "MoveUp at top: cursor stays 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "MoveUp at top: scroll stays 0");
 
     /* cursor > 0: cursor decrements, scroll unchanged */
-    s.cursor = 2; s.scroll = 0;
+    s.cursor = 2;
+    s.scroll = 0;
     MenuState_MoveUp(&s, 5, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, s.cursor, "MoveUp cursor>0: cursor--");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "MoveUp cursor>0: scroll unchanged");
 
     /* cursor = 0, scroll > 0: scroll decrements */
-    s.cursor = 0; s.scroll = 3;
+    s.cursor = 0;
+    s.scroll = 3;
     MenuState_MoveUp(&s, 10, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "MoveUp scroll>0: cursor stays 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, s.scroll, "MoveUp scroll>0: scroll--");
 
     /* cursor = 0, scroll = 1 → scroll hits 0 */
-    s.cursor = 0; s.scroll = 1;
+    s.cursor = 0;
+    s.scroll = 1;
     MenuState_MoveUp(&s, 10, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "MoveUp scroll=1: scroll becomes 0");
 
     /* Single-item list at top: no movement */
-    s.cursor = 0; s.scroll = 0;
+    s.cursor = 0;
+    s.scroll = 0;
     MenuState_MoveUp(&s, 1, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "MoveUp single-item: cursor stays 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "MoveUp single-item: scroll stays 0");
@@ -70,35 +76,41 @@ static void test_move_up(void)
  *   - NOT tested: list where total == window_size (scroll stays 0 throughout).            */
 static void test_move_down(void)
 {
-
     MenuState_t s;
 
     /* At last item: nothing changes */
-    s.cursor = 2; s.scroll = 2; s.tab = 0; s.return_mode = MODE_NORMAL;
+    s.cursor      = 2;
+    s.scroll      = 2;
+    s.tab         = 0;
+    s.return_mode = MODE_NORMAL;
     MenuState_MoveDown(&s, 5, 3); /* absolute = 4 = last of 5 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, s.cursor, "MoveDown at last: cursor stays");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, s.scroll, "MoveDown at last: scroll stays");
 
     /* cursor < visible-1: cursor increments */
-    s.cursor = 0; s.scroll = 0;
+    s.cursor = 0;
+    s.scroll = 0;
     MenuState_MoveDown(&s, 5, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, s.cursor, "MoveDown cursor<visible-1: cursor++");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "MoveDown cursor<visible-1: scroll unchanged");
 
     /* cursor = visible-1 (window full): scroll increments */
-    s.cursor = 2; s.scroll = 0;
+    s.cursor = 2;
+    s.scroll = 0;
     MenuState_MoveDown(&s, 5, 3); /* absolute=2, next=3 exists */
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, s.cursor, "MoveDown cursor=visible-1: cursor stays");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, s.scroll, "MoveDown cursor=visible-1: scroll++");
 
     /* Single-item list: no movement */
-    s.cursor = 0; s.scroll = 0;
+    s.cursor = 0;
+    s.scroll = 0;
     MenuState_MoveDown(&s, 1, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "MoveDown single-item: cursor stays 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "MoveDown single-item: scroll stays 0");
 
     /* Exactly 2 items, visible=3: cursor goes 0→1, then stops */
-    s.cursor = 0; s.scroll = 0;
+    s.cursor = 0;
+    s.scroll = 0;
     MenuState_MoveDown(&s, 2, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, s.cursor, "MoveDown 2-item: cursor becomes 1");
     MenuState_MoveDown(&s, 2, 3);
@@ -117,7 +129,6 @@ static void test_move_down(void)
  *   - NOT tested: total=0 edge case.                                                      */
 static void test_digit_to_index(void)
 {
-
     /* TOKEN_1..TOKEN_9 map to 0..8 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, MenuState_DigitToIndex(TOKEN_1, 10), "TOKEN_1 -> 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, MenuState_DigitToIndex(TOKEN_5, 10), "TOKEN_5 -> 4");
@@ -132,10 +143,10 @@ static void test_digit_to_index(void)
 
     /* Non-digit tokens return -1 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, MenuState_DigitToIndex(TOKEN_ENTER, 10), "TOKEN_ENTER -> -1");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, MenuState_DigitToIndex(TOKEN_UP,    10), "TOKEN_UP -> -1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, MenuState_DigitToIndex(TOKEN_UP, 10), "TOKEN_UP -> -1");
 
     /* Edge: exactly at boundary */
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, MenuState_DigitToIndex(TOKEN_3, 3),  "TOKEN_3 with total=3 -> 2");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, MenuState_DigitToIndex(TOKEN_3, 3), "TOKEN_3 with total=3 -> 2");
     TEST_ASSERT_EQUAL_INT_MESSAGE(-1, MenuState_DigitToIndex(TOKEN_4, 3), "TOKEN_4 with total=3 -> -1");
 }
 
@@ -149,16 +160,18 @@ static void test_digit_to_index(void)
  *   - NOT tested: overflow when scroll+cursor wraps a uint8_t.                            */
 static void test_absolute_index(void)
 {
-
     MenuState_t s;
 
-    s.scroll = 0; s.cursor = 0;
+    s.scroll = 0;
+    s.cursor = 0;
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, MenuState_AbsoluteIndex(&s), "scroll=0 cursor=0 -> 0");
 
-    s.scroll = 3; s.cursor = 2;
+    s.scroll = 3;
+    s.cursor = 2;
     TEST_ASSERT_EQUAL_INT_MESSAGE(5, MenuState_AbsoluteIndex(&s), "scroll=3 cursor=2 -> 5");
 
-    s.scroll = 7; s.cursor = 0;
+    s.scroll = 7;
+    s.cursor = 0;
     TEST_ASSERT_EQUAL_INT_MESSAGE(7, MenuState_AbsoluteIndex(&s), "scroll=7 cursor=0 -> 7");
 }
 

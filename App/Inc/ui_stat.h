@@ -18,7 +18,7 @@
  *---------------------------------------------------------------------------*/
 
 /** Returns a read-only pointer to the current stat data list. */
-const StatData_t    *Stat_GetData(void);
+const StatData_t *Stat_GetData(void);
 
 /** Returns a read-only pointer to the last computed stat results. */
 const StatResults_t *Stat_GetResults(void);
@@ -68,7 +68,7 @@ void Stat_UpdateResultsDisplay(void);
 void Stat_EditOpen(void);
 
 /** Initialises STAT menu state and shows the screen. Called under Platform_LvglLock(). */
-void       Stat_MenuOpen(CalcMode_t return_to);
+void Stat_MenuOpen(CalcMode_t return_to);
 
 /** Resets STAT menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Stat_MenuClose(void);

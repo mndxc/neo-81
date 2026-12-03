@@ -78,9 +78,9 @@ uint16_t *Platform_GraphFrame(PlatformFrame_t frame);
 
 /** Place a large, CPU-only variable in the device's fast core-coupled RAM. */
 #if defined(__arm__)
-#  define PLATFORM_FAST_RAM __attribute__((section(".ccmram")))
+#define PLATFORM_FAST_RAM __attribute__((section(".ccmram")))
 #else
-#  define PLATFORM_FAST_RAM
+#define PLATFORM_FAST_RAM
 #endif
 
 #endif /* PLATFORM_H */

@@ -41,7 +41,7 @@ static CalcError_t try_parse_neg_after_pow(const char **p, TokenList_t *out, boo
     if (out->tokens[out->count - 1].type != MATH_OP_POW) return CALC_OK;
     if (!isdigit((unsigned char)(*p)[1]) && (*p)[1] != '.') return CALC_OK;
 
-    char *end;
+    char  *end;
     double val = strtod(*p, &end);
     if (end == *p) return CALC_ERR_SYNTAX;
     return emit(out, p, (size_t)(end - *p), MATH_NUMBER, val, matched);
@@ -54,7 +54,7 @@ static CalcError_t try_parse_standard_number(const char **p, TokenList_t *out, b
     *matched = false;
     if (!isdigit((unsigned char)**p) && **p != '.') return CALC_OK;
 
-    char *end;
+    char  *end;
     double val = strtod(*p, &end);
     if (end == *p) return CALC_ERR_SYNTAX;
     return emit(out, p, (size_t)(end - *p), MATH_NUMBER, val, matched);
@@ -80,8 +80,8 @@ static const char *scan_top_level(const char *s, bool stop_at_comma, int *commas
 {
     int depth = 0;
     for (; *s != '\0'; s++) {
-        if (*s == '(')                         depth++;
-        else if (*s == ')' && depth-- == 0)    break;
+        if (*s == '(') depth++;
+        else if (*s == ')' && depth-- == 0) break;
         else if (*s == ',' && depth == 0) {
             if (stop_at_comma) break;
             if (commas) (*commas)++;
@@ -95,11 +95,11 @@ static const char *scan_top_level(const char *s, bool stop_at_comma, int *commas
 static CalcError_t tokenize_matrix_ref(const CalcContext_t *ctx, const char **p,
                                        TokenList_t *out, bool *matched)
 {
-    int slot = (*p)[1] - 'A';
+    int         slot  = (*p)[1] - 'A';
     const char *after = *p + 3;
     if (*after == '(') {
         char *end1, *end2;
-        long row = strtol(after + 1, &end1, 10);
+        long  row = strtol(after + 1, &end1, 10);
         if (end1 != after + 1 && *end1 == ',') {
             long col = strtol(end1 + 1, &end2, 10);
             if (end2 != end1 + 1 && *end2 == ')') {
@@ -122,7 +122,7 @@ static CalcError_t tokenize_nderiv(const CalcContext_t *ctx, const char **p,
                                    TokenList_t *out, GraphEquation_t *nderiv_out,
                                    bool *matched)
 {
-    const char *arg1 = *p + 7;
+    const char *arg1  = *p + 7;
     const char *comma = scan_top_level(arg1, true, NULL);
     if (*comma != ',') return CALC_ERR_SYNTAX;
     size_t len = (size_t)(comma - arg1);
@@ -131,7 +131,7 @@ static CalcError_t tokenize_nderiv(const CalcContext_t *ctx, const char **p,
 
     char expr[CALC_EXPR_MAX_LEN];
     memcpy(expr, arg1, len);
-    expr[len] = '\0';
+    expr[len]       = '\0';
     CalcError_t err = CalcParse_ToPostfix(ctx, expr, false, nderiv_out, NULL, NULL);
     if (err != CALC_OK) return err;
 
@@ -148,43 +148,46 @@ static CalcError_t tokenize_nderiv(const CalcContext_t *ctx, const char **p,
 /* Named functions and keyword operators. A name that starts another must
  * come first ("sinh" before "sin"). '(' is not part of a name: it is its own
  * token, which the shunting-yard needs. */
-static const struct { const char *name; MathTokenType_t type; } k_functions[] = {
-    { "R>P",  MATH_FUNC_R_TO_P },
-    { "P>R",  MATH_FUNC_P_TO_R },
-    { "sin\xEE\x80\x81", MATH_FUNC_ASIN },  /* sin⁻¹ (2nd SIN); ⁻¹ is U+E001 */
-    { "cos\xEE\x80\x81", MATH_FUNC_ACOS },
-    { "tan\xEE\x80\x81", MATH_FUNC_ATAN },
-    { "asinh",   MATH_FUNC_ASINH    },
-    { "acosh",   MATH_FUNC_ACOSH    },
-    { "atanh",   MATH_FUNC_ATANH    },
-    { "sinh",    MATH_FUNC_SINH     },
-    { "cosh",    MATH_FUNC_COSH     },
-    { "tanh",    MATH_FUNC_TANH     },
-    { "sin",     MATH_FUNC_SIN      },
-    { "cos",     MATH_FUNC_COS      },
-    { "tan",     MATH_FUNC_TAN      },
-    { "asin",    MATH_FUNC_ASIN     },
-    { "acos",    MATH_FUNC_ACOS     },
-    { "atan",    MATH_FUNC_ATAN     },
-    { "ln",      MATH_FUNC_LN       },
-    { "log",     MATH_FUNC_LOG      },
-    { "\xE2\x88\x9A", MATH_FUNC_SQRT },              /* √ */
-    { "\xC2\xB3\xE2\x88\x9A", MATH_FUNC_CBRT },      /* ³√ */
-    { "abs",     MATH_FUNC_ABS      },
-    { "exp",     MATH_FUNC_EXP      },
-    { "round",   MATH_FUNC_ROUND    },
-    { "iPart",   MATH_FUNC_IPART    },
-    { "fPart",   MATH_FUNC_FPART    },
-    { "int",     MATH_FUNC_INT      },
-    { "nPr",     MATH_OP_NPR        },
-    { "nCr",     MATH_OP_NCR        },
-    { "*row+",   MATH_FUNC_MROWPLUS },
-    { "*row",    MATH_FUNC_MROW     },
-    { "rowSwap", MATH_FUNC_ROWSWAP  },
-    { "row+",    MATH_FUNC_ROWPLUS  },
-    { "det",     MATH_FUNC_DET      },
-    { "{x}",     MATH_FUNC_LIST_X   },   /* {x}(n): a stat data point, 1-based */
-    { "{y}",     MATH_FUNC_LIST_Y   },
+static const struct {
+    const char     *name;
+    MathTokenType_t type;
+} k_functions[] = {
+    {"R>P", MATH_FUNC_R_TO_P},
+    {"P>R", MATH_FUNC_P_TO_R},
+    {"sin\xEE\x80\x81", MATH_FUNC_ASIN},  /* sin⁻¹ (2nd SIN); ⁻¹ is U+E001 */
+    {"cos\xEE\x80\x81", MATH_FUNC_ACOS},
+    {"tan\xEE\x80\x81", MATH_FUNC_ATAN},
+    {"asinh", MATH_FUNC_ASINH},
+    {"acosh", MATH_FUNC_ACOSH},
+    {"atanh", MATH_FUNC_ATANH},
+    {"sinh", MATH_FUNC_SINH},
+    {"cosh", MATH_FUNC_COSH},
+    {"tanh", MATH_FUNC_TANH},
+    {"sin", MATH_FUNC_SIN},
+    {"cos", MATH_FUNC_COS},
+    {"tan", MATH_FUNC_TAN},
+    {"asin", MATH_FUNC_ASIN},
+    {"acos", MATH_FUNC_ACOS},
+    {"atan", MATH_FUNC_ATAN},
+    {"ln", MATH_FUNC_LN},
+    {"log", MATH_FUNC_LOG},
+    {"\xE2\x88\x9A", MATH_FUNC_SQRT},              /* √ */
+    {"\xC2\xB3\xE2\x88\x9A", MATH_FUNC_CBRT},      /* ³√ */
+    {"abs", MATH_FUNC_ABS},
+    {"exp", MATH_FUNC_EXP},
+    {"round", MATH_FUNC_ROUND},
+    {"iPart", MATH_FUNC_IPART},
+    {"fPart", MATH_FUNC_FPART},
+    {"int", MATH_FUNC_INT},
+    {"nPr", MATH_OP_NPR},
+    {"nCr", MATH_OP_NCR},
+    {"*row+", MATH_FUNC_MROWPLUS},
+    {"*row", MATH_FUNC_MROW},
+    {"rowSwap", MATH_FUNC_ROWSWAP},
+    {"row+", MATH_FUNC_ROWPLUS},
+    {"det", MATH_FUNC_DET},
+    {"{x}", MATH_FUNC_LIST_X},   /* {x}(n): a stat data point, 1-based */
+    {"{y}", MATH_FUNC_LIST_Y},
 };
 
 static bool at_utf8(const char *p, unsigned char b0, unsigned char b1)
@@ -197,13 +200,13 @@ static bool at_utf8(const char *p, unsigned char b0, unsigned char b1)
  * checks matters where one name starts another; each says why it is where
  * it is. *matched is false if *p is not a name. */
 static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
-                                            const char **p, TokenList_t *out,
-                                            bool param_mode,
-                                            GraphEquation_t *nderiv_out,
-                                            bool *matched)
+                                           const char **p, TokenList_t *out,
+                                           bool             param_mode,
+                                           GraphEquation_t *nderiv_out,
+                                           bool            *matched)
 {
     const char *s = *p;
-    *matched = false;
+    *matched      = false;
 
     if (strncmp(s, "ANS", 3) == 0)   /* a matrix ANS is slot 3 */
         return ctx->ans_is_matrix ? emit(out, p, 3, MATH_MATRIX_VAL, 3.0, matched)
@@ -260,10 +263,13 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
     /* Multi-byte UTF-8 operators first: the degree mark ° (p. 2-3) and ≠ ≥ ≤ */
     if (at_utf8(*p, 0xC2, 0xB0)) return emit(out, p, 2, MATH_OP_DEGREE, 0.0, matched);
 
-    static const struct { const char *seq; MathTokenType_t type; } cmp3[] = {
-        { "\xE2\x89\xA0", MATH_OP_NEQ }, /* U+2260 ≠ */
-        { "\xE2\x89\xA5", MATH_OP_GTE }, /* U+2265 ≥ */
-        { "\xE2\x89\xA4", MATH_OP_LTE }, /* U+2264 ≤ */
+    static const struct {
+        const char     *seq;
+        MathTokenType_t type;
+    } cmp3[] = {
+        {"\xE2\x89\xA0", MATH_OP_NEQ}, /* U+2260 ≠ */
+        {"\xE2\x89\xA5", MATH_OP_GTE}, /* U+2265 ≥ */
+        {"\xE2\x89\xA4", MATH_OP_LTE}, /* U+2264 ≤ */
     };
     for (int i = 0; i < 3; i++)
         if (strncmp(*p, cmp3[i].seq, 3) == 0) return emit(out, p, 3, cmp3[i].type, 0.0, matched);
@@ -271,10 +277,10 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
     /* Single-character operators */
     MathTokenType_t op_type;
     switch (**p) {
-    case '+': op_type = MATH_OP_ADD;      break;
-    case '=': op_type = MATH_OP_EQ;       break;
-    case '>': op_type = MATH_OP_GT;       break;
-    case '<': op_type = MATH_OP_LT;       break;
+    case '+': op_type = MATH_OP_ADD; break;
+    case '=': op_type = MATH_OP_EQ; break;
+    case '>': op_type = MATH_OP_GT; break;
+    case '<': op_type = MATH_OP_LT; break;
     case '-':
         /* Unary negation at the start, or after an operator, a left paren,
          * a comma or a prefix function ("abs -1.2", guidebook p. 2-2) */
@@ -288,13 +294,13 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
             op_type = MATH_OP_SUB;
         }
         break;
-    case '*': op_type = MATH_OP_MUL;      break;
-    case '/': op_type = MATH_OP_DIV;      break;
-    case '^': op_type = MATH_OP_POW;      break;
-    case '!': op_type = MATH_OP_FACT;     break;
-    case '(': op_type = MATH_PAREN_LEFT;  break;
+    case '*': op_type = MATH_OP_MUL; break;
+    case '/': op_type = MATH_OP_DIV; break;
+    case '^': op_type = MATH_OP_POW; break;
+    case '!': op_type = MATH_OP_FACT; break;
+    case '(': op_type = MATH_PAREN_LEFT; break;
     case ')': op_type = MATH_PAREN_RIGHT; break;
-    case ',': op_type = MATH_COMMA;       break;
+    case ',': op_type = MATH_COMMA; break;
     default:
         return CALC_OK; /* no match */
     }
@@ -307,29 +313,41 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
  *--------------------------------------------------------------------------*/
 
 static CalcError_t tokenize(const CalcContext_t *ctx, const char *expr,
-                             bool param_mode, TokenList_t *out,
-                             GraphEquation_t *nderiv_out,
-                             uint16_t *err_offset_out)
+                            bool param_mode, TokenList_t *out,
+                            GraphEquation_t *nderiv_out,
+                            uint16_t        *err_offset_out)
 {
-    out->count = 0;
+    out->count    = 0;
     const char *p = expr;
 
     while (*p != '\0') {
-        if (isspace((unsigned char)*p)) { p++; continue; }
+        if (isspace((unsigned char)*p)) {
+            p++;
+            continue;
+        }
 
-        bool matched;
+        bool        matched;
         CalcError_t err;
 
         err = try_tokenize_number(&p, out, &matched);
-        if (err != CALC_OK) { if (err_offset_out) *err_offset_out = (uint16_t)(p - expr); return err; }
+        if (err != CALC_OK) {
+            if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
+            return err;
+        }
         if (matched) continue;
 
         err = try_tokenize_identifier(ctx, &p, out, param_mode, nderiv_out, &matched);
-        if (err != CALC_OK) { if (err_offset_out) *err_offset_out = (uint16_t)(p - expr); return err; }
+        if (err != CALC_OK) {
+            if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
+            return err;
+        }
         if (matched) continue;
 
         err = try_tokenize_operator(&p, out, &matched);
-        if (err != CALC_OK) { if (err_offset_out) *err_offset_out = (uint16_t)(p - expr); return err; }
+        if (err != CALC_OK) {
+            if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
+            return err;
+        }
         if (matched) continue;
 
         if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
@@ -360,13 +378,13 @@ static CalcError_t implicit_mul_pass(TokenList_t *list)
         MathTokenType_t cur  = list->tokens[i].type;
         MathTokenType_t next = list->tokens[i + 1].type;
 
-        bool cur_is_y  = (cur  >= MATH_VAR_Y1 && cur  <= MATH_VAR_Y4);
-        bool next_is_y = (next >= MATH_VAR_Y1 && next <= MATH_VAR_Y4);
-        bool cur_is_value  = (cur  == MATH_NUMBER || cur  == MATH_VAR_X ||
-                              cur  == MATH_VAR_T  || cur_is_y ||
-                              cur  == MATH_PAREN_RIGHT || cur  == MATH_MATRIX_VAL);
+        bool cur_is_y       = (cur >= MATH_VAR_Y1 && cur <= MATH_VAR_Y4);
+        bool next_is_y      = (next >= MATH_VAR_Y1 && next <= MATH_VAR_Y4);
+        bool cur_is_value   = (cur == MATH_NUMBER || cur == MATH_VAR_X ||
+                               cur == MATH_VAR_T || cur_is_y ||
+                               cur == MATH_PAREN_RIGHT || cur == MATH_MATRIX_VAL);
         bool next_is_factor = (next == MATH_NUMBER || next == MATH_VAR_X ||
-                               next == MATH_VAR_T  || next_is_y ||
+                               next == MATH_VAR_T || next_is_y ||
                                next == MATH_PAREN_LEFT ||
                                next == MATH_MATRIX_VAL || is_function(next));
 
@@ -376,7 +394,7 @@ static CalcError_t implicit_mul_pass(TokenList_t *list)
             /* Shift everything from i+1 onwards one position right */
             for (int j = (int)list->count; j > i + 1; j--)
                 list->tokens[j] = list->tokens[j - 1];
-            bool loose = (next == MATH_PAREN_LEFT || is_function(next));
+            bool loose                = (next == MATH_PAREN_LEFT || is_function(next));
             list->tokens[i + 1].type  = loose ? MATH_OP_IMUL_LOOSE : MATH_OP_IMUL_TIGHT;
             list->tokens[i + 1].value = 0.0;
             list->count++;
@@ -459,8 +477,8 @@ static CalcError_t sy_drain_stack(MathToken_t *op_stack, int *op_top,
 {
     while (*op_top >= 0) {
         CalcError_t err = (op_stack[*op_top].type == MATH_PAREN_LEFT)
-                          ? sy_close_paren(op_stack, op_top, out)
-                          : sy_emit(out, op_stack[(*op_top)--]);
+                              ? sy_close_paren(op_stack, op_top, out)
+                              : sy_emit(out, op_stack[(*op_top)--]);
         if (err != CALC_OK) return err;
     }
     return CALC_OK;
@@ -474,7 +492,7 @@ static CalcError_t shunting_yard(const TokenList_t *in, TokenList_t *out)
 {
     MathToken_t op_stack[CALC_MAX_STACK];
     int         op_top = -1;
-    out->count = 0;
+    out->count         = 0;
 
     for (int i = 0; i < in->count; i++) {
         MathToken_t     tok = in->tokens[i];
@@ -507,12 +525,12 @@ static CalcError_t shunting_yard(const TokenList_t *in, TokenList_t *out)
 /* tokenize, insert implied multiplication and convert to postfix: the
  * whole parse, shared by every entry point. */
 CalcError_t CalcParse_ToPostfix(const CalcContext_t *ctx, const char *expr,
-                                    bool param_mode, GraphEquation_t *out,
-                                    GraphEquation_t *nderiv_out, uint16_t *err_offset)
+                                bool param_mode, GraphEquation_t *out,
+                                GraphEquation_t *nderiv_out, uint16_t *err_offset)
 {
     if (expr == NULL || expr[0] == '\0') return CALC_ERR_SYNTAX;
-    TokenList_t infix = { .count = 0 };
-    CalcError_t err = tokenize(ctx, expr, param_mode, &infix, nderiv_out, err_offset);
+    TokenList_t infix = {.count = 0};
+    CalcError_t err   = tokenize(ctx, expr, param_mode, &infix, nderiv_out, err_offset);
     if (err == CALC_OK) err = implicit_mul_pass(&infix);
     if (err == CALC_OK) err = shunting_yard(&infix, (TokenList_t *)out);
     return err;

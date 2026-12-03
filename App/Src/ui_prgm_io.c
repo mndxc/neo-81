@@ -18,21 +18,29 @@
  * String tables
  *---------------------------------------------------------------------------*/
 
-#define PRGM_IO_ITEM_COUNT  5
+#define PRGM_IO_ITEM_COUNT 5
 
-static const char * const prgm_io_display[PRGM_IO_ITEM_COUNT] = {
-    "1:Disp ",  "2:Input ", "3:DispHome", "4:DispGraph", "5:ClrHome",
+static const char *const prgm_io_display[PRGM_IO_ITEM_COUNT] = {
+    "1:Disp ",
+    "2:Input ",
+    "3:DispHome",
+    "4:DispGraph",
+    "5:ClrHome",
 };
-static const char * const prgm_io_insert[PRGM_IO_ITEM_COUNT] = {
-    "Disp ",    "Input ",   "DispHome",   "DispGraph",   "ClrHome",
+static const char *const prgm_io_insert[PRGM_IO_ITEM_COUNT] = {
+    "Disp ",
+    "Input ",
+    "DispHome",
+    "DispGraph",
+    "ClrHome",
 };
 
 /*---------------------------------------------------------------------------
  * Descriptor
  *---------------------------------------------------------------------------*/
 
-static const char * const s_tab_names[3] = {"CTL", "I/O", "EXEC"};
-static const int           s_tab_x[3]    = {4, 80, 156};
+static const char *const s_tab_names[3] = {"CTL", "I/O", "EXEC"};
+static const int         s_tab_x[3]     = {4, 80, 156};
 
 static void io_on_select(int idx, lv_obj_t *screen)
 {
@@ -44,23 +52,23 @@ static void io_on_select(int idx, lv_obj_t *screen)
 /* tabs[3]: index 1 = I/O items; indices 0 and 2 are empty placeholders
  * for the visual tab bar (CTL and EXEC are on separate screens). */
 static const MenuTabDesc_t s_io_tabs[3] = {
-    { 0, NULL, NULL, NULL },
-    { PRGM_IO_ITEM_COUNT, prgm_io_display, NULL, io_on_select },
-    { 0, NULL, NULL, NULL },
+    {0, NULL, NULL, NULL},
+    {PRGM_IO_ITEM_COUNT, prgm_io_display, NULL, io_on_select},
+    {0, NULL, NULL, NULL},
 };
 
 static const MenuScreenDesc_t s_io_desc = {
-    .tab_count      = 3,
-    .tab_names      = s_tab_names,
-    .tab_x          = s_tab_x,
-    .default_tab    = 1,
-    .title          = NULL,
-    .tabs           = s_io_tabs,
-    .left_mode      = MODE_PRGM_CTL_MENU,
-    .right_mode     = MODE_PRGM_EXEC_MENU,
-    .on_cancel      = PrgmUi_ReturnToEditor,
-    .on_tab_switch  = PrgmUi_SwitchSubmenuTab,
-    .on_extra       = NULL,
+    .tab_count     = 3,
+    .tab_names     = s_tab_names,
+    .tab_x         = s_tab_x,
+    .default_tab   = 1,
+    .title         = NULL,
+    .tabs          = s_io_tabs,
+    .left_mode     = MODE_PRGM_CTL_MENU,
+    .right_mode    = MODE_PRGM_EXEC_MENU,
+    .on_cancel     = PrgmUi_ReturnToEditor,
+    .on_tab_switch = PrgmUi_SwitchSubmenuTab,
+    .on_extra      = NULL,
 };
 
 /*---------------------------------------------------------------------------
@@ -68,7 +76,7 @@ static const MenuScreenDesc_t s_io_desc = {
  *---------------------------------------------------------------------------*/
 
 static MenuScreen_t s_io;
-static lv_obj_t *ui_prgm_io_screen = NULL;
+static lv_obj_t    *ui_prgm_io_screen = NULL;
 
 void PrgmIo_Init(lv_obj_t *parent)
 {
@@ -81,6 +89,9 @@ void PrgmIo_Show(void)
     lv_obj_clear_flag(ui_prgm_io_screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_io);
 }
-void PrgmIo_Hide(void) { if (ui_prgm_io_screen) lv_obj_add_flag(ui_prgm_io_screen, LV_OBJ_FLAG_HIDDEN); }
-void PrgmIo_UpdateDisplay(void)  { MenuScreen_UpdateDisplay(&s_io); }
-bool PrgmIo_HandleKey(Token_t t)   { return MenuScreen_HandleToken(&s_io, t); }
+void PrgmIo_Hide(void)
+{
+    if (ui_prgm_io_screen) lv_obj_add_flag(ui_prgm_io_screen, LV_OBJ_FLAG_HIDDEN);
+}
+void PrgmIo_UpdateDisplay(void) { MenuScreen_UpdateDisplay(&s_io); }
+bool PrgmIo_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_io, t); }

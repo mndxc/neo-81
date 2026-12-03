@@ -41,12 +41,12 @@ CalcResult_t Calc_Eval(CalcContext_t *ctx, const ParsedExpr_t *parsed,
                        double x_val, double t_val)
 {
     if (ctx == NULL || parsed == NULL) {
-        CalcResult_t res = { 0.0, CALC_OK, "", false, 0, 0 };
+        CalcResult_t res = {0.0, CALC_OK, "", false, 0, 0};
         CalcEval_SetError(&res, CALC_ERR_SYNTAX, "Syntax error");
         return res;
     }
     return CalcEval_Rpn(ctx, (const TokenList_t *)&parsed->postfix, x_val, t_val,
-                       &parsed->nested);
+                        &parsed->nested);
 }
 
 CalcResult_t Calc_Evaluate(CalcContext_t *ctx, const char *expr)
@@ -56,11 +56,11 @@ CalcResult_t Calc_Evaluate(CalcContext_t *ctx, const char *expr)
 
 CalcResult_t Calc_EvaluateAt(CalcContext_t *ctx, const char *expr, double x_val)
 {
-    CalcResult_t res = { 0.0, CALC_OK, "", false, 0, 0 };
+    CalcResult_t  res    = {0.0, CALC_OK, "", false, 0, 0};
     ParsedExpr_t *parsed = &ctx->work[0];
     parsed->nested.count = 0;
-    CalcError_t err = CalcParse_ToPostfix(ctx, expr, false, &parsed->postfix,
-                                       &parsed->nested, &res.error_offset);
+    CalcError_t err      = CalcParse_ToPostfix(ctx, expr, false, &parsed->postfix,
+                                               &parsed->nested, &res.error_offset);
     if (err != CALC_OK) {
         CalcEval_SetError(&res, err, "Syntax error");
         if (err != CALC_ERR_SYNTAX && err != CALC_ERR_OVERFLOW) res.error_offset = 0;

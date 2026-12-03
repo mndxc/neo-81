@@ -20,9 +20,9 @@
 /* Shared callback state                                                       */
 /* -------------------------------------------------------------------------- */
 
-static int        g_select_idx    = -1;
-static int        g_select_count  = 0;
-static bool       g_cancel_called = false;
+static int        g_select_idx      = -1;
+static int        g_select_count    = 0;
+static bool       g_cancel_called   = false;
 static CalcMode_t g_tab_switch_mode = 0;
 static bool       g_extra_consumed  = false;
 
@@ -56,14 +56,16 @@ static void cb_tab_switch(lv_obj_t *screen, CalcMode_t mode)
 
 static bool cb_extra_consume(Token_t t, MenuScreen_t *ms)
 {
-    (void)t; (void)ms;
+    (void)t;
+    (void)ms;
     g_extra_consumed = true;
     return true;
 }
 
 static bool cb_extra_passthrough(Token_t t, MenuScreen_t *ms)
 {
-    (void)t; (void)ms;
+    (void)t;
+    (void)ms;
     return false;
 }
 
@@ -71,64 +73,60 @@ static bool cb_extra_passthrough(Token_t t, MenuScreen_t *ms)
 /* Fixtures — single-tab menu (5 items, no tab bar)                           */
 /* -------------------------------------------------------------------------- */
 
-static const char * const s5_labels[5] = {
-    "1:A", "2:B", "3:C", "4:D", "5:E"
-};
+static const char *const s5_labels[5] = {
+    "1:A", "2:B", "3:C", "4:D", "5:E"};
 static const MenuTabDesc_t s5_tabs[1] = {
-    { 5, s5_labels, NULL, cb_select }
-};
+    {5, s5_labels, NULL, cb_select}};
 static const MenuScreenDesc_t s5_desc = {
-    .tab_count   = 0,
-    .tab_names   = NULL,
-    .tab_x       = NULL,
-    .default_tab = 0,
-    .title       = "TEST",
-    .tabs        = s5_tabs,
-    .left_mode   = 0,
-    .right_mode  = 0,
-    .on_cancel   = cb_cancel,
+    .tab_count     = 0,
+    .tab_names     = NULL,
+    .tab_x         = NULL,
+    .default_tab   = 0,
+    .title         = "TEST",
+    .tabs          = s5_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = cb_cancel,
     .on_tab_switch = NULL,
-    .on_extra    = NULL,
+    .on_extra      = NULL,
 };
 
 /* -------------------------------------------------------------------------- */
 /* Fixtures — 10-item single-tab menu (for scroll testing)                    */
 /* -------------------------------------------------------------------------- */
 
-static const char * const s10_labels[10] = {
-    "1:A","2:B","3:C","4:D","5:E","6:F","7:G","8:H","9:I","0:J"
-};
+static const char *const s10_labels[10] = {
+    "1:A", "2:B", "3:C", "4:D", "5:E", "6:F", "7:G", "8:H", "9:I", "0:J"};
 static const MenuTabDesc_t s10_tabs[1] = {
-    { 10, s10_labels, NULL, cb_select }
-};
+    {10, s10_labels, NULL, cb_select}};
 static const MenuScreenDesc_t s10_desc = {
-    .tab_count   = 0,
-    .tab_names   = NULL,
-    .tab_x       = NULL,
-    .default_tab = 0,
-    .title       = NULL,
-    .tabs        = s10_tabs,
-    .left_mode   = 0,
-    .right_mode  = 0,
-    .on_cancel   = cb_cancel,
+    .tab_count     = 0,
+    .tab_names     = NULL,
+    .tab_x         = NULL,
+    .default_tab   = 0,
+    .title         = NULL,
+    .tabs          = s10_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = cb_cancel,
     .on_tab_switch = NULL,
-    .on_extra    = NULL,
+    .on_extra      = NULL,
 };
 
 /* -------------------------------------------------------------------------- */
 /* Fixtures — 3-tab within-menu menu (tabs wrap at both ends)                 */
 /* -------------------------------------------------------------------------- */
 
-static const char * const tab0_labels[3] = {"1:X","2:Y","3:Z"};
-static const char * const tab1_labels[2] = {"1:A","2:B"};
-static const char * const tab2_labels[4] = {"1:P","2:Q","3:R","4:S"};
-static const char * const mt_tab_names[3] = {"T0","T1","T2"};
-static const int           mt_tab_x[3]    = {4, 60, 116};
+static const char *const tab0_labels[3]  = {"1:X", "2:Y", "3:Z"};
+static const char *const tab1_labels[2]  = {"1:A", "2:B"};
+static const char *const tab2_labels[4]  = {"1:P", "2:Q", "3:R", "4:S"};
+static const char *const mt_tab_names[3] = {"T0", "T1", "T2"};
+static const int         mt_tab_x[3]     = {4, 60, 116};
 
 static const MenuTabDesc_t mt_tabs[3] = {
-    { 3, tab0_labels, NULL, cb_select },
-    { 2, tab1_labels, NULL, cb_select },
-    { 4, tab2_labels, NULL, cb_select },
+    {3, tab0_labels, NULL, cb_select},
+    {2, tab1_labels, NULL, cb_select},
+    {4, tab2_labels, NULL, cb_select},
 };
 
 static const MenuScreenDesc_t mt_desc = {
@@ -150,13 +148,13 @@ static const MenuScreenDesc_t mt_desc = {
 /* Fixtures — sibling-mode menu (CTL/I/O/EXEC pattern)                        */
 /* -------------------------------------------------------------------------- */
 
-static const char * const sib_tab_names[3] = {"CTL","I/O","EXEC"};
-static const int           sib_tab_x[3]    = {4, 80, 156};
+static const char *const sib_tab_names[3] = {"CTL", "I/O", "EXEC"};
+static const int         sib_tab_x[3]     = {4, 80, 156};
 
 static const MenuTabDesc_t sib_tabs_ctl[3] = {
-    { 5, s5_labels, NULL, cb_select },
-    { 0, NULL, NULL, NULL },
-    { 0, NULL, NULL, NULL },
+    {5, s5_labels, NULL, cb_select},
+    {0, NULL, NULL, NULL},
+    {0, NULL, NULL, NULL},
 };
 
 static const MenuScreenDesc_t sib_desc = {
@@ -362,10 +360,9 @@ static void test_unknown_token(void)
 
 static void test_on_extra(void)
 {
-
     /* on_extra that consumes token */
     MenuScreenDesc_t desc = s5_desc;
-    desc.on_extra = cb_extra_consume;
+    desc.on_extra         = cb_extra_consume;
     MenuScreen_t ms;
     ms_init(&ms, &desc);
 
@@ -442,14 +439,14 @@ static void test_enter_select(void)
 
 static void test_is_menu_opening_key(void)
 {
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_MATH),   "MATH is menu key");
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_TEST),   "TEST is menu key");
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_VARS),   "VARS is menu key");
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_MATRX),  "MATRX is menu key");
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_PRGM),   "PRGM is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_MATH), "MATH is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_TEST), "TEST is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_VARS), "VARS is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_MATRX), "MATRX is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_PRGM), "PRGM is menu key");
     TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_Y_VARS), "Y_VARS is menu key");
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_STAT),   "STAT is menu key");
-    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_DRAW),   "DRAW is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_STAT), "STAT is menu key");
+    TEST_ASSERT_TRUE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_DRAW), "DRAW is menu key");
     TEST_ASSERT_FALSE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_ENTER), "ENTER is not menu key");
     TEST_ASSERT_FALSE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_ALPHA), "ALPHA is not menu key");
     TEST_ASSERT_FALSE_MESSAGE(MenuScreen_IsMenuOpeningKey(TOKEN_GRAPH), "GRAPH is not menu key");
@@ -462,7 +459,7 @@ static void test_is_menu_opening_key(void)
 static void test_default_extra(void)
 {
     MenuScreenDesc_t desc = s5_desc;
-    desc.on_extra = MenuScreen_DefaultExtra;
+    desc.on_extra         = MenuScreen_DefaultExtra;
     MenuScreen_t ms;
     ms_init(&ms, &desc);
 
@@ -517,7 +514,10 @@ static void test_reset_and_show(void)
 void setUp(void)
 {
     static bool booted;
-    if (!booted) { UiTest_Start(); booted = true; }
+    if (!booted) {
+        UiTest_Start();
+        booted = true;
+    }
 }
 
 void tearDown(void) {}

@@ -18,17 +18,17 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define MODE_ROW_COUNT   8    /**< Rows in the MODE screen                  */
-#define MODE_MAX_COLS   11    /**< Max options per MODE row (row 2 has 11)   */
+#define MODE_ROW_COUNT 8    /**< Rows in the MODE screen                  */
+#define MODE_MAX_COLS  11    /**< Max options per MODE row (row 2 has 11)   */
 
 /*---------------------------------------------------------------------------
  * Types
  *---------------------------------------------------------------------------*/
 
 typedef struct {
-    uint8_t  row_selected;             /**< Currently navigated row (0-based) */
-    uint8_t  cursor[MODE_ROW_COUNT];   /**< Highlighted option per row        */
-    uint8_t  committed[MODE_ROW_COUNT];/**< Committed (active) option per row */
+    uint8_t row_selected;             /**< Currently navigated row (0-based) */
+    uint8_t cursor[MODE_ROW_COUNT];   /**< Highlighted option per row        */
+    uint8_t committed[MODE_ROW_COUNT];/**< Committed (active) option per row */
 } ModeScreenState_t;
 
 /*---------------------------------------------------------------------------

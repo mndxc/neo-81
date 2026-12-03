@@ -30,16 +30,16 @@
  * Block identity (stored in PLATFORM_STORE_STATE)
  *---------------------------------------------------------------------------*/
 
-#define PERSIST_MAGIC       0xCA1CC0DEU   /* Marker — "calc code" */
-#define PERSIST_VERSION     10U           /* v10: numbers stored as double, CRC-32 checksum */
+#define PERSIST_MAGIC   0xCA1CC0DEU   /* Marker — "calc code" */
+#define PERSIST_VERSION 10U           /* v10: numbers stored as double, CRC-32 checksum */
 
 /* Per-section versions — increment when the corresponding sub-struct layout changes.
  * Future Persist_Load() migration paths key on these independently of PERSIST_VERSION. */
-#define GRAPH_PERSIST_VERSION    1U
-#define STAT_PERSIST_VERSION     1U
-#define MATRIX_PERSIST_VERSION   1U
-#define PRGM_PERSIST_VERSION     1U
-#define MODE_PERSIST_VERSION     1U
+#define GRAPH_PERSIST_VERSION  1U
+#define STAT_PERSIST_VERSION   1U
+#define MATRIX_PERSIST_VERSION 1U
+#define PRGM_PERSIST_VERSION   1U
+#define MODE_PERSIST_VERSION   1U
 
 /*---------------------------------------------------------------------------
  * Sub-structs — one per subsystem; independently versioned
@@ -51,34 +51,34 @@
  *        graph_state.active is NOT saved — always boot with graph hidden.
  */
 typedef struct {
-    double    zoom_x_fact;
-    double    zoom_y_fact;
-    char     equations[4][64]; /* Y1–Y4 strings */
-    uint8_t  enabled[4]; /* Y= enable flags */
-    double    x_min;
-    double    x_max;
-    double    y_min;
-    double    y_max;
-    double    x_scl;
-    double    y_scl;
-    double    x_res;
-    char     param_x[GRAPH_NUM_PARAM][64]; /* X(t) strings */
-    char     param_y[GRAPH_NUM_PARAM][64]; /* Y(t) strings */
-    uint8_t  param_enabled[GRAPH_NUM_PARAM]; /* pair enable flags */
-    uint8_t  param_mode; /* 0=function, 1=parametric */
-    double    t_min;
-    double    t_max;
-    double    t_step;
+    double  zoom_x_fact;
+    double  zoom_y_fact;
+    char    equations[4][64]; /* Y1–Y4 strings */
+    uint8_t enabled[4]; /* Y= enable flags */
+    double  x_min;
+    double  x_max;
+    double  y_min;
+    double  y_max;
+    double  x_scl;
+    double  y_scl;
+    double  x_res;
+    char    param_x[GRAPH_NUM_PARAM][64]; /* X(t) strings */
+    char    param_y[GRAPH_NUM_PARAM][64]; /* Y(t) strings */
+    uint8_t param_enabled[GRAPH_NUM_PARAM]; /* pair enable flags */
+    uint8_t param_mode; /* 0=function, 1=parametric */
+    double  t_min;
+    double  t_max;
+    double  t_step;
 } GraphPersist_t;
 
 /**
  * @brief Statistics data list — up to STAT_MAX_POINTS (x, y) pairs.
  */
 typedef struct {
-    double    list_x[STAT_MAX_POINTS];
-    double    list_y[STAT_MAX_POINTS];
-    uint8_t  list_len;
-    uint8_t  _pad[3]; /* word alignment */
+    double  list_x[STAT_MAX_POINTS];
+    double  list_y[STAT_MAX_POINTS];
+    uint8_t list_len;
+    uint8_t _pad[3]; /* word alignment */
 } StatPersist_t;
 
 /**
@@ -86,10 +86,10 @@ typedef struct {
  *        ANS matrix (index 3) is transient and not saved.
  */
 typedef struct {
-    uint8_t  rows[3]; /* row counts for [A][B][C] */
-    uint8_t  cols[3]; /* col counts for [A][B][C] */
-    uint8_t  _pad[2]; /* word alignment */
-    double    data[3][CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM];
+    uint8_t rows[3]; /* row counts for [A][B][C] */
+    uint8_t cols[3]; /* col counts for [A][B][C] */
+    uint8_t _pad[2]; /* word alignment */
+    double  data[3][CALC_MATRIX_MAX_DIM * CALC_MATRIX_MAX_DIM];
 } MatrixPersist_t;
 
 /**
@@ -106,9 +106,9 @@ typedef struct {
  *        on load via Calc_SetDecimalMode / Calc_SetAngleDegrees.
  */
 typedef struct {
-    uint8_t  committed[8]; /* MODE screen rows 0–7 */
-    uint8_t  grid_on;
-    uint8_t  _pad[3]; /* word alignment */
+    uint8_t committed[8]; /* MODE screen rows 0–7 */
+    uint8_t grid_on;
+    uint8_t _pad[3]; /* word alignment */
 } ModePersist_t;
 
 /*---------------------------------------------------------------------------

@@ -50,10 +50,10 @@ void CalcHistory_Commit(const char *expression, const char *result,
     }
     strncpy(s_history[idx].result, result, MAX_RESULT_LEN - 1);
     s_history[idx].result[MAX_RESULT_LEN - 1] = '\0';
-    s_history[idx].has_matrix        = has_matrix;
-    s_history[idx].matrix_ring_idx   = ring_idx;
-    s_history[idx].matrix_ring_gen   = ring_gen;
-    s_history[idx].matrix_rows_cache = rows_cache;
+    s_history[idx].has_matrix                 = has_matrix;
+    s_history[idx].matrix_ring_idx            = ring_idx;
+    s_history[idx].matrix_ring_gen            = ring_gen;
+    s_history[idx].matrix_rows_cache          = rows_cache;
     if (has_matrix) {
         s_matrix_scroll_focus  = (int8_t)idx;
         s_matrix_scroll_offset = 0;
@@ -121,8 +121,7 @@ const HistoryEntry_t *CalcHistory_GetEntry(uint8_t idx)
 
 void CalcHistory_GetExprForRecall(char *buf, size_t len)
 {
-    uint8_t idx = (uint8_t)((s_history_count - (uint8_t)s_history_recall_offset)
-                             % HISTORY_LINE_COUNT);
+    uint8_t idx = (uint8_t)((s_history_count - (uint8_t)s_history_recall_offset) % HISTORY_LINE_COUNT);
     strncpy(buf, s_history[idx].expression, len - 1);
     buf[len - 1] = '\0';
 }

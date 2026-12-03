@@ -33,25 +33,26 @@ static uint32_t rng(void)            /* xorshift32 */
 int main(int argc, char **argv)
 {
     long iterations = (argc > 1) ? strtol(argv[1], NULL, 10) : 20000;
-    rng_state = (argc > 2) ? (uint32_t)strtoul(argv[2], NULL, 10) : 0x81u;
+    rng_state       = (argc > 2) ? (uint32_t)strtoul(argv[2], NULL, 10) : 0x81u;
     if (rng_state == 0) rng_state = 1;
 
     size_t n_dict = 0;
-    while (k_fuzz_dict[n_dict] != NULL) n_dict++;
+    while (k_fuzz_dict[n_dict] != NULL)
+        n_dict++;
 
     for (size_t i = 0; k_fuzz_seeds[i] != NULL; i++)
         LLVMFuzzerTestOneInput((const uint8_t *)k_fuzz_seeds[i], strlen(k_fuzz_seeds[i]));
 
     static uint8_t buf[4096];
     for (long it = 0; it < iterations; it++) {
-        size_t len = 0;
+        size_t len    = 0;
         size_t pieces = 1 + rng() % 24;
         for (size_t p = 0; p < pieces; p++) {
             const char *piece;
-            char raw[2] = { 0, 0 };
+            char        raw[2] = {0, 0};
             if (rng() % 8 == 0) {             /* a random byte now and then */
                 raw[0] = (char)(1 + rng() % 255);
-                piece = raw;
+                piece  = raw;
             } else {
                 piece = k_fuzz_dict[rng() % n_dict];
             }

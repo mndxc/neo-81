@@ -225,8 +225,12 @@ typedef struct {
 
 /* Thin wrappers for handlers whose signatures differ from ModeHandler_fn. */
 static bool dispatch_matrix_menu(Token_t t) { return Matrix_HandleKey(t); }
-static bool dispatch_matrix_edit(Token_t t) { Matrix_HandleEditKey(t); return true; }
-static bool dispatch_stat_menu(Token_t t)   { return Stat_HandleKey(t); }
+static bool dispatch_matrix_edit(Token_t t)
+{
+    Matrix_HandleEditKey(t);
+    return true;
+}
+static bool dispatch_stat_menu(Token_t t) { return Stat_HandleKey(t); }
 
 /*---------------------------------------------------------------------------
  * Route handlers
@@ -282,7 +286,12 @@ static bool route_token_quit(Token_t t)
     return true;
 }
 
-static bool route_token_mode(Token_t t)  { (void)t; UiMode_Open(); return true; }
+static bool route_token_mode(Token_t t)
+{
+    (void)t;
+    UiMode_Open();
+    return true;
+}
 
 static bool route_token_reset(Token_t t)
 {
@@ -295,28 +304,38 @@ static bool route_token_reset(Token_t t)
 }
 
 /* MODE_PRGM_RUNNING always consumes the token regardless of handler return. */
-static bool route_prgm_running(Token_t t) { PrgmUi_HandleRunningKey(t); return true; }
+static bool route_prgm_running(Token_t t)
+{
+    PrgmUi_HandleRunningKey(t);
+    return true;
+}
 
 /* Normal-mode fallback: always fires last, always consumes the token. */
-static bool route_normal_mode(Token_t t)  { Input_HandleKey(t);  return true; }
+static bool route_normal_mode(Token_t t)
+{
+    Input_HandleKey(t);
+    return true;
+}
 
 /*---------------------------------------------------------------------------
  * Route predicates
  *---------------------------------------------------------------------------*/
 
-static bool pred_token_on   (Token_t t) { return t == TOKEN_ON;    }
-static bool pred_token_quit (Token_t t) { return t == TOKEN_QUIT;  }
-static bool pred_token_mode (Token_t t) { return t == TOKEN_MODE;  }
+static bool pred_token_on(Token_t t) { return t == TOKEN_ON; }
+static bool pred_token_quit(Token_t t) { return t == TOKEN_QUIT; }
+static bool pred_token_mode(Token_t t) { return t == TOKEN_MODE; }
 static bool pred_token_reset(Token_t t) { return t == TOKEN_RESET; }
 
-static bool pred_prgm_new_name(Token_t t) {
+static bool pred_prgm_new_name(Token_t t)
+{
     (void)t;
     CalcMode_t cm = Calc_GetMode();
     CalcMode_t rm = Calc_GetReturnMode();
     return cm == MODE_PRGM_NEW_NAME ||
            (cm == MODE_ALPHA_LOCK && rm == MODE_PRGM_NEW_NAME);
 }
-static bool pred_prgm_editor(Token_t t) {
+static bool pred_prgm_editor(Token_t t)
+{
     (void)t;
     CalcMode_t cm = Calc_GetMode();
     CalcMode_t rm = Calc_GetReturnMode();
@@ -324,22 +343,27 @@ static bool pred_prgm_editor(Token_t t) {
            (cm == MODE_ALPHA_LOCK && rm == MODE_PRGM_EDITOR);
 }
 
-static bool pred_graph_mode(Token_t t) {
+static bool pred_graph_mode(Token_t t)
+{
     (void)t;
     CalcMode_t cm = Calc_GetMode();
-    return cm == MODE_GRAPH_YEQ          ||
-           cm == MODE_GRAPH_RANGE         ||
-           cm == MODE_GRAPH_ZOOM          ||
-           cm == MODE_GRAPH_ZOOM_FACTORS  ||
-           cm == MODE_GRAPH_ZBOX          ||
-           cm == MODE_GRAPH_ZOOM_CURSOR   ||
-           cm == MODE_GRAPH_DRAW_CURSOR   ||
-           cm == MODE_GRAPH_TRACE         ||
-           cm == MODE_GRAPH_FREE_CURSOR   ||
+    return cm == MODE_GRAPH_YEQ ||
+           cm == MODE_GRAPH_RANGE ||
+           cm == MODE_GRAPH_ZOOM ||
+           cm == MODE_GRAPH_ZOOM_FACTORS ||
+           cm == MODE_GRAPH_ZBOX ||
+           cm == MODE_GRAPH_ZOOM_CURSOR ||
+           cm == MODE_GRAPH_DRAW_CURSOR ||
+           cm == MODE_GRAPH_TRACE ||
+           cm == MODE_GRAPH_FREE_CURSOR ||
            cm == MODE_GRAPH_PARAM_YEQ;
 }
 
-static bool pred_always     (Token_t t) { (void)t; return true; }
+static bool pred_always(Token_t t)
+{
+    (void)t;
+    return true;
+}
 
 /*---------------------------------------------------------------------------
  * Unified routing table — every Dispatch_Token path in dispatch order.
@@ -350,38 +374,38 @@ static bool pred_always     (Token_t t) { (void)t; return true; }
  *---------------------------------------------------------------------------*/
 static const ModeRegistration_t k_route_table[] = {
     /* Global token overrides — highest priority regardless of mode ----------*/
-    { MODE_NORMAL,           pred_token_on,      route_token_on           },
-    { MODE_NORMAL,           pred_token_quit,    route_token_quit         },
-    { MODE_NORMAL,           pred_token_mode,    route_token_mode         },
-    { MODE_NORMAL,           pred_token_reset,   route_token_reset        },
+    {MODE_NORMAL, pred_token_on, route_token_on},
+    {MODE_NORMAL, pred_token_quit, route_token_quit},
+    {MODE_NORMAL, pred_token_mode, route_token_mode},
+    {MODE_NORMAL, pred_token_reset, route_token_reset},
     /* Program execution intercept (before per-mode table) ------------------*/
-    { MODE_PRGM_RUNNING,     NULL,               route_prgm_running       },
+    {MODE_PRGM_RUNNING, NULL, route_prgm_running},
     /* Graph sub-modes — single entry; Graph_HandleKey in graph.c dispatches. */
-    { MODE_NORMAL,           pred_graph_mode,    Graph_HandleKey          },
-    { MODE_MODE_SCREEN,      NULL,               UiMode_HandleKey         },
-    { MODE_MATH_MENU,        NULL,               Math_HandleKey           },
-    { MODE_TEST_MENU,        NULL,               Test_HandleKey           },
-    { MODE_MATRIX_MENU,      NULL,               dispatch_matrix_menu     },
-    { MODE_MATRIX_EDIT,      NULL,               dispatch_matrix_edit     },
-    { MODE_STAT_MENU,        NULL,               dispatch_stat_menu       },
-    { MODE_STAT_EDIT,        NULL,               Stat_HandleEditKey       },
-    { MODE_STAT_RESULTS,     NULL,               Stat_HandleResultsKey    },
-    { MODE_DRAW_MENU,        NULL,               Draw_HandleKey           },
-    { MODE_VARS_MENU,        NULL,               Vars_HandleKey           },
-    { MODE_YVARS_MENU,       NULL,               Yvars_HandleKey          },
-    { MODE_PRGM_MENU,        NULL,               PrgmUi_HandleMenuKey     },
-    { MODE_PRGM_CTL_MENU,    NULL,               PrgmCtl_HandleKey        },
-    { MODE_PRGM_IO_MENU,     NULL,               PrgmIo_HandleKey         },
-    { MODE_PRGM_EXEC_MENU,   NULL,               PrgmExecMenu_HandleKey   },
-    { MODE_PRGM_MODE_NUMBER, NULL,               PrgmMode_HandleNumberKey },
-    { MODE_PRGM_MODE_GRAPH,  NULL,               PrgmMode_HandleGraphKey  },
-    { MODE_RESET_CONFIRM,    NULL,               Reset_HandleKey          },
-    { MODE_ERROR_SCREEN,     NULL,               Error_HandleKey          },
+    {MODE_NORMAL, pred_graph_mode, Graph_HandleKey},
+    {MODE_MODE_SCREEN, NULL, UiMode_HandleKey},
+    {MODE_MATH_MENU, NULL, Math_HandleKey},
+    {MODE_TEST_MENU, NULL, Test_HandleKey},
+    {MODE_MATRIX_MENU, NULL, dispatch_matrix_menu},
+    {MODE_MATRIX_EDIT, NULL, dispatch_matrix_edit},
+    {MODE_STAT_MENU, NULL, dispatch_stat_menu},
+    {MODE_STAT_EDIT, NULL, Stat_HandleEditKey},
+    {MODE_STAT_RESULTS, NULL, Stat_HandleResultsKey},
+    {MODE_DRAW_MENU, NULL, Draw_HandleKey},
+    {MODE_VARS_MENU, NULL, Vars_HandleKey},
+    {MODE_YVARS_MENU, NULL, Yvars_HandleKey},
+    {MODE_PRGM_MENU, NULL, PrgmUi_HandleMenuKey},
+    {MODE_PRGM_CTL_MENU, NULL, PrgmCtl_HandleKey},
+    {MODE_PRGM_IO_MENU, NULL, PrgmIo_HandleKey},
+    {MODE_PRGM_EXEC_MENU, NULL, PrgmExecMenu_HandleKey},
+    {MODE_PRGM_MODE_NUMBER, NULL, PrgmMode_HandleNumberKey},
+    {MODE_PRGM_MODE_GRAPH, NULL, PrgmMode_HandleGraphKey},
+    {MODE_RESET_CONFIRM, NULL, Reset_HandleKey},
+    {MODE_ERROR_SCREEN, NULL, Error_HandleKey},
     /* ALPHA_LOCK compound conditions (also fire when ALPHA_LOCK+return_mode) */
-    { MODE_PRGM_NEW_NAME,    pred_prgm_new_name, PrgmUi_HandleNameKey     },
-    { MODE_PRGM_EDITOR,      pred_prgm_editor,   PrgmUi_HandleEditorKey   },
+    {MODE_PRGM_NEW_NAME, pred_prgm_new_name, PrgmUi_HandleNameKey},
+    {MODE_PRGM_EDITOR, pred_prgm_editor, PrgmUi_HandleEditorKey},
     /* STO intercept and normal-mode fallback --------------------------------*/
-    { MODE_NORMAL,           pred_always,        route_normal_mode        },
+    {MODE_NORMAL, pred_always, route_normal_mode},
 };
 
 /**
@@ -391,8 +415,8 @@ static const ModeRegistration_t k_route_table[] = {
 void Dispatch_Token(Token_t t)
 {
     for (size_t i = 0; i < ARRAY_SIZE(k_route_table); i++) {
-        const ModeRegistration_t *e = &k_route_table[i];
-        bool fires = e->pred ? e->pred(t) : (Calc_GetMode() == e->mode);
+        const ModeRegistration_t *e     = &k_route_table[i];
+        bool                      fires = e->pred ? e->pred(t) : (Calc_GetMode() == e->mode);
         if (fires && e->handler(t)) return;
     }
 }
@@ -413,11 +437,11 @@ void Dispatch_HardwareKey(uint8_t key_id)
     if (key_id >= TI81_LookupTable_Size)
         return;
 
-    KeyDefinition_t key        = TI81_LookupTable[key_id];
+    KeyDefinition_t key           = TI81_LookupTable[key_id];
     Token_t         token_to_send = TOKEN_NONE;
 
     if (Calc_GetMode() == MODE_2ND) {
-        token_to_send  = key.second;
+        token_to_send = key.second;
         Calc_SetMode(Calc_GetReturnMode());
         Calc_SetReturnMode(MODE_NORMAL);
         if (token_to_send == TOKEN_NONE) {
@@ -427,7 +451,7 @@ void Dispatch_HardwareKey(uint8_t key_id)
             return;
         }
     } else if (Calc_GetMode() == MODE_ALPHA) {
-        token_to_send  = key.alpha;
+        token_to_send = key.alpha;
         Calc_SetMode(Calc_GetReturnMode());
         Calc_SetReturnMode(MODE_NORMAL);
         if (token_to_send == TOKEN_NONE) {
@@ -462,7 +486,7 @@ void Dispatch_HardwareKey(uint8_t key_id)
             }
         }
     } else {
-        token_to_send  = key.normal;
+        token_to_send = key.normal;
     }
 
     if (token_to_send == TOKEN_2ND) {
@@ -513,15 +537,15 @@ void Calc_PressOn(void)
 /*---------------------------------------------------------------------------
  * Stat list accessors, for the engine's CalcContext_t (STAT data in expressions).
  *---------------------------------------------------------------------------*/
-static double calc_stat_get_x(int n)   { return Stat_GetData()->list_x[n - 1]; }
-static double calc_stat_get_y(int n)   { return Stat_GetData()->list_y[n - 1]; }
-static int   calc_stat_get_len(void)  { return Stat_GetData()->list_len; }
+static double calc_stat_get_x(int n) { return Stat_GetData()->list_x[n - 1]; }
+static double calc_stat_get_y(int n) { return Stat_GetData()->list_y[n - 1]; }
+static int    calc_stat_get_len(void) { return Stat_GetData()->list_len; }
 
 static bool calc_stat_set(bool y_list, int n, double value)
 {
     if (n < 1 || n > Stat_GetData()->list_len) return false;
     if (y_list) Stat_WriteListY((uint8_t)n, value);
-    else        Stat_WriteListX((uint8_t)n, value);
+    else Stat_WriteListX((uint8_t)n, value);
     return true;
 }
 
@@ -556,12 +580,12 @@ void App_UiInit(void)
     Vars_UpdateDisplay();
     Yvars_UpdateDisplay();
     CalcContext_t *ctx = CalcState_Get();
-    ctx->y_equations = Graph_GetState()->equations;
-    ctx->y_count     = GRAPH_NUM_EQ;
-    ctx->stat_x   = calc_stat_get_x;
-    ctx->stat_y   = calc_stat_get_y;
-    ctx->stat_len = calc_stat_get_len;
-    ctx->stat_set = calc_stat_set;
+    ctx->y_equations   = Graph_GetState()->equations;
+    ctx->y_count       = GRAPH_NUM_EQ;
+    ctx->stat_x        = calc_stat_get_x;
+    ctx->stat_y        = calc_stat_get_y;
+    ctx->stat_len      = calc_stat_get_len;
+    ctx->stat_set      = calc_stat_set;
     Prgm_Init();
 
     UiDisplay_Refresh();

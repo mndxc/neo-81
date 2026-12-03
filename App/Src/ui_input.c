@@ -69,7 +69,7 @@ static void expr_insert_key_text(const char *text)
 {
     if (text == NULL) return;
     if (text[0] != '\0' && text[1] == '\0') expr_insert_char(text[0]);
-    else                                     ExprEditor_Insert(text);
+    else ExprEditor_Insert(text);
 }
 
 /*---------------------------------------------------------------------------
@@ -90,8 +90,13 @@ static void handle_arithmetic_op(Token_t t)
 {
     switch (t) {
     /* Operators that need a left operand start from ANS on an empty line */
-    case TOKEN_ADD: case TOKEN_SUB: case TOKEN_MULT: case TOKEN_DIV:
-    case TOKEN_SQUARE: case TOKEN_X_INV: case TOKEN_POWER:
+    case TOKEN_ADD:
+    case TOKEN_SUB:
+    case TOKEN_MULT:
+    case TOKEN_DIV:
+    case TOKEN_SQUARE:
+    case TOKEN_X_INV:
+    case TOKEN_POWER:
         expr_prepend_ans_if_empty();
         break;
     default: break;
@@ -163,10 +168,10 @@ static void handle_normal_graph_nav(Token_t t)
         Ui_NavTo(Graph_GetState()->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ);
         break;
     case TOKEN_RANGE: Ui_NavTo(MODE_GRAPH_RANGE); break;
-    case TOKEN_ZOOM:  Ui_NavTo(MODE_GRAPH_ZOOM);  break;
+    case TOKEN_ZOOM: Ui_NavTo(MODE_GRAPH_ZOOM); break;
     case TOKEN_GRAPH: Ui_NavTo(MODE_GRAPH_FREE_CURSOR); break;
     case TOKEN_TRACE: Ui_NavTo(MODE_GRAPH_TRACE); break;
-    default:          break;
+    default: break;
     }
 }
 
@@ -179,52 +184,111 @@ void Input_HandleKey(Token_t t)
     switch (t) {
     case TOKEN_0 ... TOKEN_9:
     case TOKEN_DECIMAL:
-        handle_digit_key(t);        break;
-    case TOKEN_ADD: case TOKEN_SUB: case TOKEN_MULT: case TOKEN_DIV:
-    case TOKEN_SQUARE: case TOKEN_X_INV: case TOKEN_POWER:
-    case TOKEN_L_PAR: case TOKEN_R_PAR: case TOKEN_NEG:
-        handle_arithmetic_op(t);    break;
-    case TOKEN_LEFT: case TOKEN_RIGHT:
-    case TOKEN_UP:   case TOKEN_DOWN:
-    case TOKEN_ENTER: case TOKEN_ENTRY:
-        Calc_HandleHistoryKey(t);      break;
-    case TOKEN_CLEAR:               handle_clear_key();          break;
-    case TOKEN_DEL:                 ExprEditor_Delete();
-                                    Ui_UpdateCalculatorDisplay(); break;
-    case TOKEN_INS:                 Calc_SetInsertMode(!Calc_GetInsertMode());
-                                    Ui_UpdateCalculatorDisplay(); break;
-    case TOKEN_MODE:                UiMode_Open();              break;
-    case TOKEN_MATH:                Ui_MenuOpen(TOKEN_MATH,  Calc_GetMode()); break;
-    case TOKEN_TEST:                Ui_MenuOpen(TOKEN_TEST,  Calc_GetMode()); break;
-    case TOKEN_MATRX:               Ui_MenuOpen(TOKEN_MATRX, Calc_GetMode()); break;
-    case TOKEN_PRGM:                Ui_MenuOpen(TOKEN_PRGM,  Calc_GetMode()); break;
-    case TOKEN_STAT:                Ui_MenuOpen(TOKEN_STAT,  Calc_GetMode()); break;
-    case TOKEN_DRAW:                Ui_MenuOpen(TOKEN_DRAW,  Calc_GetMode()); break;
-    case TOKEN_VARS:                Ui_MenuOpen(TOKEN_VARS,   Calc_GetMode()); break;
-    case TOKEN_Y_VARS:              handle_yvars_key();          break;
-    case TOKEN_MTRX_A: case TOKEN_MTRX_B: case TOKEN_MTRX_C:
-    case TOKEN_LIST_X: case TOKEN_LIST_Y:
-    case TOKEN_SIN: case TOKEN_COS: case TOKEN_TAN:
-    case TOKEN_ASIN: case TOKEN_ACOS: case TOKEN_ATAN:
-    case TOKEN_ABS: case TOKEN_LN: case TOKEN_LOG: case TOKEN_SQRT:
-    case TOKEN_EE: case TOKEN_E_X: case TOKEN_TEN_X:
-    case TOKEN_PI: case TOKEN_ANS: case TOKEN_THETA:
-    case TOKEN_SPACE: case TOKEN_COMMA: case TOKEN_QUOTES: case TOKEN_QSTN_M:
-    case TOKEN_A: case TOKEN_B: case TOKEN_C: case TOKEN_D: case TOKEN_E:
-    case TOKEN_F: case TOKEN_G: case TOKEN_H: case TOKEN_I: case TOKEN_J:
-    case TOKEN_K: case TOKEN_L: case TOKEN_M: case TOKEN_N: case TOKEN_O:
-    case TOKEN_P: case TOKEN_Q: case TOKEN_R: case TOKEN_S: case TOKEN_T:
-    case TOKEN_U: case TOKEN_V: case TOKEN_W: case TOKEN_X: case TOKEN_Y:
+        handle_digit_key(t);
+        break;
+    case TOKEN_ADD:
+    case TOKEN_SUB:
+    case TOKEN_MULT:
+    case TOKEN_DIV:
+    case TOKEN_SQUARE:
+    case TOKEN_X_INV:
+    case TOKEN_POWER:
+    case TOKEN_L_PAR:
+    case TOKEN_R_PAR:
+    case TOKEN_NEG:
+        handle_arithmetic_op(t);
+        break;
+    case TOKEN_LEFT:
+    case TOKEN_RIGHT:
+    case TOKEN_UP:
+    case TOKEN_DOWN:
+    case TOKEN_ENTER:
+    case TOKEN_ENTRY:
+        Calc_HandleHistoryKey(t);
+        break;
+    case TOKEN_CLEAR: handle_clear_key(); break;
+    case TOKEN_DEL:
+        ExprEditor_Delete();
+        Ui_UpdateCalculatorDisplay();
+        break;
+    case TOKEN_INS:
+        Calc_SetInsertMode(!Calc_GetInsertMode());
+        Ui_UpdateCalculatorDisplay();
+        break;
+    case TOKEN_MODE: UiMode_Open(); break;
+    case TOKEN_MATH: Ui_MenuOpen(TOKEN_MATH, Calc_GetMode()); break;
+    case TOKEN_TEST: Ui_MenuOpen(TOKEN_TEST, Calc_GetMode()); break;
+    case TOKEN_MATRX: Ui_MenuOpen(TOKEN_MATRX, Calc_GetMode()); break;
+    case TOKEN_PRGM: Ui_MenuOpen(TOKEN_PRGM, Calc_GetMode()); break;
+    case TOKEN_STAT: Ui_MenuOpen(TOKEN_STAT, Calc_GetMode()); break;
+    case TOKEN_DRAW: Ui_MenuOpen(TOKEN_DRAW, Calc_GetMode()); break;
+    case TOKEN_VARS: Ui_MenuOpen(TOKEN_VARS, Calc_GetMode()); break;
+    case TOKEN_Y_VARS: handle_yvars_key(); break;
+    case TOKEN_MTRX_A:
+    case TOKEN_MTRX_B:
+    case TOKEN_MTRX_C:
+    case TOKEN_LIST_X:
+    case TOKEN_LIST_Y:
+    case TOKEN_SIN:
+    case TOKEN_COS:
+    case TOKEN_TAN:
+    case TOKEN_ASIN:
+    case TOKEN_ACOS:
+    case TOKEN_ATAN:
+    case TOKEN_ABS:
+    case TOKEN_LN:
+    case TOKEN_LOG:
+    case TOKEN_SQRT:
+    case TOKEN_EE:
+    case TOKEN_E_X:
+    case TOKEN_TEN_X:
+    case TOKEN_PI:
+    case TOKEN_ANS:
+    case TOKEN_THETA:
+    case TOKEN_SPACE:
+    case TOKEN_COMMA:
+    case TOKEN_QUOTES:
+    case TOKEN_QSTN_M:
+    case TOKEN_A:
+    case TOKEN_B:
+    case TOKEN_C:
+    case TOKEN_D:
+    case TOKEN_E:
+    case TOKEN_F:
+    case TOKEN_G:
+    case TOKEN_H:
+    case TOKEN_I:
+    case TOKEN_J:
+    case TOKEN_K:
+    case TOKEN_L:
+    case TOKEN_M:
+    case TOKEN_N:
+    case TOKEN_O:
+    case TOKEN_P:
+    case TOKEN_Q:
+    case TOKEN_R:
+    case TOKEN_S:
+    case TOKEN_T:
+    case TOKEN_U:
+    case TOKEN_V:
+    case TOKEN_W:
+    case TOKEN_X:
+    case TOKEN_Y:
     case TOKEN_Z:
-        handle_function_insert(t);  break;
-    case TOKEN_STO:                 handle_sto_key();            break;
+        handle_function_insert(t);
+        break;
+    case TOKEN_STO: handle_sto_key(); break;
     case TOKEN_X_T:
         /* In param mode insert T; in function mode insert X */
         handle_function_insert(Graph_GetState()->param_mode ? TOKEN_T : TOKEN_X);
         break;
-    case TOKEN_Y_EQUALS: case TOKEN_RANGE: case TOKEN_ZOOM:
-    case TOKEN_GRAPH:    case TOKEN_TRACE:
-        handle_normal_graph_nav(t); break;
-    default:                        break;
+    case TOKEN_Y_EQUALS:
+    case TOKEN_RANGE:
+    case TOKEN_ZOOM:
+    case TOKEN_GRAPH:
+    case TOKEN_TRACE:
+        handle_normal_graph_nav(t);
+        break;
+    default: break;
     }
 }

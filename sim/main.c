@@ -32,7 +32,8 @@ static void run_for(uint32_t ms)
     uint32_t end = SDL_GetTicks() + ms;
     while ((int32_t)(SDL_GetTicks() - end) < 0) {
         Token_t token;
-        while (PlatformSim_PopToken(&token)) Dispatch_Token(token);
+        while (PlatformSim_PopToken(&token))
+            Dispatch_Token(token);
         lv_timer_handler();
         SDL_Delay(5);
     }
@@ -43,14 +44,14 @@ static bool save_frame(lv_display_t *display, const char *path)
 {
     lv_draw_buf_t *buf = lv_display_get_buf_active(display);
     if (buf == NULL) return false;
-    const int w = 320, h = 240;
+    const int    w = 320, h = 240;
     SDL_Surface *out = SDL_CreateRGBSurfaceWithFormat(0, w, h, 24, SDL_PIXELFORMAT_RGB24);
     if (out == NULL) return false;
     for (int y = 0; y < h; y++) {
         const uint16_t *src = (const uint16_t *)(buf->data + (size_t)y * buf->header.stride);
-        uint8_t *dst = (uint8_t *)out->pixels + (size_t)y * (size_t)out->pitch;
+        uint8_t        *dst = (uint8_t *)out->pixels + (size_t)y * (size_t)out->pitch;
         for (int x = 0; x < w; x++) {
-            uint16_t c = src[x];
+            uint16_t c     = src[x];
             dst[3 * x + 0] = (uint8_t)(((c >> 11) & 0x1F) * 255 / 31);
             dst[3 * x + 1] = (uint8_t)(((c >> 5) & 0x3F) * 255 / 63);
             dst[3 * x + 2] = (uint8_t)((c & 0x1F) * 255 / 31);
@@ -65,14 +66,15 @@ static bool save_frame(lv_display_t *display, const char *path)
  * exactly as it draws into the SDL window's buffer. */
 static void headless_flush(lv_display_t *display, const lv_area_t *area, uint8_t *px)
 {
-    (void)area; (void)px;
+    (void)area;
+    (void)px;
     lv_display_flush_ready(display);
 }
 
 static lv_display_t *headless_display(void)
 {
     static uint16_t frame[320 * 240];
-    lv_display_t *display = lv_display_create(320, 240);
+    lv_display_t   *display = lv_display_create(320, 240);
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
     lv_display_set_buffers(display, frame, NULL, sizeof(frame), LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(display, headless_flush);
@@ -92,15 +94,15 @@ static void press_keys(const char *keys)
 
 int main(int argc, char **argv)
 {
-    int         zoom = 2;
+    int         zoom     = 2;
     bool        headless = false;
-    const char *keys = NULL;
-    const char *shot = NULL;
+    const char *keys     = NULL;
+    const char *shot     = NULL;
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--zoom") == 0 && i + 1 < argc)      zoom = atoi(argv[++i]);
+        if (strcmp(argv[i], "--zoom") == 0 && i + 1 < argc) zoom = atoi(argv[++i]);
         else if (strcmp(argv[i], "--keys") == 0 && i + 1 < argc) keys = argv[++i];
         else if (strcmp(argv[i], "--shot") == 0 && i + 1 < argc) shot = argv[++i];
-        else if (strcmp(argv[i], "--headless") == 0)             headless = true;
+        else if (strcmp(argv[i], "--headless") == 0) headless = true;
         else {
             fprintf(stderr, "usage: neo81-sim [--zoom 1-4] [--keys \"KEY KEY ...\"] [--shot out.bmp] [--headless]\n");
             return 2;
@@ -140,7 +142,8 @@ int main(int argc, char **argv)
 
     for (;;) {
         Token_t token;
-        while (PlatformSim_PopToken(&token)) Dispatch_Token(token);
+        while (PlatformSim_PopToken(&token))
+            Dispatch_Token(token);
         uint32_t wait = lv_timer_handler();
         SDL_Delay(wait < 5u ? wait : 5u);
     }

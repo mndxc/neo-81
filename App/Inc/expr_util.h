@@ -16,7 +16,7 @@
  * Provide a self-contained fallback so expr_util.h can be used standalone
  * in pure host-test builds that do not pull in the full app header chain. */
 #ifndef MAX_EXPR_LEN
-#  define MAX_EXPR_LEN 96  /* Must match app_common.h */
+#define MAX_EXPR_LEN 96  /* Must match app_common.h */
 #endif
 
 /**

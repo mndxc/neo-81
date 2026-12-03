@@ -24,7 +24,6 @@
 
 static void test_clear(void)
 {
-
     ExprBuffer_t b;
     /* Dirty state */
     strcpy(b.buf, "hello");
@@ -32,8 +31,8 @@ static void test_clear(void)
     b.cursor = 3;
 
     ExprBuffer_Clear(&b);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.len,    "clear: len == 0");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.cursor,    "clear: cursor == 0");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.len, "clear: len == 0");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.cursor, "clear: cursor == 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE('\0', b.buf[0], "clear: buf[0] == nul");
 
     /* Clear on already-empty is a no-op */
@@ -47,7 +46,6 @@ static void test_clear(void)
 
 static void test_insert_single_insert_mode(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
 
@@ -55,21 +53,21 @@ static void test_insert_single_insert_mode(void)
     char s1[] = "A";
     ExprBuffer_Insert(&b, true, s1);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("A", b.buf, "insert: 'A' into empty");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.len,   "insert: len == 1");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.cursor,   "insert: cursor == 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.len, "insert: len == 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.cursor, "insert: cursor == 1");
 
     /* Append '1' */
     char s2[] = "1";
     ExprBuffer_Insert(&b, true, s2);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("A1", b.buf, "insert: 'A1'");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.len,    "insert: len == 2");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.len, "insert: len == 2");
 
     /* Insert 'X' at cursor=0 (prepend) */
-    b.cursor = 0;
+    b.cursor  = 0;
     char s3[] = "X";
     ExprBuffer_Insert(&b, true, s3);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("XA1", b.buf, "insert: prepend 'X'");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.cursor,     "insert: cursor after prepend == 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.cursor, "insert: cursor after prepend == 1");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -78,7 +76,6 @@ static void test_insert_single_insert_mode(void)
 
 static void test_insert_single_overwrite_mode(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
     strcpy(b.buf, "ABC");
@@ -89,8 +86,8 @@ static void test_insert_single_overwrite_mode(void)
     char s[] = "X";
     ExprBuffer_Insert(&b, false, s);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("XBC", b.buf, "overwrite: 'A'→'X'");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(3, b.len,     "overwrite: len unchanged");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.cursor,     "overwrite: cursor advances");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(3, b.len, "overwrite: len unchanged");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.cursor, "overwrite: cursor advances");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -99,20 +96,19 @@ static void test_insert_single_overwrite_mode(void)
 
 static void test_insert_multi(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
 
     ExprBuffer_Insert(&b, true, "sin(");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("sin(", b.buf, "multi: 'sin(' into empty");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(4, b.len,      "multi: len == 4");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(4, b.cursor,      "multi: cursor == 4");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(4, b.len, "multi: len == 4");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(4, b.cursor, "multi: cursor == 4");
 
     /* Multi-char always inserts regardless of insert_mode=false */
     b.cursor = 0;
     ExprBuffer_Insert(&b, false, "cos(");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("cos(sin(", b.buf, "multi: 'cos(' prepended in overwrite mode");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(8, b.len,           "multi: len == 8");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(8, b.len, "multi: len == 8");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -121,7 +117,6 @@ static void test_insert_multi(void)
 
 static void test_delete(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
     strcpy(b.buf, "ABC");
@@ -131,19 +126,19 @@ static void test_delete(void)
     /* Delete 'C' */
     ExprBuffer_Delete(&b);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("AB", b.buf, "delete: 'C' removed");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.len,    "delete: len == 2");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.cursor,    "delete: cursor == 2");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.len, "delete: len == 2");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, b.cursor, "delete: cursor == 2");
 
     /* Delete 'B' */
     ExprBuffer_Delete(&b);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("A", b.buf,  "delete: 'B' removed");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.len,    "delete: len == 1");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("A", b.buf, "delete: 'B' removed");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.len, "delete: len == 1");
 
     /* Delete at cursor=0 is a no-op */
     b.cursor = 0;
     ExprBuffer_Delete(&b);
-    TEST_ASSERT_EQUAL_STRING_MESSAGE("A", b.buf,  "delete: no-op at cursor=0");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.len,    "delete: len unchanged at cursor=0");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("A", b.buf, "delete: no-op at cursor=0");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, b.len, "delete: len unchanged at cursor=0");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -152,7 +147,6 @@ static void test_delete(void)
 
 static void test_left_right(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
     strcpy(b.buf, "ABC");
@@ -186,12 +180,11 @@ static void test_left_right(void)
 
 static void test_invariants(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
 
     /* Build "sin(" one char at a time */
-    const char *chars[] = { "s", "i", "n", "(" };
+    const char *chars[] = {"s", "i", "n", "("};
     for (int i = 0; i < 4; i++) {
         ExprBuffer_Insert(&b, true, chars[i]);
         TEST_ASSERT_TRUE_MESSAGE(b.cursor <= b.len, "invariant: cursor <= len after insert");
@@ -202,8 +195,8 @@ static void test_invariants(void)
         ExprBuffer_Delete(&b);
         TEST_ASSERT_TRUE_MESSAGE(b.cursor <= b.len, "invariant: cursor <= len after delete");
     }
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.len,    "invariant: empty after all deletes");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.cursor,    "invariant: cursor=0 when empty");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.len, "invariant: empty after all deletes");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, b.cursor, "invariant: cursor=0 when empty");
     TEST_ASSERT_EQUAL_INT_MESSAGE('\0', b.buf[0], "invariant: buf null-terminated when empty");
 }
 
@@ -213,7 +206,6 @@ static void test_invariants(void)
 
 static void test_overflow_guard(void)
 {
-
     ExprBuffer_t b;
     ExprBuffer_Clear(&b);
 

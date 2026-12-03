@@ -23,7 +23,6 @@
 
 static void test_utf8_char_size(void)
 {
-
     /* Null terminator */
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, ExprUtil_Utf8CharSize(""), "null terminator");
 
@@ -53,14 +52,14 @@ static void test_utf8_char_size(void)
 
 static void test_utf8_byte_to_glyph(void)
 {
-
     /* ASCII-only string "ABC" */
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, ExprUtil_Utf8ByteToGlyph("ABC", 0), "glyph 0 of ASCII");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, ExprUtil_Utf8ByteToGlyph("ABC", 1), "glyph 1 of ASCII");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, ExprUtil_Utf8ByteToGlyph("ABC", 3), "glyph 3 (end) of ASCII");
 
     /* "A√B": A=1B, √=3B, B=1B → byte 0=glyph 0, byte 1=glyph 1, byte 4=glyph 2 */
-    const char *s = "A\xE2\x88\x9A" "B";
+    const char *s = "A\xE2\x88\x9A"
+                    "B";
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, ExprUtil_Utf8ByteToGlyph(s, 0), "byte 0 = glyph 0");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, ExprUtil_Utf8ByteToGlyph(s, 1), "byte 1 = glyph 1 (start of sqrt)");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, ExprUtil_Utf8ByteToGlyph(s, 4), "byte 4 = glyph 2 (B)");
@@ -73,7 +72,6 @@ static void test_utf8_byte_to_glyph(void)
 
 static void test_matrix_size_before(void)
 {
-
     /* "[A]" at pos=3 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, ExprUtil_MatrixTokenSizeBefore("[A]", 3), "[A] before pos=3");
 
@@ -102,7 +100,6 @@ static void test_matrix_size_before(void)
 
 static void test_matrix_size_at(void)
 {
-
     /* "[A]" starting at pos=0, len=3 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, ExprUtil_MatrixTokenSizeAt("[A]", 0, 3), "[A] at pos=0");
 
@@ -128,7 +125,6 @@ static void test_matrix_size_at(void)
 
 static void test_cursor_left(void)
 {
-
     uint8_t cur;
 
     /* ASCII — moves back one byte */
@@ -143,7 +139,9 @@ static void test_cursor_left(void)
 
     /* Multi-byte: "A√B" — cursor at 4 (after √=3 bytes) should jump to 1 */
     cur = 4;
-    ExprUtil_MoveCursorLeft("A\xE2\x88\x9A" "B", &cur);
+    ExprUtil_MoveCursorLeft("A\xE2\x88\x9A"
+                            "B",
+                            &cur);
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, cur, "left across 3-byte sqrt");
 
     /* Matrix token: "2+[A]" — cursor at 5 should jump to 2 */
@@ -163,7 +161,6 @@ static void test_cursor_left(void)
 
 static void test_cursor_right(void)
 {
-
     uint8_t cur;
 
     /* ASCII — moves forward one byte */
@@ -178,7 +175,9 @@ static void test_cursor_right(void)
 
     /* Multi-byte: "A√B" — cursor at 1 (start of √) should jump to 4 */
     cur = 1;
-    ExprUtil_MoveCursorRight("A\xE2\x88\x9A" "B", 5, &cur);
+    ExprUtil_MoveCursorRight("A\xE2\x88\x9A"
+                             "B",
+                             5, &cur);
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, cur, "right across 3-byte sqrt");
 
     /* Matrix token: "[A]+2" — cursor at 0 should jump to 3 */
@@ -193,13 +192,13 @@ static void test_cursor_right(void)
 
 static void test_insert_char_insert_mode(void)
 {
-
-    char buf[16];
+    char    buf[16];
     uint8_t len, cur;
 
     /* Insert 'X' at cursor=0 into "AB" → "XAB" */
     strcpy(buf, "AB");
-    len = 2; cur = 0;
+    len = 2;
+    cur = 0;
     ExprUtil_InsertChar(buf, &len, &cur, 16, true, 'X');
     TEST_ASSERT_EQUAL_STRING_MESSAGE("XAB", buf, "insert at start");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len after insert at start");
@@ -207,7 +206,8 @@ static void test_insert_char_insert_mode(void)
 
     /* Insert 'X' at cursor=2 (end) into "AB" → "ABX" */
     strcpy(buf, "AB");
-    len = 2; cur = 2;
+    len = 2;
+    cur = 2;
     ExprUtil_InsertChar(buf, &len, &cur, 16, true, 'X');
     TEST_ASSERT_EQUAL_STRING_MESSAGE("ABX", buf, "insert at end");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len after insert at end");
@@ -218,7 +218,8 @@ static void test_insert_char_insert_mode(void)
      * Actually max_len=2 test: len=1, max_len=2: 1+1=2 > 2? No, so inserts.
      * len=2, max_len=2: 2+1=3 > 2? Yes, so returns without inserting. */
     strcpy(buf, "AB");
-    len = 2; cur = 1;
+    len = 2;
+    cur = 1;
     ExprUtil_InsertChar(buf, &len, &cur, 2, true, 'X'); /* max_len=2, already 2 */
     TEST_ASSERT_EQUAL_STRING_MESSAGE("AB", buf, "insert blocked at max_len");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, len, "len unchanged at max_len");
@@ -231,13 +232,13 @@ static void test_insert_char_insert_mode(void)
 
 static void test_insert_char_overwrite_mode(void)
 {
-
-    char buf[16];
+    char    buf[16];
     uint8_t len, cur;
 
     /* Overwrite 'A' with 'X' at cursor=0 in "ABC" → "XBC" */
     strcpy(buf, "ABC");
-    len = 3; cur = 0;
+    len = 3;
+    cur = 0;
     ExprUtil_InsertChar(buf, &len, &cur, 16, false, 'X');
     TEST_ASSERT_EQUAL_STRING_MESSAGE("XBC", buf, "overwrite ASCII");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len unchanged after overwrite");
@@ -245,8 +246,11 @@ static void test_insert_char_overwrite_mode(void)
 
     /* Overwrite 3-byte √ with 'X': "A√B" → "AXB"
      * buf = "A\xE2\x88\x9A" "B", len=5, cursor=1 (at start of √) */
-    memcpy(buf, "A\xE2\x88\x9A" "B", 6); /* includes null terminator */
-    len = 5; cur = 1;
+    memcpy(buf, "A\xE2\x88\x9A"
+                "B",
+           6); /* includes null terminator */
+    len = 5;
+    cur = 1;
     ExprUtil_InsertChar(buf, &len, &cur, 16, false, 'X');
     TEST_ASSERT_EQUAL_STRING_MESSAGE("AXB", buf, "overwrite 3-byte sqrt");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len decreases when overwriting multi-byte");
@@ -255,7 +259,8 @@ static void test_insert_char_overwrite_mode(void)
     /* Overwrite matrix token [A] with 'X': "[A]+2" → "X+2"
      * cursor=0, len=5 */
     strcpy(buf, "[A]+2");
-    len = 5; cur = 0;
+    len = 5;
+    cur = 0;
     ExprUtil_InsertChar(buf, &len, &cur, 16, false, 'X');
     TEST_ASSERT_EQUAL_STRING_MESSAGE("X+2", buf, "overwrite [A] matrix token");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len after overwrite [A]");
@@ -263,7 +268,8 @@ static void test_insert_char_overwrite_mode(void)
 
     /* Overwrite at end (cursor==len) behaves like insert */
     strcpy(buf, "AB");
-    len = 2; cur = 2;
+    len = 2;
+    cur = 2;
     ExprUtil_InsertChar(buf, &len, &cur, 16, false, 'X');
     TEST_ASSERT_EQUAL_STRING_MESSAGE("ABX", buf, "overwrite at end acts as insert");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len after overwrite-at-end insert");
@@ -275,13 +281,13 @@ static void test_insert_char_overwrite_mode(void)
 
 static void test_insert_str(void)
 {
-
-    char buf[16];
+    char    buf[16];
     uint8_t len, cur;
 
     /* Insert "sin(" at cursor=0 in empty buffer */
     buf[0] = '\0';
-    len = 0; cur = 0;
+    len    = 0;
+    cur    = 0;
     ExprUtil_InsertStr(buf, &len, &cur, 16, "sin(");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("sin(", buf, "insert str into empty");
     TEST_ASSERT_EQUAL_INT_MESSAGE(4, len, "len after insert str");
@@ -289,7 +295,8 @@ static void test_insert_str(void)
 
     /* Insert "√(" in middle: "sin(x" → "sin(√(x" */
     strcpy(buf, "sin(x");
-    len = 5; cur = 4;
+    len = 5;
+    cur = 4;
     ExprUtil_InsertStr(buf, &len, &cur, 16, "\xE2\x88\x9A(");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("sin(\xE2\x88\x9A(x", buf, "insert multi-byte str in middle");
     TEST_ASSERT_EQUAL_INT_MESSAGE(9, len, "len after multi-byte insert");
@@ -297,7 +304,8 @@ static void test_insert_str(void)
 
     /* Overflow guard: max_len=6, buf has 5 chars, inserting 2 → 7 >= 6, blocked */
     strcpy(buf, "ABCDE");
-    len = 5; cur = 2;
+    len = 5;
+    cur = 2;
     ExprUtil_InsertStr(buf, &len, &cur, 6, "XY");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("ABCDE", buf, "insert str blocked at overflow");
     TEST_ASSERT_EQUAL_INT_MESSAGE(5, len, "len unchanged at overflow");
@@ -309,28 +317,32 @@ static void test_insert_str(void)
 
 static void test_delete_at_cursor(void)
 {
-
-    char buf[16];
+    char    buf[16];
     uint8_t len, cur;
 
     /* Delete at cursor=0 — no-op */
     strcpy(buf, "ABC");
-    len = 3; cur = 0;
+    len = 3;
+    cur = 0;
     ExprUtil_DeleteAtCursor(buf, &len, &cur);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("ABC", buf, "delete at 0 is no-op");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len unchanged at 0");
 
     /* Delete ASCII: "ABC", cursor=2 → "AC" */
     strcpy(buf, "ABC");
-    len = 3; cur = 2;
+    len = 3;
+    cur = 2;
     ExprUtil_DeleteAtCursor(buf, &len, &cur);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("AC", buf, "delete ASCII");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, len, "len after ASCII delete");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, cur, "cursor after ASCII delete");
 
     /* Delete 3-byte √: "A√B", cursor=4 (after √) → "AB" */
-    memcpy(buf, "A\xE2\x88\x9A" "B", 6);
-    len = 5; cur = 4;
+    memcpy(buf, "A\xE2\x88\x9A"
+                "B",
+           6);
+    len = 5;
+    cur = 4;
     ExprUtil_DeleteAtCursor(buf, &len, &cur);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("AB", buf, "delete 3-byte sqrt");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, len, "len after sqrt delete");
@@ -338,7 +350,8 @@ static void test_delete_at_cursor(void)
 
     /* Delete matrix token [A]: "2+[A]", cursor=5 → "2+" */
     strcpy(buf, "2+[A]");
-    len = 5; cur = 5;
+    len = 5;
+    cur = 5;
     ExprUtil_DeleteAtCursor(buf, &len, &cur);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("2+", buf, "delete [A] matrix token");
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, len, "len after [A] delete");
@@ -346,7 +359,8 @@ static void test_delete_at_cursor(void)
 
     /* Delete [B] in the middle: "det([B],1,2)", cursor=7 (after [B]) → "det(,1,2)" */
     strcpy(buf, "det([B],1");
-    len = 9; cur = 7;
+    len = 9;
+    cur = 7;
     ExprUtil_DeleteAtCursor(buf, &len, &cur);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("det(,1", buf, "delete [B] in middle");
     TEST_ASSERT_EQUAL_INT_MESSAGE(6, len, "len after [B] in middle delete");
@@ -359,13 +373,13 @@ static void test_delete_at_cursor(void)
 
 static void test_prepend_ans(void)
 {
-
-    char buf[16];
+    char    buf[16];
     uint8_t len, cur;
 
     /* Empty buffer — ANS is prepended */
     buf[0] = '\0';
-    len = 0; cur = 0;
+    len    = 0;
+    cur    = 0;
     ExprUtil_PrependAns(buf, &len, &cur, 16);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("ANS", buf, "prepend ANS to empty");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len = 3 after prepend");
@@ -373,7 +387,8 @@ static void test_prepend_ans(void)
 
     /* Non-empty buffer — no-op */
     strcpy(buf, "1+2");
-    len = 3; cur = 0;
+    len = 3;
+    cur = 0;
     ExprUtil_PrependAns(buf, &len, &cur, 16);
     TEST_ASSERT_EQUAL_STRING_MESSAGE("1+2", buf, "prepend ANS to non-empty is no-op");
     TEST_ASSERT_EQUAL_INT_MESSAGE(3, len, "len unchanged for non-empty");
@@ -381,7 +396,8 @@ static void test_prepend_ans(void)
 
     /* max_len too small (≤ 3) — no-op */
     buf[0] = '\0';
-    len = 0; cur = 0;
+    len    = 0;
+    cur    = 0;
     ExprUtil_PrependAns(buf, &len, &cur, 3);
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, len, "prepend blocked when max_len=3");
 }
@@ -392,26 +408,35 @@ static void test_prepend_ans(void)
 
 static void test_cursor_roundtrip(void)
 {
-
     /* "A√[A]B" — byte layout: A(1) √(3) [A](3) B(1) = 8 bytes
      * Glyphs: A(0) √(1) [A](2) B(3)
      * Step right from 0 → 1 → 4 → 7 → 8 (end)
      * Step left  from 8 → 7 → 4 → 1 → 0 */
-    const char *s = "A\xE2\x88\x9A[A]B";
-    uint8_t len = 8;
+    const char *s   = "A\xE2\x88\x9A[A]B";
+    uint8_t     len = 8;
 
     uint8_t cur = 0;
-    ExprUtil_MoveCursorRight(s, len, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(1, cur, "right: 0→1 (A)");
-    ExprUtil_MoveCursorRight(s, len, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(4, cur, "right: 1→4 (√)");
-    ExprUtil_MoveCursorRight(s, len, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(7, cur, "right: 4→7 ([A])");
-    ExprUtil_MoveCursorRight(s, len, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(8, cur, "right: 7→8 (B)");
-    ExprUtil_MoveCursorRight(s, len, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(8, cur, "right: 8 at end, no-op");
+    ExprUtil_MoveCursorRight(s, len, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, cur, "right: 0→1 (A)");
+    ExprUtil_MoveCursorRight(s, len, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(4, cur, "right: 1→4 (√)");
+    ExprUtil_MoveCursorRight(s, len, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(7, cur, "right: 4→7 ([A])");
+    ExprUtil_MoveCursorRight(s, len, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(8, cur, "right: 7→8 (B)");
+    ExprUtil_MoveCursorRight(s, len, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(8, cur, "right: 8 at end, no-op");
 
-    ExprUtil_MoveCursorLeft(s, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(7, cur, "left: 8→7 (B)");
-    ExprUtil_MoveCursorLeft(s, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(4, cur, "left: 7→4 ([A])");
-    ExprUtil_MoveCursorLeft(s, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(1, cur, "left: 4→1 (√)");
-    ExprUtil_MoveCursorLeft(s, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(0, cur, "left: 1→0 (A)");
-    ExprUtil_MoveCursorLeft(s, &cur); TEST_ASSERT_EQUAL_INT_MESSAGE(0, cur, "left: 0 at start, no-op");
+    ExprUtil_MoveCursorLeft(s, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(7, cur, "left: 8→7 (B)");
+    ExprUtil_MoveCursorLeft(s, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(4, cur, "left: 7→4 ([A])");
+    ExprUtil_MoveCursorLeft(s, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, cur, "left: 4→1 (√)");
+    ExprUtil_MoveCursorLeft(s, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, cur, "left: 1→0 (A)");
+    ExprUtil_MoveCursorLeft(s, &cur);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, cur, "left: 0 at start, no-op");
 }
 
 /* -------------------------------------------------------------------------- */

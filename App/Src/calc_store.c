@@ -8,7 +8,10 @@
 #include "calc_store.h"
 #include "app_common.h"   /* MAX_EXPR_LEN */
 
-typedef enum { DEST_VAR, DEST_MATRIX, DEST_ELEMENT, DEST_LIST } DestKind_t;
+typedef enum { DEST_VAR,
+               DEST_MATRIX,
+               DEST_ELEMENT,
+               DEST_LIST } DestKind_t;
 
 typedef struct {
     DestKind_t  kind;
@@ -28,7 +31,8 @@ static CalcResult_t error_at(CalcError_t error, size_t offset)
 const char *CalcStore_Find(const char *text)
 {
     const char *last = NULL;
-    for (const char *p = text; (p = strstr(p, CALC_STORE_ARROW)) != NULL; p += 2) last = p;
+    for (const char *p = text; (p = strstr(p, CALC_STORE_ARROW)) != NULL; p += 2)
+        last = p;
     return last;
 }
 
@@ -48,8 +52,15 @@ static bool parse_dest(const char *d, Dest_t *out)
     }
     if (d[0] == '[' && d[1] >= 'A' && d[1] <= 'C' && d[2] == ']') {
         out->index = (uint8_t)(d[1] - 'A');
-        if (d[3] == '\0') { out->kind = DEST_MATRIX; return true; }
-        if (d[3] == '(')  { out->kind = DEST_ELEMENT; out->subscript = d + 4; return true; }
+        if (d[3] == '\0') {
+            out->kind = DEST_MATRIX;
+            return true;
+        }
+        if (d[3] == '(') {
+            out->kind      = DEST_ELEMENT;
+            out->subscript = d + 4;
+            return true;
+        }
         return false;
     }
     if (d[0] == '{' && (d[1] == 'x' || d[1] == 'y') && d[2] == '}' && d[3] == '(') {
@@ -66,12 +77,12 @@ static bool parse_dest(const char *d, Dest_t *out)
 static CalcResult_t eval_subscripts(CalcContext_t *ctx, const char *text, size_t base,
                                     int count, int out[2])
 {
-    char part[MAX_EXPR_LEN];
+    char        part[MAX_EXPR_LEN];
     const char *p = text;
     for (int i = 0; i < count; i++) {
         /* Up to the top-level ',' (between two) or the closing ')' (last). */
-        int depth = 0;
-        const char *end = p;
+        int         depth = 0;
+        const char *end   = p;
         for (; *end != '\0'; end++) {
             if (*end == '(') depth++;
             else if (*end == ')' && depth-- == 0) break;
@@ -93,7 +104,7 @@ static CalcResult_t eval_subscripts(CalcContext_t *ctx, const char *text, size_t
         if (r.value != floor(r.value) || r.value < 1.0 || r.value > 999.0)
             return error_at(CALC_ERR_INVALID, 0);
         out[i] = (int)r.value;
-        p = end + 1;
+        p      = end + 1;
     }
     return error_at(CALC_OK, 0);
 }
@@ -118,9 +129,9 @@ CalcResult_t CalcStore_Execute(CalcContext_t *ctx, const char *text)
 
     int sub[2] = {0, 0};
     if (dest.kind == DEST_ELEMENT || dest.kind == DEST_LIST) {
-        size_t sub_at = dest_at + 4;
-        CalcResult_t s = eval_subscripts(ctx, dest.subscript, sub_at,
-                                         dest.kind == DEST_ELEMENT ? 2 : 1, sub);
+        size_t       sub_at = dest_at + 4;
+        CalcResult_t s      = eval_subscripts(ctx, dest.subscript, sub_at,
+                                              dest.kind == DEST_ELEMENT ? 2 : 1, sub);
         if (s.error != CALC_OK) return s;
     }
     if (value.has_matrix && dest.kind != DEST_MATRIX) return error_at(CALC_ERR_MATRIX_OP, 0);
@@ -137,7 +148,8 @@ CalcResult_t CalcStore_Execute(CalcContext_t *ctx, const char *text)
         } else {
             if (m->rows == 0 || m->cols == 0) return error_at(CALC_ERR_INVALID, 0);
             for (uint8_t r = 0; r < m->rows; r++)
-                for (uint8_t c = 0; c < m->cols; c++) m->data[r][c] = value.value;
+                for (uint8_t c = 0; c < m->cols; c++)
+                    m->data[r][c] = value.value;
         }
         value.has_matrix = true;
         value.matrix_idx = dest.index;

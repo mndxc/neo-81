@@ -13,12 +13,20 @@
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
 
-static void on_text(const char *line, const char *result) { (void)line; (void)result; }
+static void on_text(const char *line, const char *result)
+{
+    (void)line;
+    (void)result;
+}
 static void on_none(void) {}
 
 static const PrgmOutput_t k_out = {
-    .disp_text = on_text, .prog_done = on_none, .clr_home = on_none,
-    .disp_graph = on_none, .show_home = on_none, .input_ready = on_none,
+    .disp_text   = on_text,
+    .prog_done   = on_none,
+    .clr_home    = on_none,
+    .disp_graph  = on_none,
+    .show_home   = on_none,
+    .input_ready = on_none,
     .input_graph = on_none,
 };
 
@@ -30,7 +38,8 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     body[size] = '\0';
     if (strstr(body, "Goto") != NULL) return 0;
 
-    for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++) Prgm_ClearSlot(s);
+    for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++)
+        Prgm_ClearSlot(s);
     Prgm_ResetExecutionState();
     Prgm_SetOutput(&k_out);
     Prgm_SetName(0, "P");

@@ -55,16 +55,16 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define MATRIX_MAX_DIM      CALC_MATRIX_MAX_DIM
+#define MATRIX_MAX_DIM CALC_MATRIX_MAX_DIM
 
 /*---------------------------------------------------------------------------
  * Private variables — display objects
  *---------------------------------------------------------------------------*/
 
-static lv_obj_t *disp_rows[DISP_ROW_COUNT];
+static lv_obj_t   *disp_rows[DISP_ROW_COUNT];
 static lv_timer_t *cursor_timer = NULL;
-static lv_style_t style_bg;
-static uint8_t expr_chars_per_row = 22;
+static lv_style_t  style_bg;
+static uint8_t     expr_chars_per_row = 22;
 
 /*---------------------------------------------------------------------------
  * Private variables — matrix history ring
@@ -83,17 +83,17 @@ static uint8_t      matrix_ring_write_count = 0;
  * Matrix ring write API (called by calculator_core.c commit functions)
  *---------------------------------------------------------------------------*/
 
-void UiDisplay_PushMatrixToRing(uint8_t mat_idx,
+void UiDisplay_PushMatrixToRing(uint8_t  mat_idx,
                                 uint8_t *ring_idx_out,
                                 uint8_t *ring_gen_out,
                                 uint8_t *rows_cache_out)
 {
-    uint8_t ring_idx = (uint8_t)(matrix_ring_write_count % MATRIX_RING_COUNT);
+    uint8_t ring_idx                = (uint8_t)(matrix_ring_write_count % MATRIX_RING_COUNT);
     matrix_ring[ring_idx]           = CalcState_Get()->matrices[mat_idx];
     matrix_ring_gen_table[ring_idx] = matrix_ring_write_count;
-    *ring_idx_out   = ring_idx;
-    *ring_gen_out   = matrix_ring_write_count;
-    *rows_cache_out = CalcState_Get()->matrices[mat_idx].rows;
+    *ring_idx_out                   = ring_idx;
+    *ring_gen_out                   = matrix_ring_write_count;
+    *rows_cache_out                 = CalcState_Get()->matrices[mat_idx].rows;
     matrix_ring_write_count++;
 }
 
@@ -127,7 +127,7 @@ static void ui_init_styles(void)
  * All cursor objects across every screen are built through this single function.
  * Change the size, font, or style properties here and all cursors update at once. */
 void Ui_CreateCursorBox(lv_obj_t *parent, bool start_hidden,
-                               lv_obj_t **out_box, lv_obj_t **out_inner)
+                        lv_obj_t **out_box, lv_obj_t **out_inner)
 {
     lv_obj_t *box = lv_obj_create(parent);
     lv_obj_set_size(box, 14, 26);
@@ -216,28 +216,28 @@ lv_obj_t *Ui_CreateScreen(lv_obj_t *parent)
  * @param insert       True when insert mode is active (renders underscore-style cursor).
  */
 void Ui_RenderCursor(lv_obj_t *box, lv_obj_t *inner,
-                   lv_obj_t *parent_label, uint32_t glyph_pos,
-                   bool visible, CalcMode_t mode, bool insert)
+                     lv_obj_t *parent_label, uint32_t glyph_pos,
+                     bool visible, CalcMode_t mode, bool insert)
 {
     if (box == NULL) return;
 
-    lv_color_t box_color;
+    lv_color_t  box_color;
     const char *inner_text;
 
     switch (mode) {
-        case MODE_2ND:
-            box_color  = lv_color_hex(COLOR_2ND);
-            inner_text = "^";
-            break;
-        case MODE_ALPHA:
-        case MODE_ALPHA_LOCK:
-            box_color  = lv_color_hex(COLOR_ALPHA);
-            inner_text = "A";
-            break;
-        default:
-            box_color  = lv_color_hex(COLOR_GREY_LIGHT);
-            inner_text = "";
-            break;
+    case MODE_2ND:
+        box_color  = lv_color_hex(COLOR_2ND);
+        inner_text = "^";
+        break;
+    case MODE_ALPHA:
+    case MODE_ALPHA_LOCK:
+        box_color  = lv_color_hex(COLOR_ALPHA);
+        inner_text = "A";
+        break;
+    default:
+        box_color  = lv_color_hex(COLOR_GREY_LIGHT);
+        inner_text = "";
+        break;
     }
 
     if (!visible) {
@@ -310,12 +310,14 @@ static bool get_result_line(const char *src, int line_idx, char *buf, int buf_si
 {
     const char *p = src;
     for (int k = 0; k < line_idx; k++) {
-        while (*p && *p != '\n') p++;
+        while (*p && *p != '\n')
+            p++;
         if (*p == '\n') p++;
         else return false;
     }
     int len = 0;
-    while (p[len] && p[len] != '\n' && len < buf_size - 1) len++;
+    while (p[len] && p[len] != '\n' && len < buf_size - 1)
+        len++;
     memcpy(buf, p, (size_t)len);
     buf[len] = '\0';
     return true;
@@ -323,14 +325,15 @@ static bool get_result_line(const char *src, int line_idx, char *buf, int buf_si
 
 /* Compute the maximum formatted-cell width for each column of matrix m. */
 static void matrix_col_widths(const CalcMatrix_t *m,
-                               uint8_t widths[CALC_MATRIX_MAX_DIM])
+                              uint8_t             widths[CALC_MATRIX_MAX_DIM])
 {
-    for (int c = 0; c < CALC_MATRIX_MAX_DIM; c++) widths[c] = 0;
+    for (int c = 0; c < CALC_MATRIX_MAX_DIM; c++)
+        widths[c] = 0;
     for (int r = 0; r < (int)m->rows; r++) {
         for (int c = 0; c < (int)m->cols; c++) {
             char cell[12];
             Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
-            cell[8] = '\0';
+            cell[8]     = '\0';
             uint8_t len = (uint8_t)strlen(cell);
             if (len > widths[c]) widths[c] = len;
         }
@@ -346,38 +349,38 @@ static void matrix_col_widths(const CalcMatrix_t *m,
  * buf must be at least display_cols + 2 bytes.
  */
 static void matrix_format_row(const CalcMatrix_t *m, int row_idx,
-                               int scroll_offset, int display_cols,
-                               char *buf, int buf_size)
+                              int scroll_offset, int display_cols,
+                              char *buf, int buf_size)
 {
     uint8_t widths[CALC_MATRIX_MAX_DIM];
     matrix_col_widths(m, widths);
 
     char full[80];
-    int pos = 0;
+    int  pos    = 0;
     full[pos++] = '[';
     for (int c = 0; c < (int)m->cols && pos < (int)sizeof(full) - 2; c++) {
         if (c > 0) full[pos++] = ' ';
         char cell[12];
         Calc_FormatResult(CalcState_Get(), m->data[row_idx][c], cell, sizeof(cell));
         cell[8] = '\0';
-        int cl = (int)strlen(cell);
-        int cw = (int)widths[c];
+        int cl  = (int)strlen(cell);
+        int cw  = (int)widths[c];
         for (int p = 0; p < cw && pos < (int)sizeof(full) - 1; p++)
             full[pos++] = (p < cl) ? cell[p] : ' ';
     }
     if (pos < (int)sizeof(full) - 1) full[pos++] = ']';
-    full[pos] = '\0';
+    full[pos]    = '\0';
     int full_len = pos;
 
     bool clip_left  = (scroll_offset > 0);
     bool clip_right = (scroll_offset + display_cols < full_len);
 
-    int src_start = scroll_offset + (clip_left  ? 1 : 0);
+    int src_start = scroll_offset + (clip_left ? 1 : 0);
     int src_end   = scroll_offset + display_cols - (clip_right ? 1 : 0);
     if (src_end > full_len) src_end = full_len;
 
     int out = 0;
-    if (clip_left  && out < buf_size - 1) buf[out++] = '<';
+    if (clip_left && out < buf_size - 1) buf[out++] = '<';
     for (int src = src_start; src < src_end && out < buf_size - 2; src++)
         buf[out++] = full[src];
     if (clip_right && out < buf_size - 1) buf[out++] = '>';
@@ -392,7 +395,7 @@ static void matrix_format_row(const CalcMatrix_t *m, int row_idx,
  * result line (right-aligned), and sets the label text.
  */
 static void render_result_row(lv_obj_t *label, const HistoryEntry_t *entry,
-                               int entry_idx, int result_line)
+                              int entry_idx, int result_line)
 {
     char rbuf[MAX_RESULT_LEN];
     lv_obj_set_style_text_color(label, lv_color_hex(COLOR_WHITE), 0);
@@ -400,7 +403,8 @@ static void render_result_row(lv_obj_t *label, const HistoryEntry_t *entry,
         const CalcMatrix_t *m = UiDisplay_GetHistoryMatrix(entry);
         if (m != NULL) {
             int off = (CalcHistory_GetMatrixScrollFocus() == (int8_t)entry_idx)
-                      ? (int)CalcHistory_GetMatrixScrollOffset() : 0;
+                          ? (int)CalcHistory_GetMatrixScrollOffset()
+                          : 0;
             matrix_format_row(m, result_line,
                               off, (int)expr_chars_per_row, rbuf, sizeof(rbuf));
         } else {
@@ -430,22 +434,22 @@ void UiDisplay_Refresh(void)
 {
     if (disp_rows[0] == NULL) return;
 
-    int cpr = (int)expr_chars_per_row;
-    int expr_len = ExprEditor_GetLen();
+    int cpr       = (int)expr_chars_per_row;
+    int expr_len  = ExprEditor_GetLen();
     int expr_rows = (expr_len == 0) ? 1 : (expr_len + cpr - 1) / cpr;
 
-    int cnt = (int)CalcHistory_GetCount();
+    int cnt         = (int)CalcHistory_GetCount();
     int num_entries = (int)CalcHistory_GetScreenCount();   /* ≤ cnt and ≤ HISTORY_LINE_COUNT */
 
     int total_history_lines = 0;
     for (int d = 0; d < num_entries; d++) {
-        int idx = (int)((cnt - num_entries + d) % HISTORY_LINE_COUNT);
-        const HistoryEntry_t *e = CalcHistory_GetEntry((uint8_t)idx);
-        int elen = (int)strlen(e->expression);
-        int erows = (elen + cpr - 1) / cpr;
-        int rlines = e->has_matrix
-                     ? (int)e->matrix_rows_cache
-                     : count_result_lines(e->result);
+        int                   idx    = (int)((cnt - num_entries + d) % HISTORY_LINE_COUNT);
+        const HistoryEntry_t *e      = CalcHistory_GetEntry((uint8_t)idx);
+        int                   elen   = (int)strlen(e->expression);
+        int                   erows  = (elen + cpr - 1) / cpr;
+        int                   rlines = e->has_matrix
+                                           ? (int)e->matrix_rows_cache
+                                           : count_result_lines(e->result);
         total_history_lines += erows + rlines;
     }
 
@@ -456,18 +460,22 @@ void UiDisplay_Refresh(void)
     int cursor_expr_row = expr_cursor / cpr;
     int cursor_col      = expr_cursor % cpr;
 
-    struct { int entry_idx; int sub_row; bool is_result; } line_map[DISP_ROW_COUNT];
+    struct {
+        int  entry_idx;
+        int  sub_row;
+        bool is_result;
+    } line_map[DISP_ROW_COUNT];
     int map_len = 0;
     int line    = 0;
 
     for (int d = 0; d < num_entries; d++) {
-        int idx = (int)((cnt - num_entries + d) % HISTORY_LINE_COUNT);
-        const HistoryEntry_t *e = CalcHistory_GetEntry((uint8_t)idx);
-        int elen  = (int)strlen(e->expression);
-        int erows = (elen + cpr - 1) / cpr;
-        int rlines = e->has_matrix
-                     ? (int)e->matrix_rows_cache
-                     : count_result_lines(e->result);
+        int                   idx    = (int)((cnt - num_entries + d) % HISTORY_LINE_COUNT);
+        const HistoryEntry_t *e      = CalcHistory_GetEntry((uint8_t)idx);
+        int                   elen   = (int)strlen(e->expression);
+        int                   erows  = (elen + cpr - 1) / cpr;
+        int                   rlines = e->has_matrix
+                                           ? (int)e->matrix_rows_cache
+                                           : count_result_lines(e->result);
 
         for (int er = 0; er < erows; er++, line++) {
             if (line >= start && map_len < DISP_ROW_COUNT) {
@@ -495,8 +503,8 @@ void UiDisplay_Refresh(void)
         }
     }
 
-    CalcMode_t cur_mode  = Calc_GetMode();
-    bool       ins_mode  = Calc_GetInsertMode();
+    CalcMode_t cur_mode = Calc_GetMode();
+    bool       ins_mode = Calc_GetInsertMode();
 
     for (int row = 0; row < DISP_ROW_COUNT; row++) {
         if (row >= map_len) {
@@ -509,10 +517,10 @@ void UiDisplay_Refresh(void)
         bool is_result = line_map[row].is_result;
 
         if (eidx >= 0 && !is_result) {
-            const HistoryEntry_t *e = CalcHistory_GetEntry((uint8_t)eidx);
-            int elen = (int)strlen(e->expression);
-            int char_start = sub_row * cpr;
-            int char_end   = char_start + cpr;
+            const HistoryEntry_t *e          = CalcHistory_GetEntry((uint8_t)eidx);
+            int                   elen       = (int)strlen(e->expression);
+            int                   char_start = sub_row * cpr;
+            int                   char_end   = char_start + cpr;
             if (char_end > elen) char_end = elen;
             int seg_len = char_end - char_start;
             if (seg_len < 0) seg_len = 0;

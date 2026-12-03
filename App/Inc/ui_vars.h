@@ -33,7 +33,7 @@ void Vars_HideScreen(void);
  *---------------------------------------------------------------------------*/
 
 /** Initialises VARS menu state and shows the screen. Called under Platform_LvglLock(). */
-void       Vars_MenuOpen(CalcMode_t return_to);
+void Vars_MenuOpen(CalcMode_t return_to);
 
 /** Resets VARS menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Vars_MenuClose(void);

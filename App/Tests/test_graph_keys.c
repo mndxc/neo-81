@@ -10,8 +10,8 @@
 #include "graph.h"
 #include "graph_ui_range.h"
 
-#define STEP_X  (20.0 / (GRAPH_W - 1))   /* one pixel in the standard window */
-#define STEP_Y  (20.0 / (GRAPH_H - 1))
+#define STEP_X (20.0 / (GRAPH_W - 1))   /* one pixel in the standard window */
+#define STEP_Y (20.0 / (GRAPH_H - 1))
 
 /* Standard window, Y1=X and Y2=X^2 in function mode, home screen. */
 static void setup(void)
@@ -23,8 +23,10 @@ static void setup(void)
         Graph_GetEquationBuf(i)[0] = '\0';
         Graph_SetEquationEnabled(i, false);
     }
-    strcpy(Graph_GetEquationBuf(0), "X");   Graph_SetEquationEnabled(0, true);
-    strcpy(Graph_GetEquationBuf(2), "X^2"); Graph_SetEquationEnabled(2, true);
+    strcpy(Graph_GetEquationBuf(0), "X");
+    Graph_SetEquationEnabled(0, true);
+    strcpy(Graph_GetEquationBuf(2), "X^2");
+    Graph_SetEquationEnabled(2, true);
     Graph_InvalidateCache();
 }
 
@@ -186,7 +188,15 @@ static void test_trace_readout_not_dimmed(void)
             int green = (UiTest_Pixel(x, y) >> 5) & 0x3F;
             if (green > brightest) brightest = green;
         }
-    for (int y = GRAPH_H - 22; y < GRAPH_H; y+=2) { for (int x = 0; x < 120; x++) { int g=(UiTest_Pixel(x, y) >> 5) & 0x3F; putchar(g>45?'#':g>20?'+':g>3?'.':' ');} putchar('\n'); }
+    for (int y = GRAPH_H - 22; y < GRAPH_H; y += 2) {
+        for (int x = 0; x < 120; x++) {
+            int g = (UiTest_Pixel(x, y) >> 5) & 0x3F;
+            putchar(g > 45 ? '#' : g > 20 ? '+'
+                               : g > 3    ? '.'
+                                          : ' ');
+        }
+        putchar('\n');
+    }
     TEST_ASSERT_GREATER_THAN_INT_MESSAGE(50, brightest, "X= readout dimmed under the T= label");
 }
 

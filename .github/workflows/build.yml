@@ -83,6 +83,14 @@ jobs:
             build/fuzz/libfuzz_$t corpus/$t -max_total_time=60 -timeout=5 -max_len=512
           done
 
+  format:
+    name: Formatting (clang-format)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: pip install clang-format==23.1.5
+      - run: scripts/check_format.sh
+
   static-analysis:
     name: Static analysis (cppcheck)
     runs-on: ubuntu-latest

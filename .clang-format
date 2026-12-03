@@ -1,0 +1,41 @@
+# Style of App/ and sim/, checked in CI by scripts/check_format.sh
+# (scripts/check_format.sh --fix reformats). Chosen to match the code as it
+# was hand-formatted, so the one-time reformat stayed small. No column limit:
+# long calls are wrapped by hand where it reads better.
+# Not checked: lv_conf.h files, Core/, Drivers/, Middlewares/, third_party/, bringup/.
+BasedOnStyle: LLVM
+Language: Cpp
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 0
+UseTab: Never
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterFunction: true
+  AfterControlStatement: Never
+  AfterStruct: false
+  AfterEnum: false
+  AfterUnion: false
+  BeforeElse: false
+  SplitEmptyFunction: true
+PointerAlignment: Right
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: false
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortBlocksOnASingleLine: Always
+AllowShortFunctionsOnASingleLine: All
+AlignConsecutiveMacros: AcrossComments
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+AlignTrailingComments:
+  Kind: Leave
+AlignEscapedNewlines: Left
+IndentCaseLabels: false
+SortIncludes: Never
+ReflowComments: false
+SpacesBeforeTrailingComments: 1
+MaxEmptyLinesToKeep: 2
+KeepEmptyLines:
+  AtStartOfBlock: false
+Cpp11BracedListStyle: true
+IndentPPDirectives: None

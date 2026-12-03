@@ -29,8 +29,8 @@ static bool linreg_raw(const double *u, const double *v, uint8_t n,
 
     double sum_u = 0.0, sum_v = 0.0, sum_uu = 0.0, sum_uv = 0.0, sum_vv = 0.0;
     for (uint8_t i = 0; i < n; i++) {
-        sum_u  += u[i];
-        sum_v  += v[i];
+        sum_u += u[i];
+        sum_v += v[i];
         sum_uu += u[i] * u[i];
         sum_uv += u[i] * v[i];
         sum_vv += v[i] * v[i];
@@ -71,8 +71,8 @@ void CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r)
     for (uint8_t i = 0; i < d->list_len; i++) {
         double freq = d->list_y[i];
         if (freq <= 0.0) continue;   /* skip zero or negative frequencies */
-        n   += freq;
-        sx  += d->list_x[i] * freq;
+        n += freq;
+        sx += d->list_x[i] * freq;
         sx2 += d->list_x[i] * d->list_x[i] * freq;
     }
 
@@ -86,7 +86,7 @@ void CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r)
     /* Sample stdev Sx = sqrt(Σfreq·(xi-x̄)² / (n-1)) */
     if (n >= 2.0) {
         double var_s = (sx2 - sx * sx / n) / (n - 1.0);
-        r->sx = (var_s > 0.0) ? sqrt(var_s) : 0.0;
+        r->sx        = (var_s > 0.0) ? sqrt(var_s) : 0.0;
     } else {
         r->sx = 0.0;
     }
@@ -94,7 +94,7 @@ void CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r)
     /* Population stdev σx = sqrt(Σfreq·(xi-x̄)² / n) */
     {
         double var_p = (sx2 - sx * sx / n) / n;
-        r->sigma_x = (var_p > 0.0) ? sqrt(var_p) : 0.0;
+        r->sigma_x   = (var_p > 0.0) ? sqrt(var_p) : 0.0;
     }
 
     r->valid = true;
@@ -107,9 +107,9 @@ bool CalcStat_ComputeLinReg(const StatData_t *d, StatResults_t *r)
         return false;
 
     /* Guidebook p. 7-9: y = a + bX, a = intercept, b = slope */
-    r->reg_a = intercept;
-    r->reg_b = slope;
-    r->reg_r = rval;
+    r->reg_a      = intercept;
+    r->reg_b      = slope;
+    r->reg_r      = rval;
     r->last_model = 0;
 
     /* TI-81 convention: store a in variable A (index 0), b in variable B (index 1) */
@@ -135,10 +135,10 @@ bool CalcStat_ComputeLnReg(const StatData_t *d, StatResults_t *r)
         return false;
 
     /* Guidebook p. 7-9: y = a + b*ln(X), a = intercept, b = slope */
-    r->reg_a = intercept;
-    r->reg_b = slope;
-    r->reg_r = rval;
-    r->last_model = 1;
+    r->reg_a                 = intercept;
+    r->reg_b                 = slope;
+    r->reg_r                 = rval;
+    r->last_model            = 1;
     CalcState_Get()->vars[0] = intercept;
     CalcState_Get()->vars[1] = slope;
     return true;
@@ -160,10 +160,10 @@ bool CalcStat_ComputeExpReg(const StatData_t *d, StatResults_t *r)
         return false;
 
     /* Guidebook p. 7-9: y = a*b^X, a = e^intercept, b = e^slope */
-    r->reg_a = exp(intercept);
-    r->reg_b = exp(slope);
-    r->reg_r = rval;
-    r->last_model = 2;
+    r->reg_a                 = exp(intercept);
+    r->reg_b                 = exp(slope);
+    r->reg_r                 = rval;
+    r->last_model            = 2;
     CalcState_Get()->vars[0] = r->reg_a;
     CalcState_Get()->vars[1] = r->reg_b;
     return true;
@@ -186,10 +186,10 @@ bool CalcStat_ComputePwrReg(const StatData_t *d, StatResults_t *r)
         return false;
 
     /* y = e^intercept * x^slope  →  a = e^intercept, b = slope */
-    r->reg_a = exp(intercept);
-    r->reg_b = slope;
-    r->reg_r = rval;
-    r->last_model = 3;
+    r->reg_a                 = exp(intercept);
+    r->reg_b                 = slope;
+    r->reg_r                 = rval;
+    r->last_model            = 3;
     CalcState_Get()->vars[0] = r->reg_a;
     CalcState_Get()->vars[1] = slope;
     return true;
@@ -199,7 +199,7 @@ void CalcStat_SortX(StatData_t *d)
 {
     /* Insertion sort — pairs travel together */
     for (uint8_t i = 1; i < d->list_len; i++) {
-        double kx = d->list_x[i], ky = d->list_y[i];
+        double  kx = d->list_x[i], ky = d->list_y[i];
         int16_t j = (int16_t)i - 1;
         while (j >= 0 && d->list_x[j] > kx) {
             d->list_x[j + 1] = d->list_x[j];
@@ -214,7 +214,7 @@ void CalcStat_SortX(StatData_t *d)
 void CalcStat_SortY(StatData_t *d)
 {
     for (uint8_t i = 1; i < d->list_len; i++) {
-        double kx = d->list_x[i], ky = d->list_y[i];
+        double  kx = d->list_x[i], ky = d->list_y[i];
         int16_t j = (int16_t)i - 1;
         while (j >= 0 && d->list_y[j] > ky) {
             d->list_x[j + 1] = d->list_x[j];
@@ -291,7 +291,7 @@ double CalcStat_SigmaY(const StatData_t *d)
 bool CalcStat_InsertRow(StatData_t *d, uint8_t at_row)
 {
     if (d->list_len >= STAT_MAX_POINTS) return false;
-    if (at_row > d->list_len)           return false;
+    if (at_row > d->list_len) return false;
     for (int i = (int)d->list_len; i > (int)at_row; i--) {
         d->list_x[i] = d->list_x[i - 1];
         d->list_y[i] = d->list_y[i - 1];

@@ -15,13 +15,13 @@
  * -------------------------------------------------------------------------*/
 
 /** Pure black — all screen backgrounds, overlay backgrounds, graph canvas */
-#define COLOR_BLACK         0x000000
+#define COLOR_BLACK  0x000000
 /** White — result text, menu item default text, Y= equation text */
-#define COLOR_WHITE         0xFFFFFF
+#define COLOR_WHITE  0xFFFFFF
 /** Yellow — selected/highlighted menu items, active field labels */
-#define COLOR_YELLOW        0xFFFF00
+#define COLOR_YELLOW 0xFFFF00
 /** Amber — scroll-overflow indicators (↑↓ glyphs) */
-#define COLOR_AMBER         0xFFAA00
+#define COLOR_AMBER  0xFFAA00
 
 /* ---------------------------------------------------------------------------
  * Grey scale
@@ -43,21 +43,21 @@
  * -------------------------------------------------------------------------*/
 
 /** Amber — cursor block when 2ND modifier is active */
-#define COLOR_2ND           0xF5A623
+#define COLOR_2ND   0xF5A623
 /** Green — cursor block when ALPHA modifier is active */
-#define COLOR_ALPHA         0x7ED321
+#define COLOR_ALPHA 0x7ED321
 
 /* ---------------------------------------------------------------------------
  * Graph curve colours (one per Y= equation slot)
  * -------------------------------------------------------------------------*/
 
 /** Y1 curve — white */
-#define COLOR_CURVE_Y1      0xFFFFFF
+#define COLOR_CURVE_Y1 0xFFFFFF
 /** Y2 curve — cyan */
-#define COLOR_CURVE_Y2      0x00FFFF
+#define COLOR_CURVE_Y2 0x00FFFF
 /** Y3 curve — yellow */
-#define COLOR_CURVE_Y3      0xFFFF00
+#define COLOR_CURVE_Y3 0xFFFF00
 /** Y4 curve — magenta */
-#define COLOR_CURVE_Y4      0xFF80FF
+#define COLOR_CURVE_Y4 0xFF80FF
 
 #endif /* UI_PALETTE_H */

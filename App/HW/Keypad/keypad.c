@@ -27,30 +27,26 @@
 static GPIO_TypeDef *Matrix_A_Ports[] = {
     KEYPAD_A1_PORT, KEYPAD_A2_PORT, KEYPAD_A3_PORT,
     KEYPAD_A4_PORT, KEYPAD_A5_PORT, KEYPAD_A6_PORT,
-    KEYPAD_A7_PORT
-};
+    KEYPAD_A7_PORT};
 
 static uint16_t Matrix_A_Pins[] = {
     KEYPAD_A1_PIN, KEYPAD_A2_PIN, KEYPAD_A3_PIN,
     KEYPAD_A4_PIN, KEYPAD_A5_PIN, KEYPAD_A6_PIN,
-    KEYPAD_A7_PIN
-};
+    KEYPAD_A7_PIN};
 
 /** Row input lines — read with pull-down resistors */
 static GPIO_TypeDef *Matrix_B_Ports[] = {
     KEYPAD_B1_PORT, KEYPAD_B2_PORT, KEYPAD_B3_PORT,
     KEYPAD_B4_PORT, KEYPAD_B5_PORT, KEYPAD_B6_PORT,
-    KEYPAD_B7_PORT, KEYPAD_B8_PORT
-};
+    KEYPAD_B7_PORT, KEYPAD_B8_PORT};
 
 static uint16_t Matrix_B_Pins[] = {
     KEYPAD_B1_PIN, KEYPAD_B2_PIN, KEYPAD_B3_PIN, KEYPAD_B4_PIN,
-    KEYPAD_B5_PIN, KEYPAD_B6_PIN, KEYPAD_B7_PIN, KEYPAD_B8_PIN
-};
+    KEYPAD_B5_PIN, KEYPAD_B6_PIN, KEYPAD_B7_PIN, KEYPAD_B8_PIN};
 
-#define MATRIX_COLS     7
-#define MATRIX_ROWS     8
-#define MATRIX_NO_KEY   0xFF
+#define MATRIX_COLS   7
+#define MATRIX_ROWS   8
+#define MATRIX_NO_KEY 0xFF
 
 /*---------------------------------------------------------------------------
  * Global functions
@@ -85,27 +81,42 @@ void Keypad_GPIO_Init(void)
     gpio.Pull  = GPIO_NOPULL;
     gpio.Speed = GPIO_SPEED_FREQ_LOW;
 
-    gpio.Pin = KEYPAD_A1_PIN; HAL_GPIO_Init(KEYPAD_A1_PORT, &gpio);
-    gpio.Pin = KEYPAD_A2_PIN; HAL_GPIO_Init(KEYPAD_A2_PORT, &gpio);
-    gpio.Pin = KEYPAD_A3_PIN; HAL_GPIO_Init(KEYPAD_A3_PORT, &gpio);
-    gpio.Pin = KEYPAD_A4_PIN; HAL_GPIO_Init(KEYPAD_A4_PORT, &gpio);
-    gpio.Pin = KEYPAD_A5_PIN; HAL_GPIO_Init(KEYPAD_A5_PORT, &gpio);
-    gpio.Pin = KEYPAD_A6_PIN; HAL_GPIO_Init(KEYPAD_A6_PORT, &gpio);
-    gpio.Pin = KEYPAD_A7_PIN; HAL_GPIO_Init(KEYPAD_A7_PORT, &gpio);
+    gpio.Pin = KEYPAD_A1_PIN;
+    HAL_GPIO_Init(KEYPAD_A1_PORT, &gpio);
+    gpio.Pin = KEYPAD_A2_PIN;
+    HAL_GPIO_Init(KEYPAD_A2_PORT, &gpio);
+    gpio.Pin = KEYPAD_A3_PIN;
+    HAL_GPIO_Init(KEYPAD_A3_PORT, &gpio);
+    gpio.Pin = KEYPAD_A4_PIN;
+    HAL_GPIO_Init(KEYPAD_A4_PORT, &gpio);
+    gpio.Pin = KEYPAD_A5_PIN;
+    HAL_GPIO_Init(KEYPAD_A5_PORT, &gpio);
+    gpio.Pin = KEYPAD_A6_PIN;
+    HAL_GPIO_Init(KEYPAD_A6_PORT, &gpio);
+    gpio.Pin = KEYPAD_A7_PIN;
+    HAL_GPIO_Init(KEYPAD_A7_PORT, &gpio);
 
     /* B-lines: input with pull-down */
     gpio.Mode  = GPIO_MODE_INPUT;
     gpio.Pull  = GPIO_PULLDOWN;
     gpio.Speed = GPIO_SPEED_FREQ_LOW;
 
-    gpio.Pin = KEYPAD_B1_PIN; HAL_GPIO_Init(KEYPAD_B1_PORT, &gpio);
-    gpio.Pin = KEYPAD_B2_PIN; HAL_GPIO_Init(KEYPAD_B2_PORT, &gpio);
-    gpio.Pin = KEYPAD_B3_PIN; HAL_GPIO_Init(KEYPAD_B3_PORT, &gpio);
-    gpio.Pin = KEYPAD_B4_PIN; HAL_GPIO_Init(KEYPAD_B4_PORT, &gpio);
-    gpio.Pin = KEYPAD_B5_PIN; HAL_GPIO_Init(KEYPAD_B5_PORT, &gpio);
-    gpio.Pin = KEYPAD_B6_PIN; HAL_GPIO_Init(KEYPAD_B6_PORT, &gpio);
-    gpio.Pin = KEYPAD_B7_PIN; HAL_GPIO_Init(KEYPAD_B7_PORT, &gpio);
-    gpio.Pin = KEYPAD_B8_PIN; HAL_GPIO_Init(KEYPAD_B8_PORT, &gpio);
+    gpio.Pin = KEYPAD_B1_PIN;
+    HAL_GPIO_Init(KEYPAD_B1_PORT, &gpio);
+    gpio.Pin = KEYPAD_B2_PIN;
+    HAL_GPIO_Init(KEYPAD_B2_PORT, &gpio);
+    gpio.Pin = KEYPAD_B3_PIN;
+    HAL_GPIO_Init(KEYPAD_B3_PORT, &gpio);
+    gpio.Pin = KEYPAD_B4_PIN;
+    HAL_GPIO_Init(KEYPAD_B4_PORT, &gpio);
+    gpio.Pin = KEYPAD_B5_PIN;
+    HAL_GPIO_Init(KEYPAD_B5_PORT, &gpio);
+    gpio.Pin = KEYPAD_B6_PIN;
+    HAL_GPIO_Init(KEYPAD_B6_PORT, &gpio);
+    gpio.Pin = KEYPAD_B7_PIN;
+    HAL_GPIO_Init(KEYPAD_B7_PORT, &gpio);
+    gpio.Pin = KEYPAD_B8_PIN;
+    HAL_GPIO_Init(KEYPAD_B8_PORT, &gpio);
 }
 
 /**
@@ -119,18 +130,17 @@ void Keypad_GPIO_Init(void)
 uint8_t Keypad_Scan(void)
 {
     for (uint8_t col = 0; col < MATRIX_COLS; col++) {
-
         /* Drive column HIGH */
         HAL_GPIO_WritePin(Matrix_A_Ports[col], Matrix_A_Pins[col],
                           GPIO_PIN_SET);
 
         /* Short settle delay for membrane capacitance */
-        for (volatile int i = 0; i < 100; i++);
+        for (volatile int i = 0; i < 100; i++)
+            ;
 
         for (uint8_t row = 0; row < MATRIX_ROWS; row++) {
             if (HAL_GPIO_ReadPin(Matrix_B_Ports[row],
                                  Matrix_B_Pins[row]) == GPIO_PIN_SET) {
-
                 /* Drive column LOW before returning */
                 HAL_GPIO_WritePin(Matrix_A_Ports[col], Matrix_A_Pins[col],
                                   GPIO_PIN_RESET);
@@ -155,8 +165,8 @@ static const uint8_t ARROW_KEY_IDS[] = {
 };
 
 /* Repeat timing (scan period = 20ms) */
-#define KEY_REPEAT_DELAY_TICKS  20   /* 400ms before first repeat  */
-#define KEY_REPEAT_RATE_TICKS    4   /* 80ms between repeats        */
+#define KEY_REPEAT_DELAY_TICKS 20   /* 400ms before first repeat  */
+#define KEY_REPEAT_RATE_TICKS  4   /* 80ms between repeats        */
 
 /**
  * @brief Keypad scan task.
@@ -192,7 +202,10 @@ void StartKeypadTask(void const *argument)
                 /* Same key held — repeat only for arrow keys */
                 bool is_arrow = false;
                 for (int i = 0; i < 4; i++) {
-                    if (current_key == ARROW_KEY_IDS[i]) { is_arrow = true; break; }
+                    if (current_key == ARROW_KEY_IDS[i]) {
+                        is_arrow = true;
+                        break;
+                    }
                 }
                 if (is_arrow) {
                     hold_ticks++;

@@ -23,21 +23,21 @@
  * Limits and layout
  *---------------------------------------------------------------------------*/
 
-#define PRGM_MAX_PROGRAMS   37          /**< Fixed slots: 1–9,0,A–Z,θ (TI-81) */
-#define PRGM_NAME_LEN        8          /**< Max program name glyphs (no null) */
-#define PRGM_NAME_BYTE_LEN  (PRGM_NAME_LEN * 2) /**< Max name buffer bytes (θ = 2 UTF-8 bytes) */
+#define PRGM_MAX_PROGRAMS  37          /**< Fixed slots: 1–9,0,A–Z,θ (TI-81) */
+#define PRGM_NAME_LEN      8          /**< Max program name glyphs (no null) */
+#define PRGM_NAME_BYTE_LEN (PRGM_NAME_LEN * 2) /**< Max name buffer bytes (θ = 2 UTF-8 bytes) */
 #define PRGM_BODY_LEN      512          /**< Max program body bytes incl null */
 
 /* Editor / execution shared working buffer limits */
-#define PRGM_MAX_LINES     64           /**< Max lines in one program */
-#define PRGM_MAX_LINE_LEN  48           /**< Max chars per line (incl null) */
+#define PRGM_MAX_LINES    64           /**< Max lines in one program */
+#define PRGM_MAX_LINE_LEN 48           /**< Max chars per line (incl null) */
 
 /*---------------------------------------------------------------------------
  * Saved block identity (PLATFORM_STORE_PROGRAMS)
  *---------------------------------------------------------------------------*/
 
-#define PRGM_MAGIC        0xCA1C512EU   /**< "calc p12e" — unique from persist */
-#define PRGM_VERSION      3U            /**< v3: CRC-32 checksum (v2: XOR) */
+#define PRGM_MAGIC   0xCA1C512EU   /**< "calc p12e" — unique from persist */
+#define PRGM_VERSION 3U            /**< v3: CRC-32 checksum (v2: XOR) */
 
 /*---------------------------------------------------------------------------
  * Data structures
@@ -114,7 +114,7 @@ typedef struct {
                                  *   until ENTER stores X/Y and resumes (guidebook p. 8-13).
                                  *   May be NULL in host-test builds.                            */
     void (*error)(CalcError_t err, uint8_t slot, uint16_t line);
-                               /**< The program stopped with an error (or ON: ERROR 13) at
+    /**< The program stopped with an error (or ON: ERROR 13) at
                                  *   @p line of program @p slot: show the error screen, whose
                                  *   Goto opens the editor there (guidebook p. 8-7). May be NULL. */
 } PrgmOutput_t;

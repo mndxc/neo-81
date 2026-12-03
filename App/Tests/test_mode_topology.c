@@ -40,13 +40,13 @@
 static void test_mode_topology(void)
 {
     TEST_ASSERT_TRUE_MESSAGE(ModeTopology_Validate(),
-          "CalcMode_t — every mode in route table XOR known_special_cases, no stale entries");
+                             "CalcMode_t — every mode in route table XOR known_special_cases, no stale entries");
 
     /* CalcMode_IsValidTransition: every mode, and nothing past the sentinel */
     TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition(MODE_COUNT),
-          "MODE_COUNT sentinel is not a valid transition target");
+                             "MODE_COUNT sentinel is not a valid transition target");
     TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition((CalcMode_t)(MODE_COUNT + 1)),
-          "out-of-range value is not a valid transition target");
+                             "out-of-range value is not a valid transition target");
     for (int m = 0; m < (int)MODE_COUNT; m++)
         TEST_ASSERT_TRUE_MESSAGE(CalcMode_IsValidTransition((CalcMode_t)m), "every mode is a valid target");
 }

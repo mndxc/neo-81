@@ -31,9 +31,9 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define DRAW_ITEM_COUNT  7
+#define DRAW_ITEM_COUNT 7
 
-static const char * const draw_item_names[DRAW_ITEM_COUNT] = {
+static const char *const draw_item_names[DRAW_ITEM_COUNT] = {
     "1:ClrDraw",
     "2:Line(",
     "3:PT-On(",
@@ -45,7 +45,7 @@ static const char * const draw_item_names[DRAW_ITEM_COUNT] = {
 
 /* Text inserted into the expression buffer for items 2–7 (item 0 = ClrDraw,
  * executed immediately, so no insertion string). */
-static const char * const draw_item_insert[DRAW_ITEM_COUNT] = {
+static const char *const draw_item_insert[DRAW_ITEM_COUNT] = {
     NULL,        /* 1:ClrDraw — immediate action */
     "Line(",
     "PT-On(",
@@ -63,11 +63,7 @@ static const char * const draw_item_insert[DRAW_ITEM_COUNT] = {
  * the user wants interactive cursor-pick rather than expression-buffer insertion. */
 static bool is_graph_context(CalcMode_t m)
 {
-    return m == MODE_GRAPH_FREE_CURSOR
-        || m == MODE_GRAPH_TRACE
-        || m == MODE_GRAPH_ZBOX
-        || m == MODE_GRAPH_ZOOM_CURSOR
-        || m == MODE_GRAPH_DRAW_CURSOR;
+    return m == MODE_GRAPH_FREE_CURSOR || m == MODE_GRAPH_TRACE || m == MODE_GRAPH_ZBOX || m == MODE_GRAPH_ZOOM_CURSOR || m == MODE_GRAPH_DRAW_CURSOR;
 }
 
 /*---------------------------------------------------------------------------
@@ -112,21 +108,20 @@ static void draw_on_cancel(lv_obj_t *screen)
 }
 
 static const MenuTabDesc_t s_tab = {
-    DRAW_ITEM_COUNT, draw_item_names, NULL, draw_on_select
-};
+    DRAW_ITEM_COUNT, draw_item_names, NULL, draw_on_select};
 
 static const MenuScreenDesc_t s_desc = {
-    .tab_count      = 0,
-    .tab_names      = NULL,
-    .tab_x          = NULL,
-    .default_tab    = 0,
-    .title          = "DRAW",
-    .tabs           = &s_tab,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = draw_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = MenuScreen_DefaultExtra,
+    .tab_count     = 0,
+    .tab_names     = NULL,
+    .tab_x         = NULL,
+    .default_tab   = 0,
+    .title         = "DRAW",
+    .tabs          = &s_tab,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = draw_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = MenuScreen_DefaultExtra,
 };
 
 /*---------------------------------------------------------------------------
@@ -134,7 +129,7 @@ static const MenuScreenDesc_t s_desc = {
  *---------------------------------------------------------------------------*/
 
 void Draw_ShowScreen(void) { lv_obj_clear_flag(s_ms.screen, LV_OBJ_FLAG_HIDDEN); }
-void Draw_HideScreen(void) { lv_obj_add_flag(s_ms.screen,   LV_OBJ_FLAG_HIDDEN); }
+void Draw_HideScreen(void) { lv_obj_add_flag(s_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * UI Initialization
@@ -184,17 +179,28 @@ CalcMode_t Draw_MenuClose(void)
  * Returns true on success, false if the argument is empty or overflows out. */
 static bool shade_extract_str(const char **p, char *out, size_t out_size)
 {
-    while (**p == ' ') (*p)++;
+    while (**p == ' ')
+        (*p)++;
     const char *start = *p;
-    uint8_t depth = 0;
+    uint8_t     depth = 0;
     while (**p) {
-        if (**p == '(') { depth++; (*p)++; continue; }
-        if (**p == ')') { if (depth == 0) break; depth--; (*p)++; continue; }
+        if (**p == '(') {
+            depth++;
+            (*p)++;
+            continue;
+        }
+        if (**p == ')') {
+            if (depth == 0) break;
+            depth--;
+            (*p)++;
+            continue;
+        }
         if (**p == ',' && depth == 0) break;
         (*p)++;
     }
     const char *end = *p;
-    while (end > start && *(end - 1) == ' ') end--;
+    while (end > start && *(end - 1) == ' ')
+        end--;
     size_t len = (size_t)(end - start);
     if (len == 0 || len >= out_size) return false;
     memcpy(out, start, len);
@@ -209,11 +215,12 @@ static double eval_draw_arg(const char *start, const char *end)
 {
     char buf[32];
     /* Trim leading whitespace */
-    while (start < end && *start == ' ') start++;
+    while (start < end && *start == ' ')
+        start++;
     size_t len = (size_t)(end - start);
     if (len == 0 || len >= sizeof(buf)) return 0.0;
     memcpy(buf, start, len);
-    buf[len] = '\0';
+    buf[len]       = '\0';
     CalcResult_t r = Calc_Evaluate(CalcState_Get(), buf);
     return (r.error == CALC_OK && !r.has_matrix) ? r.value : 0.0;
 }
@@ -228,10 +235,19 @@ static uint8_t parse_draw_args(const char **p, double *args, uint8_t max_args)
     uint8_t count = 0;
     while (**p && **p != ')' && count < max_args) {
         const char *start = *p;
-        uint8_t depth = 0;
+        uint8_t     depth = 0;
         while (**p) {
-            if (**p == '(') { depth++; (*p)++; continue; }
-            if (**p == ')') { if (depth == 0) break; depth--; (*p)++; continue; }
+            if (**p == '(') {
+                depth++;
+                (*p)++;
+                continue;
+            }
+            if (**p == ')') {
+                if (depth == 0) break;
+                depth--;
+                (*p)++;
+                continue;
+            }
             if (**p == ',' && depth == 0) break;
             (*p)++;
         }
@@ -247,8 +263,8 @@ static uint8_t parse_draw_args(const char **p, double *args, uint8_t max_args)
  * "Done" and clears the expression buffer); false if not a DRAW command. */
 bool Draw_TryExecute(void)
 {
-    const uint16_t draw_white  = 0xFFFF;
-    const uint16_t shade_grey  = 0x8410; /* mid-grey 50 % */
+    const uint16_t draw_white = 0xFFFF;
+    const uint16_t shade_grey = 0x8410; /* mid-grey 50 % */
 
     /* ClrDraw */
     if (strcmp(Calc_GetExprBuf(), "ClrDraw") == 0) {
@@ -260,8 +276,8 @@ bool Draw_TryExecute(void)
 
     /* Line(x1,y1,x2,y2) */
     if (strncmp(Calc_GetExprBuf(), "Line(", 5) == 0) {
-        const char *p = Calc_GetExprBuf() + 4;
-        double args[4] = {0};
+        const char *p       = Calc_GetExprBuf() + 4;
+        double      args[4] = {0};
         if (parse_draw_args(&p, args, 4) == 4) {
             int32_t px1 = Graph_MathXToPx(args[0]);
             int32_t py1 = Graph_MathYToPx(args[1]);
@@ -276,8 +292,8 @@ bool Draw_TryExecute(void)
 
     /* PT-On(x,y) */
     if (strncmp(Calc_GetExprBuf(), "PT-On(", 6) == 0) {
-        const char *p = Calc_GetExprBuf() + 5;
-        double args[2] = {0};
+        const char *p       = Calc_GetExprBuf() + 5;
+        double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2) {
             Graph_DrawLayerSetPixel(Graph_MathXToPx(args[0]),
                                     Graph_MathYToPx(args[1]), draw_white);
@@ -289,8 +305,8 @@ bool Draw_TryExecute(void)
 
     /* PT-Off(x,y) */
     if (strncmp(Calc_GetExprBuf(), "PT-Off(", 7) == 0) {
-        const char *p = Calc_GetExprBuf() + 6;
-        double args[2] = {0};
+        const char *p       = Calc_GetExprBuf() + 6;
+        double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2) {
             Graph_DrawLayerSetPixel(Graph_MathXToPx(args[0]),
                                     Graph_MathYToPx(args[1]), 0x0000);
@@ -302,11 +318,11 @@ bool Draw_TryExecute(void)
 
     /* PT-Chg(x,y) */
     if (strncmp(Calc_GetExprBuf(), "PT-Chg(", 7) == 0) {
-        const char *p = Calc_GetExprBuf() + 6;
-        double args[2] = {0};
+        const char *p       = Calc_GetExprBuf() + 6;
+        double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2) {
-            int32_t px = Graph_MathXToPx(args[0]);
-            int32_t py = Graph_MathYToPx(args[1]);
+            int32_t  px  = Graph_MathXToPx(args[0]);
+            int32_t  py  = Graph_MathYToPx(args[1]);
             uint16_t cur = Graph_DrawLayerGetPixel(px, py);
             Graph_DrawLayerSetPixel(px, py, cur ? 0x0000 : draw_white);
             if (Graph_IsVisible())
@@ -329,19 +345,28 @@ bool Draw_TryExecute(void)
     /* Shade(lowerfunc, upperfunc [, resolution, Xbeg, Xend]) */
     if (strncmp(Calc_GetExprBuf(), "Shade(", 6) == 0) {
         const char *p = Calc_GetExprBuf() + 6;   /* point past '(' */
-        char func_lo[64], func_hi[64];
+        char        func_lo[64], func_hi[64];
         if (shade_extract_str(&p, func_lo, sizeof(func_lo)) &&
             shade_extract_str(&p, func_hi, sizeof(func_hi))) {
             /* Default optional scalars from graph state */
-            const GraphState_t *gs = Graph_GetState();
-            double scalar_args[3] = { gs->x_res, gs->x_min, gs->x_max };
-            uint8_t ns = 0;
+            const GraphState_t *gs             = Graph_GetState();
+            double              scalar_args[3] = {gs->x_res, gs->x_min, gs->x_max};
+            uint8_t             ns             = 0;
             while (*p && *p != ')' && ns < 3) {
                 const char *start = p;
-                uint8_t depth = 0;
+                uint8_t     depth = 0;
                 while (*p) {
-                    if (*p == '(') { depth++; p++; continue; }
-                    if (*p == ')') { if (depth == 0) break; depth--; p++; continue; }
+                    if (*p == '(') {
+                        depth++;
+                        p++;
+                        continue;
+                    }
+                    if (*p == ')') {
+                        if (depth == 0) break;
+                        depth--;
+                        p++;
+                        continue;
+                    }
                     if (*p == ',' && depth == 0) break;
                     p++;
                 }

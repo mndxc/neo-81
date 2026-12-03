@@ -50,21 +50,29 @@ static void test_disp_text(const char *line, const char *result)
 {
     s_disp.count++;
     if (s_break_after > 0 && s_disp.count == s_break_after) (void)Prgm_OnPressed();
-    snprintf(s_disp.text,   sizeof(s_disp.text),   "%s", line);
+    snprintf(s_disp.text, sizeof(s_disp.text), "%s", line);
     snprintf(s_disp.result, sizeof(s_disp.result), "%s", result);
 }
 
 static void test_clr_home(void) { memset(&s_disp, 0, sizeof(s_disp)); }
 
 /* The error that stopped the program, and where (guidebook p. 8-7). */
-static struct { CalcError_t err; uint8_t slot; uint16_t line; int count; } s_error;
+static struct {
+    CalcError_t err;
+    uint8_t     slot;
+    uint16_t    line;
+    int         count;
+} s_error;
 
 static void test_error(CalcError_t err, uint8_t slot, uint16_t line)
 {
-    s_error.err = err; s_error.slot = slot; s_error.line = line; s_error.count++;
+    s_error.err  = err;
+    s_error.slot = slot;
+    s_error.line = line;
+    s_error.count++;
 }
 
-static void test_none(void)     {}
+static void test_none(void) {}
 
 static const PrgmOutput_t k_test_output = {
     .disp_text   = test_disp_text,
@@ -77,7 +85,7 @@ static const PrgmOutput_t k_test_output = {
     .error       = test_error,
 };
 
-#define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
+#define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)
 
 /* -------------------------------------------------------------------------
  * Helpers
@@ -86,17 +94,19 @@ static const PrgmOutput_t k_test_output = {
 /** Reset all observable state before each test group. */
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
-    CalcState_Get()->ans            = 0.0;
-    CalcState_Get()->ans_is_matrix  = false;
-    CalcState_Get()->degrees  = false;
+    for (int i = 0; i < 26; i++)
+        CalcState_Get()->vars[i] = 0.0;
+    CalcState_Get()->ans           = 0.0;
+    CalcState_Get()->ans_is_matrix = false;
+    CalcState_Get()->degrees       = false;
     Calc_SetMode(MODE_NORMAL);
     CalcHistory_Init();
     Calc_ClearExpr();
     memset(&s_disp, 0, sizeof(s_disp));
     memset(&s_error, 0, sizeof(s_error));
     s_break_after = 0;
-    for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++) Prgm_ClearSlot(s);
+    for (uint8_t s = 0; s < PRGM_MAX_PROGRAMS; s++)
+        Prgm_ClearSlot(s);
     Prgm_ResetExecutionState();
     Prgm_SetOutput(&k_test_output);
 }
@@ -123,38 +133,37 @@ static void run_program(const char *body)
  *   - NOT tested: two Goto statements jumping to the same label.                          */
 static void test_goto_lbl(void)
 {
-
     /* 1. Goto jumps past lines to Lbl */
     reset_state();
     run_program("Goto A\n99->B\nLbl A\n5->C");
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "goto: program completes");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 5.0), "goto: C=5 after label");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "goto: B skipped");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 5.0), "goto: C=5 after label");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "goto: B skipped");
 
     /* 2. Goto to first line loops once then runs forward */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 0.0;
+    CalcState_Get()->vars['A' - 'A'] = 0.0;
     run_program("1->A\nGoto B\n99->A\nLbl B\n2->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 2.0), "goto: first-line label reached");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 2.0), "goto: first-line label reached");
 
     /* 3. Label is a no-op during sequential execution */
     reset_state();
     run_program("3->A\nLbl X\n4->B");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "lbl: A=3 sequential");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 4.0), "lbl: B=4 sequential");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "lbl: A=3 sequential");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 4.0), "lbl: B=4 sequential");
 
     /* 4. Goto an undefined label: ERROR 14 at the Goto (guidebook p. B-5) */
     reset_state();
     run_program("1->B\nGoto Z\n5->A");
     TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_PRGM_NO_LABEL, s_error.err, "goto: ERROR 14");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_error.line, "goto: error at line 2");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "goto: program stopped");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 0.0), "goto: program stopped");
 
     /* 5. Goto forward to end of program */
     reset_state();
     run_program("Goto E\n1->A\n2->B\nLbl E\n7->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 7.0), "goto: forward to end label");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "goto: A skipped");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 7.0), "goto: forward to end label");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 0.0), "goto: A skipped");
 }
 
 /* -------------------------------------------------------------------------
@@ -168,28 +177,27 @@ static void test_goto_lbl(void)
  *   - NOT tested: nested If (Then/Else are removed per TI-81 spec — only single-line If exists). */
 static void test_if_single(void)
 {
-
     /* 1. Condition true: next line executes */
     reset_state();
     run_program("1->A\nIf A=1\n5->B");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 5.0), "if-single: true executes next");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 5.0), "if-single: true executes next");
 
     /* 2. Condition false: next line skipped */
     reset_state();
     run_program("0->A\nIf A=1\n5->B\n9->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "if-single: false skips next");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 9.0), "if-single: line after skip runs");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "if-single: false skips next");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 9.0), "if-single: line after skip runs");
 
     /* 3. Condition evaluates expression */
     reset_state();
     run_program("3->A\nIf A>2\n1->B");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 1.0), "if-single: A>2 true");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 1.0), "if-single: A>2 true");
 
     /* 4. Condition false skips exactly one line */
     reset_state();
     run_program("0->A\nIf A\n1->B\n2->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "if-single: skip one line");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 2.0), "if-single: two lines after still run");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "if-single: skip one line");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 2.0), "if-single: two lines after still run");
 
     /* 5. If at end of program (no next line — no crash) */
     reset_state();
@@ -208,54 +216,53 @@ static void test_if_single(void)
  *   - NOT tested: IS>/DS< at the last line of a program (no next line to skip).           */
 static void test_is_ds(void)
 {
-
     /* 1. IS>: increments var and skips next line when > threshold */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 2.0;
+    CalcState_Get()->vars['A' - 'A'] = 2.0;
     run_program("IS>(A,2\n1->B\n9->C");
     /* A: 2+1=3 > 2 → skip line "1->B"; C=9 runs */
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "IS>: incremented");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "IS>: next line skipped");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 9.0), "IS>: line after skip runs");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "IS>: incremented");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "IS>: next line skipped");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 9.0), "IS>: line after skip runs");
 
     /* 2. IS>: increments but does NOT skip when <= threshold */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 0.0;
+    CalcState_Get()->vars['A' - 'A'] = 0.0;
     run_program("IS>(A,2\n1->B\n9->C");
     /* A: 0+1=1 <= 2 → do NOT skip; B=1, C=9 */
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "IS>: incremented no-skip");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 1.0), "IS>: next line NOT skipped");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "IS>: incremented no-skip");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 1.0), "IS>: next line NOT skipped");
 
     /* 3. IS>: threshold exact — 1+1=2 is NOT > 2, so no skip */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 1.0;
+    CalcState_Get()->vars['A' - 'A'] = 1.0;
     run_program("IS>(A,2\n1->B");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 2.0), "IS>: at threshold no skip");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 1.0), "IS>: B set at threshold");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 2.0), "IS>: at threshold no skip");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 1.0), "IS>: B set at threshold");
 
     /* 4. DS<: decrements and skips when < threshold */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 1.0;
+    CalcState_Get()->vars['A' - 'A'] = 1.0;
     run_program("DS<(A,1\n1->B\n9->C");
     /* A: 1-1=0 < 1 → skip "1->B" */
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "DS<: decremented");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "DS<: next line skipped");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 9.0), "DS<: line after skip runs");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 0.0), "DS<: decremented");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "DS<: next line skipped");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 9.0), "DS<: line after skip runs");
 
     /* 5. DS<: does NOT skip when >= threshold */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 5.0;
+    CalcState_Get()->vars['A' - 'A'] = 5.0;
     run_program("DS<(A,1\n1->B");
     /* A: 5-1=4 >= 1 → no skip */
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 4.0), "DS<: decremented no-skip");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 1.0), "DS<: B set no-skip");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 4.0), "DS<: decremented no-skip");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 1.0), "DS<: B set no-skip");
 
     /* 6. DS<: threshold exact — 2-1=1 NOT < 1, so no skip */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 2.0;
+    CalcState_Get()->vars['A' - 'A'] = 2.0;
     run_program("DS<(A,1\n1->B");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "DS<: at threshold no skip");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 1.0), "DS<: B set at threshold");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "DS<: at threshold no skip");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 1.0), "DS<: B set at threshold");
 }
 
 /* -------------------------------------------------------------------------
@@ -269,32 +276,31 @@ static void test_is_ds(void)
  *   - NOT tested: Pause resume path (requires Prgm_ContinueAfterInput from the UI side). */
 static void test_stop_pause_return(void)
 {
-
     /* 1. Stop halts program — following lines do not run */
     reset_state();
     run_program("5->A\nStop\n9->A");
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "stop: program completes");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 5.0), "stop: A=5 before stop");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 5.0), "stop: A=5 before stop");
 
     /* 2. Pause suspends execution (MODE_PRGM_RUNNING) */
     reset_state();
     run_program("3->A\nPause\n9->A");
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_PRGM_RUNNING, "pause: mode is RUNNING");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "pause: A=3 before pause");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "pause: A=3 before pause");
 
     /* 3. Stop after some computation */
     reset_state();
     run_program("1->A\n2->B\nStop\n3->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "stop: A set");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "stop: B set");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 0.0), "stop: C not set");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "stop: A set");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "stop: B set");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 0.0), "stop: C not set");
 
     /* 5. Program ends normally without explicit Stop */
     reset_state();
     run_program("1->A\n2->B");
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "normal end: mode NORMAL");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "normal end: A=1");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "normal end: B=2");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "normal end: A=1");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "normal end: B=2");
 }
 
 /* -------------------------------------------------------------------------
@@ -308,16 +314,15 @@ static void test_stop_pause_return(void)
  *     elements with expression subscripts, θ (more in test_calc_store.c).  */
 static void test_sto(void)
 {
-
     /* 1. Literal STO: 3->A */
     reset_state();
     run_program("3->A");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "sto: 3->A");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "sto: 3->A");
 
     /* 2. Expression STO: 1+2->B */
     reset_state();
     run_program("1+2->B");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 3.0), "sto: 1+2->B");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 3.0), "sto: 1+2->B");
 
     /* 3. STO updates ANS */
     reset_state();
@@ -326,23 +331,23 @@ static void test_sto(void)
 
     /* 4. STO chain: A+1->A */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 5.0;
+    CalcState_Get()->vars['A' - 'A'] = 5.0;
     run_program("A+1->A");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 6.0), "sto: A+1->A");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 6.0), "sto: A+1->A");
 
     /* 5. Multiple STO in sequence */
     reset_state();
     run_program("1->A\n2->B\n3->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "sto: multi A=1");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "sto: multi B=2");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 3.0), "sto: multi C=3");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "sto: multi A=1");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "sto: multi B=2");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 3.0), "sto: multi C=3");
 
     /* 6. STO does not run on syntax error (no crash) */
     reset_state();
     run_program("(->A");   /* malformed — STO arrow found but expr error */
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "sto: syntax error no crash");
     /* A remains 0 since evaluation failed */
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 0.0), "sto: A unchanged on error");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 0.0), "sto: A unchanged on error");
 
     /* 7. A loop filling a matrix element by element: I*J->[A](I,J) */
     reset_state();
@@ -368,7 +373,6 @@ static void test_sto(void)
  *   - NOT tested: expression lines that produce matrix results inside a program. */
 static void test_general_expr(void)
 {
-
     /* 1. Expression updates ANS */
     reset_state();
     run_program("3+4");
@@ -376,7 +380,7 @@ static void test_general_expr(void)
 
     /* 2. Expression using a variable */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 10.0;
+    CalcState_Get()->vars['A' - 'A'] = 10.0;
     run_program("A*2");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 20.0), "expr: A*2 uses var");
 
@@ -391,17 +395,20 @@ static void test_general_expr(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, s_error.err, "expr: ERROR 06");
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_error.line, "expr: at line 2");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.slot, "expr: in program 1");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "expr: A=1 before error");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 0.0), "expr: stopped, B not set");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "expr: A=1 before error");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0), "expr: stopped, B not set");
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, Calc_GetMode());
 
     /* 5. Errors in If, IS>(, Disp and a store stop it too */
-    static const struct { const char *body; CalcError_t err; } k_errors[] = {
-        { "If 1/0\n1->A",        CALC_ERR_DIV_ZERO },
-        { "IS>(A,ln 0)\n1->A",   CALC_ERR_DOMAIN },
-        { "Disp \xE2\x88\x9A(-1)", CALC_ERR_IMAGINARY },
-        { "5->[A](9,9)",         CALC_ERR_INVALID },
-        { "IS>(A)",              CALC_ERR_SYNTAX },
+    static const struct {
+        const char *body;
+        CalcError_t err;
+    } k_errors[] = {
+        {"If 1/0\n1->A", CALC_ERR_DIV_ZERO},
+        {"IS>(A,ln 0)\n1->A", CALC_ERR_DOMAIN},
+        {"Disp \xE2\x88\x9A(-1)", CALC_ERR_IMAGINARY},
+        {"5->[A](9,9)", CALC_ERR_INVALID},
+        {"IS>(A)", CALC_ERR_SYNTAX},
     };
     for (size_t i = 0; i < sizeof k_errors / sizeof k_errors[0]; i++) {
         reset_state();
@@ -415,7 +422,7 @@ static void test_general_expr(void)
     reset_state();
     run_program("1->A\n\n2->B");
     TEST_ASSERT_EQUAL_INT(0, s_error.count);
-    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0));
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0));
 }
 
 /* -------------------------------------------------------------------------
@@ -429,7 +436,6 @@ static void test_general_expr(void)
  *   - NOT tested: Disp with matrix result, Disp with no argument.                         */
 static void test_disp(void)
 {
-
     /* 1. Disp "string" adds history entry: string in expression (left-aligned) */
     reset_state();
     run_program("Disp \"hello\"");
@@ -439,7 +445,7 @@ static void test_disp(void)
 
     /* 2. Disp variable: displays its formatted value */
     reset_state();
-    CalcState_Get()->vars['A'-'A'] = 42.0;
+    CalcState_Get()->vars['A' - 'A'] = 42.0;
     run_program("Disp A");
     TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 1, "disp: A count=1");
     TEST_ASSERT_TRUE_MESSAGE(strlen(s_disp.result) > 0, "disp: A result not empty");
@@ -470,7 +476,6 @@ static void test_disp(void)
  *   - NOT tested: resume path (Prgm_ContinueAfterInput), Input with a string prompt argument. */
 static void test_input_prompt(void)
 {
-
     /* 1. Input suspends execution */
     reset_state();
     run_program("Input A");
@@ -482,9 +487,8 @@ static void test_input_prompt(void)
     TEST_ASSERT_TRUE_MESSAGE(s_disp.count == 1, "input: history entry added");
     /* Expression should contain "B=?" */
     TEST_ASSERT_TRUE_MESSAGE(strstr(s_disp.text, "B") != NULL ||
-          strstr(s_disp.text, "?") != NULL,
-          "input: prompt in history");
-
+                                 strstr(s_disp.text, "?") != NULL,
+                             "input: prompt in history");
 }
 
 /* -------------------------------------------------------------------------
@@ -497,7 +501,6 @@ static void test_input_prompt(void)
  *   - NOT tested: ClrHome inside a subroutine (affects the same global state as the caller). */
 static void test_clrhome(void)
 {
-
     /* 1. ClrHome empties the home screen */
     reset_state();
     CalcHistory_Commit("1+1", "2", false, 0, 0, 0);
@@ -524,7 +527,6 @@ static void test_clrhome(void)
  *   - NOT tested: subroutine that calls itself (self-recursion, only tested via overflow in Group 17). */
 static void test_subroutine(void)
 {
-
     /* Set up slot 1 as a subroutine (ID "2" per Prgm_SlotId) */
 
     /* 1. Subroutine body executes: sets a variable */
@@ -532,30 +534,29 @@ static void test_subroutine(void)
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "7->B");
     run_program("prgm2\n9->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 7.0), "call: sub sets B=7");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 9.0), "call: continues after return");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 7.0), "call: sub sets B=7");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 9.0), "call: continues after return");
 
     /* 2. Caller resumes after subroutine finishes */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "1->B");
     run_program("5->A\nprgm2\nA+B->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 6.0), "call: A+B=6 after sub");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 6.0), "call: A+B=6 after sub");
 
     /* 3. Calling an empty slot runs an empty program, then continues */
     reset_state();
     run_program("1->A\nprgmZ\n2->B");
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.count, "call: empty slot is no error");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "call: continues after empty program");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "call: continues after empty program");
 
     /* 4. Subroutine with computation */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "A*2->A");
-    CalcState_Get()->vars['A'-'A'] = 3.0;
+    CalcState_Get()->vars['A' - 'A'] = 3.0;
     run_program("prgm2");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 6.0), "call: sub doubles A");
-
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 6.0), "call: sub doubles A");
 }
 
 /* -------------------------------------------------------------------------
@@ -567,7 +568,6 @@ static void test_subroutine(void)
  *   - NOT tested: programs mixing If, Goto, and subroutine calls simultaneously.          */
 static void test_complex_programs(void)
 {
-
     /* 1. Goto-based loop: compute 2^8=256 */
     reset_state();
     run_program(
@@ -577,9 +577,8 @@ static void test_complex_programs(void)
         "R*2->R\n"
         "I+1->I\n"
         "Goto L\n"
-        "Lbl E"
-    );
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['R'-'A'], 256.0), "complex: 2^8=256 goto loop");
+        "Lbl E");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['R' - 'A'], 256.0), "complex: 2^8=256 goto loop");
 }
 
 /* -------------------------------------------------------------------------
@@ -592,7 +591,6 @@ static void test_complex_programs(void)
  *   - NOT tested: body containing only whitespace characters other than '\n'.              */
 static void test_empty_body(void)
 {
-
     /* 1. Completely empty body — program completes, mode NORMAL, no history */
     reset_state();
     run_program("");
@@ -610,7 +608,7 @@ static void test_empty_body(void)
     /* names[0] stays empty (not set by run_program helper) */
     Prgm_SetBody(0, "5->A");
     Prgm_RunStart(0);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 5.0), "no-name: body runs via index");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 5.0), "no-name: body runs via index");
 }
 
 /* -------------------------------------------------------------------------
@@ -624,14 +622,13 @@ static void test_empty_body(void)
  *   - NOT tested: slots with duplicate user names (first match wins by insertion order).   */
 static void test_lookup_slot(void)
 {
-
     reset_state();
-    Prgm_SetName(0,  "HELLO");
-    Prgm_SetName(9,  "ZERO");
+    Prgm_SetName(0, "HELLO");
+    Prgm_SetName(9, "ZERO");
     Prgm_SetName(10, "ALPHA");
 
     /* 1. Lookup by user name */
-    TEST_ASSERT_TRUE_MESSAGE(Prgm_LookupSlot("HELLO") == 0,  "lookup: name HELLO -> 0");
+    TEST_ASSERT_TRUE_MESSAGE(Prgm_LookupSlot("HELLO") == 0, "lookup: name HELLO -> 0");
 
     /* 2. Canonical ID "1" -> slot 0 (TI-81: digit 1 = first slot) */
     TEST_ASSERT_TRUE_MESSAGE(Prgm_LookupSlot("1") == 0, "lookup: id '1' -> 0");
@@ -665,7 +662,6 @@ static void test_lookup_slot(void)
  *   - Calls nest 10 deep; the 11th is ERROR 15 (guidebook p. B-5).            */
 static void test_nested_subroutine(void)
 {
-
     /* 1. Two-level chain: main(0) -> mid(1) -> deep(2), all auto-return */
     reset_state();
     Prgm_SetName(1, "MID");
@@ -673,9 +669,9 @@ static void test_nested_subroutine(void)
     Prgm_SetBody(1, "prgm3\n2->B");
     Prgm_SetBody(2, "1->A");
     run_program("prgm2\n3->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "2-deep: A=1 from innermost");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "2-deep: B=2 from mid");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 3.0), "2-deep: C=3 from main");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "2-deep: A=1 from innermost");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "2-deep: B=2 from mid");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 3.0), "2-deep: C=3 from main");
 
     /* 2. Ten nested calls run; an eleventh is ERROR 15. Program n+1 (slot n)
      * calls program n+2, down to slot 10, which stores 1 to E. */
@@ -693,10 +689,10 @@ static void test_nested_subroutine(void)
         run_program(body);                      /* program 1 calls slot 1 */
         if (depth == 10) {
             TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_error.count, "10 deep: no error");
-            TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E'-'A'], 1.0), "10 deep: innermost ran");
+            TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E' - 'A'], 1.0), "10 deep: innermost ran");
         } else {
             TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_PRGM_NESTING, s_error.err, "11 deep: ERROR 15");
-            TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E'-'A'], 0.0), "11 deep: innermost not run");
+            TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['E' - 'A'], 0.0), "11 deep: innermost not run");
         }
     }
 }
@@ -745,35 +741,34 @@ static void test_break(void)
  *   - NOT tested: End in a Goto-only program where End is never reached.                  */
 static void test_end_command(void)
 {
-
     /* 1. End in top-level terminates (like Stop) */
     reset_state();
     run_program("5->A\nEnd\n9->A");
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "end-top: mode NORMAL");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 5.0), "end-top: lines after End not run");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 5.0), "end-top: lines after End not run");
 
     /* 2. End at very end of top-level program — normal completion */
     reset_state();
     run_program("3->A\nEnd");
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_NORMAL, "end-top-last: mode NORMAL");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 3.0), "end-top-last: A=3");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 3.0), "end-top-last: A=3");
 
     /* 3. End in subroutine returns control to caller — caller resumes */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "7->B\nEnd\n99->B");
     run_program("prgm2\n9->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 7.0), "end-sub: B=7, lines after End not run");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 9.0), "end-sub: caller resumes, C=9");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 7.0), "end-sub: B=7, lines after End not run");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 9.0), "end-sub: caller resumes, C=9");
 
     /* 4. End mid-subroutine: caller's subsequent lines all still execute */
     reset_state();
     Prgm_SetName(1, "S");
     Prgm_SetBody(1, "1->A\nEnd\n2->A");
     run_program("prgm2\n3->B\n4->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "end-mid-sub: A=1, not overwritten");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 3.0), "end-mid-sub: B=3 from caller");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 4.0), "end-mid-sub: C=4 from caller");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "end-mid-sub: A=1, not overwritten");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 3.0), "end-mid-sub: B=3 from caller");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 4.0), "end-mid-sub: C=4 from caller");
 
     /* 5. End in nested subroutine returns one level (not all the way) */
     reset_state();
@@ -782,9 +777,9 @@ static void test_end_command(void)
     Prgm_SetBody(1, "prgm3\n2->B");
     Prgm_SetBody(2, "1->A\nEnd\n9->A");
     run_program("prgm2\n3->C");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 1.0), "end-nested: deep End set A=1");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B'-'A'], 2.0), "end-nested: mid resumes, B=2");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C'-'A'], 3.0), "end-nested: main resumes, C=3");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 1.0), "end-nested: deep End set A=1");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['B' - 'A'], 2.0), "end-nested: mid resumes, B=2");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['C' - 'A'], 3.0), "end-nested: main resumes, C=3");
 }
 
 /* -------------------------------------------------------------------------
@@ -804,7 +799,6 @@ static void test_end_command(void)
  *   - NOT tested: graph mode commands (Connected/Dot, Sequential/Simul) — no graph module here. */
 static void test_prgm_mode_cmds(void)
 {
-
     /* 1. Norm sets notation mode to 0 */
     reset_state();
     (CalcState_Get()->notation = (uint8_t)(2)); /* start with Eng */
@@ -854,7 +848,7 @@ static void test_prgm_mode_cmds(void)
     reset_state();
     run_program("Sci\n2->A");
     TEST_ASSERT_TRUE_MESSAGE(CalcState_Get()->notation == 1, "Sci+expr: notation still Sci");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A'-'A'], 2.0), "Sci+expr: A=2");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['A' - 'A'], 2.0), "Sci+expr: A=2");
 
     /* 10. Fix with invalid arg is a no-op */
     reset_state();

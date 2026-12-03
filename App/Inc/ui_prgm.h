@@ -35,7 +35,7 @@ void PrgmUi_FlattenToStore(void);
 void PrgmUi_Init(void);
 void PrgmUi_HideScreens(void);
 void PrgmUi_ShowMenu(const char *title, const char texts[][PRGM_MAX_LINE_LEN],
-                        uint8_t count, uint8_t cursor, uint8_t scroll);
+                     uint8_t count, uint8_t cursor, uint8_t scroll);
 void PrgmUi_HideMenu(void);
 void PrgmUi_Reset(CalcMode_t target_mode);
 
@@ -49,10 +49,10 @@ bool PrgmUi_HandleRunningKey(Token_t t);
 void PrgmUi_ReturnToEditor(lv_obj_t *hide_screen);
 void PrgmUi_SwitchSubmenuTab(lv_obj_t *hide_screen, CalcMode_t to_mode);
 
-void PrgmUi_MenuOpen(CalcMode_t return_to);
+void       PrgmUi_MenuOpen(CalcMode_t return_to);
 CalcMode_t PrgmUi_MenuClose(void);
-void PrgmUi_UpdateNameCursor(void);
-void PrgmUi_UpdateDisplay(void);
-void PrgmUi_UpdateNameDisplay(void);
+void       PrgmUi_UpdateNameCursor(void);
+void       PrgmUi_UpdateDisplay(void);
+void       PrgmUi_UpdateNameDisplay(void);
 
 #endif

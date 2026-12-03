@@ -8,9 +8,9 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 |---|---|---|
 | **Now** | [Rev 1 boards in manufacture](#1-rev-1-boards-arrive) | Display carrier rev A ordered 2026-11-30, main board rev 1 ordered 2026-12-01. Both frozen |
 | **Next** | [Bring-up and fit check](#1-rev-1-boards-arrive) | Power, first flash over USB, display, keypad, then the case |
-| **Now** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | Decided 2026-12-03: before the port. Steps 1–4 (CI, `double`, tests, context) done; next the logic/view split |
+| **Done** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | All eight steps finished 2026-12-03 |
 | **Next** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | The calculator runs today on the STM32F429 Discovery prototype |
-| **Ongoing** | [Validate features on the prototype](#3-feature-validation-on-the-prototype) | A dozen features are written and host-tested but not yet tried on the device |
+| **After the port** | [Validate features on the rev 1 board](#3-feature-validation-on-the-rev-1-board) | A dozen features are written and tested on the host and in the simulator, but not yet tried on real hardware |
 | **Ongoing** | [Code health](#4-code-health) | Move the program executor into the core library; fold or retire the bring-up firmware at the port |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
 
@@ -22,14 +22,14 @@ The calculator itself covers about 95% of the TI-81 Guidebook. What it does diff
 
 From the 2026-12-03 review. Goal: a codebase that is simple to read, built so tests catch as many classes of bug as possible. Done before the H743 port, so the port lands as one new platform implementation. Decisions: **`double`** for numbers, **refactor before the port**, **a desktop simulator**, **Unity** for tests.
 
-1. [x] **CI runs everything** (2026-12-03): every suite under GCC, Clang and ASan + UBSan; coverage; cppcheck; both firmware images; `-Werror -Wshadow -Wfloat-conversion` on `App/`. Still open: a checked `.clang-format` (step 8).
+1. [x] **CI runs everything** (2026-12-03): every suite under GCC, Clang and ASan + UBSan; coverage; cppcheck; both firmware images; `-Werror -Wshadow -Wfloat-conversion` on `App/`. The format check came in step 8.
 2. [x] **Numbers are `double`** (2026-12-03): 10 digits shown, comparisons at 13, ERROR 01 at ≥ 1E100, underflow to 0; CRC-32 for saved data.
 3. [x] **Tests** (2026-12-03): Unity; guidebook examples pressed key by key (`test_guidebook.c`, 17 menu examples wait for step 5); fuzzers for expressions, programs and saved data (portable driver in ctest, libFuzzer in CI); interrupted-save tests. The guidebook tests found the function-parenthesis and order-of-evaluation bugs.
 4. [x] **`CalcContext_t`** (2026-12-03): the engine keeps no state; variables, matrices, ANS, MODE and the Y=/stat sources come in a context. The firmware's instance is `calc_state.c`; engine tests reset it per test. Five overlapping evaluate/prepare functions became `Calc_Evaluate`, `Calc_EvaluateAt`, `Calc_Parse`, `Calc_Eval`.
 5. [x] **Tests run the real code** (2026-12-03): every suite beyond the engine runs on the whole calculator with the real LVGL, headless (`ui_test.h`); all 30 guidebook examples pass. No `HOST_TEST` and no stub headers remain (four headers, about 600 lines). The planned `*_logic.c` / `*_view.c` split per screen turned out unnecessary: the tests run the views instead of avoiding them, so drawing bugs fail tests too.
 6. [x] **Platform layer and simulator** (2026-12-03): `platform.h` with F429, host-test and simulator implementations; the SDL simulator in `sim/` runs the real UI, with scripted keys and headless screenshots (CI smoke test). The README's animated demo comes from it (`sim/demo_gif.py`). Left: the H743 implementation, reusing the `bringup/` drivers.
 7. [x] **Smaller units, one naming rule** (2026-12-03): `calc_engine.c` split into `calc_parse` / `calc_eval` / `calc_matrix` / `calc_format`, the tokenizer's 25 copies of the append code became one `emit()`; the graph cursor, zoom, RANGE and program-naming handlers lost their copied cases (147 → 29 lines for TRACE), each refactor pinned by a key-press test written first; about 150 UI functions renamed to `Module_Verb`; history-style comments removed. Those tests found two bugs: alpha-lock dropped ENTER/DEL/arrows, and Y= from ZOOM FACTORS ignored Param mode. The handlers still over 100 lines are flat switches of short cases.
-8. **Layout and presentation:** [x] the core is a CMake library compiled without LVGL (`neo81_core`; moving files into `core/` / `ui/` folders was dropped: it would churn every path for no extra check); [x] README demo GIF from the simulator; [x] decision records in [docs/adr/](docs/adr/README.md). Open: a checked `.clang-format`.
+8. **Layout and presentation:** [x] the core is a CMake library compiled without LVGL (`neo81_core`; moving files into `core/` / `ui/` folders was dropped: it would churn every path for no extra check); [x] README demo GIF from the simulator; [x] decision records in [docs/adr/](docs/adr/README.md). [x] a checked `.clang-format` (2026-12-03: `scripts/check_format.sh`, in CI; one reformat of `App/` and `sim/`, about 4,400 lines).
 
 ---
 
@@ -140,9 +140,9 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 
 ---
 
-## 3. Feature validation on the prototype
+## 3. Feature validation on the rev 1 board
 
-These features are written and pass the host tests, but haven't been tried on the Discovery yet. Test steps for each are in [docs/hardware_checklist.md](docs/hardware_checklist.md).
+These features are written and pass the host tests and the simulator, but haven't run on real hardware. **The Discovery is retired as a test platform** (decided 2026-12-03): they get checked on the rev 1 board once the port runs. Test steps for each are in [docs/hardware_checklist.md](docs/hardware_checklist.md).
 
 | ID | Feature |
 |---|---|
@@ -156,7 +156,6 @@ These features are written and pass the host tests, but haven't been tried on th
 | P38h | Sequential / Simultaneous |
 | P40h | Polar coordinate display |
 | — | Free cursor + TRACE toggle; `Input` with no argument (graph exploration) |
-| P7 | Ribbon pad wiring (needs physical access to the original keypad) |
 
 ---
 

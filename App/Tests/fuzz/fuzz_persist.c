@@ -21,7 +21,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memset(&block, 0xFF, sizeof(block));
     memcpy(&block, data, size < sizeof(block) ? size : sizeof(block));
 
-    bool ok = Persist_Validate(&block);
+    bool ok       = Persist_Validate(&block);
     bool expected = block.magic == PERSIST_MAGIC &&
                     block.version == PERSIST_VERSION &&
                     block.checksum == Persist_Checksum(&block);

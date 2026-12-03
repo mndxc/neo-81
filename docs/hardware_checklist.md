@@ -1,6 +1,6 @@
 # Hardware Validation Checklist
 
-Hardware: STM32F429I-DISC1. Flash latest build before running.
+Hardware: the rev 1 main board, once the H743 port runs (the STM32F429I-DISC1 is retired as a test platform, 2026-12-03). The steps were written on the Discovery; the key presses and expected screens still apply. Flash the latest build before running.
 Mark each test ✅ PASS / ❌ FAIL / ⚠️ PARTIAL.
 
 ---
@@ -24,7 +24,6 @@ Features still waiting for a test on the device (moved here from `CLAUDE.md` on 
 | P30h | STAT | App/Src/ui_stat.c, App/Src/calc_stat.c, App/Src/graph.c |
 | P31h | VARS menu | App/Src/ui_vars.c, App/Inc/ui_vars.h |
 | P32h | Y-VARS menu | App/Src/ui_yvars.c, App/Inc/ui_yvars.h |
-| P7 | Ribbon pad wiring | docs/GETTING_STARTED.md (physical access required, indefinite timeline) |
 
 ## Contents
 

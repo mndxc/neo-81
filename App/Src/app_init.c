@@ -30,18 +30,18 @@
 /*---------------------------------------------------------------------------
  * Private defines
  *---------------------------------------------------------------------------*/
-#define LCD_FRAMEBUFFER_ADDR   0xD0000000U
-#define LCD_WIDTH              240
-#define LCD_HEIGHT             320
-#define LCD_BYTES_PER_PIXEL    2            /* RGB565 */
-#define HEARTBEAT_PIN          GPIO_PIN_14
-#define HEARTBEAT_PORT         GPIOG
+#define LCD_FRAMEBUFFER_ADDR    0xD0000000U
+#define LCD_WIDTH               240
+#define LCD_HEIGHT              320
+#define LCD_BYTES_PER_PIXEL     2            /* RGB565 */
+#define HEARTBEAT_PIN           GPIO_PIN_14
+#define HEARTBEAT_PORT          GPIOG
 /* PLLSAI configuration for LTDC pixel clock (~5.5 MHz, ~60 Hz refresh).
  * Values must match stm32f4xx_hal_msp.c HAL_LTDC_MspInit().
  * PLLSAI_VCO = HSE(8 MHz) / PLLM(8) * PLLSAIN(176) = 176 MHz
  * LTDC clock  = PLLSAI_VCO / PLLSAIR(4) / PLLSAIDivR(8) = 5.5 MHz */
-#define APP_PLLSAI_N           176U
-#define APP_PLLSAI_R           4U
+#define APP_PLLSAI_N            176U
+#define APP_PLLSAI_R            4U
 /* SDRAM refresh rate for IS42S16400J: 4096 rows / 64 ms at 84 MHz FMC clock.
  * (64 ms / 4096) / (1/84 MHz) - 20 = 1272 counts */
 #define APP_SDRAM_REFRESH_COUNT 1272U
@@ -81,9 +81,9 @@ volatile bool g_sleeping = false;
 static void on_button_init(void)
 {
     GPIO_InitTypeDef gpio = {0};
-    gpio.Pin  = KEYPAD_ON_PIN;        /* PE6 */
-    gpio.Mode = GPIO_MODE_IT_FALLING; /* button shorts to GND on press */
-    gpio.Pull = GPIO_PULLUP;
+    gpio.Pin              = KEYPAD_ON_PIN;        /* PE6 */
+    gpio.Mode             = GPIO_MODE_IT_FALLING; /* button shorts to GND on press */
+    gpio.Pull             = GPIO_PULLUP;
     HAL_GPIO_Init(KEYPAD_ON_PORT, &gpio);
 
     /* Priority 5 — at or below configMAX_SYSCALL_INTERRUPT_PRIORITY on F4,
@@ -154,7 +154,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
     if (keypadQueueHandle == NULL) { return; }
     if (!Prgm_OnPressed()) { return; }   /* breaks a running program (p. 8-7) */
 
-    Token_t token = TOKEN_ON;
+    Token_t    token = TOKEN_ON;
     BaseType_t woken = pdFALSE;
     xQueueSendFromISR(keypadQueueHandle, &token, &woken);
     portYIELD_FROM_ISR(woken);
@@ -164,10 +164,10 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 static void app_pllsai_init(void)
 {
     RCC_PeriphCLKInitTypeDef periphClk = {0};
-    periphClk.PeriphClockSelection = RCC_PERIPHCLK_LTDC;
-    periphClk.PLLSAI.PLLSAIN       = APP_PLLSAI_N;
-    periphClk.PLLSAI.PLLSAIR       = APP_PLLSAI_R;
-    periphClk.PLLSAIDivR            = RCC_PLLSAIDIVR_8;
+    periphClk.PeriphClockSelection     = RCC_PERIPHCLK_LTDC;
+    periphClk.PLLSAI.PLLSAIN           = APP_PLLSAI_N;
+    periphClk.PLLSAI.PLLSAIR           = APP_PLLSAI_R;
+    periphClk.PLLSAIDivR               = RCC_PLLSAIDIVR_8;
     HAL_RCCEx_PeriphCLKConfig(&periphClk);
 }
 
@@ -188,7 +188,7 @@ static void app_pllsai_init(void)
 void Power_EnterStop(void)
 {
     extern SDRAM_HandleTypeDef hsdram1;
-    FMC_SDRAM_CommandTypeDef cmd = {0};
+    FMC_SDRAM_CommandTypeDef   cmd = {0};
 
     /* 1. Signal ISR to skip TOKEN_ON on wake */
     g_sleeping = true;

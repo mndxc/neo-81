@@ -42,10 +42,10 @@ void Calc_ClearExpr(void);
  *                        (menu, editor) closes.  Never set this without also
  *                        calling Calc_SetMode() to enter the overlay.
  */
-void        Calc_SetMode(CalcMode_t mode);
-void        Calc_SetReturnMode(CalcMode_t mode);
-CalcMode_t  Calc_GetMode(void);
-CalcMode_t  Calc_GetReturnMode(void);
+void       Calc_SetMode(CalcMode_t mode);
+void       Calc_SetReturnMode(CalcMode_t mode);
+CalcMode_t Calc_GetMode(void);
+CalcMode_t Calc_GetReturnMode(void);
 
 /*
  * Expression buffer read accessor — returns expr.buf as a const pointer.
@@ -84,7 +84,6 @@ void UiDisplay_FormatResult(const CalcResult_t *r, char *buf, int buf_size);
 void UiDisplay_Refresh(void);
 void UiDisplay_OutputRow(uint8_t row_1based, const char *text);
 void Calc_HandleHistoryKey(Token_t t);
-
 
 
 #endif /* CALCULATOR_CORE_H */

@@ -18,7 +18,8 @@ static uint32_t now_ms(void) { return s_now_ms; }
 
 static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *px)
 {
-    (void)area; (void)px;
+    (void)area;
+    (void)px;
     lv_display_flush_ready(display);
 }
 
@@ -42,7 +43,8 @@ static void boot(void)
 static void after_key(void)
 {
     Token_t t;
-    while (PlatformTest_PopToken(&t)) Dispatch_Token(t);
+    while (PlatformTest_PopToken(&t))
+        Dispatch_Token(t);
     s_now_ms += 50;
     lv_timer_handler();
 }

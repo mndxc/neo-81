@@ -33,8 +33,10 @@ void MenuScreen_Init(MenuScreen_t *ms, const MenuScreenDesc_t *desc,
         lv_obj_set_pos(ms->tab_labels[i], desc->tab_x[i], 4);
         lv_obj_set_style_text_font(ms->tab_labels[i], &jetbrains_mono_24, 0);
         lv_obj_set_style_text_color(ms->tab_labels[i],
-            lv_color_hex(i == (int)ms->active_tab
-                         ? COLOR_YELLOW : COLOR_GREY_INACTIVE), 0);
+                                    lv_color_hex(i == (int)ms->active_tab
+                                                     ? COLOR_YELLOW
+                                                     : COLOR_GREY_INACTIVE),
+                                    0);
         lv_label_set_text(ms->tab_labels[i], desc->tab_names[i]);
     }
 
@@ -49,11 +51,10 @@ void MenuScreen_Init(MenuScreen_t *ms, const MenuScreenDesc_t *desc,
     }
 
     /* Scroll indicators */
-    static const char * const k_arrows[2] = {
-        "\xE2\x86\x91", "\xE2\x86\x93"
-    };
+    static const char *const k_arrows[2] = {
+        "\xE2\x86\x91", "\xE2\x86\x93"};
     for (int i = 0; i < 2; i++) {
-        int row = (i == 0) ? 0 : (MENU_VISIBLE_ROWS - 1);
+        int row           = (i == 0) ? 0 : (MENU_VISIBLE_ROWS - 1);
         ms->scroll_ind[i] = lv_label_create(ms->screen);
         lv_obj_set_pos(ms->scroll_ind[i], 18, 30 + row * 30);
         lv_obj_set_style_text_font(ms->scroll_ind[i], &jetbrains_mono_24, 0);
@@ -76,8 +77,10 @@ void MenuScreen_SetTab(MenuScreen_t *ms, uint8_t idx)
     for (int i = 0; i < ms->desc->tab_count && i < MENU_SCREEN_MAX_TABS; i++) {
         if (ms->tab_labels[i]) {
             lv_obj_set_style_text_color(ms->tab_labels[i],
-                lv_color_hex(i == (int)idx
-                             ? COLOR_YELLOW : COLOR_GREY_INACTIVE), 0);
+                                        lv_color_hex(i == (int)idx
+                                                         ? COLOR_YELLOW
+                                                         : COLOR_GREY_INACTIVE),
+                                        0);
         }
     }
     MenuScreen_UpdateDisplay(ms);
@@ -92,7 +95,7 @@ void MenuScreen_UpdateDisplay(MenuScreen_t *ms)
 {
     const MenuScreenDesc_t *d   = ms->desc;
     const MenuTabDesc_t    *tab = &d->tabs[ms->active_tab];
-    char buf[MENU_SCREEN_LABEL_MAX];
+    char                    buf[MENU_SCREEN_LABEL_MAX];
 
     for (int i = 0; i < MENU_VISIBLE_ROWS; i++) {
         int idx = (int)ms->nav.scroll + i;
@@ -106,8 +109,10 @@ void MenuScreen_UpdateDisplay(MenuScreen_t *ms)
             }
             lv_label_set_text(ms->item_labels[i], text);
             lv_obj_set_style_text_color(ms->item_labels[i],
-                lv_color_hex(i == (int)ms->nav.cursor
-                             ? COLOR_YELLOW : COLOR_WHITE), 0);
+                                        lv_color_hex(i == (int)ms->nav.cursor
+                                                         ? COLOR_YELLOW
+                                                         : COLOR_WHITE),
+                                        0);
         } else {
             lv_label_set_text(ms->item_labels[i], "");
         }
@@ -138,12 +143,16 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
     switch (t) {
     case TOKEN_UP:
         MenuState_MoveUp(&ms->nav, tab->item_count, MENU_VISIBLE_ROWS);
-        Platform_LvglLock(); MenuScreen_UpdateDisplay(ms); Platform_LvglUnlock();
+        Platform_LvglLock();
+        MenuScreen_UpdateDisplay(ms);
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_DOWN:
         MenuState_MoveDown(&ms->nav, tab->item_count, MENU_VISIBLE_ROWS);
-        Platform_LvglLock(); MenuScreen_UpdateDisplay(ms); Platform_LvglUnlock();
+        Platform_LvglLock();
+        MenuScreen_UpdateDisplay(ms);
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_ENTER:
@@ -171,7 +180,9 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
             /* Tabs wrap: [MATH][LEFT] is the PRB menu (guidebook p. 2-8). */
             uint8_t next = (ms->active_tab > 0) ? (uint8_t)(ms->active_tab - 1)
                                                 : (uint8_t)(d->tab_count - 1);
-            Platform_LvglLock(); MenuScreen_SetTab(ms, next); Platform_LvglUnlock();
+            Platform_LvglLock();
+            MenuScreen_SetTab(ms, next);
+            Platform_LvglUnlock();
         }
         return true;
 
@@ -180,8 +191,11 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
             d->on_tab_switch(ms->screen, d->right_mode);
         } else if (d->tab_count > 0) {
             uint8_t next = ((uint8_t)(ms->active_tab + 1) < d->tab_count)
-                         ? (uint8_t)(ms->active_tab + 1) : 0;
-            Platform_LvglLock(); MenuScreen_SetTab(ms, next); Platform_LvglUnlock();
+                               ? (uint8_t)(ms->active_tab + 1)
+                               : 0;
+            Platform_LvglLock();
+            MenuScreen_SetTab(ms, next);
+            Platform_LvglUnlock();
         }
         return true;
 
@@ -212,7 +226,7 @@ bool MenuScreen_IsMenuOpeningKey(Token_t t)
 bool MenuScreen_DefaultExtra(Token_t t, MenuScreen_t *ms)
 {
     bool is_graph_nav = (t == TOKEN_Y_EQUALS || t == TOKEN_RANGE ||
-                         t == TOKEN_ZOOM     || t == TOKEN_GRAPH  ||
+                         t == TOKEN_ZOOM || t == TOKEN_GRAPH ||
                          t == TOKEN_TRACE);
     if (is_graph_nav || MenuScreen_IsMenuOpeningKey(t)) {
         if (ms->desc->on_cancel)

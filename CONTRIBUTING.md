@@ -33,7 +33,7 @@ Thanks for your interest. Bug reports, features, tests and documentation fixes a
 | Static functions, variables | `snake_case` |
 | Constants and macros | `SCREAMING_SNAKE_CASE` |
 | Types | `PascalCase_t`, e.g. `CalcResult_t` |
-| Indentation | 4 spaces |
+| Formatting | `.clang-format` (4 spaces, function braces on their own line). `scripts/check_format.sh --fix` applies it; CI fails on any difference |
 | Public headers | Doxygen comments; no implementation details |
 
 <details>

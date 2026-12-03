@@ -30,21 +30,20 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define YVARS_TAB_COUNT     3
-#define YVARS_Y_ITEMS       10  /* Y₁–Y₄, X₁t, Y₁t, X₂t, Y₂t, X₃t, Y₃t */
-#define YVARS_ON_ITEMS       8  /* All-On,  Y₁-On…Y₄-On,  X₁t-On…X₃t-On  */
-#define YVARS_OFF_ITEMS      8  /* All-Off, Y₁-Off…Y₄-Off, X₁t-Off…X₃t-Off */
+#define YVARS_TAB_COUNT 3
+#define YVARS_Y_ITEMS   10  /* Y₁–Y₄, X₁t, Y₁t, X₂t, Y₂t, X₃t, Y₃t */
+#define YVARS_ON_ITEMS  8  /* All-On,  Y₁-On…Y₄-On,  X₁t-On…X₃t-On  */
+#define YVARS_OFF_ITEMS 8  /* All-Off, Y₁-Off…Y₄-Off, X₁t-Off…X₃t-Off */
 
 /* Tab order per guidebook p. 3-19: OFF (left) | Y (centre/default) | ON (right) */
-static const char * const yvars_tab_names[YVARS_TAB_COUNT] = {
-    "OFF", "Y", "ON"
-};
+static const char *const yvars_tab_names[YVARS_TAB_COUNT] = {
+    "OFF", "Y", "ON"};
 
 /* Tab bar x positions — OFF left, Y centre, ON right */
-static const int yvars_tab_x[YVARS_TAB_COUNT] = { 4, 52, 92 };
+static const int yvars_tab_x[YVARS_TAB_COUNT] = {4, 52, 92};
 
 /* Tab 0: OFF */
-static const char * const yvars_off_names[YVARS_OFF_ITEMS] = {
+static const char *const yvars_off_names[YVARS_OFF_ITEMS] = {
     "1:All-Off",
     "2:Y\xE2\x82\x81-Off",         /* Y₁-Off */
     "3:Y\xE2\x82\x82-Off",         /* Y₂-Off */
@@ -56,7 +55,7 @@ static const char * const yvars_off_names[YVARS_OFF_ITEMS] = {
 };
 
 /* Tab 1: Y — displayed item names */
-static const char * const yvars_y_names[YVARS_Y_ITEMS] = {
+static const char *const yvars_y_names[YVARS_Y_ITEMS] = {
     "1:Y\xE2\x82\x81",             /* Y₁ */
     "2:Y\xE2\x82\x82",             /* Y₂ */
     "3:Y\xE2\x82\x83",             /* Y₃ */
@@ -70,7 +69,7 @@ static const char * const yvars_y_names[YVARS_Y_ITEMS] = {
 };
 
 /* Insert strings for the Y tab */
-static const char * const yvars_y_insert[YVARS_Y_ITEMS] = {
+static const char *const yvars_y_insert[YVARS_Y_ITEMS] = {
     "Y\xE2\x82\x81",               /* Y₁ */
     "Y\xE2\x82\x82",               /* Y₂ */
     "Y\xE2\x82\x83",               /* Y₃ */
@@ -84,7 +83,7 @@ static const char * const yvars_y_insert[YVARS_Y_ITEMS] = {
 };
 
 /* Tab 2: ON */
-static const char * const yvars_on_names[YVARS_ON_ITEMS] = {
+static const char *const yvars_on_names[YVARS_ON_ITEMS] = {
     "1:All-On",
     "2:Y\xE2\x82\x81-On",          /* Y₁-On */
     "3:Y\xE2\x82\x82-On",          /* Y₂-On */
@@ -102,7 +101,7 @@ static const char * const yvars_on_names[YVARS_ON_ITEMS] = {
 static MenuScreen_t s_yvars_ms;
 
 /* STO→Yn context: set by Yvars_OpenForSto before opening the menu */
-static bool s_sto_context       = false;
+static bool s_sto_context = false;
 static char s_sto_expr[MAX_EXPR_LEN];
 
 /*---------------------------------------------------------------------------
@@ -117,10 +116,9 @@ static void yvars_do_y_insert(uint8_t idx)
     Platform_LvglUnlock();
 
     if (s_sto_context && idx < 4) {
-        static const char * const ynames[4] = {
+        static const char *const ynames[4] = {
             "Y\xE2\x82\x81", "Y\xE2\x82\x82",
-            "Y\xE2\x82\x83", "Y\xE2\x82\x84"
-        };
+            "Y\xE2\x82\x83", "Y\xE2\x82\x84"};
         char *eq_buf = Graph_GetEquationBuf(idx);
         strncpy(eq_buf, s_sto_expr, 63);
         eq_buf[63] = '\0';
@@ -213,23 +211,23 @@ static bool yvars_on_extra(Token_t t, MenuScreen_t *ms)
 }
 
 static const MenuTabDesc_t s_tabs[YVARS_TAB_COUNT] = {
-    { YVARS_OFF_ITEMS, yvars_off_names, NULL, yvars_off_on_select },
-    { YVARS_Y_ITEMS,   yvars_y_names,   NULL, yvars_y_on_select   },
-    { YVARS_ON_ITEMS,  yvars_on_names,  NULL, yvars_on_on_select  },
+    {YVARS_OFF_ITEMS, yvars_off_names, NULL, yvars_off_on_select},
+    {YVARS_Y_ITEMS, yvars_y_names, NULL, yvars_y_on_select},
+    {YVARS_ON_ITEMS, yvars_on_names, NULL, yvars_on_on_select},
 };
 
 static const MenuScreenDesc_t s_desc = {
-    .tab_count      = YVARS_TAB_COUNT,
-    .tab_names      = yvars_tab_names,
-    .tab_x          = yvars_tab_x,
-    .default_tab    = 1,            /* Y is the default tab per guidebook p. 3-19 */
-    .title          = NULL,
-    .tabs           = s_tabs,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = yvars_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = yvars_on_extra,
+    .tab_count     = YVARS_TAB_COUNT,
+    .tab_names     = yvars_tab_names,
+    .tab_x         = yvars_tab_x,
+    .default_tab   = 1,            /* Y is the default tab per guidebook p. 3-19 */
+    .title         = NULL,
+    .tabs          = s_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = yvars_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = yvars_on_extra,
 };
 
 /*---------------------------------------------------------------------------
@@ -237,7 +235,7 @@ static const MenuScreenDesc_t s_desc = {
  *---------------------------------------------------------------------------*/
 
 void Yvars_ShowScreen(void) { lv_obj_clear_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
-void Yvars_HideScreen(void) { lv_obj_add_flag  (s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
+void Yvars_HideScreen(void) { lv_obj_add_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * UI Initialization
@@ -272,7 +270,7 @@ void Yvars_OpenForSto(const char *expr_to_store)
     if (expr_to_store) {
         strncpy(s_sto_expr, expr_to_store, MAX_EXPR_LEN - 1);
         s_sto_expr[MAX_EXPR_LEN - 1] = '\0';
-        s_sto_context = true;
+        s_sto_context                = true;
     } else {
         s_sto_context = false;
     }

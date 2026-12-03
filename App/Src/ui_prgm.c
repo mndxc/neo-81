@@ -43,36 +43,36 @@
  */
 
 /* PRGM menu/editor geometry */
-#define PRGM_TAB_COUNT          3   /* EXEC, EDIT, NEW */
+#define PRGM_TAB_COUNT 3   /* EXEC, EDIT, NEW */
 /* PRGM_MAX_LINES and PRGM_MAX_LINE_LEN are defined in prgm_exec.h (via ui_prgm.h) */
 
 /* PRGM menu state — owned by MenuScreen_t */
 static MenuScreen_t s_prgm_ms;
 
 /* PRGM NEW name entry state */
-lv_obj_t   *ui_prgm_new_screen        = NULL;
-static char        prgm_new_name[PRGM_NAME_BYTE_LEN + 1] = {0};
-static uint8_t     prgm_new_name_len          = 0;
-static uint8_t     prgm_new_name_cursor       = 0;   /* insertion point within name [0,len] */
-static uint8_t     prgm_new_slot              = 0;   /* slot index being created */
-static lv_obj_t   *prgm_new_title_lbl        = NULL; /* shows "PrgmX:typed_name" */
-static lv_obj_t   *prgm_new_cursor_box       = NULL;
-static lv_obj_t   *prgm_new_cursor_inner     = NULL;
+lv_obj_t        *ui_prgm_new_screen                    = NULL;
+static char      prgm_new_name[PRGM_NAME_BYTE_LEN + 1] = {0};
+static uint8_t   prgm_new_name_len                     = 0;
+static uint8_t   prgm_new_name_cursor                  = 0;   /* insertion point within name [0,len] */
+static uint8_t   prgm_new_slot                         = 0;   /* slot index being created */
+static lv_obj_t *prgm_new_title_lbl                    = NULL; /* shows "PrgmX:typed_name" */
+static lv_obj_t *prgm_new_cursor_box                   = NULL;
+static lv_obj_t *prgm_new_cursor_inner                 = NULL;
 
 /* PRGM ERASE confirmation state */
-static bool        prgm_erase_confirm        = false;
-static uint8_t     prgm_erase_confirm_slot   = 0;   /* actual slot index to erase */
-static uint8_t     prgm_erase_confirm_choice = 0;   /* 0=do not erase, 1=erase */
+static bool    prgm_erase_confirm        = false;
+static uint8_t prgm_erase_confirm_slot   = 0;   /* actual slot index to erase */
+static uint8_t prgm_erase_confirm_choice = 0;   /* 0=do not erase, 1=erase */
 
 /* PRGM runtime Menu( screen — shown during program execution */
-static lv_obj_t   *ui_prgm_menu_screen         = NULL;
-static lv_obj_t   *prgm_menu_title_lbl          = NULL;
-static lv_obj_t   *prgm_menu_item_labels[MENU_VISIBLE_ROWS];
-static lv_obj_t   *prgm_menu_scroll_ind[2];
+static lv_obj_t *ui_prgm_menu_screen = NULL;
+static lv_obj_t *prgm_menu_title_lbl = NULL;
+static lv_obj_t *prgm_menu_item_labels[MENU_VISIBLE_ROWS];
+static lv_obj_t *prgm_menu_scroll_ind[2];
 
 /* PRGM menu / editor static data */
-static const char * const prgm_tab_names[PRGM_TAB_COUNT] = {"EXEC", "EDIT", "ERASE"};
-static const int prgm_tab_x[PRGM_TAB_COUNT] = {4, 80, 157};
+static const char *const prgm_tab_names[PRGM_TAB_COUNT] = {"EXEC", "EDIT", "ERASE"};
+static const int         prgm_tab_x[PRGM_TAB_COUNT]     = {4, 80, 157};
 
 /* Forward declarations for descriptor */
 static void prgm_exec_on_select(int idx, lv_obj_t *screen);
@@ -93,23 +93,23 @@ static void prgm_get_label(int idx, char *buf, size_t bufsz)
 }
 
 static const MenuTabDesc_t s_prgm_tabs[PRGM_TAB_COUNT] = {
-    { PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_exec_on_select  },
-    { PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_edit_on_select  },
-    { PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_erase_on_select },
+    {PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_exec_on_select},
+    {PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_edit_on_select},
+    {PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_erase_on_select},
 };
 
 static const MenuScreenDesc_t s_prgm_desc = {
-    .tab_count      = PRGM_TAB_COUNT,
-    .tab_names      = prgm_tab_names,
-    .tab_x          = prgm_tab_x,
-    .default_tab    = 0,
-    .title          = NULL,
-    .tabs           = s_prgm_tabs,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = prgm_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = prgm_on_extra,
+    .tab_count     = PRGM_TAB_COUNT,
+    .tab_names     = prgm_tab_names,
+    .tab_x         = prgm_tab_x,
+    .default_tab   = 0,
+    .title         = NULL,
+    .tabs          = s_prgm_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = prgm_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = prgm_on_extra,
 };
 
 /*===========================================================================
@@ -152,7 +152,7 @@ static void ui_init_prgm_screen(void)
  * then ":" on row 1 as the first (empty) code line stub. */
 static void ui_init_prgm_new_screen(void)
 {
-    lv_obj_t *scr = lv_scr_act();
+    lv_obj_t *scr      = lv_scr_act();
     ui_prgm_new_screen = Ui_CreateScreen(scr);
 
     /* Row 0: "PrgmX:name" — updated dynamically in PrgmUi_UpdateNameDisplay */
@@ -170,13 +170,13 @@ static void ui_init_prgm_new_screen(void)
     lv_label_set_text(code_stub, ":");
 
     Ui_CreateCursorBox(ui_prgm_new_screen, true,
-                      &prgm_new_cursor_box, &prgm_new_cursor_inner);
+                       &prgm_new_cursor_box, &prgm_new_cursor_inner);
 }
 
 /* Creates the runtime Menu( overlay screen (hidden at startup). */
 static void ui_init_prgm_menu_screen(void)
 {
-    lv_obj_t *scr = lv_scr_act();
+    lv_obj_t *scr       = lv_scr_act();
     ui_prgm_menu_screen = Ui_CreateScreen(scr);
 
     prgm_menu_title_lbl = lv_label_create(ui_prgm_menu_screen);
@@ -194,7 +194,7 @@ static void ui_init_prgm_menu_screen(void)
     }
 
     for (int i = 0; i < 2; i++) {
-        int row = (i == 0) ? 0 : (MENU_VISIBLE_ROWS - 1);
+        int row                 = (i == 0) ? 0 : (MENU_VISIBLE_ROWS - 1);
         prgm_menu_scroll_ind[i] = lv_label_create(ui_prgm_menu_screen);
         lv_obj_set_pos(prgm_menu_scroll_ind[i], 18, 30 + row * 30);
         lv_obj_set_style_text_font(prgm_menu_scroll_ind[i], &jetbrains_mono_24, 0);
@@ -235,10 +235,10 @@ void PrgmUi_UpdateDisplay(void)
         lv_obj_set_style_text_color(s_prgm_ms.item_labels[0], lv_color_hex(COLOR_WHITE), 0);
         lv_label_set_text(s_prgm_ms.item_labels[1], "1:Do not erase");
         lv_obj_set_style_text_color(s_prgm_ms.item_labels[1],
-            lv_color_hex(prgm_erase_confirm_choice == 0 ? COLOR_YELLOW : COLOR_WHITE), 0);
+                                    lv_color_hex(prgm_erase_confirm_choice == 0 ? COLOR_YELLOW : COLOR_WHITE), 0);
         lv_label_set_text(s_prgm_ms.item_labels[2], "2:Erase");
         lv_obj_set_style_text_color(s_prgm_ms.item_labels[2],
-            lv_color_hex(prgm_erase_confirm_choice == 1 ? COLOR_YELLOW : COLOR_WHITE), 0);
+                                    lv_color_hex(prgm_erase_confirm_choice == 1 ? COLOR_YELLOW : COLOR_WHITE), 0);
         for (int i = 3; i < MENU_VISIBLE_ROWS; i++)
             lv_label_set_text(s_prgm_ms.item_labels[i], "");
         lv_obj_add_flag(s_prgm_ms.scroll_ind[0], LV_OBJ_FLAG_HIDDEN);
@@ -259,10 +259,10 @@ static uint32_t prgm_name_glyph_count(const char *s, uint8_t byte_len)
     uint8_t  i     = 0;
     while (i < byte_len) {
         uint8_t c = (uint8_t)s[i];
-        if      (c < 0x80) i += 1;
+        if (c < 0x80) i += 1;
         else if (c < 0xE0) i += 2;
         else if (c < 0xF0) i += 3;
-        else               i += 4;
+        else i += 4;
         count++;
     }
     return count;
@@ -274,8 +274,8 @@ void PrgmUi_UpdateNameCursor(void)
     if (prgm_new_cursor_box == NULL || prgm_new_title_lbl == NULL) return;
     uint32_t glyph_idx = 6u + prgm_name_glyph_count(prgm_new_name, prgm_new_name_cursor);
     Ui_RenderCursor(prgm_new_cursor_box, prgm_new_cursor_inner,
-                  prgm_new_title_lbl, glyph_idx,
-                  Calc_GetCursorVisible(), Calc_GetMode(), false);
+                    prgm_new_title_lbl, glyph_idx,
+                    Calc_GetCursorVisible(), Calc_GetMode(), false);
 }
 
 /* Updates the new-program name-entry label and cursor.  Caller must hold Platform_LvglLock(). */
@@ -290,8 +290,8 @@ void PrgmUi_UpdateNameDisplay(void)
     lv_label_set_text(prgm_new_title_lbl, buf);
     uint32_t glyph_idx = 6u + prgm_name_glyph_count(prgm_new_name, prgm_new_name_cursor);
     Ui_RenderCursor(prgm_new_cursor_box, prgm_new_cursor_inner,
-                  prgm_new_title_lbl, glyph_idx,
-                  Calc_GetCursorVisible(), Calc_GetMode(), false);
+                    prgm_new_title_lbl, glyph_idx,
+                    Calc_GetCursorVisible(), Calc_GetMode(), false);
 }
 
 /*===========================================================================
@@ -315,28 +315,38 @@ static bool handle_erase_confirm(Token_t t)
     case TOKEN_UP:
     case TOKEN_DOWN:
         prgm_erase_confirm_choice ^= 1;
-        Platform_LvglLock(); PrgmUi_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        PrgmUi_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_1:
         /* Immediately cancel (A4) */
         prgm_erase_confirm = false;
-        Platform_LvglLock(); PrgmUi_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        PrgmUi_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_2:
         /* Immediately erase (A4) */
         Prgm_ClearSlot(prgm_erase_confirm_slot);
         prgm_erase_confirm = false;
-        Platform_LvglLock(); PrgmUi_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        PrgmUi_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_ENTER:
         if (prgm_erase_confirm_choice == 1)
             Prgm_ClearSlot(prgm_erase_confirm_slot);
         prgm_erase_confirm = false;
-        Platform_LvglLock(); PrgmUi_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        PrgmUi_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     case TOKEN_CLEAR:
         prgm_erase_confirm = false;
-        Platform_LvglLock(); PrgmUi_UpdateDisplay(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        PrgmUi_UpdateDisplay();
+        Platform_LvglUnlock();
         return true;
     default:
         return true; /* absorb all other keys during confirmation */
@@ -350,11 +360,11 @@ static void enter_exec_tab(int abs_pos)
     char slot_id[3];
     Prgm_SlotId((uint8_t)abs_pos, slot_id);
     const char *uname = Prgm_GetName((uint8_t)abs_pos);
-    char tmp[MAX_EXPR_LEN];
+    char        tmp[MAX_EXPR_LEN];
     snprintf(tmp, MAX_EXPR_LEN, "prgm%s",
              uname[0] != '\0' ? uname : slot_id);
     ExprEditor_LoadStr(tmp);
-    CalcMode_t exec_ret = s_prgm_ms.nav.return_mode;
+    CalcMode_t exec_ret       = s_prgm_ms.nav.return_mode;
     s_prgm_ms.nav.return_mode = MODE_NORMAL;
     Calc_SetMode(exec_ret);
     Platform_LvglLock();
@@ -382,8 +392,8 @@ static void enter_edit_tab(int abs_pos)
         prgm_new_name_cursor = 0;
         memset(prgm_new_name, 0, sizeof(prgm_new_name));
         Platform_LvglLock();
-        lv_obj_add_flag(s_prgm_ms.screen,        LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(ui_prgm_new_screen,    LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
         PrgmUi_UpdateNameDisplay();
         Platform_LvglUnlock();
         Calc_SetMode(MODE_ALPHA_LOCK);
@@ -396,13 +406,16 @@ static void enter_erase_tab(int abs_pos)
 {
     if (abs_pos >= PRGM_MAX_PROGRAMS) return;
     /* Position cursor/scroll so the selected slot is visible after dismiss */
-    s_prgm_ms.nav.scroll = (abs_pos >= MENU_VISIBLE_ROWS)
-        ? (uint8_t)(abs_pos - MENU_VISIBLE_ROWS + 1) : 0;
-    s_prgm_ms.nav.cursor = (uint8_t)(abs_pos - (int)s_prgm_ms.nav.scroll);
+    s_prgm_ms.nav.scroll      = (abs_pos >= MENU_VISIBLE_ROWS)
+                                    ? (uint8_t)(abs_pos - MENU_VISIBLE_ROWS + 1)
+                                    : 0;
+    s_prgm_ms.nav.cursor      = (uint8_t)(abs_pos - (int)s_prgm_ms.nav.scroll);
     prgm_erase_confirm        = true;
     prgm_erase_confirm_slot   = (uint8_t)abs_pos;
     prgm_erase_confirm_choice = 0;
-    Platform_LvglLock(); PrgmUi_UpdateDisplay(); Platform_LvglUnlock();
+    Platform_LvglLock();
+    PrgmUi_UpdateDisplay();
+    Platform_LvglUnlock();
 }
 
 static void prgm_exec_on_select(int idx, lv_obj_t *screen)
@@ -471,8 +484,10 @@ static void name_insert(const char *glyph)
             prgm_new_name_len - prgm_new_name_cursor + 1u);
     memcpy(prgm_new_name + prgm_new_name_cursor, glyph, n);
     prgm_new_name_cursor += (uint8_t)n;
-    prgm_new_name_len    += (uint8_t)n;
-    Platform_LvglLock(); PrgmUi_UpdateNameDisplay(); Platform_LvglUnlock();
+    prgm_new_name_len += (uint8_t)n;
+    Platform_LvglLock();
+    PrgmUi_UpdateNameDisplay();
+    Platform_LvglUnlock();
 }
 
 /* Start of the glyph before the cursor (skips UTF-8 continuation bytes). */
@@ -480,7 +495,8 @@ static uint8_t name_prev_glyph(void)
 {
     uint8_t i = prgm_new_name_cursor;
     if (i > 0) i--;
-    while (i > 0 && ((uint8_t)prgm_new_name[i] & 0xC0u) == 0x80u) i--;
+    while (i > 0 && ((uint8_t)prgm_new_name[i] & 0xC0u) == 0x80u)
+        i--;
     return i;
 }
 
@@ -488,7 +504,9 @@ static uint8_t name_prev_glyph(void)
 static uint8_t name_next_glyph(void)
 {
     uint8_t c = (uint8_t)prgm_new_name[prgm_new_name_cursor];
-    return (uint8_t)(prgm_new_name_cursor + (c < 0x80u ? 1 : c < 0xE0u ? 2 : c < 0xF0u ? 3 : 4));
+    return (uint8_t)(prgm_new_name_cursor + (c < 0x80u ? 1 : c < 0xE0u ? 2
+                                                         : c < 0xF0u   ? 3
+                                                                       : 4));
 }
 
 /* ENTER or DOWN: keep the name (it is optional) and edit the body. */
@@ -508,24 +526,34 @@ bool PrgmUi_HandleNameKey(Token_t t)
 {
     char glyph[2] = {0};
     switch (t) {
-    case TOKEN_A ... TOKEN_Z: glyph[0] = (char)('A' + (t - TOKEN_A)); name_insert(glyph); return true;
-    case TOKEN_0 ... TOKEN_9: glyph[0] = (char)('0' + (t - TOKEN_0)); name_insert(glyph); return true;
-    case TOKEN_DECIMAL:       name_insert(".");          return true;
-    case TOKEN_THETA:         name_insert("\xCE\xB8");   return true;   /* θ, U+03B8 */
+    case TOKEN_A ... TOKEN_Z:
+        glyph[0] = (char)('A' + (t - TOKEN_A));
+        name_insert(glyph);
+        return true;
+    case TOKEN_0 ... TOKEN_9:
+        glyph[0] = (char)('0' + (t - TOKEN_0));
+        name_insert(glyph);
+        return true;
+    case TOKEN_DECIMAL: name_insert("."); return true;
+    case TOKEN_THETA: name_insert("\xCE\xB8"); return true;   /* θ, U+03B8 */
     case TOKEN_DEL:
         if (prgm_new_name_cursor > 0) {
             uint8_t from = name_prev_glyph(), to = prgm_new_name_cursor;
             memmove(prgm_new_name + from, prgm_new_name + to, prgm_new_name_len - to + 1u);
-            prgm_new_name_len   -= (uint8_t)(to - from);
+            prgm_new_name_len -= (uint8_t)(to - from);
             prgm_new_name_cursor = from;
-            Platform_LvglLock(); PrgmUi_UpdateNameDisplay(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            PrgmUi_UpdateNameDisplay();
+            Platform_LvglUnlock();
         }
         return true;
     case TOKEN_LEFT:
     case TOKEN_RIGHT:
         if (t == TOKEN_LEFT ? prgm_new_name_cursor > 0 : prgm_new_name_cursor < prgm_new_name_len) {
             prgm_new_name_cursor = (t == TOKEN_LEFT) ? name_prev_glyph() : name_next_glyph();
-            Platform_LvglLock(); PrgmUi_UpdateNameCursor(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            PrgmUi_UpdateNameCursor();
+            Platform_LvglUnlock();
         }
         return true;
     case TOKEN_DOWN:
@@ -536,8 +564,8 @@ bool PrgmUi_HandleNameKey(Token_t t)
     case TOKEN_PRGM:                    /* cancel: back to the PRGM menu */
         Calc_SetMode(MODE_PRGM_MENU);
         Platform_LvglLock();
-        lv_obj_add_flag(ui_prgm_new_screen,  LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(s_prgm_ms.screen,  LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
         PrgmUi_UpdateDisplay();
         Platform_LvglUnlock();
         return true;
@@ -559,8 +587,8 @@ void PrgmUi_ReturnToEditor(lv_obj_t *hide_screen)
 {
     Calc_SetMode(MODE_PRGM_EDITOR);
     Platform_LvglLock();
-    lv_obj_add_flag(hide_screen,                    LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(PrgmEditor_GetScreen(),       LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(hide_screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(PrgmEditor_GetScreen(), LV_OBJ_FLAG_HIDDEN);
     PrgmEditor_RefreshDisplay();
     Platform_LvglUnlock();
 }
@@ -586,8 +614,8 @@ void PrgmUi_SwitchSubmenuTab(lv_obj_t *hide_screen, CalcMode_t to_mode)
 
 /** Show (or refresh) the runtime Menu( overlay.  Must be called under Platform_LvglLock(). */
 void PrgmUi_ShowMenu(const char *title,
-                        const char texts[][PRGM_MAX_LINE_LEN],
-                        uint8_t count, uint8_t cursor, uint8_t scroll)
+                     const char  texts[][PRGM_MAX_LINE_LEN],
+                     uint8_t count, uint8_t cursor, uint8_t scroll)
 {
     lv_label_set_text(prgm_menu_title_lbl, title);
     for (int i = 0; i < MENU_VISIBLE_ROWS; i++) {
@@ -597,7 +625,7 @@ void PrgmUi_ShowMenu(const char *title,
             snprintf(buf, sizeof(buf), "%d:%s", idx + 1, texts[idx]);
             lv_label_set_text(prgm_menu_item_labels[i], buf);
             lv_obj_set_style_text_color(prgm_menu_item_labels[i],
-                lv_color_hex(idx == (int)cursor ? COLOR_YELLOW : COLOR_WHITE), 0);
+                                        lv_color_hex(idx == (int)cursor ? COLOR_YELLOW : COLOR_WHITE), 0);
         } else {
             lv_label_set_text(prgm_menu_item_labels[i], "");
         }
@@ -628,18 +656,24 @@ void PrgmUi_HideMenu(void)
 static void hw_disp_text(const char *expr, const char *result)
 {
     CalcHistory_Commit(expr, result, false, 0, 0, 0);
-    Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
+    Platform_LvglLock();
+    CalcHistory_UpdateDisplay();
+    Platform_LvglUnlock();
 }
 
 static void hw_prog_done(void)
 {
     CalcHistory_Commit("", "Done", false, 0, 0, 0);
-    Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
+    Platform_LvglLock();
+    CalcHistory_UpdateDisplay();
+    Platform_LvglUnlock();
 }
 
 static void hw_clr_home(void)
 {
-    Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
+    Platform_LvglLock();
+    CalcHistory_UpdateDisplay();
+    Platform_LvglUnlock();
 }
 
 static void hw_disp_graph(void)
@@ -753,19 +787,20 @@ bool Prgm_IsNewScreenVisible(void)
 /* Caller must hold Platform_LvglLock(). */
 void PrgmUi_HideScreens(void)
 {
-    if (s_prgm_ms.screen)       lv_obj_add_flag(s_prgm_ms.screen,       LV_OBJ_FLAG_HIDDEN);
-    if (ui_prgm_new_screen)     lv_obj_add_flag(ui_prgm_new_screen,     LV_OBJ_FLAG_HIDDEN);
+    if (s_prgm_ms.screen) lv_obj_add_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    if (ui_prgm_new_screen) lv_obj_add_flag(ui_prgm_new_screen, LV_OBJ_FLAG_HIDDEN);
     lv_obj_t *es = PrgmEditor_GetScreen();
-    if (es)                     lv_obj_add_flag(es,                      LV_OBJ_FLAG_HIDDEN);
+    if (es) lv_obj_add_flag(es, LV_OBJ_FLAG_HIDDEN);
     PrgmCtl_Hide();
     PrgmIo_Hide();
     PrgmExecMenu_Hide();
     PrgmMode_HideNumber();
     PrgmMode_HideGraph();
-    if (ui_prgm_menu_screen)    lv_obj_add_flag(ui_prgm_menu_screen,    LV_OBJ_FLAG_HIDDEN);
+    if (ui_prgm_menu_screen) lv_obj_add_flag(ui_prgm_menu_screen, LV_OBJ_FLAG_HIDDEN);
 }
 
-void PrgmUi_Reset(CalcMode_t target_mode) {
+void PrgmUi_Reset(CalcMode_t target_mode)
+{
     if (target_mode == MODE_PRGM_MENU) {
         s_prgm_ms.nav.return_mode = Calc_GetMode();
         Calc_SetMode(MODE_PRGM_MENU);
@@ -780,7 +815,8 @@ void PrgmUi_Reset(CalcMode_t target_mode) {
     }
 }
 
-void PrgmUi_MenuOpen(CalcMode_t return_to) {
+void PrgmUi_MenuOpen(CalcMode_t return_to)
+{
     s_prgm_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_PRGM_MENU);
     Platform_LvglLock();
@@ -789,12 +825,13 @@ void PrgmUi_MenuOpen(CalcMode_t return_to) {
     Platform_LvglUnlock();
 }
 
-CalcMode_t PrgmUi_MenuClose(void) {
-    CalcMode_t ret = s_prgm_ms.nav.return_mode;
+CalcMode_t PrgmUi_MenuClose(void)
+{
+    CalcMode_t ret            = s_prgm_ms.nav.return_mode;
     s_prgm_ms.nav.return_mode = MODE_NORMAL;
-    s_prgm_ms.active_tab = 0;
-    s_prgm_ms.nav.cursor = 0;
-    s_prgm_ms.nav.scroll = 0;
+    s_prgm_ms.active_tab      = 0;
+    s_prgm_ms.nav.cursor      = 0;
+    s_prgm_ms.nav.scroll      = 0;
     return ret;
 }
 
@@ -815,8 +852,8 @@ bool PrgmUi_HandleRunningKey(Token_t t)
             char input_var = Prgm_GetInputVar();
             if (input_var != 0) {
                 /* Evaluate and store to the target variable */
-                const char *ebuf = ExprEditor_GetBuf();
-                CalcResult_t r = Calc_Evaluate(CalcState_Get(), ebuf);
+                const char  *ebuf = ExprEditor_GetBuf();
+                CalcResult_t r    = Calc_Evaluate(CalcState_Get(), ebuf);
                 if (r.error != CALC_OK) {      /* the entry is wrong: stop, as on the home screen */
                     Prgm_ResetExecutionState();
                     Error_Open(r.error, ebuf, r.error_offset, true);
@@ -833,7 +870,9 @@ bool PrgmUi_HandleRunningKey(Token_t t)
             }
             ExprEditor_Clear();
             Prgm_ClearInputWait();
-            Platform_LvglLock(); CalcHistory_UpdateDisplay(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            CalcHistory_UpdateDisplay();
+            Platform_LvglUnlock();
             Prgm_RunLoop();  /* resume execution */
             return true;
         }
@@ -849,13 +888,24 @@ bool PrgmUi_HandleRunningKey(Token_t t)
         }
         /* Block keys that would navigate away or change mode */
         switch (t) {
-        case TOKEN_GRAPH: case TOKEN_Y_EQUALS: case TOKEN_RANGE:
-        case TOKEN_ZOOM:  case TOKEN_TRACE:
-        case TOKEN_MATH:  case TOKEN_TEST:    case TOKEN_MATRX:
-        case TOKEN_PRGM:  case TOKEN_STO:     case TOKEN_INS:
-        case TOKEN_LEFT:  case TOKEN_RIGHT:
-        case TOKEN_UP:    case TOKEN_DOWN:
-        case TOKEN_2ND:   case TOKEN_ALPHA:   case TOKEN_A_LOCK:
+        case TOKEN_GRAPH:
+        case TOKEN_Y_EQUALS:
+        case TOKEN_RANGE:
+        case TOKEN_ZOOM:
+        case TOKEN_TRACE:
+        case TOKEN_MATH:
+        case TOKEN_TEST:
+        case TOKEN_MATRX:
+        case TOKEN_PRGM:
+        case TOKEN_STO:
+        case TOKEN_INS:
+        case TOKEN_LEFT:
+        case TOKEN_RIGHT:
+        case TOKEN_UP:
+        case TOKEN_DOWN:
+        case TOKEN_2ND:
+        case TOKEN_ALPHA:
+        case TOKEN_A_LOCK:
         case TOKEN_QUIT:
             return true; /* consume silently */
         default: {

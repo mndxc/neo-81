@@ -13,7 +13,7 @@
 #include "cmsis_os.h"
 
 /** Keypad tokens, from the keypad task to the calculator task. */
-extern osMessageQId      keypadQueueHandle;
+extern osMessageQId keypadQueueHandle;
 
 /** Held by whichever task is calling LVGL (Platform_LvglLock). */
 extern SemaphoreHandle_t xLVGL_Mutex;

@@ -22,7 +22,7 @@
 
 /* --- Test infrastructure -------------------------------------------------- */
 
-#define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-3)
+#define NEAR(a, b)       (fabs((double)(a) - (double)(b)) < 1e-3)
 #define NEARF(a, b, tol) (fabs((double)(a) - (double)(b)) < (double)(tol))
 
 /* --- Helpers -------------------------------------------------------------- */
@@ -41,7 +41,7 @@ static void fill_xy(StatData_t *d, const double *xs, const double *ys, uint8_t n
 
 static void test_1var_basic(void)
 {
-    StatData_t d = {0};
+    StatData_t    d = {0};
     StatResults_t r = {0};
 
     /* y[i] = 1: each point has frequency 1, so results match the unweighted case */
@@ -52,10 +52,10 @@ static void test_1var_basic(void)
     CalcStat_Compute1Var(&d, &r);
 
     TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_basic: valid");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 5.0),         "1var_basic: n=5");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.mean_x, 3.0),    "1var_basic: mean=3");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x, 15.0),    "1var_basic: sumx=15");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x2, 55.0),   "1var_basic: sumx2=55");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 5.0), "1var_basic: n=5");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.mean_x, 3.0), "1var_basic: mean=3");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x, 15.0), "1var_basic: sumx=15");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x2, 55.0), "1var_basic: sumx2=55");
     /* Sample stdev: sqrt(10/4) ≈ 1.5811 */
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.sx, 1.5811, 0.001), "1var_basic: sx≈1.5811");
     /* Pop stdev: sqrt(2) ≈ 1.4142 */
@@ -64,7 +64,7 @@ static void test_1var_basic(void)
 
 static void test_1var_single(void)
 {
-    StatData_t d = {0};
+    StatData_t    d = {0};
     StatResults_t r = {0};
 
     /* y[i] = 1: frequency of 1, so single-point result is valid */
@@ -72,15 +72,15 @@ static void test_1var_single(void)
     fill_xy(&d, xs, ys, 1);
     CalcStat_Compute1Var(&d, &r);
 
-    TEST_ASSERT_TRUE_MESSAGE(r.valid,            "1var_single: valid");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 1.0),   "1var_single: n=1");
-    TEST_ASSERT_TRUE_MESSAGE(r.sx    == 0.0,   "1var_single: sx=0");
+    TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_single: valid");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 1.0), "1var_single: n=1");
+    TEST_ASSERT_TRUE_MESSAGE(r.sx == 0.0, "1var_single: sx=0");
     TEST_ASSERT_TRUE_MESSAGE(r.sigma_x == 0.0, "1var_single: sigma_x=0");
 }
 
 static void test_1var_empty(void)
 {
-    StatData_t d = {0};
+    StatData_t    d = {0};
     StatResults_t r = {0};
 
     CalcStat_Compute1Var(&d, &r);
@@ -96,46 +96,46 @@ static void test_1var_freq_weighted(void)
      * Var_s = (62 - 16²/5) / (5-1) = (62 - 51.2) / 4 = 10.8/4 = 2.7  → Sx = sqrt(2.7) ≈ 1.6432
      * Var_p = (62 - 51.2) / 5 = 10.8/5 = 2.16                          → σx = sqrt(2.16) ≈ 1.4697
      */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[2] = {2.0, 5.0};
-    double ys[2] = {3.0, 2.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[2] = {2.0, 5.0};
+    double        ys[2] = {3.0, 2.0};
     fill_xy(&d, xs, ys, 2);
 
     CalcStat_Compute1Var(&d, &r);
 
-    TEST_ASSERT_TRUE_MESSAGE(r.valid,                               "1var_freq: valid");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 5.0),                       "1var_freq: n=5");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x, 16.0),                  "1var_freq: sumx=16");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x2, 62.0),                 "1var_freq: sumx2=62");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.mean_x, 3.2, 0.001),         "1var_freq: mean=3.2");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.sx,     1.6432, 0.001),      "1var_freq: sx≈1.6432");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.sigma_x, 1.4697, 0.001),     "1var_freq: sigma_x≈1.4697");
+    TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_freq: valid");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 5.0), "1var_freq: n=5");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x, 16.0), "1var_freq: sumx=16");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.sum_x2, 62.0), "1var_freq: sumx2=62");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.mean_x, 3.2, 0.001), "1var_freq: mean=3.2");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.sx, 1.6432, 0.001), "1var_freq: sx≈1.6432");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.sigma_x, 1.4697, 0.001), "1var_freq: sigma_x≈1.4697");
 }
 
 static void test_1var_zero_freq_skipped(void)
 {
     /* x=3 has freq=0 — must be skipped; x=4 has freq=1 — only valid point */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[2] = {3.0, 4.0};
-    double ys[2] = {0.0, 1.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[2] = {3.0, 4.0};
+    double        ys[2] = {0.0, 1.0};
     fill_xy(&d, xs, ys, 2);
 
     CalcStat_Compute1Var(&d, &r);
 
-    TEST_ASSERT_TRUE_MESSAGE(r.valid,          "1var_zero_freq: valid");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 1.0),  "1var_zero_freq: n=1 (zero-freq point skipped)");
+    TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_zero_freq: valid");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 1.0), "1var_zero_freq: n=1 (zero-freq point skipped)");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(r.mean_x, 4.0), "1var_zero_freq: mean=4");
 }
 
 static void test_1var_all_zero_freq(void)
 {
     /* All frequencies are zero — result must be invalid */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[3] = {1.0, 2.0, 3.0};
-    double ys[3] = {0.0, 0.0, 0.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[3] = {1.0, 2.0, 3.0};
+    double        ys[3] = {0.0, 0.0, 0.0};
     fill_xy(&d, xs, ys, 3);
 
     CalcStat_Compute1Var(&d, &r);
@@ -146,10 +146,10 @@ static void test_1var_all_zero_freq(void)
 static void test_linreg_perfect(void)
 {
     /* y = 2x + 1: guidebook y = a + bX => a=1 (intercept), b=2 (slope), r=1.0 */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[3] = {1.0, 2.0, 3.0};
-    double ys[3] = {3.0, 5.0, 7.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[3] = {1.0, 2.0, 3.0};
+    double        ys[3] = {3.0, 5.0, 7.0};
     fill_xy(&d, xs, ys, 3);
 
     bool ok = CalcStat_ComputeLinReg(&d, &r);
@@ -158,19 +158,20 @@ static void test_linreg_perfect(void)
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 1.0, 0.001), "linreg_perfect: a=1 (intercept)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, 2.0, 0.001), "linreg_perfect: b=2 (slope)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.001), "linreg_perfect: r=1");
-    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 0,             "linreg_perfect: last_model=0");
+    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 0, "linreg_perfect: last_model=0");
 }
 
 static void test_linreg_stores_vars(void)
 {
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[3] = {1.0, 2.0, 3.0};
-    double ys[3] = {3.0, 5.0, 7.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[3] = {1.0, 2.0, 3.0};
+    double        ys[3] = {3.0, 5.0, 7.0};
     fill_xy(&d, xs, ys, 3);
 
     /* Clear CalcState_Get()->vars before the call */
-    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
+    for (int i = 0; i < 26; i++)
+        CalcState_Get()->vars[i] = 0.0;
     CalcStat_ComputeLinReg(&d, &r);
 
     /* TI-81 p. 7-9: a → variable A (index 0) = intercept=1, b → variable B (index 1) = slope=2 */
@@ -181,10 +182,10 @@ static void test_linreg_stores_vars(void)
 static void test_linreg_degenerate(void)
 {
     /* All X same — degenerate, should return false */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[3] = {2.0, 2.0, 2.0};
-    double ys[3] = {1.0, 3.0, 5.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[3] = {2.0, 2.0, 2.0};
+    double        ys[3] = {1.0, 3.0, 5.0};
     fill_xy(&d, xs, ys, 3);
 
     bool ok = CalcStat_ComputeLinReg(&d, &r);
@@ -193,9 +194,9 @@ static void test_linreg_degenerate(void)
 
 static void test_linreg_too_few(void)
 {
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[1] = {1.0}, ys[1] = {2.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[1] = {1.0}, ys[1] = {2.0};
     fill_xy(&d, xs, ys, 1);
 
     bool ok = CalcStat_ComputeLinReg(&d, &r);
@@ -205,13 +206,15 @@ static void test_linreg_too_few(void)
 static void test_lnreg(void)
 {
     /* y = 1 + 2*ln(x): guidebook y = a + b*ln(X) => a=1 (intercept), b=2 (slope) */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[4] = {1.0, 2.0, 4.0, 8.0};
-    double ln_xs[4];
-    for (int i = 0; i < 4; i++) ln_xs[i] = log(xs[i]);
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[4] = {1.0, 2.0, 4.0, 8.0};
+    double        ln_xs[4];
+    for (int i = 0; i < 4; i++)
+        ln_xs[i] = log(xs[i]);
     double ys[4];
-    for (int i = 0; i < 4; i++) ys[i] = 1.0 + 2.0 * ln_xs[i];
+    for (int i = 0; i < 4; i++)
+        ys[i] = 1.0 + 2.0 * ln_xs[i];
     fill_xy(&d, xs, ys, 4);
 
     bool ok = CalcStat_ComputeLnReg(&d, &r);
@@ -220,7 +223,7 @@ static void test_lnreg(void)
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 1.0, 0.01), "lnreg: a=1 (intercept)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, 2.0, 0.01), "lnreg: b=2 (slope)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.01), "lnreg: r=1");
-    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 1,            "lnreg: last_model=1");
+    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 1, "lnreg: last_model=1");
 }
 
 static void test_expreg(void)
@@ -229,29 +232,30 @@ static void test_expreg(void)
      * a = 2, b = e^0.5 ≈ 1.6487.
      * Linearized: ln(y) = ln(2) + 0.5*x, intercept=ln(2), slope=0.5
      * After fix: reg_a = exp(intercept) = 2, reg_b = exp(slope) = exp(0.5) ≈ 1.6487 */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[4] = {0.0, 1.0, 2.0, 3.0};
-    double ys[4];
-    for (int i = 0; i < 4; i++) ys[i] = 2.0 * exp(0.5 * xs[i]);
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[4] = {0.0, 1.0, 2.0, 3.0};
+    double        ys[4];
+    for (int i = 0; i < 4; i++)
+        ys[i] = 2.0 * exp(0.5 * xs[i]);
     fill_xy(&d, xs, ys, 4);
 
     bool ok = CalcStat_ComputeExpReg(&d, &r);
 
     TEST_ASSERT_TRUE_MESSAGE(ok, "expreg: ok");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 2.0,   0.01), "expreg: a=2");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 2.0, 0.01), "expreg: a=2");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, exp(0.5), 0.01), "expreg: b=exp(0.5)≈1.6487");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0,   0.01), "expreg: r=1");
-    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 2,              "expreg: last_model=2");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.01), "expreg: r=1");
+    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 2, "expreg: last_model=2");
 }
 
 static void test_pwrreg_perfect(void)
 {
     /* y = 2*x^3: guidebook y = a*X^b => a=2, b=3, r=1.0 */
-    StatData_t d = {0};
-    StatResults_t r = {0};
-    double xs[4] = {1.0, 2.0, 3.0, 4.0};
-    double ys[4] = {2.0, 16.0, 54.0, 128.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[4] = {1.0, 2.0, 3.0, 4.0};
+    double        ys[4] = {2.0, 16.0, 54.0, 128.0};
     fill_xy(&d, xs, ys, 4);
 
     bool ok = CalcStat_ComputePwrReg(&d, &r);
@@ -260,14 +264,14 @@ static void test_pwrreg_perfect(void)
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 2.0, 0.01), "pwrreg_perfect: a=2");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, 3.0, 0.01), "pwrreg_perfect: b=3");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.01), "pwrreg_perfect: r=1");
-    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 3,            "pwrreg_perfect: last_model=3");
+    TEST_ASSERT_TRUE_MESSAGE(r.last_model == 3, "pwrreg_perfect: last_model=3");
 }
 
 static void test_sort_x(void)
 {
-    StatData_t d = {0};
-    double xs[4] = {3.0, 1.0, 4.0, 2.0};
-    double ys[4] = {30.0, 10.0, 40.0, 20.0};
+    StatData_t d     = {0};
+    double     xs[4] = {3.0, 1.0, 4.0, 2.0};
+    double     ys[4] = {30.0, 10.0, 40.0, 20.0};
     fill_xy(&d, xs, ys, 4);
 
     CalcStat_SortX(&d);
@@ -280,9 +284,9 @@ static void test_sort_x(void)
 
 static void test_sort_y(void)
 {
-    StatData_t d = {0};
-    double xs[4] = {30.0, 10.0, 40.0, 20.0};
-    double ys[4] = {3.0, 1.0, 4.0, 2.0};
+    StatData_t d     = {0};
+    double     xs[4] = {30.0, 10.0, 40.0, 20.0};
+    double     ys[4] = {3.0, 1.0, 4.0, 2.0};
     fill_xy(&d, xs, ys, 4);
 
     CalcStat_SortY(&d);
@@ -304,33 +308,33 @@ static void test_ystat(void)
      *   SxY   = sqrt(10) ≈ 3.1623   (sample stdev, n-1 denominator)
      *   SigmaY= sqrt(8)  ≈ 2.8284   (population stdev, n denominator)
      */
-    StatData_t d = {0};
-    double xs[5] = {1.0, 2.0, 3.0, 4.0, 5.0};
-    double ys[5] = {2.0, 4.0, 6.0, 8.0, 10.0};
+    StatData_t d     = {0};
+    double     xs[5] = {1.0, 2.0, 3.0, 4.0, 5.0};
+    double     ys[5] = {2.0, 4.0, 6.0, 8.0, 10.0};
     fill_xy(&d, xs, ys, 5);
 
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumY(&d),  30.0),          "ystat: SumY=30");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumY2(&d), 220.0),          "ystat: SumY2=220");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumXY(&d), 110.0),          "ystat: SumXY=110");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_MeanY(&d), 6.0),            "ystat: MeanY=6");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcStat_SxY(&d),    3.1623, 0.001), "ystat: SxY≈3.1623");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumY(&d), 30.0), "ystat: SumY=30");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumY2(&d), 220.0), "ystat: SumY2=220");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumXY(&d), 110.0), "ystat: SumXY=110");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_MeanY(&d), 6.0), "ystat: MeanY=6");
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcStat_SxY(&d), 3.1623, 0.001), "ystat: SxY≈3.1623");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcStat_SigmaY(&d), 2.8284, 0.001), "ystat: SigmaY≈2.8284");
 
     /* Edge: empty list */
     StatData_t e = {0};
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumY(&e)   == 0.0, "ystat_empty: SumY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumY2(&e)  == 0.0, "ystat_empty: SumY2=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumXY(&e)  == 0.0, "ystat_empty: SumXY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_MeanY(&e)  == 0.0, "ystat_empty: MeanY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SxY(&e)    == 0.0, "ystat_empty: SxY=0");
+    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumY(&e) == 0.0, "ystat_empty: SumY=0");
+    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumY2(&e) == 0.0, "ystat_empty: SumY2=0");
+    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumXY(&e) == 0.0, "ystat_empty: SumXY=0");
+    TEST_ASSERT_TRUE_MESSAGE(CalcStat_MeanY(&e) == 0.0, "ystat_empty: MeanY=0");
+    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SxY(&e) == 0.0, "ystat_empty: SxY=0");
     TEST_ASSERT_TRUE_MESSAGE(CalcStat_SigmaY(&e) == 0.0, "ystat_empty: SigmaY=0");
 }
 
 static void test_clear(void)
 {
-    StatData_t d = {0};
-    double xs[3] = {1.0, 2.0, 3.0};
-    double ys[3] = {4.0, 5.0, 6.0};
+    StatData_t d     = {0};
+    double     xs[3] = {1.0, 2.0, 3.0};
+    double     ys[3] = {4.0, 5.0, 6.0};
     fill_xy(&d, xs, ys, 3);
 
     CalcStat_Clear(&d);
@@ -351,10 +355,10 @@ static void test_insert_row(void)
     bool ok = CalcStat_InsertRow(&d, 1);
     TEST_ASSERT_TRUE_MESSAGE(ok, "insert_mid: ok");
     TEST_ASSERT_TRUE_MESSAGE(d.list_len == 4, "insert_mid: list_len=4");
-    TEST_ASSERT_TRUE_MESSAGE(d.list_x[0] == 1.0  && d.list_y[0] == 10.0, "insert_mid: row0 unchanged");
-    TEST_ASSERT_TRUE_MESSAGE(d.list_x[1] == 0.0  && d.list_y[1] == 0.0,  "insert_mid: row1 new (0,0)");
-    TEST_ASSERT_TRUE_MESSAGE(d.list_x[2] == 2.0  && d.list_y[2] == 20.0, "insert_mid: row2 shifted");
-    TEST_ASSERT_TRUE_MESSAGE(d.list_x[3] == 3.0  && d.list_y[3] == 30.0, "insert_mid: row3 shifted");
+    TEST_ASSERT_TRUE_MESSAGE(d.list_x[0] == 1.0 && d.list_y[0] == 10.0, "insert_mid: row0 unchanged");
+    TEST_ASSERT_TRUE_MESSAGE(d.list_x[1] == 0.0 && d.list_y[1] == 0.0, "insert_mid: row1 new (0,0)");
+    TEST_ASSERT_TRUE_MESSAGE(d.list_x[2] == 2.0 && d.list_y[2] == 20.0, "insert_mid: row2 shifted");
+    TEST_ASSERT_TRUE_MESSAGE(d.list_x[3] == 3.0 && d.list_y[3] == 30.0, "insert_mid: row3 shifted");
 
     /* Insert at row 0 (prepend) */
     StatData_t d2 = {0};
@@ -362,7 +366,7 @@ static void test_insert_row(void)
     ok = CalcStat_InsertRow(&d2, 0);
     TEST_ASSERT_TRUE_MESSAGE(ok, "insert_head: ok");
     TEST_ASSERT_TRUE_MESSAGE(d2.list_len == 4, "insert_head: list_len=4");
-    TEST_ASSERT_TRUE_MESSAGE(d2.list_x[0] == 0.0 && d2.list_y[0] == 0.0,  "insert_head: row0 new");
+    TEST_ASSERT_TRUE_MESSAGE(d2.list_x[0] == 0.0 && d2.list_y[0] == 0.0, "insert_head: row0 new");
     TEST_ASSERT_TRUE_MESSAGE(d2.list_x[1] == 1.0 && d2.list_y[1] == 10.0, "insert_head: row1=old row0");
 
     /* Insert at row == list_len (append) */
@@ -376,8 +380,8 @@ static void test_insert_row(void)
 
     /* Insert when at capacity: must return false */
     StatData_t d4 = {0};
-    d4.list_len = STAT_MAX_POINTS;
-    ok = CalcStat_InsertRow(&d4, 0);
+    d4.list_len   = STAT_MAX_POINTS;
+    ok            = CalcStat_InsertRow(&d4, 0);
     TEST_ASSERT_TRUE_MESSAGE(!ok, "insert_full: returns false");
     TEST_ASSERT_TRUE_MESSAGE(d4.list_len == STAT_MAX_POINTS, "insert_full: list_len unchanged");
 }

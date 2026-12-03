@@ -32,8 +32,16 @@ typedef enum {
     TOKEN_NONE = 0,
 
     /* Numbers — contiguous, do not reorder */
-    TOKEN_0, TOKEN_1, TOKEN_2, TOKEN_3, TOKEN_4,
-    TOKEN_5, TOKEN_6, TOKEN_7, TOKEN_8, TOKEN_9,
+    TOKEN_0,
+    TOKEN_1,
+    TOKEN_2,
+    TOKEN_3,
+    TOKEN_4,
+    TOKEN_5,
+    TOKEN_6,
+    TOKEN_7,
+    TOKEN_8,
+    TOKEN_9,
 
     /* Numeric input */
     TOKEN_DECIMAL,  /* .              */
@@ -138,10 +146,32 @@ typedef enum {
     TOKEN_LIST_Y,
 
     /* Alpha characters — A through Z */
-    TOKEN_A, TOKEN_B, TOKEN_C, TOKEN_D, TOKEN_E, TOKEN_F, TOKEN_G,
-    TOKEN_H, TOKEN_I, TOKEN_J, TOKEN_K, TOKEN_L, TOKEN_M, TOKEN_N,
-    TOKEN_O, TOKEN_P, TOKEN_Q, TOKEN_R, TOKEN_S, TOKEN_T, TOKEN_U,
-    TOKEN_V, TOKEN_W, TOKEN_X, TOKEN_Y, TOKEN_Z,
+    TOKEN_A,
+    TOKEN_B,
+    TOKEN_C,
+    TOKEN_D,
+    TOKEN_E,
+    TOKEN_F,
+    TOKEN_G,
+    TOKEN_H,
+    TOKEN_I,
+    TOKEN_J,
+    TOKEN_K,
+    TOKEN_L,
+    TOKEN_M,
+    TOKEN_N,
+    TOKEN_O,
+    TOKEN_P,
+    TOKEN_Q,
+    TOKEN_R,
+    TOKEN_S,
+    TOKEN_T,
+    TOKEN_U,
+    TOKEN_V,
+    TOKEN_W,
+    TOKEN_X,
+    TOKEN_Y,
+    TOKEN_Z,
 
     /* Alpha punctuation */
     TOKEN_THETA,    /* Alpha + 3      */
@@ -189,6 +219,6 @@ typedef enum {
  * Defined in keypad_map.c.
  */
 extern const KeyDefinition_t TI81_LookupTable[];
-extern const uint32_t TI81_LookupTable_Size;
+extern const uint32_t        TI81_LookupTable_Size;
 
 #endif /* KEYPAD_MAP_H */

@@ -21,8 +21,8 @@
  * Constants
  *---------------------------------------------------------------------------*/
 
-#define MATH_TAB_COUNT   4   /* MATH NUM HYP PRB */
-#define TEST_ITEM_COUNT  6   /* = ≠ > ≥ < ≤    */
+#define MATH_TAB_COUNT  4   /* MATH NUM HYP PRB */
+#define TEST_ITEM_COUNT 6   /* = ≠ > ≥ < ≤    */
 
 /*---------------------------------------------------------------------------
  * Private types
@@ -37,43 +37,55 @@ typedef struct {
  * Private data — MATH/NUM/HYP/PRB
  *---------------------------------------------------------------------------*/
 
-static const char * const math_tab_names[MATH_TAB_COUNT] = {"MATH", "NUM", "HYP", "PRB"};
-static const uint8_t math_tab_item_count[MATH_TAB_COUNT] = {8, 4, 6, 3};
-static const int math_tab_x[MATH_TAB_COUNT] = {4, 80, 140, 205};
+static const char *const math_tab_names[MATH_TAB_COUNT]      = {"MATH", "NUM", "HYP", "PRB"};
+static const uint8_t     math_tab_item_count[MATH_TAB_COUNT] = {8, 4, 6, 3};
+static const int         math_tab_x[MATH_TAB_COUNT]          = {4, 80, 140, 205};
 
 /* Merged display+insert data for each MATH menu item */
 static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
-    { /* MATH tab */
-        {"R>P(",    "R>P("},
-        {"P>R(",    "P>R("},
-        {"\xC2\xB3",                    "^3"},       /* ³  U+00B3  — display only; engine reads ^3 */
-        {"\xC2\xB3\xE2\x88\x9A(",      "\xC2\xB3\xE2\x88\x9A("},   /* ³√( cube root */
-        {"!",       "!"},
-        {"deg",     "\xC2\xB0"},
-        {"rad",     "r"},
+    {
+        /* MATH tab */
+        {"R>P(", "R>P("},
+        {"P>R(", "P>R("},
+        {"\xC2\xB3", "^3"},       /* ³  U+00B3  — display only; engine reads ^3 */
+        {"\xC2\xB3\xE2\x88\x9A(", "\xC2\xB3\xE2\x88\x9A("},   /* ³√( cube root */
+        {"!", "!"},
+        {"deg", "\xC2\xB0"},
+        {"rad", "r"},
         {"nDeriv(", "nDeriv("},
     },
-    { /* NUM tab */
-        {"Round(",  "round("},   /* takes an argument list: Round(x,digits) */
-        {"IPart",   "iPart "},   /* prefix functions: no '(' (guidebook p. 2-6) */
-        {"FPart",   "fPart "},
-        {"Int",     "int "},
-        {NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL},
+    {
+        /* NUM tab */
+        {"Round(", "round("},   /* takes an argument list: Round(x,digits) */
+        {"IPart", "iPart "},   /* prefix functions: no '(' (guidebook p. 2-6) */
+        {"FPart", "fPart "},
+        {"Int", "int "},
+        {NULL, NULL},
+        {NULL, NULL},
+        {NULL, NULL},
+        {NULL, NULL},
     },
-    { /* HYP tab */
-        {"sinh",    "sinh "},    /* prefix functions: no '(' (guidebook p. 2-7) */
-        {"cosh",    "cosh "},
-        {"tanh",    "tanh "},
-        {"sinh\xEE\x80\x81",  "asinh "},   /* sinh⁻¹ — display; engine reads asinh */
-        {"cosh\xEE\x80\x81",  "acosh "},
-        {"tanh\xEE\x80\x81",  "atanh "},
-        {NULL, NULL}, {NULL, NULL},
+    {
+        /* HYP tab */
+        {"sinh", "sinh "},    /* prefix functions: no '(' (guidebook p. 2-7) */
+        {"cosh", "cosh "},
+        {"tanh", "tanh "},
+        {"sinh\xEE\x80\x81", "asinh "},   /* sinh⁻¹ — display; engine reads asinh */
+        {"cosh\xEE\x80\x81", "acosh "},
+        {"tanh\xEE\x80\x81", "atanh "},
+        {NULL, NULL},
+        {NULL, NULL},
     },
-    { /* PRB tab */
-        {"Rand",    "rand"},
-        {"nPr",     " nPr "},
-        {"nCr",     " nCr "},
-        {NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL}, {NULL, NULL},
+    {
+        /* PRB tab */
+        {"Rand", "rand"},
+        {"nPr", " nPr "},
+        {"nCr", " nCr "},
+        {NULL, NULL},
+        {NULL, NULL},
+        {NULL, NULL},
+        {NULL, NULL},
+        {NULL, NULL},
     },
 };
 
@@ -82,16 +94,16 @@ static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
  *---------------------------------------------------------------------------*/
 
 static const MenuItem_t test_menu_items[TEST_ITEM_COUNT] = {
-    {"=",             "="},
-    {"\xE2\x89\xA0",  "\xE2\x89\xA0"},   /* U+2260 ≠ */
-    {">",             ">"},
-    {"\xE2\x89\xA5",  "\xE2\x89\xA5"},   /* U+2265 ≥ */
-    {"<",             "<"},
-    {"\xE2\x89\xA4",  "\xE2\x89\xA4"},   /* U+2264 ≤ */
+    {"=", "="},
+    {"\xE2\x89\xA0", "\xE2\x89\xA0"},   /* U+2260 ≠ */
+    {">", ">"},
+    {"\xE2\x89\xA5", "\xE2\x89\xA5"},   /* U+2265 ≥ */
+    {"<", "<"},
+    {"\xE2\x89\xA4", "\xE2\x89\xA4"},   /* U+2264 ≤ */
 };
 
 /* Pre-formatted "N:symbol" display labels for MenuTabDesc_t. */
-static const char * const test_display_labels[TEST_ITEM_COUNT] = {
+static const char *const test_display_labels[TEST_ITEM_COUNT] = {
     "1:=",
     "2:\xE2\x89\xA0",   /* 2:≠ */
     "3:>",
@@ -113,9 +125,9 @@ static MenuScreen_t s_test_ms;
  *---------------------------------------------------------------------------*/
 
 void Math_ShowScreen(void) { lv_obj_clear_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN); }
-void Math_HideScreen(void) { lv_obj_add_flag  (s_math_ms.screen, LV_OBJ_FLAG_HIDDEN); }
+void Math_HideScreen(void) { lv_obj_add_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 void Test_ShowScreen(void) { lv_obj_clear_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN); }
-void Test_HideScreen(void) { lv_obj_add_flag  (s_test_ms.screen, LV_OBJ_FLAG_HIDDEN); }
+void Test_HideScreen(void) { lv_obj_add_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * MATH insert helper (preserves PRGM_EDITOR / Y= / normal routing)
@@ -178,24 +190,24 @@ static bool math_on_extra(Token_t t, MenuScreen_t *ms)
 }
 
 static const MenuTabDesc_t s_math_tabs[MATH_TAB_COUNT] = {
-    { 8, NULL, math_tab0_get_label, math_on_select },
-    { 4, NULL, math_tab1_get_label, math_on_select },
-    { 6, NULL, math_tab2_get_label, math_on_select },
-    { 3, NULL, math_tab3_get_label, math_on_select },
+    {8, NULL, math_tab0_get_label, math_on_select},
+    {4, NULL, math_tab1_get_label, math_on_select},
+    {6, NULL, math_tab2_get_label, math_on_select},
+    {3, NULL, math_tab3_get_label, math_on_select},
 };
 
 static const MenuScreenDesc_t s_math_desc = {
-    .tab_count      = MATH_TAB_COUNT,
-    .tab_names      = math_tab_names,
-    .tab_x          = math_tab_x,
-    .default_tab    = 0,
-    .title          = NULL,
-    .tabs           = s_math_tabs,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = math_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = math_on_extra,
+    .tab_count     = MATH_TAB_COUNT,
+    .tab_names     = math_tab_names,
+    .tab_x         = math_tab_x,
+    .default_tab   = 0,
+    .title         = NULL,
+    .tabs          = s_math_tabs,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = math_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = math_on_extra,
 };
 
 /*---------------------------------------------------------------------------
@@ -233,21 +245,20 @@ static void test_on_cancel(lv_obj_t *screen)
 }
 
 static const MenuTabDesc_t s_test_tab = {
-    TEST_ITEM_COUNT, test_display_labels, NULL, test_on_select
-};
+    TEST_ITEM_COUNT, test_display_labels, NULL, test_on_select};
 
 static const MenuScreenDesc_t s_test_desc = {
-    .tab_count      = 0,
-    .tab_names      = NULL,
-    .tab_x          = NULL,
-    .default_tab    = 0,
-    .title          = "TEST",
-    .tabs           = &s_test_tab,
-    .left_mode      = 0,
-    .right_mode     = 0,
-    .on_cancel      = test_on_cancel,
-    .on_tab_switch  = NULL,
-    .on_extra       = MenuScreen_DefaultExtra,
+    .tab_count     = 0,
+    .tab_names     = NULL,
+    .tab_x         = NULL,
+    .default_tab   = 0,
+    .title         = "TEST",
+    .tabs          = &s_test_tab,
+    .left_mode     = 0,
+    .right_mode    = 0,
+    .on_cancel     = test_on_cancel,
+    .on_tab_switch = NULL,
+    .on_extra      = MenuScreen_DefaultExtra,
 };
 
 /*---------------------------------------------------------------------------
@@ -317,4 +328,3 @@ CalcMode_t Test_MenuClose(void)
     s_test_ms.nav.return_mode = MODE_NORMAL;
     return ret;
 }
-

@@ -141,4 +141,5 @@ Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
 - branch coverage of every `App/Src` file the tests compile;
 - libFuzzer on each fuzz target for 60 seconds;
 - cppcheck over `App/Src` and `bringup/src`;
+- clang-format over `App/` and `sim/` (`scripts/check_format.sh`);
 - both firmware images (STM32F429 calculator, STM32H743 bring-up), with `-Werror` on all `App/` sources.

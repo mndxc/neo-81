@@ -24,10 +24,10 @@
  *--------------------------------------------------------------------------*/
 
 typedef struct {
-    uint8_t  selected;   /**< Which row is active (0–PARAM_YEQ_ROW_COUNT-1). */
-    uint8_t  cursor_pos; /**< Byte offset into the parametric expression string; LEFT/RIGHT step
+    uint8_t selected;   /**< Which row is active (0–PARAM_YEQ_ROW_COUNT-1). */
+    uint8_t cursor_pos; /**< Byte offset into the parametric expression string; LEFT/RIGHT step
                           *   by UTF-8 character, not by byte (π=2B, √=3B). */
-    bool     on_equal;   /**< True when cursor sits on the '=' sign; edits are blocked. */
+    bool    on_equal;   /**< True when cursor sits on the '=' sign; edits are blocked. */
 } ParamYeqState_t;
 
 /*---------------------------------------------------------------------------
@@ -35,7 +35,7 @@ typedef struct {
  *--------------------------------------------------------------------------*/
 
 /* Screen pointer — private; accessed externally via ParamYeq_ShowScreen() / ParamYeq_HideScreen() */
-static lv_obj_t *ui_param_yeq_screen   = NULL;
+static lv_obj_t *ui_param_yeq_screen = NULL;
 
 static lv_obj_t *ui_lbl_param_name[PARAM_YEQ_ROW_COUNT];
 static lv_obj_t *ui_lbl_param_equal[PARAM_YEQ_ROW_COUNT];
@@ -60,11 +60,11 @@ static char *param_eq_ptr(uint8_t row)
 static void param_yeq_update_highlight(void)
 {
     for (int i = 0; i < PARAM_YEQ_ROW_COUNT; i++) {
-        bool sel = (i == s_param_yeq.selected);
-        lv_color_t c = lv_color_hex(sel ? COLOR_YELLOW : COLOR_WHITE);
-        if (ui_lbl_param_name[i])  lv_obj_set_style_text_color(ui_lbl_param_name[i],  c, 0);
+        bool       sel = (i == s_param_yeq.selected);
+        lv_color_t c   = lv_color_hex(sel ? COLOR_YELLOW : COLOR_WHITE);
+        if (ui_lbl_param_name[i]) lv_obj_set_style_text_color(ui_lbl_param_name[i], c, 0);
         if (ui_lbl_param_equal[i]) lv_obj_set_style_text_color(ui_lbl_param_equal[i], c, 0);
-        if (ui_lbl_param_eq[i])    lv_obj_set_style_text_color(ui_lbl_param_eq[i],    c, 0);
+        if (ui_lbl_param_eq[i]) lv_obj_set_style_text_color(ui_lbl_param_eq[i], c, 0);
     }
 }
 
@@ -73,9 +73,9 @@ static void param_yeq_reflow_rows(void)
     lv_obj_update_layout(ui_param_yeq_screen);
     int32_t y = 4;
     for (int i = 0; i < PARAM_YEQ_ROW_COUNT; i++) {
-        lv_obj_set_pos(ui_lbl_param_name[i],  4,  y);
+        lv_obj_set_pos(ui_lbl_param_name[i], 4, y);
         lv_obj_set_pos(ui_lbl_param_equal[i], 44, y);
-        lv_obj_set_pos(ui_lbl_param_eq[i],    57, y);
+        lv_obj_set_pos(ui_lbl_param_eq[i], 57, y);
         int32_t h = lv_obj_get_height(ui_lbl_param_eq[i]);
         if (h < 26) h = 26;
         y += h + 2;
@@ -85,12 +85,13 @@ static void param_yeq_reflow_rows(void)
 /* Delete the character immediately before the cursor in the active param equation. */
 static void param_yeq_del_at_cursor(void)
 {
-    char *eq       = param_eq_ptr(s_param_yeq.selected);
+    char   *eq     = param_eq_ptr(s_param_yeq.selected);
     uint8_t eq_len = (uint8_t)strlen(eq);
     if (s_param_yeq.cursor_pos == 0) return;
     uint8_t prev = s_param_yeq.cursor_pos;
-    do { prev--; }
-    while (prev > 0 && ((uint8_t)eq[prev] & 0xC0) == 0x80);
+    do {
+        prev--;
+    } while (prev > 0 && ((uint8_t)eq[prev] & 0xC0) == 0x80);
     memmove(&eq[prev], &eq[s_param_yeq.cursor_pos], eq_len - s_param_yeq.cursor_pos + 1);
     s_param_yeq.cursor_pos = prev;
     Platform_LvglLock();
@@ -105,7 +106,7 @@ static void param_yeq_del_at_cursor(void)
  *---------------------------------------------------------------------------*/
 
 void ParamYeq_ShowScreen(void) { lv_obj_clear_flag(ui_param_yeq_screen, LV_OBJ_FLAG_HIDDEN); }
-void ParamYeq_HideScreen(void) { lv_obj_add_flag(ui_param_yeq_screen,   LV_OBJ_FLAG_HIDDEN); }
+void ParamYeq_HideScreen(void) { lv_obj_add_flag(ui_param_yeq_screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
  * Public API
@@ -114,10 +115,19 @@ void ParamYeq_HideScreen(void) { lv_obj_add_flag(ui_param_yeq_screen,   LV_OBJ_F
 void ParamYeq_Init(lv_obj_t *parent)
 {
     /* Row labels: X₁t, Y₁t, X₂t, Y₂t, X₃t, Y₃t */
-    static const char * const param_row_names[PARAM_YEQ_ROW_COUNT] = {
-        "X\xe2\x82\x81""t", "Y\xe2\x82\x81""t",
-        "X\xe2\x82\x82""t", "Y\xe2\x82\x82""t",
-        "X\xe2\x82\x83""t", "Y\xe2\x82\x83""t",
+    static const char *const param_row_names[PARAM_YEQ_ROW_COUNT] = {
+        "X\xe2\x82\x81"
+        "t",
+        "Y\xe2\x82\x81"
+        "t",
+        "X\xe2\x82\x82"
+        "t",
+        "Y\xe2\x82\x82"
+        "t",
+        "X\xe2\x82\x83"
+        "t",
+        "Y\xe2\x82\x83"
+        "t",
     };
 
     ui_param_yeq_screen = lv_obj_create(parent);
@@ -175,21 +185,21 @@ void ParamYeq_UpdateCursor(void)
     if (param_cursor_box == NULL) return;
     if (s_param_yeq.on_equal) {
         Ui_RenderCursor(param_cursor_box, param_cursor_inner,
-                      ui_lbl_param_equal[s_param_yeq.selected], 0,
-                      Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+                        ui_lbl_param_equal[s_param_yeq.selected], 0,
+                        Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
     } else {
         if (ui_lbl_param_eq[s_param_yeq.selected] == NULL) return;
-        const char *txt = lv_label_get_text(ui_lbl_param_eq[s_param_yeq.selected]);
-        uint32_t glyph_pos = ExprUtil_Utf8ByteToGlyph(txt, s_param_yeq.cursor_pos);
+        const char *txt       = lv_label_get_text(ui_lbl_param_eq[s_param_yeq.selected]);
+        uint32_t    glyph_pos = ExprUtil_Utf8ByteToGlyph(txt, s_param_yeq.cursor_pos);
         Ui_RenderCursor(param_cursor_box, param_cursor_inner,
-                      ui_lbl_param_eq[s_param_yeq.selected], glyph_pos,
-                      Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+                        ui_lbl_param_eq[s_param_yeq.selected], glyph_pos,
+                        Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
     }
 }
 
 bool ParamYeq_HandleKey(Token_t t)
 {
-    char *eq     = param_eq_ptr(s_param_yeq.selected);
+    char   *eq   = param_eq_ptr(s_param_yeq.selected);
     uint8_t pair = s_param_yeq.selected / 2;
 
     /* Cursor sanitise */
@@ -198,20 +208,24 @@ bool ParamYeq_HandleKey(Token_t t)
 
     /* Navigation keys */
     switch (t) {
-    case TOKEN_GRAPH:    Ui_NavTo(MODE_GRAPH_FREE_CURSOR);  return true;
-    case TOKEN_RANGE:    Ui_NavTo(MODE_GRAPH_RANGE);       return true;
-    case TOKEN_ZOOM:     Ui_NavTo(MODE_GRAPH_ZOOM);        return true;
-    case TOKEN_TRACE:    Ui_NavTo(MODE_GRAPH_TRACE);       return true;
+    case TOKEN_GRAPH: Ui_NavTo(MODE_GRAPH_FREE_CURSOR); return true;
+    case TOKEN_RANGE: Ui_NavTo(MODE_GRAPH_RANGE); return true;
+    case TOKEN_ZOOM: Ui_NavTo(MODE_GRAPH_ZOOM); return true;
+    case TOKEN_TRACE: Ui_NavTo(MODE_GRAPH_TRACE); return true;
     case TOKEN_Y_EQUALS:
         Calc_SetMode(MODE_NORMAL);
-        Platform_LvglLock(); Ui_HideAllScreens(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        Ui_HideAllScreens();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_CLEAR:
-        eq[0] = '\0'; s_param_yeq.cursor_pos = 0;
+        eq[0]                  = '\0';
+        s_param_yeq.cursor_pos = 0;
         Platform_LvglLock();
         lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
-        param_yeq_reflow_rows(); ParamYeq_UpdateCursor();
+        param_yeq_reflow_rows();
+        ParamYeq_UpdateCursor();
         Platform_LvglUnlock();
         return true;
 
@@ -221,19 +235,24 @@ bool ParamYeq_HandleKey(Token_t t)
 
     case TOKEN_INS:
         Calc_SetInsertMode(!Calc_GetInsertMode());
-        Platform_LvglLock(); ParamYeq_UpdateCursor(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        ParamYeq_UpdateCursor();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_LEFT:
         if (s_param_yeq.on_equal) return true;
         if (s_param_yeq.cursor_pos > 0) {
-            do { s_param_yeq.cursor_pos--; }
-            while (s_param_yeq.cursor_pos > 0 &&
-                   ((uint8_t)eq[s_param_yeq.cursor_pos] & 0xC0) == 0x80);
+            do {
+                s_param_yeq.cursor_pos--;
+            } while (s_param_yeq.cursor_pos > 0 &&
+                     ((uint8_t)eq[s_param_yeq.cursor_pos] & 0xC0) == 0x80);
         } else {
             s_param_yeq.on_equal = true;
         }
-        Platform_LvglLock(); ParamYeq_UpdateCursor(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        ParamYeq_UpdateCursor();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_RIGHT:
@@ -245,7 +264,9 @@ bool ParamYeq_HandleKey(Token_t t)
             s_param_yeq.cursor_pos += step ? step : 1;
             if (s_param_yeq.cursor_pos > eq_len) s_param_yeq.cursor_pos = eq_len;
         }
-        Platform_LvglLock(); ParamYeq_UpdateCursor(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        ParamYeq_UpdateCursor();
+        Platform_LvglUnlock();
         return true;
 
     case TOKEN_UP:
@@ -253,7 +274,9 @@ bool ParamYeq_HandleKey(Token_t t)
         if (!s_param_yeq.on_equal)
             s_param_yeq.cursor_pos = strlen(param_eq_ptr(s_param_yeq.selected));
         Platform_LvglLock();
-        param_yeq_update_highlight(); param_yeq_reflow_rows(); ParamYeq_UpdateCursor();
+        param_yeq_update_highlight();
+        param_yeq_reflow_rows();
+        ParamYeq_UpdateCursor();
         Platform_LvglUnlock();
         return true;
 
@@ -261,7 +284,9 @@ bool ParamYeq_HandleKey(Token_t t)
         if (s_param_yeq.on_equal) {
             /* Toggle enable for this pair */
             Graph_SetParamEnabled(pair, !Graph_GetState()->param_enabled[pair]);
-            Platform_LvglLock(); param_yeq_update_highlight(); Platform_LvglUnlock();
+            Platform_LvglLock();
+            param_yeq_update_highlight();
+            Platform_LvglUnlock();
             return true;
         }
         __attribute__((fallthrough));
@@ -270,7 +295,9 @@ bool ParamYeq_HandleKey(Token_t t)
         if (!s_param_yeq.on_equal)
             s_param_yeq.cursor_pos = strlen(param_eq_ptr(s_param_yeq.selected));
         Platform_LvglLock();
-        param_yeq_update_highlight(); param_yeq_reflow_rows(); ParamYeq_UpdateCursor();
+        param_yeq_update_highlight();
+        param_yeq_reflow_rows();
+        ParamYeq_UpdateCursor();
         Platform_LvglUnlock();
         return true;
 
@@ -281,7 +308,10 @@ bool ParamYeq_HandleKey(Token_t t)
     /* Character insertion. T is the parametric free variable. */
     const char *append = (t == TOKEN_X_T) ? "T" : KeyText_Insert(t);
     if (append == NULL) {
-        Platform_LvglLock(); Ui_UpdateStatusBar(); ParamYeq_UpdateCursor(); Platform_LvglUnlock();
+        Platform_LvglLock();
+        Ui_UpdateStatusBar();
+        ParamYeq_UpdateCursor();
+        Platform_LvglUnlock();
         return true;
     }
 
@@ -290,10 +320,14 @@ bool ParamYeq_HandleKey(Token_t t)
                            (uint8_t)(GRAPH_EQUATION_BUF_LEN - 1), append);
         Platform_LvglLock();
         lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
-        param_yeq_reflow_rows(); ParamYeq_UpdateCursor();
+        param_yeq_reflow_rows();
+        ParamYeq_UpdateCursor();
         Platform_LvglUnlock();
     }
 
-    Platform_LvglLock(); Ui_UpdateStatusBar(); ParamYeq_UpdateCursor(); Platform_LvglUnlock();
+    Platform_LvglLock();
+    Ui_UpdateStatusBar();
+    ParamYeq_UpdateCursor();
+    Platform_LvglUnlock();
     return true;
 }

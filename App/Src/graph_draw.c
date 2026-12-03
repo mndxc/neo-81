@@ -51,31 +51,37 @@ void Graph_DrawLayerLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                          uint16_t color)
 {
     int32_t dx = x1 - x0, dy = y1 - y0;
-    int32_t ax = dx < 0 ? -dx : dx;
-    int32_t ay = dy < 0 ? -dy : dy;
-    int32_t sx = dx >= 0 ? 1 : -1;
-    int32_t sy = dy >= 0 ? 1 : -1;
+    int32_t ax  = dx < 0 ? -dx : dx;
+    int32_t ay  = dy < 0 ? -dy : dy;
+    int32_t sx  = dx >= 0 ? 1 : -1;
+    int32_t sy  = dy >= 0 ? 1 : -1;
     int32_t err = ax - ay;
     int32_t cx = x0, cy = y0;
     while (1) {
         Graph_DrawLayerSetPixel(cx, cy, color);
         if (cx == x1 && cy == y1) break;
         int32_t e2 = 2 * err;
-        if (e2 > -ay) { err -= ay; cx += sx; }
-        if (e2 <  ax) { err += ax; cy += sy; }
+        if (e2 > -ay) {
+            err -= ay;
+            cx += sx;
+        }
+        if (e2 < ax) {
+            err += ax;
+            cy += sy;
+        }
     }
 }
 
 void Graph_DrawF(const char *expr, uint16_t color)
 {
-    CalcContext_t *ctx = CalcState_Get();
+    CalcContext_t      *ctx = CalcState_Get();
     static ParsedExpr_t f;   /* parsed once for all 240 columns; static: 2 KB */
     if (Calc_Parse(ctx, expr, false, &f) != CALC_OK) return;
     for (int32_t px = 0; px < GRAPH_W; px++) {
-        double x = graph_coord_px_to_math_x(Graph_GetState(),px);
+        double       x = graph_coord_px_to_math_x(Graph_GetState(), px);
         CalcResult_t r = Calc_Eval(ctx, &f, x, 0.0);
         if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) continue;
-        int32_t py = graph_coord_math_y_to_px(Graph_GetState(),r.value);
+        int32_t py = graph_coord_math_y_to_px(Graph_GetState(), r.value);
         Graph_DrawLayerSetPixel(px, py, color);
     }
 }
@@ -84,24 +90,28 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
                  int resolution, double x_beg, double x_end,
                  uint16_t fill_color)
 {
-    CalcContext_t *ctx = CalcState_Get();
+    CalcContext_t      *ctx = CalcState_Get();
     static ParsedExpr_t lower_eq, upper_eq;   /* static: 2 KB each */
     if (Calc_Parse(ctx, lower_expr, false, &lower_eq) != CALC_OK) return;
     if (Calc_Parse(ctx, upper_expr, false, &upper_eq) != CALC_OK) return;
 
-    const GraphState_t *gs = Graph_GetState();
-    double x_range = gs->x_max - gs->x_min;
+    const GraphState_t *gs      = Graph_GetState();
+    double              x_range = gs->x_max - gs->x_min;
     if (fabs(x_range) < GRAPH_COORD_MIN_RANGE) return;
 
     /* Convert math-world boundaries to pixel columns */
-    if (x_beg > x_end) { double tmp = x_beg; x_beg = x_end; x_end = tmp; }
+    if (x_beg > x_end) {
+        double tmp = x_beg;
+        x_beg      = x_end;
+        x_end      = tmp;
+    }
     int32_t px_beg = GraphCoord_ToPx((x_beg - gs->x_min) / x_range * (GRAPH_W - 1));
     int32_t px_end = GraphCoord_ToPx((x_end - gs->x_min) / x_range * (GRAPH_W - 1));
     if (px_beg < 0) px_beg = 0;
     if (px_end >= GRAPH_W) px_end = GRAPH_W - 1;
 
     for (int32_t px = px_beg; px <= px_end; px++) {
-        double x = graph_coord_px_to_math_x(Graph_GetState(),px);
+        double       x    = graph_coord_px_to_math_x(Graph_GetState(), px);
         CalcResult_t r_lo = Calc_Eval(ctx, &lower_eq, x, 0.0);
         CalcResult_t r_hi = Calc_Eval(ctx, &upper_eq, x, 0.0);
 
@@ -109,17 +119,21 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
         bool hi_valid = (r_hi.error == CALC_OK && !isnan(r_hi.value) && !isinf(r_hi.value));
 
         /* Draw the two boundary curves at every column */
-        if (lo_valid) Graph_DrawLayerSetPixel(px, graph_coord_math_y_to_px(Graph_GetState(),r_lo.value), fill_color);
-        if (hi_valid) Graph_DrawLayerSetPixel(px, graph_coord_math_y_to_px(Graph_GetState(),r_hi.value), fill_color);
+        if (lo_valid) Graph_DrawLayerSetPixel(px, graph_coord_math_y_to_px(Graph_GetState(), r_lo.value), fill_color);
+        if (hi_valid) Graph_DrawLayerSetPixel(px, graph_coord_math_y_to_px(Graph_GetState(), r_hi.value), fill_color);
 
         /* Fill only where lower < upper; respect resolution column spacing */
         if (!lo_valid || !hi_valid) continue;
         if (r_lo.value >= r_hi.value) continue;
         if (resolution > 1 && (px % resolution) != 0) continue;
 
-        int32_t py_top = graph_coord_math_y_to_px(Graph_GetState(),r_hi.value); /* higher Y → lower row */
-        int32_t py_bot = graph_coord_math_y_to_px(Graph_GetState(),r_lo.value);
-        if (py_top > py_bot) { int32_t tmp = py_top; py_top = py_bot; py_bot = tmp; }
+        int32_t py_top = graph_coord_math_y_to_px(Graph_GetState(), r_hi.value); /* higher Y → lower row */
+        int32_t py_bot = graph_coord_math_y_to_px(Graph_GetState(), r_lo.value);
+        if (py_top > py_bot) {
+            int32_t tmp = py_top;
+            py_top      = py_bot;
+            py_bot      = tmp;
+        }
         if (py_top < 0) py_top = 0;
         if (py_bot >= GRAPH_H) py_bot = GRAPH_H - 1;
         for (int32_t py = py_top; py <= py_bot; py++)

@@ -15,6 +15,6 @@ bool PlatformTest_PopToken(Token_t *out);
 void PlatformTest_Reset(void);
 
 /** How many times Platform_PowerOff() was called. */
-int  PlatformTest_PowerOffCount(void);
+int PlatformTest_PowerOffCount(void);
 
 #endif /* PLATFORM_TEST_H */

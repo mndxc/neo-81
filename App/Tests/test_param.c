@@ -17,11 +17,12 @@
 #include "calc_engine.h"
 #include "calc_test_ctx.h"
 
-#define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
+#define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)
 
 static void reset_state(void)
 {
-    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
+    for (int i = 0; i < 26; i++)
+        CalcState_Get()->vars[i] = 0.0;
     CalcState_Get()->decimal_mode = 0;
 }
 
@@ -98,25 +99,25 @@ static void test_eval_circle(void)
 
     /* t=π/2: (0, 1) */
     double pi2 = (double)(M_PI / 2.0);
-    rx = eval_param(&eq_x, pi2, false);
-    ry = eval_param(&eq_y, pi2, false);
+    rx         = eval_param(&eq_x, pi2, false);
+    ry         = eval_param(&eq_y, pi2, false);
     TEST_ASSERT_TRUE_MESSAGE(rx.error == CALC_OK && NEAR(rx.value, 0.0), "cos(π/2)≈0");
     TEST_ASSERT_TRUE_MESSAGE(ry.error == CALC_OK && NEAR(ry.value, 1.0), "sin(π/2)=1");
 
     /* t=π: (-1, 0) */
     double pi = (double)M_PI;
-    rx = eval_param(&eq_x, pi, false);
-    ry = eval_param(&eq_y, pi, false);
+    rx        = eval_param(&eq_x, pi, false);
+    ry        = eval_param(&eq_y, pi, false);
     TEST_ASSERT_TRUE_MESSAGE(rx.error == CALC_OK && NEAR(rx.value, -1.0), "cos(π)=-1");
     TEST_ASSERT_TRUE_MESSAGE(ry.error == CALC_OK && NEAR(ry.value, 0.0), "sin(π)≈0");
 
     /* Identity: cos²(T)+sin²(T)=1 at arbitrary t */
-    double t = 1.23;
-    rx = eval_param(&eq_x, t, false);
-    ry = eval_param(&eq_y, t, false);
+    double t      = 1.23;
+    rx            = eval_param(&eq_x, t, false);
+    ry            = eval_param(&eq_y, t, false);
     double sq_sum = rx.value * rx.value + ry.value * ry.value;
     TEST_ASSERT_TRUE_MESSAGE(rx.error == CALC_OK && ry.error == CALC_OK && NEAR(sq_sum, 1.0),
-          "cos²(t)+sin²(t)=1 for t=1.23");
+                             "cos²(t)+sin²(t)=1 for t=1.23");
 }
 
 /* =========================================================================
@@ -145,7 +146,6 @@ static void test_eval_linear_scaled(void)
  * ====================================================================== */
 static void test_t_var_independence(void)
 {
-
     /* Set the stored T variable to a known value */
     CalcState_Get()->vars['T' - 'A'] = 999.0;
 
@@ -155,11 +155,11 @@ static void test_t_var_independence(void)
     /* Eval with t_val=5 — should use 5, not 999 */
     CalcResult_t r = eval_param(&eq, 5.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0),
-          "T resolves to t_val=5, ignores stored vars['T'-'A']=999");
+                             "T resolves to t_val=5, ignores stored vars['T'-'A']=999");
 
     /* Stored variable should be unchanged */
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars['T' - 'A'], 999.0),
-          "vars['T'-'A'] unchanged after eval");
+                             "vars['T'-'A'] unchanged after eval");
 
     CalcState_Get()->vars['T' - 'A'] = 0.0;
 }
@@ -169,7 +169,6 @@ static void test_t_var_independence(void)
  * ====================================================================== */
 static void test_x_in_param(void)
 {
-
     CalcState_Get()->vars['X' - 'A'] = 4.0;
 
     ParsedExpr_t eq;
@@ -178,7 +177,7 @@ static void test_x_in_param(void)
 
     CalcResult_t r = eval_param(&eq, 2.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 6.0),
-          "T+X at t=2, X=4 → 6");
+                             "T+X at t=2, X=4 → 6");
 
     CalcState_Get()->vars['X' - 'A'] = 0.0;
 }
@@ -213,7 +212,7 @@ static void test_constant_expr(void)
     /* t_val is irrelevant for a constant */
     CalcResult_t r = eval_param(&eq, 99.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 12.0),
-          "3*4=12 regardless of t_val");
+                             "3*4=12 regardless of t_val");
 }
 
 /* =========================================================================

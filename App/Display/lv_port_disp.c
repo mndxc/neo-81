@@ -20,13 +20,13 @@
  * Defines
  *--------------------------------------------------------------------------*/
 
-#define PHYS_W          240     /* Physical display width  (portrait) */
-#define PHYS_H          320     /* Physical display height (portrait) */
-#define LOG_W           320     /* Logical canvas width    (landscape) */
-#define LOG_H           240     /* Logical canvas height   (landscape) */
+#define PHYS_W 240     /* Physical display width  (portrait) */
+#define PHYS_H 320     /* Physical display height (portrait) */
+#define LOG_W  320     /* Logical canvas width    (landscape) */
+#define LOG_H  240     /* Logical canvas height   (landscape) */
 
-#define LCD_FRAMEBUFFER_ADDR    ((uint16_t *)0xD0000000)
-#define BYTE_PER_PIXEL          (LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565))
+#define LCD_FRAMEBUFFER_ADDR ((uint16_t *)0xD0000000)
+#define BYTE_PER_PIXEL       (LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565))
 
 /*---------------------------------------------------------------------------
  * Static prototypes

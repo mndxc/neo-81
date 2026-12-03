@@ -19,8 +19,8 @@
  * Descriptor callbacks
  *---------------------------------------------------------------------------*/
 
-static const char * const s_tab_names[3] = {"CTL", "I/O", "EXEC"};
-static const int           s_tab_x[3]    = {4, 80, 156};
+static const char *const s_tab_names[3] = {"CTL", "I/O", "EXEC"};
+static const int         s_tab_x[3]     = {4, 80, 156};
 
 static void exec_get_label(int slot, char *buf, size_t bufsz)
 {
@@ -39,7 +39,7 @@ static void exec_on_select(int slot, lv_obj_t *screen)
         char slot_id[3];
         Prgm_SlotId((uint8_t)slot, slot_id);
         const char *uname = Prgm_GetName((uint8_t)slot);
-        char ins[PRGM_NAME_LEN + 6];  /* "prgm" + name/id + NUL */
+        char        ins[PRGM_NAME_LEN + 6];  /* "prgm" + name/id + NUL */
         snprintf(ins, sizeof(ins), "prgm%s",
                  uname[0] != '\0' ? uname : slot_id);
         PrgmEditor_InsertStr(ins);
@@ -63,23 +63,23 @@ static bool exec_on_extra(Token_t t, MenuScreen_t *ms)
 /* tabs[3]: index 2 = EXEC items; indices 0 and 1 are empty placeholders
  * for the visual tab bar (CTL and I/O are on separate screens). */
 static const MenuTabDesc_t s_exec_tabs[3] = {
-    { 0, NULL, NULL, NULL },
-    { 0, NULL, NULL, NULL },
-    { PRGM_MAX_PROGRAMS, NULL, exec_get_label, exec_on_select },
+    {0, NULL, NULL, NULL},
+    {0, NULL, NULL, NULL},
+    {PRGM_MAX_PROGRAMS, NULL, exec_get_label, exec_on_select},
 };
 
 static const MenuScreenDesc_t s_exec_desc = {
-    .tab_count      = 3,
-    .tab_names      = s_tab_names,
-    .tab_x          = s_tab_x,
-    .default_tab    = 2,
-    .title          = NULL,
-    .tabs           = s_exec_tabs,
-    .left_mode      = MODE_PRGM_IO_MENU,
-    .right_mode     = MODE_PRGM_CTL_MENU,
-    .on_cancel      = PrgmUi_ReturnToEditor,
-    .on_tab_switch  = PrgmUi_SwitchSubmenuTab,
-    .on_extra       = exec_on_extra,
+    .tab_count     = 3,
+    .tab_names     = s_tab_names,
+    .tab_x         = s_tab_x,
+    .default_tab   = 2,
+    .title         = NULL,
+    .tabs          = s_exec_tabs,
+    .left_mode     = MODE_PRGM_IO_MENU,
+    .right_mode    = MODE_PRGM_CTL_MENU,
+    .on_cancel     = PrgmUi_ReturnToEditor,
+    .on_tab_switch = PrgmUi_SwitchSubmenuTab,
+    .on_extra      = exec_on_extra,
 };
 
 /*---------------------------------------------------------------------------
@@ -87,7 +87,7 @@ static const MenuScreenDesc_t s_exec_desc = {
  *---------------------------------------------------------------------------*/
 
 static MenuScreen_t s_exec;
-static lv_obj_t *ui_prgm_exec_screen = NULL;
+static lv_obj_t    *ui_prgm_exec_screen = NULL;
 
 void PrgmExecMenu_Init(lv_obj_t *parent)
 {
@@ -100,6 +100,9 @@ void PrgmExecMenu_Show(void)
     lv_obj_clear_flag(ui_prgm_exec_screen, LV_OBJ_FLAG_HIDDEN);
     MenuScreen_ResetAndShow(&s_exec);
 }
-void PrgmExecMenu_Hide(void) { if (ui_prgm_exec_screen) lv_obj_add_flag(ui_prgm_exec_screen, LV_OBJ_FLAG_HIDDEN); }
-void PrgmExecMenu_UpdateDisplay(void)  { MenuScreen_UpdateDisplay(&s_exec); }
-bool PrgmExecMenu_HandleKey(Token_t t)   { return MenuScreen_HandleToken(&s_exec, t); }
+void PrgmExecMenu_Hide(void)
+{
+    if (ui_prgm_exec_screen) lv_obj_add_flag(ui_prgm_exec_screen, LV_OBJ_FLAG_HIDDEN);
+}
+void PrgmExecMenu_UpdateDisplay(void) { MenuScreen_UpdateDisplay(&s_exec); }
+bool PrgmExecMenu_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_exec, t); }

@@ -83,7 +83,7 @@ bool Prgm_Load(void)
 {
     const ProgramFlashBlock_t *f = Platform_StoreRead(PLATFORM_STORE_PROGRAMS);
 
-    if (f->magic   != PRGM_MAGIC)   return false;
+    if (f->magic != PRGM_MAGIC) return false;
     if (f->version != PRGM_VERSION) return false;
     if (prgm_checksum(f) != f->checksum) return false;
 
@@ -118,11 +118,11 @@ void Prgm_SetName(uint8_t slot, const char *name)
 
 void Prgm_AppendLine(uint8_t slot, const char *line)
 {
-    char   *body     = g_prgm_store.bodies[slot];
-    size_t  used     = strlen(body);
-    size_t  line_len = strlen(line);
+    char  *body     = g_prgm_store.bodies[slot];
+    size_t used     = strlen(body);
+    size_t line_len = strlen(line);
     /* need room for optional newline + line + NUL */
-    size_t  need = (used > 0 ? 1u : 0u) + line_len + 1u;
+    size_t need = (used > 0 ? 1u : 0u) + line_len + 1u;
     if (used + need > (size_t)PRGM_BODY_LEN) return;
     if (used > 0) body[used++] = '\n';
     memcpy(body + used, line, line_len);
@@ -137,15 +137,25 @@ void Prgm_SetBody(uint8_t slot, const char *body)
 
 void Prgm_SlotId(uint8_t slot, char *out)
 {
-    if (slot <= 8)       { out[0] = (char)('1' + slot); out[1] = '\0'; }
-    else if (slot == 9)  { out[0] = '0';                out[1] = '\0'; }
-    else if (slot <= 35) { out[0] = (char)('A' + (slot - 10)); out[1] = '\0'; }
-    else                 { out[0] = '\xCE'; out[1] = '\xB8'; out[2] = '\0'; } /* θ U+03B8 */
+    if (slot <= 8) {
+        out[0] = (char)('1' + slot);
+        out[1] = '\0';
+    } else if (slot == 9) {
+        out[0] = '0';
+        out[1] = '\0';
+    } else if (slot <= 35) {
+        out[0] = (char)('A' + (slot - 10));
+        out[1] = '\0';
+    } else {
+        out[0] = '\xCE';
+        out[1] = '\xB8';
+        out[2] = '\0';
+    } /* θ U+03B8 */
 }
 
 void Prgm_ClearSlot(uint8_t slot)
 {
-    memset(g_prgm_store.names[slot],  0, PRGM_NAME_LEN + 1);
+    memset(g_prgm_store.names[slot], 0, PRGM_NAME_LEN + 1);
     memset(g_prgm_store.bodies[slot], 0, PRGM_BODY_LEN);
 }
 
@@ -154,7 +164,7 @@ void Prgm_ClearSlot(uint8_t slot)
  *---------------------------------------------------------------------------*/
 
 /* Executor-private limits and types */
-#define PRGM_CALL_DEPTH  10   /* nested prgm calls; the 11th is ERROR 15 (guidebook p. B-5) */
+#define PRGM_CALL_DEPTH 10   /* nested prgm calls; the 11th is ERROR 15 (guidebook p. B-5) */
 
 typedef struct {
     uint8_t  idx;       /**< caller program index in g_prgm_store */
@@ -163,16 +173,16 @@ typedef struct {
 } CallFrame_t;
 
 /* Execution-exclusive state variables */
-static CallFrame_t prgm_call_stack[PRGM_CALL_DEPTH];
-static uint8_t     prgm_call_top      = 0;
-static uint8_t     prgm_run_idx       = 0;   /* program index being executed */
-static uint16_t    prgm_run_pc        = 0;   /* current line 0-based */
-static uint8_t     prgm_run_num_lines = 0;   /* total lines in running program */
-static bool        prgm_run_active    = false;
-static bool        prgm_waiting_input = false; /* true when paused at Pause/Input/Prompt */
-static char        prgm_input_var     = 0;    /* 'A'–'Z' for Input/Prompt, 0 for Pause */
-static uint16_t    prgm_run_line      = 0;    /* the line being executed, for errors */
-static volatile bool prgm_break        = false; /* ON pressed: set by the keypad task */
+static CallFrame_t   prgm_call_stack[PRGM_CALL_DEPTH];
+static uint8_t       prgm_call_top      = 0;
+static uint8_t       prgm_run_idx       = 0;   /* program index being executed */
+static uint16_t      prgm_run_pc        = 0;   /* current line 0-based */
+static uint8_t       prgm_run_num_lines = 0;   /* total lines in running program */
+static bool          prgm_run_active    = false;
+static bool          prgm_waiting_input = false; /* true when paused at Pause/Input/Prompt */
+static char          prgm_input_var     = 0;    /* 'A'–'Z' for Input/Prompt, 0 for Pause */
+static uint16_t      prgm_run_line      = 0;    /* the line being executed, for errors */
+static volatile bool prgm_break         = false; /* ON pressed: set by the keypad task */
 
 /* Errors stop the program and show the error screen (guidebook p. 1-26):
  * "Calculations stop and an error message with a menu displays immediately." */
@@ -184,8 +194,6 @@ static void prgm_fail(CalcError_t err)
     prgm_run_active    = false;
     prgm_waiting_input = false;
 }
-
-
 
 
 /*---------------------------------------------------------------------------
@@ -220,10 +228,10 @@ int8_t Prgm_LookupSlot(const char *id)
 typedef void (*CmdHandler_t)(const char *line, uint16_t ln);
 
 typedef struct {
-    const char   *prefix;  /* match string */
-    uint8_t       len;     /* strlen(prefix) */
-    bool          exact;   /* true: strcmp; false: strncmp */
-    CmdHandler_t  handler;
+    const char  *prefix;  /* match string */
+    uint8_t      len;     /* strlen(prefix) */
+    bool         exact;   /* true: strcmp; false: strncmp */
+    CmdHandler_t handler;
 } CmdEntry_t;
 
 /*---------------------------------------------------------------------------
@@ -242,7 +250,8 @@ typedef struct {
  * Effect: No-op during sequential execution; marks a jump target for Goto. */
 static void cmd_lbl(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln; /* no-op during sequential execution */
+    (void)line;
+    (void)ln; /* no-op during sequential execution */
 }
 
 /* CMD: Goto
@@ -253,7 +262,10 @@ static void cmd_goto(const char *line, uint16_t ln)
 {
     (void)ln;
     char lbl = line[5]; /* single-character label only */
-    if (lbl == '\0') { prgm_fail(CALC_ERR_SYNTAX); return; }
+    if (lbl == '\0') {
+        prgm_fail(CALC_ERR_SYNTAX);
+        return;
+    }
     for (uint16_t i = 0; i < (uint16_t)prgm_run_num_lines; i++) {
         if (strncmp(Prgm_GetLine(i), "Lbl ", 4) == 0 &&
             Prgm_GetLine(i)[4] == lbl) {
@@ -272,28 +284,36 @@ static void cmd_if(const char *line, uint16_t ln)
 {
     (void)ln;
     CalcResult_t r = Calc_Evaluate(CalcState_Get(), line + 3);
-    if (r.error != CALC_OK)  { prgm_fail(r.error); return; }
-    if (r.has_matrix)        { prgm_fail(CALC_ERR_MATRIX_OP); return; }
+    if (r.error != CALC_OK) {
+        prgm_fail(r.error);
+        return;
+    }
+    if (r.has_matrix) {
+        prgm_fail(CALC_ERR_MATRIX_OP);
+        return;
+    }
     if (r.value == 0.0)
         prgm_run_pc++; /* single-line If: skip one statement */
 }
 
 
-
-
 /** Shared arg parser for IS>( and DS<(: extracts variable and threshold string. */
 static bool parse_incdec_args(const char *line, int prefix_len,
-                               char *var_out, char *val_buf)
+                              char *var_out, char *val_buf)
 {
     const char *args = line + prefix_len;
     if (args[0] < 'A' || args[0] > 'Z' || args[1] != ',') return false;
-    *var_out = args[0];
-    const char *rest = args + 2;
-    int depth = 0, j = 0;
+    *var_out          = args[0];
+    const char *rest  = args + 2;
+    int         depth = 0, j = 0;
     for (const char *p = rest; *p && j < MAX_EXPR_LEN - 1; p++) {
-        if (*p == '(' || *p == '[')      depth++;
-        else if (*p == ']') { if (depth > 0) depth--; }
-        else if (*p == ')') { if (depth == 0) break; depth--; }
+        if (*p == '(' || *p == '[') depth++;
+        else if (*p == ']') {
+            if (depth > 0) depth--;
+        } else if (*p == ')') {
+            if (depth == 0) break;
+            depth--;
+        }
         val_buf[j++] = *p;
     }
     val_buf[j] = '\0';
@@ -305,10 +325,19 @@ static bool parse_incdec_args(const char *line, int prefix_len,
 static void incdec_skip(const char *line, uint16_t ln, double step)
 {
     char var, val_buf[MAX_EXPR_LEN];
-    if (!parse_incdec_args(line, 4, &var, val_buf)) { prgm_fail(CALC_ERR_SYNTAX); return; }
+    if (!parse_incdec_args(line, 4, &var, val_buf)) {
+        prgm_fail(CALC_ERR_SYNTAX);
+        return;
+    }
     CalcResult_t r = Calc_Evaluate(CalcState_Get(), val_buf);
-    if (r.error != CALC_OK) { prgm_fail(r.error); return; }
-    if (r.has_matrix)       { prgm_fail(CALC_ERR_MATRIX_OP); return; }
+    if (r.error != CALC_OK) {
+        prgm_fail(r.error);
+        return;
+    }
+    if (r.has_matrix) {
+        prgm_fail(CALC_ERR_MATRIX_OP);
+        return;
+    }
     double *v = &CalcState_Get()->vars[var - 'A'];
     *v += step;
     if (step > 0 ? *v > r.value : *v < r.value)
@@ -333,7 +362,8 @@ static void cmd_ds_lt(const char *line, uint16_t ln) { incdec_skip(line, ln, -1.
  *         Guidebook p. 8-11. */
 static void cmd_end(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     /* Exhaust current program's line counter; Prgm_RunLoop() will then either
      * pop the call stack (subroutine return) or finalize execution (top level). */
     prgm_run_pc = prgm_run_num_lines;
@@ -345,7 +375,8 @@ static void cmd_end(const char *line, uint16_t ln)
  *         continuing. Sets prgm_waiting_input with no target variable. */
 static void cmd_pause(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     prgm_waiting_input = true;
     prgm_input_var     = 0;
 }
@@ -355,7 +386,8 @@ static void cmd_pause(const char *line, uint16_t ln)
  * Effect: Terminates program execution immediately; returns to normal mode. */
 static void cmd_stop(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     prgm_run_active = false;
 }
 
@@ -369,13 +401,19 @@ static void cmd_prgm_call(const char *line, uint16_t ln)
 {
     (void)ln;
     int8_t idx = Prgm_LookupSlot(line + 4);
-    if (idx < 0) { prgm_fail(CALC_ERR_SYNTAX); return; }   /* not a program name */
-    if (prgm_call_top >= PRGM_CALL_DEPTH) { prgm_fail(CALC_ERR_PRGM_NESTING); return; }
+    if (idx < 0) {
+        prgm_fail(CALC_ERR_SYNTAX);
+        return;
+    }   /* not a program name */
+    if (prgm_call_top >= PRGM_CALL_DEPTH) {
+        prgm_fail(CALC_ERR_PRGM_NESTING);
+        return;
+    }
     prgm_call_stack[prgm_call_top].idx       = prgm_run_idx;
     prgm_call_stack[prgm_call_top].pc        = prgm_run_pc;
     prgm_call_stack[prgm_call_top].num_lines = prgm_run_num_lines;
     prgm_call_top++;
-    prgm_run_idx       = (uint8_t)idx;
+    prgm_run_idx = (uint8_t)idx;
     Prgm_ParseFromStore((uint8_t)idx);
     prgm_run_num_lines = Prgm_GetNumLines();
     prgm_run_pc        = 0;
@@ -386,7 +424,8 @@ static void cmd_prgm_call(const char *line, uint16_t ln)
  * Effect: Clears the history display; resets history_count and recall offset. */
 static void cmd_clrhome(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcHistory_ClearScreen();
     if (s_out) s_out->clr_home();
 }
@@ -396,7 +435,8 @@ static void cmd_clrhome(const char *line, uint16_t ln)
  * Effect: Switches the display to the home (calculator) screen. */
 static void cmd_disphome(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     if (s_out) s_out->show_home();
 }
 
@@ -406,7 +446,8 @@ static void cmd_disphome(const char *line, uint16_t ln)
  *         Waits 20 ms for DefaultTask to flush before rendering. */
 static void cmd_dispgraph(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     if (s_out) s_out->disp_graph();
 }
 
@@ -424,7 +465,7 @@ static void cmd_disp(const char *line, uint16_t ln)
         /* String literal: left-aligned in expression row */
         const char *s   = arg + 1;
         const char *end = strchr(s, '"');
-        size_t len = end ? (size_t)(end - s) : strlen(s);
+        size_t      len = end ? (size_t)(end - s) : strlen(s);
         if (len >= (size_t)(MAX_EXPR_LEN - 1)) len = (size_t)(MAX_EXPR_LEN - 2);
         char disp_expr[MAX_EXPR_LEN];
         memcpy(disp_expr, s, len);
@@ -432,9 +473,12 @@ static void cmd_disp(const char *line, uint16_t ln)
         if (s_out) s_out->disp_text(disp_expr, "");
     } else {
         /* Variable or expression: right-aligned in result row */
-        char disp_buf[MAX_RESULT_LEN];
+        char         disp_buf[MAX_RESULT_LEN];
         CalcResult_t r = Calc_Evaluate(CalcState_Get(), arg);
-        if (r.error != CALC_OK) { prgm_fail(r.error); return; }
+        if (r.error != CALC_OK) {
+            prgm_fail(r.error);
+            return;
+        }
         Calc_FormatResultStr(CalcState_Get(), &r, disp_buf, MAX_RESULT_LEN);
         if (s_out) s_out->disp_text("", disp_buf);
     }
@@ -452,8 +496,8 @@ static void cmd_input(const char *line, uint16_t ln)
 {
     (void)ln;
     const char *arg = line + 6;
-    char var = (*arg >= 'A' && *arg <= 'Z') ? *arg : 0;
-    prgm_input_var = var;
+    char        var = (*arg >= 'A' && *arg <= 'Z') ? *arg : 0;
+    prgm_input_var  = var;
     if (var == 0) {
         /* No-argument form: graph-exploration mode */
         prgm_waiting_input = true;
@@ -480,7 +524,8 @@ static void cmd_input(const char *line, uint16_t ln)
  * Effect: Sets Normal (auto) display notation. */
 static void cmd_norm(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcState_Get()->notation = 0;
 }
 
@@ -489,7 +534,8 @@ static void cmd_norm(const char *line, uint16_t ln)
  * Effect: Sets Scientific display notation. */
 static void cmd_sci(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcState_Get()->notation = 1;
 }
 
@@ -498,7 +544,8 @@ static void cmd_sci(const char *line, uint16_t ln)
  * Effect: Sets Engineering display notation. */
 static void cmd_eng(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcState_Get()->notation = 2;
 }
 
@@ -519,7 +566,8 @@ static void cmd_fix(const char *line, uint16_t ln)
  * Effect: Sets Floating (auto) decimal display. */
 static void cmd_float(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcState_Get()->decimal_mode = 0;
 }
 
@@ -528,7 +576,8 @@ static void cmd_float(const char *line, uint16_t ln)
  * Effect: Sets Radian angle mode. */
 static void cmd_rad(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcState_Get()->degrees = false;
 }
 
@@ -537,7 +586,8 @@ static void cmd_rad(const char *line, uint16_t ln)
  * Effect: Sets Degree angle mode. */
 static void cmd_deg(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     CalcState_Get()->degrees = true;
 }
 
@@ -551,7 +601,8 @@ static void cmd_deg(const char *line, uint16_t ln)
  * Effect: Switches to Function (Y=) graphing mode. */
 static void cmd_function(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetParamMode(false);
 }
 
@@ -560,7 +611,8 @@ static void cmd_function(const char *line, uint16_t ln)
  * Effect: Switches to Parametric graphing mode. */
 static void cmd_param(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetParamMode(true);
 }
 
@@ -569,7 +621,8 @@ static void cmd_param(const char *line, uint16_t ln)
  * Effect: Sets Connected (line segment) graph style. */
 static void cmd_connected(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetConnectedMode(true);
 }
 
@@ -578,7 +631,8 @@ static void cmd_connected(const char *line, uint16_t ln)
  * Effect: Sets Dot (pixel only) graph style. */
 static void cmd_dot(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetConnectedMode(false);
 }
 
@@ -587,7 +641,8 @@ static void cmd_dot(const char *line, uint16_t ln)
  * Effect: Sets Sequential plotting (one equation at a time). */
 static void cmd_sequence(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetSequentialMode(true);
 }
 
@@ -596,7 +651,8 @@ static void cmd_sequence(const char *line, uint16_t ln)
  * Effect: Sets Simultaneous plotting (all equations advance together). */
 static void cmd_simul(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetSequentialMode(false);
 }
 
@@ -605,7 +661,8 @@ static void cmd_simul(const char *line, uint16_t ln)
  * Effect: Disables graph grid dots. */
 static void cmd_grid_off(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetGridOn(false);
 }
 
@@ -614,7 +671,8 @@ static void cmd_grid_off(const char *line, uint16_t ln)
  * Effect: Enables graph grid dots. */
 static void cmd_grid_on(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetGridOn(true);
 }
 
@@ -623,7 +681,8 @@ static void cmd_grid_on(const char *line, uint16_t ln)
  * Effect: Sets Rectangular (X/Y) coordinate display at graph cursor. */
 static void cmd_rect(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetPolarDisplay(false);
 }
 
@@ -632,7 +691,8 @@ static void cmd_rect(const char *line, uint16_t ln)
  * Effect: Sets Polar (R/θ) coordinate display at graph cursor. */
 static void cmd_polar(const char *line, uint16_t ln)
 {
-    (void)line; (void)ln;
+    (void)line;
+    (void)ln;
     Graph_SetPolarDisplay(true);
 }
 
@@ -643,39 +703,39 @@ static void cmd_polar(const char *line, uint16_t ln)
  *---------------------------------------------------------------------------*/
 
 static const CmdEntry_t cmd_table[] = {
-    { "If ",        3, false, cmd_if        },
-    { "Disp ",      5, false, cmd_disp      },
-    { "End",        3, true,  cmd_end       },
-    { "Goto ",      5, false, cmd_goto      },
-    { "Lbl ",       4, false, cmd_lbl       },
-    { "IS>(",       4, false, cmd_is_gt     },
-    { "DS<(",       4, false, cmd_ds_lt     },
-    { "Pause",      5, true,  cmd_pause     },
-    { "Stop",       4, true,  cmd_stop      },
-    { "prgm",       4, false, cmd_prgm_call },
-    { "ClrHome",    7, true,  cmd_clrhome   },
-    { "DispHome",   8, true,  cmd_disphome  },
-    { "DispGraph",  9, true,  cmd_dispgraph },
-    { "Input ",     6, false, cmd_input     },
+    {"If ", 3, false, cmd_if},
+    {"Disp ", 5, false, cmd_disp},
+    {"End", 3, true, cmd_end},
+    {"Goto ", 5, false, cmd_goto},
+    {"Lbl ", 4, false, cmd_lbl},
+    {"IS>(", 4, false, cmd_is_gt},
+    {"DS<(", 4, false, cmd_ds_lt},
+    {"Pause", 5, true, cmd_pause},
+    {"Stop", 4, true, cmd_stop},
+    {"prgm", 4, false, cmd_prgm_call},
+    {"ClrHome", 7, true, cmd_clrhome},
+    {"DispHome", 8, true, cmd_disphome},
+    {"DispGraph", 9, true, cmd_dispgraph},
+    {"Input ", 6, false, cmd_input},
     /* PRGM MODE — NUMBER tab */
-    { "Norm",       4, true,  cmd_norm      },
-    { "Sci",        3, true,  cmd_sci       },
-    { "Eng",        3, true,  cmd_eng       },
-    { "Fix ",       4, false, cmd_fix       },
-    { "Float",      5, true,  cmd_float     },
-    { "Rad",        3, true,  cmd_rad       },
-    { "Deg",        3, true,  cmd_deg       },
+    {"Norm", 4, true, cmd_norm},
+    {"Sci", 3, true, cmd_sci},
+    {"Eng", 3, true, cmd_eng},
+    {"Fix ", 4, false, cmd_fix},
+    {"Float", 5, true, cmd_float},
+    {"Rad", 3, true, cmd_rad},
+    {"Deg", 3, true, cmd_deg},
     /* PRGM MODE — GRAPH tab */
-    { "Function",   8, true,  cmd_function  },
-    { "Param",      5, true,  cmd_param     },
-    { "Connected",  9, true,  cmd_connected },
-    { "Dot",        3, true,  cmd_dot       },
-    { "Sequence",   8, true,  cmd_sequence  },
-    { "Simul",      5, true,  cmd_simul     },
-    { "Grid Off",   8, true,  cmd_grid_off  },
-    { "Grid On",    7, true,  cmd_grid_on   },
-    { "Rect",       4, true,  cmd_rect      },
-    { "Polar",      5, true,  cmd_polar     },
+    {"Function", 8, true, cmd_function},
+    {"Param", 5, true, cmd_param},
+    {"Connected", 9, true, cmd_connected},
+    {"Dot", 3, true, cmd_dot},
+    {"Sequence", 8, true, cmd_sequence},
+    {"Simul", 5, true, cmd_simul},
+    {"Grid Off", 8, true, cmd_grid_off},
+    {"Grid On", 7, true, cmd_grid_on},
+    {"Rect", 4, true, cmd_rect},
+    {"Polar", 5, true, cmd_polar},
 };
 
 /** Execute the program line at index @p ln. prgm_run_pc is already ln+1. */
@@ -685,9 +745,9 @@ static void prgm_execute_line(uint16_t ln)
     if (line[0] == '\0') return;   /* a blank line (":" in the editor) does nothing */
 
     for (size_t i = 0; i < sizeof(cmd_table) / sizeof(cmd_table[0]); i++) {
-        const CmdEntry_t *e = &cmd_table[i];
-        bool match = e->exact ? (strcmp(line, e->prefix) == 0)
-                              : (strncmp(line, e->prefix, e->len) == 0);
+        const CmdEntry_t *e     = &cmd_table[i];
+        bool              match = e->exact ? (strcmp(line, e->prefix) == 0)
+                                           : (strncmp(line, e->prefix, e->len) == 0);
         if (match) {
             e->handler(line, ln);
             return;
@@ -697,9 +757,9 @@ static void prgm_execute_line(uint16_t ln)
     /* An expression or a store ("expr->dest", calc_store.c): evaluate, update ANS. */
     {
         CalcResult_t r = CalcStore_Execute(CalcState_Get(), line);
-        if (r.error != CALC_OK)  prgm_fail(r.error);
-        else if (!r.has_matrix)  CalcState_SetAnsValue(r.value);
-        else                     CalcState_SetAnsMatrix((uint8_t)r.matrix_idx);
+        if (r.error != CALC_OK) prgm_fail(r.error);
+        else if (!r.has_matrix) CalcState_SetAnsValue(r.value);
+        else CalcState_SetAnsMatrix((uint8_t)r.matrix_idx);
     }
 }
 
@@ -724,9 +784,9 @@ void Prgm_Break(void)
 static void report_error(void)
 {
     CalcError_t err = prgm_error;
-    prgm_error    = CALC_OK;
-    prgm_break    = false;
-    prgm_call_top = 0;
+    prgm_error      = CALC_OK;
+    prgm_break      = false;
+    prgm_call_top   = 0;
     Calc_SetMode(MODE_NORMAL);
     if (s_out && s_out->error) s_out->error(err, prgm_run_idx, prgm_run_line);
 }
@@ -736,10 +796,13 @@ void Prgm_RunLoop(void)
     if (prgm_error == CALC_OK) prgm_run_active = true;
 
 restart:
-    while (prgm_run_pc < (uint16_t)prgm_run_num_lines
-           && prgm_run_active && !prgm_waiting_input) {
-        if (prgm_break) { prgm_break = false; prgm_fail(CALC_ERR_BREAK); break; }
-        uint16_t ln = prgm_run_pc++;
+    while (prgm_run_pc < (uint16_t)prgm_run_num_lines && prgm_run_active && !prgm_waiting_input) {
+        if (prgm_break) {
+            prgm_break = false;
+            prgm_fail(CALC_ERR_BREAK);
+            break;
+        }
+        uint16_t ln   = prgm_run_pc++;
         prgm_run_line = ln;
         prgm_execute_line(ln);
         /* Yield so the keypad task can send ON (a break) and the display can
@@ -809,8 +872,12 @@ void Prgm_ResetExecutionState(void)
 }
 
 bool Prgm_IsWaitingInput(void) { return prgm_waiting_input; }
-char Prgm_GetInputVar(void)    { return prgm_input_var; }
-void Prgm_ClearInputWait(void) { prgm_waiting_input = false; prgm_input_var = 0; }
+char Prgm_GetInputVar(void) { return prgm_input_var; }
+void Prgm_ClearInputWait(void)
+{
+    prgm_waiting_input = false;
+    prgm_input_var     = 0;
+}
 
 /* A non-exact entry i matches by prefix, so it would hide a later entry j
  * whose name starts with it. Returns the first hidden command's name. */

@@ -8,7 +8,7 @@
 #include "calc_store.h"
 
 static CalcContext_t ctx;
-static double s_list[2][10];
+static double        s_list[2][10];
 
 static bool stat_set(bool y_list, int n, double value)
 {
@@ -75,10 +75,10 @@ static void test_whole_matrix(void)
     TEST_ASSERT_EQUAL_UINT8(2, r.matrix_idx);
     TEST_ASSERT_EQUAL_DOUBLE(6.0, ctx.matrices[2].data[2][2]);
 
-    ctx.matrices[0].rows = 2;
-    ctx.matrices[0].cols = 1;
+    ctx.matrices[0].rows       = 2;
+    ctx.matrices[0].cols       = 1;
     ctx.matrices[0].data[1][0] = 8.0;
-    r = run("[A]->[B]");                                  /* a matrix copies with its size */
+    r                          = run("[A]->[B]");                                  /* a matrix copies with its size */
     TEST_ASSERT_EQUAL(CALC_OK, r.error);
     TEST_ASSERT_EQUAL_UINT8(2, ctx.matrices[1].rows);
     TEST_ASSERT_EQUAL_UINT8(1, ctx.matrices[1].cols);
@@ -100,21 +100,24 @@ static void test_lists(void)
 
 static void test_errors(void)
 {
-    static const struct { const char *text; CalcError_t error; } k[] = {
-        { "->A",          CALC_ERR_SYNTAX },     /* nothing to store */
-        { "2->",          CALC_ERR_SYNTAX },
-        { "2->AB",        CALC_ERR_SYNTAX },
-        { "2->a",         CALC_ERR_SYNTAX },
-        { "2->[D]",       CALC_ERR_SYNTAX },
-        { "2->[A](1)",    CALC_ERR_SYNTAX },     /* an element needs row and column */
-        { "2->[A](1,2",   CALC_ERR_SYNTAX },
-        { "2->[A](1,2)3", CALC_ERR_SYNTAX },
-        { "2->[A](4,1)",  CALC_ERR_INVALID },    /* outside the 3×3 matrix */
-        { "2->[A](0,1)",  CALC_ERR_INVALID },
-        { "2->[A](1.5,1)",CALC_ERR_INVALID },
-        { "[A]->B",       CALC_ERR_MATRIX_OP },  /* a matrix is not a number */
-        { "[A]->[B](1,1)",CALC_ERR_MATRIX_OP },
-        { "1/0->A",       CALC_ERR_DIV_ZERO },   /* the value's own error */
+    static const struct {
+        const char *text;
+        CalcError_t error;
+    } k[] = {
+        {"->A", CALC_ERR_SYNTAX},     /* nothing to store */
+        {"2->", CALC_ERR_SYNTAX},
+        {"2->AB", CALC_ERR_SYNTAX},
+        {"2->a", CALC_ERR_SYNTAX},
+        {"2->[D]", CALC_ERR_SYNTAX},
+        {"2->[A](1)", CALC_ERR_SYNTAX},     /* an element needs row and column */
+        {"2->[A](1,2", CALC_ERR_SYNTAX},
+        {"2->[A](1,2)3", CALC_ERR_SYNTAX},
+        {"2->[A](4,1)", CALC_ERR_INVALID},    /* outside the 3×3 matrix */
+        {"2->[A](0,1)", CALC_ERR_INVALID},
+        {"2->[A](1.5,1)", CALC_ERR_INVALID},
+        {"[A]->B", CALC_ERR_MATRIX_OP},  /* a matrix is not a number */
+        {"[A]->[B](1,1)", CALC_ERR_MATRIX_OP},
+        {"1/0->A", CALC_ERR_DIV_ZERO},   /* the value's own error */
     };
     for (size_t i = 0; i < sizeof(k) / sizeof(k[0]); i++)
         TEST_ASSERT_EQUAL_MESSAGE(k[i].error, run(k[i].text).error, k[i].text);

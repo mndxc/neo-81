@@ -49,7 +49,7 @@ bool Platform_PostToken(Token_t token)
 bool PlatformTest_PopToken(Token_t *out)
 {
     if (s_count == 0) return false;
-    *out = s_queue[s_head];
+    *out   = s_queue[s_head];
     s_head = (s_head + 1u) % QUEUE_LEN;
     s_count--;
     return true;
@@ -58,14 +58,14 @@ bool PlatformTest_PopToken(Token_t *out)
 void PlatformTest_Reset(void)
 {
     s_head = s_count = 0;
-    s_power_offs = 0;
+    s_power_offs     = 0;
     erase_all();
 }
 
-int  PlatformTest_PowerOffCount(void) { return s_power_offs; }
+int PlatformTest_PowerOffCount(void) { return s_power_offs; }
 
-void Platform_LvglLock(void)        {}
-void Platform_LvglUnlock(void)      {}
-void Platform_Delay(uint32_t ms)    { (void)ms; }
-void Platform_PowerOff(void)        { s_power_offs++; }
+void      Platform_LvglLock(void) {}
+void      Platform_LvglUnlock(void) {}
+void      Platform_Delay(uint32_t ms) { (void)ms; }
+void      Platform_PowerOff(void) { s_power_offs++; }
 uint16_t *Platform_GraphFrame(PlatformFrame_t frame) { return s_graph[frame]; }

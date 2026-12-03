@@ -18,10 +18,10 @@
  * State
  *---------------------------------------------------------------------------*/
 
-static ExprBuffer_t expr         = {{0}, 0, 0};
+static ExprBuffer_t expr           = {{0}, 0, 0};
 static bool         cursor_visible = true;
-static lv_obj_t    *cursor_box   = NULL;
-static lv_obj_t    *cursor_inner = NULL;
+static lv_obj_t    *cursor_box     = NULL;
+static lv_obj_t    *cursor_inner   = NULL;
 
 /*---------------------------------------------------------------------------
  * Lifecycle
@@ -36,8 +36,8 @@ void ExprEditor_Init(lv_obj_t *parent)
  * Buffer read access
  *---------------------------------------------------------------------------*/
 
-const char *ExprEditor_GetBuf(void)    { return expr.buf; }
-int         ExprEditor_GetLen(void)    { return (int)expr.len; }
+const char *ExprEditor_GetBuf(void) { return expr.buf; }
+int         ExprEditor_GetLen(void) { return (int)expr.len; }
 int         ExprEditor_GetCursor(void) { return (int)expr.cursor; }
 void        ExprEditor_SetCursor(int pos) { expr.cursor = (uint8_t)pos; }
 
@@ -50,8 +50,8 @@ void        ExprEditor_SetCursor(int pos) { expr.cursor = (uint8_t)pos; }
  * Cursor blink state
  *---------------------------------------------------------------------------*/
 
-bool ExprEditor_GetCursorVisible(void)    { return cursor_visible; }
-void ExprEditor_SetCursorVisible(bool v)  { cursor_visible = v; }
+bool ExprEditor_GetCursorVisible(void) { return cursor_visible; }
+void ExprEditor_SetCursorVisible(bool v) { cursor_visible = v; }
 
 /*---------------------------------------------------------------------------
  * Cursor rendering
@@ -59,10 +59,10 @@ void ExprEditor_SetCursorVisible(bool v)  { cursor_visible = v; }
 
 /** Render cursor_box onto row_label at char_pos. */
 void ExprEditor_CursorUpdate(lv_obj_t *row_label, uint32_t char_pos,
-                              CalcMode_t mode, bool insert_mode)
+                             CalcMode_t mode, bool insert_mode)
 {
     Ui_RenderCursor(cursor_box, cursor_inner, row_label, char_pos,
-                  cursor_visible, mode, insert_mode);
+                    cursor_visible, mode, insert_mode);
 }
 
 void ExprEditor_CursorHide(void)
@@ -121,6 +121,6 @@ void ExprEditor_LoadStr(const char *s)
     if (len >= MAX_EXPR_LEN) len = MAX_EXPR_LEN - 1;
     memcpy(expr.buf, s, len);
     expr.buf[len] = '\0';
-    expr.len    = (uint8_t)len;
-    expr.cursor = (uint8_t)len;
+    expr.len      = (uint8_t)len;
+    expr.cursor   = (uint8_t)len;
 }

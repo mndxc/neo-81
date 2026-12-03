@@ -26,7 +26,7 @@
 #include "calc_engine.h"
 #include "calc_test_ctx.h"
 
-#define NEAR(a, b)  (fabs((double)(a) - (double)(b)) < 1e-4)
+#define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)
 
 /* -------------------------------------------------------------------------
  * Test equation storage (simulating graph_state.equations[][64])
@@ -39,7 +39,8 @@ static void reset_eqs(void)
 {
     for (int i = 0; i < EQ_SLOTS; i++)
         s_eqs[i][0] = '\0';
-    for (int i = 0; i < 26; i++) CalcState_Get()->vars[i] = 0.0;
+    for (int i = 0; i < 26; i++)
+        CalcState_Get()->vars[i] = 0.0;
 }
 
 /* =========================================================================
@@ -96,7 +97,7 @@ static void test_x_substitution(void)
 
     /* Store X=3, then evaluate Y₁ — should give 3 */
     CalcState_Get()->vars['X' - 'A'] = 3.0;
-    CalcResult_t r = eval_expr("Y\xE2\x82\x81", 0, false, false);
+    CalcResult_t r                   = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "Y1=X, X=3 → 3");
 
     /* Y₁+2 = 5 */
@@ -114,10 +115,10 @@ static void test_x_substitution(void)
 static void test_multiple_slots(void)
 {
     reset_eqs();
-    strncpy(s_eqs[0], "2",     63);   /* Y1=2 */
-    strncpy(s_eqs[1], "3",     63);   /* Y2=3 */
-    strncpy(s_eqs[2], "4",     63);   /* Y3=4 */
-    strncpy(s_eqs[3], "5",     63);   /* Y4=5 */
+    strncpy(s_eqs[0], "2", 63);   /* Y1=2 */
+    strncpy(s_eqs[1], "3", 63);   /* Y2=3 */
+    strncpy(s_eqs[2], "4", 63);   /* Y3=4 */
+    strncpy(s_eqs[3], "5", 63);   /* Y4=5 */
     CalcState_Get()->y_equations = (const char (*)[64])s_eqs, CalcState_Get()->y_count = (uint8_t)(EQ_SLOTS);
 
     CalcResult_t r;
@@ -171,7 +172,7 @@ static void test_reentrancy_guard(void)
      * evaluates to 0. So result should be 0+1 = 1. */
     CalcResult_t r = eval_expr("Y\xE2\x82\x81", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0),
-          "Y1=Y1+1: inner Y1→0, outer→0+1=1");
+                             "Y1=Y1+1: inner Y1→0, outer→0+1=1");
 }
 
 /* =========================================================================
