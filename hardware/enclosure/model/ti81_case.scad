@@ -132,7 +132,21 @@ KEYS = [
 CURSOR = [[170.25,66.5],[159.825,74.3],[180.825,74.3],[170.25,82.25]];
 KEY_CAP    = [10.0, 5.6];   // [photo] ordinary keycap
 TOPROW_CAP = [10.0, 4.4];   // [photo] the GRAPH/TRACE/ZOOM/RANGE/Y= row
-CURSOR_CAP = [5.6, 5.6];    // [photo]
+// Cursor keys are rectangles, not squares (IMG_4381 front, IMG_5024 inside): up/down lie across
+// the case (W x H as given), left/right stand along it (H x W, rotated 90 degrees).
+CURSOR_CAP = [9.6, 5.6];    // [photo] up/down; left/right are [5.6, 9.6]
+// ENTER is taller than its row, extended toward the case bottom only: its top edge lines up with
+// the row's (IMG_4381). Its switch sits 0.95 lower than the row's [kicad] = (7.5 - 5.6) / 2.
+ENTER_KEY  = [176.5, 153.2];  // [kicad] the KEYS entry that gets ENTER_CAP
+ENTER_CAP  = [10.0, 7.5];   // [photo]
+// ON-key guard: a thin "[" shaped rib standing up from the front face between ON and the case's
+// bottom edge, its ends turned in toward the key (IMG_4381). Stops ON being pressed by accident.
+ON_KEY     = [120.5, 152.25]; // [kicad]
+ON_GUARD_L = 12.2;          // [photo] length across the case (the cap is 10.0)
+ON_GUARD_W = 0.8;           // [photo] rib thickness
+ON_GUARD_GAP = 0.8;         // [photo] cap edge to the rib's inner face
+ON_GUARD_RET = 1.0;         // [photo] how far the ends turn in toward the key
+ON_GUARD_H = 1.0;           // [guess] height above the front face (keys stand 2.0 proud). MEASURE
 KEY_PROUD  = 2.0;           // [photo] keycap height above the front face
 KEY_GAP    = 0.4;           // hole clearance around each cap
 
@@ -144,16 +158,30 @@ BOARD_NOTCHES = [[113.68,77.2],[113.68,117.4],[113.68,147.3],
                  [129.63,158.55],[167.73,158.55]];
 USB_C = [148.83, 158.78];   // [kicad] J2 on the main board's back, mouth to the bottom edge
 
+function cap_size(k) = (k[1] < 60) ? TOPROW_CAP : (k == ENTER_KEY) ? ENTER_CAP : KEY_CAP;
+// up/down as given, left/right (CURSOR[1], CURSOR[2]) rotated
+function cursor_size(i) = (i == 1 || i == 2) ? [CURSOR_CAP[1], CURSOR_CAP[0]] : CURSOR_CAP;
+
 module key_shapes(grow = 0) {
     for (k = KEYS) {
         c = main2case(k);
-        sz = (k[1] < 60) ? TOPROW_CAP : KEY_CAP;
+        sz = cap_size(k);
         translate([c[0], c[1]]) offset(r = 0.8 + grow) square([sz[0]-1.6, sz[1]-1.6], center = true);
     }
-    for (k = CURSOR) {
-        c = main2case(k);
-        translate([c[0], c[1]]) offset(r = 0.8 + grow) square([CURSOR_CAP[0]-1.6, CURSOR_CAP[1]-1.6], center = true);
+    for (i = [0:3]) {
+        c = main2case(CURSOR[i]);
+        sz = cursor_size(i);
+        translate([c[0], c[1]]) offset(r = 0.8 + grow) square([sz[0]-1.6, sz[1]-1.6], center = true);
     }
+}
+
+// The guard's footprint (case XY): the rib below the ON cap plus its two turned-in ends.
+module on_guard2d() {
+    c = main2case(ON_KEY);
+    yi = c[1] - KEY_CAP[1]/2 - ON_GUARD_GAP;     // inner face (toward the key)
+    translate([c[0] - ON_GUARD_L/2, yi - ON_GUARD_W]) square([ON_GUARD_L, ON_GUARD_W]);
+    for (s = [-1, 1]) translate([c[0] + s * (ON_GUARD_L - ON_GUARD_W)/2 - ON_GUARD_W/2, yi - 0.01])
+        square([ON_GUARD_W, ON_GUARD_RET + 0.01]);
 }
 
 // ---------------------------------------------------------------- front shell
@@ -179,6 +207,9 @@ module front_shell() {
         uc = main2case(USB_C);
         translate([uc[0] - 5, -1, BOARD_BACK_Z - 3.4]) cube([10, SIDE_WALL + 6, 3.8]);
     }
+    // ON-key guard: from just under the front face to ON_GUARD_H above it
+    c_on = main2case(ON_KEY);
+    translate([0, 0, front_z(c_on[1]) - 0.5]) linear_extrude(height = ON_GUARD_H + 0.5) on_guard2d();
     // display posts, from the front skin down to the carrier
     for (s = [-1, 1]) translate([s * POST_PITCH/2, POST_Y, LIP_Z_POSTS - PANEL[2]])
         difference() {
@@ -256,17 +287,18 @@ module ffc() {
 module keycaps() {
     for (k = KEYS) {
         c = main2case(k);
-        sz = (k[1] < 60) ? TOPROW_CAP : KEY_CAP;
+        sz = cap_size(k);
         col = (k[1] < 60) ? [0.15,0.15,0.17] : [0.20,0.20,0.22];
         color(col) translate([c[0], c[1], BOARD_BACK_Z + BOARD_T + 1.0])
             linear_extrude(height = front_z(c[1]) + KEY_PROUD - BOARD_BACK_Z - BOARD_T - 1.0)
                 offset(r = 0.8) square([sz[0]-1.6, sz[1]-1.6], center = true);
     }
-    for (k = CURSOR) {
-        c = main2case(k);
+    for (i = [0:3]) {
+        c = main2case(CURSOR[i]);
+        sz = cursor_size(i);
         color([0.15,0.35,0.75]) translate([c[0], c[1], BOARD_BACK_Z + BOARD_T + 1.0])
             linear_extrude(height = front_z(c[1]) + KEY_PROUD - BOARD_BACK_Z - BOARD_T - 1.0)
-                offset(r = 0.8) square([CURSOR_CAP[0]-1.6, CURSOR_CAP[1]-1.6], center = true);
+                offset(r = 0.8) square([sz[0]-1.6, sz[1]-1.6], center = true);
     }
 }
 

@@ -49,6 +49,19 @@ X across (+ to the right, seen from the front), Y along the case (0 at the outsi
 - **Display bay, lip, posts, depth under the board**: `../CASE_MEASUREMENTS.md`.
 - **Board positions, keys, holes, notches, USB-C, battery recess outline**: the KiCad files (`Dwgs.User` has the "battery recess, estimated" rectangle).
 - **Bay top wall position, back shell depth, cap sizes**: the 2026-12-02 photos `IMG_5011`–`IMG_5024`.
+- **Cursor keys, ENTER, ON guard**: `IMG_4381` (front, straight on), checked against `IMG_5024` (the cap backs from inside). See "Keys" below.
+
+## Keys (review 2026-12-02)
+
+Key positions come from the KiCad switches. The cap shapes come from the photos. Three keys are not plain 10 × 5.6 caps:
+
+| Key | Model | Evidence |
+|---|---|---|
+| Cursor pad | Rectangles **9.6 × 5.6**, about a normal cap. Up/down lie across the case; left/right stand along it (5.6 × 9.6). Was 5.6 × 5.6 squares | IMG_4381 (all four ~5.6 on the short side, ~9.6–10 on the long side); IMG_5024 shows the same orientation on the cap backs |
+| ENTER | **10 × 7.5**, ~1.9 taller than its row, all of it toward the case bottom: its top edge lines up with the row's | IMG_4381: ENTER ~1.7–2.0 longer than (−) beside it, top edges level. The KiCad switch is 0.95 lower than the row = (7.5 − 5.6) / 2, so the switch is centred under the cap |
+| ON guard | A **"[" rib** on the front face between ON and the case's bottom edge: 12.2 long, 0.8 thick, 0.8 off the cap, ends turned in 1.0 toward the key. **Height 1.0 is a guess** | IMG_4381 close-up. Part of the front shell (`ON_GUARD_*` in the `.scad`). The rib stops ON being pressed by something sliding against the bottom of the keypad |
+
+The top row (Y= … GRAPH) is still 10 × 4.4 [photo]. In IMG_4381 those caps look closer to ~5 mm. It's worth a caliper check, but it doesn't change any fit result.
 
 ## Results (2026-12-02, with the guessed thicknesses below)
 
@@ -120,7 +133,8 @@ These are the `[guess]`/`[photo]` numbers that move the results most:
 3. **Front shell depth over the keypad**: seam to the front face, beside the keys.
 4. **Rim to lip** with the depth rod, at both ends of the display bay (pins down the 6° incline).
 5. **Top outer edge to the top inner wall of the display bay** (sets `BAY_TOP_Y`; photo says 7.7 mm).
-6. A keycap's width, height and how far it stands proud of the front face.
+6. A keycap's width, height and how far it stands proud of the front face. Also: a cursor key's long side, ENTER's height, and a top-row cap's height.
+7. **ON guard**: how far the rib stands above the front face (`ON_GUARD_H`, guessed 1.0), its thickness and its gap to the ON cap.
 
 Update the parameters at the top of `ti81_case.scad`, change the tag to `[cal]`, then re-run `check_fit.py`.
 

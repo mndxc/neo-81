@@ -57,6 +57,9 @@ PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
 PANEL_SHIFT, WALL_RELIEF = p("PANEL_SHIFT"), p("WALL_RELIEF")
 KEY_CAP, TOPROW_CAP, CURSOR_CAP = pv("KEY_CAP"), pv("TOPROW_CAP"), pv("CURSOR_CAP")
 KEY_PROUD, KEY_GAP = p("KEY_PROUD"), p("KEY_GAP")
+ENTER_KEY, ENTER_CAP, ON_KEY = pv("ENTER_KEY"), pv("ENTER_CAP"), pv("ON_KEY")
+ON_GUARD_L, ON_GUARD_W, ON_GUARD_GAP = p("ON_GUARD_L"), p("ON_GUARD_W"), p("ON_GUARD_GAP")
+ON_GUARD_RET, ON_GUARD_H = p("ON_GUARD_RET"), p("ON_GUARD_H")
 KEYS, CURSOR = pairs("KEYS"), pairs("CURSOR")
 BOARD_HOLES, BOARD_NOTCHES, USB_C = pairs("BOARD_HOLES"), pairs("BOARD_NOTCHES"), pv("USB_C")
 
@@ -139,7 +142,26 @@ def usb_cut():
 
 
 def cap_size(k):
-    return TOPROW_CAP if k[1] < 60 else KEY_CAP
+    if k[1] < 60:
+        return TOPROW_CAP
+    return ENTER_CAP if k == ENTER_KEY else KEY_CAP
+
+
+def cursor_size(i):
+    """Up/down (CURSOR[0], [3]) as given; left/right stand along the case, rotated."""
+    return CURSOR_CAP[::-1] if i in (1, 2) else CURSOR_CAP
+
+
+def on_guard():
+    """The "[" rib between the ON key and the case's bottom edge, ends turned in to the key."""
+    x, y = main2case(*ON_KEY)
+    yi = y - KEY_CAP[1] / 2 - ON_GUARD_GAP          # inner face
+    z0, z1 = front_z(yi) - 0.5, front_z(yi) + ON_GUARD_H
+    parts = [box(x - ON_GUARD_L / 2, x + ON_GUARD_L / 2, yi - ON_GUARD_W, yi, z0, z1)]
+    for sx in (-1, 1):
+        xe = x + sx * (ON_GUARD_L - ON_GUARD_W) / 2
+        parts.append(box(xe - ON_GUARD_W / 2, xe + ON_GUARD_W / 2, yi - 0.01, yi + ON_GUARD_RET, z0, z1))
+    return fuse_all(parts)
 
 
 # ------------------------------------------------------------------ case
@@ -156,11 +178,12 @@ def front_shell():
         x, y = main2case(*k)
         w, h = cap_size(k)
         holes.append(rbox(x, y, w + 2 * KEY_GAP, h + 2 * KEY_GAP, -1, 40, 0.8 + KEY_GAP))
-    for k in CURSOR:
+    for i, k in enumerate(CURSOR):
         x, y = main2case(*k)
-        holes.append(rbox(x, y, CURSOR_CAP[0] + 2 * KEY_GAP, CURSOR_CAP[1] + 2 * KEY_GAP, -1, 40, 0.8 + KEY_GAP))
+        w, h = cursor_size(i)
+        holes.append(rbox(x, y, w + 2 * KEY_GAP, h + 2 * KEY_GAP, -1, 40, 0.8 + KEY_GAP))
     s = s.cut(Part.makeCompound([cav, bay, relief, win, usb_cut()] + holes))
-    adds = []
+    adds = [on_guard()]
     for sx in (-1, 1):
         h = front_z(POST_Y) - PANEL_BACK_Z - 0.5
         post = Part.makeCylinder(POST_OD / 2, h + 1.0, Vector(sx * POST_PITCH / 2, POST_Y, PANEL_BACK_Z - 1.0))
@@ -182,9 +205,9 @@ def back_shell():
 
 def keycaps(cursor):
     out = []
-    for k in (CURSOR if cursor else KEYS):
+    for i, k in enumerate(CURSOR if cursor else KEYS):
         x, y = main2case(*k)
-        w, h = CURSOR_CAP if cursor else cap_size(k)
+        w, h = cursor_size(i) if cursor else cap_size(k)
         z0 = BOARD_BACK_Z + BOARD_T + 1.0
         out.append(rbox(x, y, w, h, z0, front_z(y) + KEY_PROUD, 0.8))
     return Part.makeCompound(out)
