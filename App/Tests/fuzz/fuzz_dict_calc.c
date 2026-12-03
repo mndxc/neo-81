@@ -1,5 +1,5 @@
 /* Seeds and dictionary for fuzz_calc. The first byte of each input picks
- * the modes (bit 0 parametric, bit 1 degrees). */
+ * the modes (bit 0: ANS is the matrix [A]; bit 1: Degree). */
 #include <stddef.h>
 
 const char *const k_fuzz_seeds[] = {
@@ -7,7 +7,8 @@ const char *const k_fuzz_seeds[] = {
     "\2" "sin 45\xC2\xB0+cos(\xCF\x80/2)r",
     "\0" "nDeriv(X^2,X,3)", "\1" "T^2-3T", "\0" "[A]*[B]T", "\0" "det [A]",
     "\0" "round(-23.45,1)", "\0" "R>P(3,4)", "\0" "5 nCr 2", "\0" "69!",
-    "\0" "10^99*10", "\0" "1E-99/1E10", "\0" "((((((((((1", NULL,
+    "\0" "10^99*10", "\0" "1E-99/1E10", "\0" "((((((((((1",
+    "\0" "2+3->A", "\0" "7->[B](2,3)", "\0" "[A]->[C]", "\1" "ANS*2->[A]", NULL,
 };
 
 const char *const k_fuzz_dict[] = {
@@ -19,5 +20,6 @@ const char *const k_fuzz_dict[] = {
     "[A]", "[B]", "[C]", "[A](1,1)", "det ", "rowSwap(", "row+(", "*row(", "*row+(",
     "nDeriv(", "round(", "iPart ", "fPart ", "int ", "sinh ", "asinh ",
     "R>P(", "P>R(", "{x}(", "{y}(", " nPr ", " nCr ", "rand",
-    "Y\xE2\x82\x81", "Y\xE2\x82\x84", "1E99", "1E-99", "99999999999", NULL,
+    "Y\xE2\x82\x81", "Y\xE2\x82\x84", "1E99", "1E-99", "99999999999",
+    "->", "->A", "->\xCE\xB8", "->[A]", "->[B](", "->{x}(", NULL,
 };

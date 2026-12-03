@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "calc_engine.h"
+#include "calc_store.h"
 #include "calc_test_ctx.h"
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size);
@@ -24,9 +25,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     memcpy(expr, data + 1, size - 1);    /* first byte picks the modes */
     expr[size - 1] = '\0';
 
-    bool param   = (data[0] & 1u) != 0;
-    bool degrees = (data[0] & 2u) != 0;
-    CalcResult_t r = eval_expr(expr, 1.5, param, degrees);
+    /* Bit 0: ANS is the matrix [A] instead of 1.5. Bit 1: Degree mode.
+     * Stores ("2->A", "1->[A](1,2)") run too, through CalcStore_Execute. */
+    bool ans_matrix = (data[0] & 1u) != 0;
+    bool degrees    = (data[0] & 2u) != 0;
+    CalcResult_t r  = CalcStore_Execute(ctx_with(ans_matrix ? 0.0 : 1.5, ans_matrix, degrees), expr);
 
     if (r.error == CALC_OK && !r.has_matrix) {
         char out[32];
