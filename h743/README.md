@@ -22,7 +22,7 @@ The CubeMX configuration for the main board's STM32H743VGTx: the start of the [f
 
 CubeMX 6.19's command line can't make two settings: it refuses every form of the FreeRTOS command, and it saves MPU region 1 in the `.ioc` but leaves it out of the generated code. So after `generate.sh`, open the `.ioc` in the CubeMX window and set these two:
 
-1. **Middleware and Software Packs → FREERTOS**: Interface **CMSIS_V1** (as on the F429).
+1. **Middleware and Software Packs → FREERTOS**: Interface **CMSIS_V2**. The H7 package (FreeRTOS 10.6.2) no longer offers CMSIS_V1, which the F429 used; the firmware's few CMSIS calls (`osThreadCreate`, `osMessageCreate`, `osDelay` in `app_init.c`, `keypad.c`, `platform_f429.c`) change at the port, and its plain FreeRTOS calls work unchanged.
 2. **System Core → CORTEX_M7 → Cortex Memory Protection Unit Region 1 Settings**: Enabled, base `0x60000000`, size 1 MB, sub-region disable `0x0`, TEX level 0, all access permitted, instruction access disabled, shareable, not cacheable, bufferable. That's the FMC bank as Device memory (§8 rule 3). It matters: the default region 0 marks `0x60000000`–`0xDFFFFFFF` no-access, so without region 1 the first display write faults.
 
 Then **File → Save Project**. Don't press *Generate Code* from here: it would write the HAL project into this folder.
