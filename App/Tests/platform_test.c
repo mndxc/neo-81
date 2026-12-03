@@ -16,7 +16,7 @@ static bool     s_store_ready;
 static Token_t  s_queue[QUEUE_LEN];
 static unsigned s_head, s_count;
 static int      s_power_offs;
-static uint16_t s_graph[2 * GRAPH_PIXELS];
+static uint16_t s_graph[PLATFORM_FRAME_COUNT][GRAPH_PIXELS];
 
 static void erase_all(void)
 {
@@ -68,4 +68,4 @@ void Platform_LvglLock(void)        {}
 void Platform_LvglUnlock(void)      {}
 void Platform_Delay(uint32_t ms)    { (void)ms; }
 void Platform_PowerOff(void)        { s_power_offs++; }
-uint16_t *Platform_GraphFrames(void) { return s_graph; }
+uint16_t *Platform_GraphFrame(PlatformFrame_t frame) { return s_graph[frame]; }

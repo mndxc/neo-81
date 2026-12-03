@@ -13,10 +13,7 @@
 #ifndef KEYPAD_H
 #define KEYPAD_H
 
-#ifndef HOST_TEST
-#include "stm32f4xx_hal.h"
-#endif
-#include <stdint.h>
+#include <stdint.h>   /* portable: the pin macros below expand only in keypad.c */
 
 /*---------------------------------------------------------------------------
  * Key structure

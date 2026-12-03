@@ -36,6 +36,23 @@ jobs:
           cmake --build build/bringup-tests
           ctest --test-dir build/bringup-tests --output-on-failure
 
+  simulator:
+    name: Desktop simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev
+      - run: |
+          cmake -G Ninja -S sim -B build/sim
+          cmake --build build/sim
+      - name: Smoke test (the guidebook's first example, headless)
+        run: |
+          ./build/sim/neo81-sim --headless \
+            --keys "3 . 7 6 / ( (-) 7 . 9 + 2nd x^2 5 ) + 2 LOG 4 5 ENTER" --shot home.bmp
+          ./build/sim/neo81-sim --headless --keys "Y= X|T x^2 GRAPH" --shot graph.bmp
+      - uses: actions/upload-artifact@v4
+        with: { name: simulator-screens, path: "*.bmp" }
+
   coverage:
     name: Coverage
     runs-on: ubuntu-latest

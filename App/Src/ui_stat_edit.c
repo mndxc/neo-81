@@ -266,10 +266,9 @@ static void stat_edit_refresh(void)
 static bool stat_edit_append_digit(Token_t t)
 {
     if (stat_edit_len >= (uint8_t)(sizeof(stat_edit_buf) - 1)) return false;
-    static const char digit_ch[10] = "0123456789";
     int idx = (int)t - (int)TOKEN_0;
     if (idx < 0 || idx >= 10) return false;
-    stat_edit_buf[stat_edit_len++] = digit_ch[idx];
+    stat_edit_buf[stat_edit_len++] = (char)('0' + idx);
     stat_edit_buf[stat_edit_len]   = '\0';
     return true;
 }

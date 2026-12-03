@@ -2,7 +2,7 @@
  * @file    graph_draw.c
  * @brief   Draw layer — persistent user-drawn overlay (DRAW menu operations).
  *
- * Owns draw_buf (SDRAM at 0xD0090800) and all Graph_DrawLayer* / Graph_DrawF /
+ * Owns the DRAW layer (PLATFORM_FRAME_DRAW) and all Graph_DrawLayer* / Graph_DrawF /
  * Graph_Shade operations.  graph.c calls Graph_ApplyDrawLayer(graph_buf) at the
  * end of every render pass so drawn content persists across equation re-renders.
  *
@@ -15,6 +15,7 @@
 #include "calc_engine.h"    /* Calc_EvaluateAt, CalcResult_t, CALC_OK */
 #include "calculator_core.h"
 #include "calc_state.h"
+#include "platform.h"
 #include <math.h>
 #include <string.h>
 
@@ -22,17 +23,8 @@
  * Private state
  *--------------------------------------------------------------------------*/
 
-/* DRAW menu overlay buffer.
- * Embedded: SDRAM immediately after the LVGL heap (see memory layout comment).
- * HOST_TEST: static array in BSS so graph_draw.c links for host tests.
- * Memory layout: graph_buf=0xD0025800 (150 KB), graph_buf_clean=0xD004B000
- * (150 KB), LVGL heap=0xD0070800 (128 KB), draw_buf=0xD0090800 (150 KB). */
-#ifndef HOST_TEST
-static uint16_t * const draw_buf = (uint16_t *)0xD0090800;
-#else
-static uint16_t draw_buf_storage[GRAPH_H * GRAPH_W];
-static uint16_t * const draw_buf = draw_buf_storage;
-#endif
+/* The DRAW menu's overlay layer (SDRAM on the device). */
+#define draw_buf (Platform_GraphFrame(PLATFORM_FRAME_DRAW))
 
 /*---------------------------------------------------------------------------
  * Public API

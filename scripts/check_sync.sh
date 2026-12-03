@@ -61,14 +61,14 @@ done < <(grep -oE '\(docs/[^)]+\)' "$REPO_ROOT/README.md" | tr -d '()' | sort -u
 # ── Check 4: ARCHITECTURE.md module list vs filesystem ───────────────────────
 head "ARCHITECTURE.md modules exist on filesystem"
 while IFS= read -r name; do
-    # Search across all App/ subdirectories and Core/Src — architecture diagram
+    # Search across all App/ subdirectories, Core/Src and sim/ — architecture diagram
     # references files from App/Src, App/Inc, App/HW, App/Tests, and Core/Src
-    if find "$REPO_ROOT/App" "$REPO_ROOT/Core/Src" -name "$name" 2>/dev/null | grep -q .; then
+    if find "$REPO_ROOT/App" "$REPO_ROOT/Core/Src" "$REPO_ROOT/sim" -name "$name" 2>/dev/null | grep -q .; then
         ok "$name"
     elif find "$REPO_ROOT/Middlewares" "$REPO_ROOT/Core" -name "$name" 2>/dev/null | grep -q .; then
         ok "$name (third-party/core)"
     else
-        fail "$name referenced in ARCHITECTURE.md not found anywhere under App/ or Core/"
+        fail "$name referenced in ARCHITECTURE.md not found anywhere under App/, Core/ or sim/"
     fi
 done < <(grep -oE '[a-zA-Z_]+\.(c|h)' "$REPO_ROOT/docs/ARCHITECTURE.md" | sort -u || true)
 

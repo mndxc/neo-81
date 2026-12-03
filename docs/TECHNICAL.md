@@ -789,10 +789,11 @@ SDRAM:    64 MB @ 0xD0000000   (external, IS42S16400J; linker SDRAM region defin
 SDRAM layout:
 ```
 0xD0000000  LCD framebuffer     320×240×2 = 153,600 bytes  (fixed pointer, app_init.c)
-0xD0025800  graph_buf           320×240×2 = 153,600 bytes  (fixed pointer, graph.c)
-0xD004B000  graph_buf_clean     320×240×2 = 153,600 bytes  (fixed pointer, graph.c — trace cache)
-0xD0070800  .sdram section      64 KB — LVGL heap pool (work_mem_int, NOLOAD, linker-placed)
-0xD0080800  free SDRAM          ~63.5 MB remaining
+0xD0025800  PLATFORM_FRAME_PLOT  320×240×2 = 153,600 bytes  (platform_f429.c; graph.c's graph_buf)
+0xD004B000  PLATFORM_FRAME_CLEAN 320×240×2 = 153,600 bytes  (platform_f429.c; graph.c's trace cache)
+0xD0070800  .sdram section      128 KB — LVGL heap pool (work_mem_int, NOLOAD, linker-placed)
+0xD0090800  PLATFORM_FRAME_DRAW  320×240×2 = 153,600 bytes  (platform_f429.c; graph_draw.c's DRAW layer)
+0xD00B6000  free SDRAM          ~63 MB remaining
 ```
 
 FLASH sector map (STM32F429ZIT6, 2 MB dual-bank):

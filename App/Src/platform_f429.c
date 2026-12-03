@@ -95,8 +95,15 @@ void Platform_PowerOff(void)
  * Memory
  *--------------------------------------------------------------------------*/
 
-/* After the LCD framebuffer (0xD0000000, 320 × 240 × 2 bytes) in SDRAM. */
-uint16_t *Platform_GraphFrames(void)
+/* SDRAM: LCD framebuffer at 0xD0000000 (150 KB), then the plot and clean
+ * frames, LVGL's heap at 0xD0070800 (128 KB, .sdram in the linker script),
+ * then the DRAW layer. */
+uint16_t *Platform_GraphFrame(PlatformFrame_t frame)
 {
-    return (uint16_t *)0xD0025800u;
+    static uint16_t *const k_frame[PLATFORM_FRAME_COUNT] = {
+        [PLATFORM_FRAME_PLOT]  = (uint16_t *)0xD0025800u,
+        [PLATFORM_FRAME_CLEAN] = (uint16_t *)0xD004B000u,
+        [PLATFORM_FRAME_DRAW]  = (uint16_t *)0xD0090800u,
+    };
+    return k_frame[frame];
 }

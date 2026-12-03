@@ -143,8 +143,8 @@ void Graph_ResetZBox(void)
 
 /* The canvas pixels, RGB565: the plot, and a clean copy without the cursor
  * (two frames from the platform; SDRAM on the device). */
-#define graph_buf       (Platform_GraphFrames())
-#define graph_buf_clean (Platform_GraphFrames() + (size_t)GRAPH_W * GRAPH_H)
+#define graph_buf       (Platform_GraphFrame(PLATFORM_FRAME_PLOT))
+#define graph_buf_clean (Platform_GraphFrame(PLATFORM_FRAME_CLEAN))
 static bool graph_clean_valid = false;
 
 

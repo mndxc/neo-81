@@ -51,6 +51,7 @@ Until the boards arrive, the firmware runs on an **STM32F429I-DISC1** developmen
 C on FreeRTOS, with LVGL for the display and CMake with GCC for the build. About 26,000 lines of application code in `App/`.
 
 - **Three tasks:** one scans the keypad, one runs the calculator, one draws the screen. Key presses reach the calculator as tokens over a queue, and every drawing call goes through one lock.
+- **One file per board.** Everything board- or OS-specific (storage, the key queue, the drawing lock, delays, graph memory) sits behind `platform.h`: one implementation for the board, one for the tests and one for the [desktop simulator](sim/README.md).
 - **A math engine with no hardware in it.** Expressions are tokenised, converted to postfix and evaluated. Errors come back as values, never crashes.
 - **Tested on a PC.** Host test suites (Unity) cover the math engine, persistence, the program executor and the menus, and replay the TI-81 Guidebook's worked examples key by key. CI runs them under GCC, Clang and ASan/UBSan, measures coverage, runs cppcheck and builds both firmware images with `-Werror`, on every push.
 
@@ -66,6 +67,14 @@ cd neo-81
 cmake -S App/Tests -B build-tests && cmake --build build-tests
 ctest --test-dir build-tests
 ```
+
+Or run the calculator itself in a window: the firmware's UI and engine, built for the desktop with SDL2 ([sim/](sim/README.md)):
+
+```bash
+cmake -S sim -B build-sim && cmake --build build-sim && ./build-sim/neo81-sim
+```
+
+![Home screen](docs/images/sim-home.png) ![Graph](docs/images/sim-graph.png) ![MATH menu](docs/images/sim-math.png)
 
 To build the firmware and run it on a development board: [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md).
 

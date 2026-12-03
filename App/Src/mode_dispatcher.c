@@ -57,9 +57,7 @@
 #  include "ui_palette.h"
 #  include "expr_util.h"
 #  include "expr_editor.h"
-#  include "cmsis_os.h"
 #  include "lvgl.h"
-#  include "main.h"
 #  include "calc_mode_topology.h"
 #endif
 #include "mode_dispatcher.h"

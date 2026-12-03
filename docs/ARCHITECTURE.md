@@ -40,6 +40,20 @@ graph TD
 
 ---
 
+## Platform Layer
+
+Everything board- or OS-specific that the calculator needs is one header, `App/Inc/platform.h`: two storage regions, posting a key token, the LVGL lock, a delay, power-off and the graph's pixel frames. Each target supplies one file:
+
+| Target | Implementation | Notes |
+|---|---|---|
+| STM32F429 Discovery | `App/Src/platform_f429.c` | FreeRTOS queue and mutex, FLASH sectors 11 / 12, SDRAM frames |
+| Host tests | `App/Tests/platform_test.c` | Storage in RAM, a token FIFO the tests drain, no-op lock |
+| Desktop simulator | `sim/platform_sim.c` | Files on disk; one thread, so the lock does nothing |
+
+Outside `platform_f429.c` and `app_init.c` (task creation and bring-up), nothing in `App/Src` includes a FreeRTOS, CMSIS or HAL header. The H743 port adds one more implementation file.
+
+---
+
 ## Module Hierarchy
 
 The project follows a layered architecture to maximize host-testability.
@@ -49,6 +63,7 @@ graph TD
     subgraph "Hardware Layer"
         HW_K["keypad.c"]
         HW_D["lv_port_disp.c"]
+        PF["platform_f429.c (implements platform.h)"]
     end
 
     subgraph "Application Core (Host-Testable)"
@@ -62,7 +77,7 @@ graph TD
         PRE["prgm_exec.c (Execution + Storage)"]
     end
 
-    subgraph "UI Logic (Embedded Only)"
+    subgraph "UI Logic (LVGL: device and simulator)"
         CC["calculator_core.c (Dispatcher)"]
         GUI["graph_ui.c / graph_ui_range.c / ui_graph_zoom.c / ui_param_yeq.c / ui_matrix.c / ui_math_menu.c / ui_prgm.c (+ ui_prgm_ctl.c / ui_prgm_io.c / ui_prgm_exec.c / ui_prgm_mode.c) / ui_stat.c / ui_stat_edit.c / ui_draw.c / ui_vars.c / ui_yvars.c / ui_mode.c / ui_reset.c / ui_menu_screen.c / ui_input.c / ui_sto.c / ui_error.c"]
         G["graph.c + graph_draw.c (Renderer + Draw Layer + Graph_HandleKey dispatcher)"]
@@ -79,6 +94,8 @@ graph TD
     CC --> PRE
     GUI --> G
     GUI --> CS
+    PE -- "platform.h" --> PF
+    PRE -- "platform.h" --> PF
     PRE -. "embedded only\n(#ifndef HOST_TEST)\ncalls handle_normal_mode()" .-> CC
 ```
 
@@ -108,7 +125,7 @@ RAM/CCMRAM/FLASH usage, SDRAM layout, and full FLASH sector map: [TECHNICAL.md �
 User keypress
     │
     ▼
-Token_t posted to keypadQueueHandle
+Token_t posted with Platform_PostToken() (keypadQueueHandle on the board)
     │
     ▼
 Execute_Token()  [calculator_core.c]

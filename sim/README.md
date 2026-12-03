@@ -1,0 +1,56 @@
+# Desktop simulator
+
+The calculator's own code (every file in `App/Src` except the two that touch
+the board) running in a window on your computer. The screen is the same LVGL
+UI the device draws; only `platform_sim.c` differs, saving to two files in the
+working directory instead of FLASH.
+
+![Home screen](../docs/images/sim-home.png) ![Graph](../docs/images/sim-graph.png) ![MATH menu](../docs/images/sim-math.png)
+
+## Build and run
+
+Needs CMake, a C compiler and SDL2 (`brew install sdl2`, or `apt install libsdl2-dev`).
+
+```bash
+cmake -S sim -B build-sim && cmake --build build-sim
+./build-sim/neo81-sim            # --zoom 1-4 sets the window size (default 2)
+```
+
+## Keys
+
+| PC key | TI-81 key |
+|---|---|
+| digits, `+ - * / ^ ( ) .` | the same keys |
+| letters, space, `,` `"` `?` | ALPHA + that key |
+| `~` | (−) |
+| Return / Backspace / Insert / Esc | ENTER / DEL / INS / CLEAR |
+| Tab / Alt | 2nd / ALPHA |
+| arrows | arrows |
+| F1–F5 | Y= RANGE ZOOM TRACE GRAPH |
+| F6–F10 | MATH MATRX PRGM VARS MODE |
+| Ctrl + s c t l n q i e x r m | SIN COS TAN LOG LN x² x⁻¹ EE X\|T STO (−) |
+
+The start-up message in the terminal repeats this list.
+
+## Scripted runs
+
+`--keys` presses keys by name, then `--shot` saves the screen as a BMP and
+exits. `--headless` does the same without a window (CI uses it):
+
+```bash
+./build-sim/neo81-sim --headless --keys "2nd x^2 2 ENTER" --shot root2.bmp
+```
+
+Key names: any single typeable character, or `ENTER CLEAR DEL INS 2nd ALPHA
+UP DOWN LEFT RIGHT Y= RANGE ZOOM TRACE GRAPH MATH MATRX PRGM VARS MODE SIN
+COS TAN LOG LN x^2 x^-1 EE X|T STO (-)`. `screenshots.sh` makes the images
+above this way.
+
+## How it fits
+
+| File | Job |
+|---|---|
+| `main.c` | Opens the window, runs `App_UiInit()`, then loops: queued keys → `Execute_Token()`, then `lv_timer_handler()` |
+| `sim_keys.c` | PC keyboard → `Process_Hardware_Key()`, the same entry point the keypad scanner uses |
+| `platform_sim.c` | `platform.h`: one thread, so the LVGL lock does nothing; a running program's `Platform_Delay(0)` keeps the window responsive so CLEAR can stop it |
+| `lv_conf.h` | The device's LVGL config with the SDL driver on and a bigger heap |

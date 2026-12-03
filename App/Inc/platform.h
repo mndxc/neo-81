@@ -66,8 +66,15 @@ void Platform_PowerOff(void);
  * Memory
  *--------------------------------------------------------------------------*/
 
-/** Two graph frames (plot and clean copy), each GRAPH_W × GRAPH_H RGB565 pixels. */
-uint16_t *Platform_GraphFrames(void);
+/** The graph's pixel frames, each GRAPH_W × GRAPH_H RGB565 pixels. */
+typedef enum {
+    PLATFORM_FRAME_PLOT,    /* what the graph screen shows */
+    PLATFORM_FRAME_CLEAN,   /* the plot without the cursor, to restore from */
+    PLATFORM_FRAME_DRAW,    /* the DRAW menu's layer (Line, PT-On, Shade...) */
+    PLATFORM_FRAME_COUNT
+} PlatformFrame_t;
+
+uint16_t *Platform_GraphFrame(PlatformFrame_t frame);
 
 /** Place a large, CPU-only variable in the device's fast core-coupled RAM. */
 #if defined(__arm__)
