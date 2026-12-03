@@ -173,6 +173,23 @@ static void test_zoom_factors(void)
     Graph_SetParamMode(false);
 }
 
+/* The X= readout is drawn at full brightness all along: an empty
+ * half-transparent label (the parametric T=) once dimmed its fifth
+ * character in function mode. */
+static void test_trace_readout_not_dimmed(void)
+{
+    setup();
+    UiTest_Press("TRACE RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT");   /* "X=0.5016" */
+    int brightest = 0;
+    for (int y = GRAPH_H - 22; y < GRAPH_H; y++)
+        for (int x = 83; x <= 86; x++) {                 /* the '1' of 0.5016 */
+            int green = (UiTest_Pixel(x, y) >> 5) & 0x3F;
+            if (green > brightest) brightest = green;
+        }
+    for (int y = GRAPH_H - 22; y < GRAPH_H; y+=2) { for (int x = 0; x < 120; x++) { int g=(UiTest_Pixel(x, y) >> 5) & 0x3F; putchar(g>45?'#':g>20?'+':g>3?'.':' ');} putchar('\n'); }
+    TEST_ASSERT_GREATER_THAN_INT_MESSAGE(50, brightest, "X= readout dimmed under the T= label");
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -181,6 +198,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_free_cursor);
     RUN_TEST(test_trace);
+    RUN_TEST(test_trace_readout_not_dimmed);
     RUN_TEST(test_zoom_cursors);
     RUN_TEST(test_range_editor);
     RUN_TEST(test_zoom_factors);

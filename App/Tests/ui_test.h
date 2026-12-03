@@ -25,4 +25,7 @@ const char *UiTest_LastResult(void);
 /** The mode the calculator is in (which screen or menu has the keys). */
 CalcMode_t UiTest_Mode(void);
 
+/** The screen pixel at (x, y), RGB565, as last drawn. */
+uint16_t UiTest_Pixel(int x, int y);
+
 #endif /* UI_TEST_H */

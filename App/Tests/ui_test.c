@@ -22,14 +22,17 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *px)
     lv_display_flush_ready(display);
 }
 
+static uint16_t s_frame[320 * 240];   /* the screen, RGB565 */
+
+uint16_t UiTest_Pixel(int x, int y) { return s_frame[y * 320 + x]; }
+
 static void boot(void)
 {
-    static uint16_t frame[320 * 240];
     lv_init();
     lv_tick_set_cb(now_ms);
     lv_display_t *display = lv_display_create(320, 240);
     lv_display_set_color_format(display, LV_COLOR_FORMAT_RGB565);
-    lv_display_set_buffers(display, frame, NULL, sizeof(frame), LV_DISPLAY_RENDER_MODE_DIRECT);
+    lv_display_set_buffers(display, s_frame, NULL, sizeof(s_frame), LV_DISPLAY_RENDER_MODE_DIRECT);
     lv_display_set_flush_cb(display, flush);
     PlatformTest_Reset();
     App_UiInit();

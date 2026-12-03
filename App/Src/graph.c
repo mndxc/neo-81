@@ -148,6 +148,15 @@ static lv_obj_t *graph_lbl_x   = NULL;  /* X= readout, bottom-left of canvas */
 static lv_obj_t *graph_lbl_y   = NULL;  /* Y= readout, bottom-right of canvas */
 static lv_obj_t *graph_lbl_t   = NULL;  /* T= readout, bottom-center (param mode) */
 
+/* Set a coordinate readout; an empty one is hidden, because its
+ * half-transparent background would still dim whatever is under it. */
+static void readout_set(lv_obj_t *lbl, const char *text)
+{
+    lv_label_set_text(lbl, text);
+    if (text[0] == '\0') lv_obj_add_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+    else                  lv_obj_clear_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+}
+
 /* Per-equation postfix cache — avoids re-parsing on every pixel column */
 static ParsedExpr_t eq_postfix[GRAPH_NUM_EQ];
 static char         eq_postfix_str[GRAPH_NUM_EQ][64];
@@ -507,7 +516,7 @@ void Graph_Init(lv_obj_t *parent)
     lv_obj_set_style_bg_color(graph_lbl_x, lv_color_hex(COLOR_BLACK), 0);
     lv_obj_set_style_bg_opa(graph_lbl_x, LV_OPA_70, 0);
     lv_obj_set_style_pad_hor(graph_lbl_x, 3, 0);
-    lv_label_set_text(graph_lbl_x, "");
+    readout_set(graph_lbl_x, "");
 
     graph_lbl_y = lv_label_create(graph_screen);
     lv_obj_set_pos(graph_lbl_y, 160, GRAPH_H - 22);
@@ -516,7 +525,7 @@ void Graph_Init(lv_obj_t *parent)
     lv_obj_set_style_bg_color(graph_lbl_y, lv_color_hex(COLOR_BLACK), 0);
     lv_obj_set_style_bg_opa(graph_lbl_y, LV_OPA_70, 0);
     lv_obj_set_style_pad_hor(graph_lbl_y, 3, 0);
-    lv_label_set_text(graph_lbl_y, "");
+    readout_set(graph_lbl_y, "");
 
     /* T= readout — centred at bottom, shown only in parametric trace mode */
     graph_lbl_t = lv_label_create(graph_screen);
@@ -526,7 +535,7 @@ void Graph_Init(lv_obj_t *parent)
     lv_obj_set_style_bg_color(graph_lbl_t, lv_color_hex(COLOR_BLACK), 0);
     lv_obj_set_style_bg_opa(graph_lbl_t, LV_OPA_70, 0);
     lv_obj_set_style_pad_hor(graph_lbl_t, 3, 0);
-    lv_label_set_text(graph_lbl_t, "");
+    readout_set(graph_lbl_t, "");
 
     /* Default all equations to enabled on first init */
     for (int i = 0; i < GRAPH_NUM_EQ; i++) {
@@ -735,14 +744,14 @@ static void graph_draw_trace_param(double t, uint8_t pair)
     char t_buf[16], xv_buf[16], yv_buf[16], label_buf[20];
     format_graph_coord(t, t_buf, sizeof(t_buf));
     snprintf(label_buf, sizeof(label_buf), "T=%s", t_buf);
-    lv_label_set_text(graph_lbl_t, label_buf);
+    readout_set(graph_lbl_t, label_buf);
 
     const char *xstr = graph_state.param_x[pair];
     const char *ystr = graph_state.param_y[pair];
 
     if (strlen(xstr) == 0 || strlen(ystr) == 0 || !param_postfix_valid[pair]) {
-        lv_label_set_text(graph_lbl_x, "");
-        lv_label_set_text(graph_lbl_y, "");
+        readout_set(graph_lbl_x, "");
+        readout_set(graph_lbl_y, "");
         return;
     }
 
@@ -750,15 +759,15 @@ static void graph_draw_trace_param(double t, uint8_t pair)
     CalcResult_t ry = Calc_Eval(CalcState_Get(), &param_postfix_y[pair], CalcState_Get()->vars['X' - 'A'], t);
 
     if (rx.error != CALC_OK || isnan(rx.value) || isinf(rx.value)) {
-        lv_label_set_text(graph_lbl_x, "X=undef");
-        lv_label_set_text(graph_lbl_y, "");
+        readout_set(graph_lbl_x, "X=undef");
+        readout_set(graph_lbl_y, "");
         return;
     }
     if (ry.error != CALC_OK || isnan(ry.value) || isinf(ry.value)) {
         format_graph_coord(rx.value, xv_buf, sizeof(xv_buf));
         snprintf(label_buf, sizeof(label_buf), "X=%s", xv_buf);
-        lv_label_set_text(graph_lbl_x, label_buf);
-        lv_label_set_text(graph_lbl_y, "Y=undef");
+        readout_set(graph_lbl_x, label_buf);
+        readout_set(graph_lbl_y, "Y=undef");
         return;
     }
 
@@ -772,16 +781,16 @@ static void graph_draw_trace_param(double t, uint8_t pair)
         format_graph_coord(R,     r_buf,  sizeof(r_buf));
         format_graph_coord(theta, th_buf, sizeof(th_buf));
         snprintf(label_buf, sizeof(label_buf), "R=%s", r_buf);
-        lv_label_set_text(graph_lbl_x, label_buf);
+        readout_set(graph_lbl_x, label_buf);
         snprintf(label_buf, sizeof(label_buf), "\xCE\xB8=%s", th_buf);
-        lv_label_set_text(graph_lbl_y, label_buf);
+        readout_set(graph_lbl_y, label_buf);
     } else {
         format_graph_coord(rx.value, xv_buf, sizeof(xv_buf));
         snprintf(label_buf, sizeof(label_buf), "X=%s", xv_buf);
-        lv_label_set_text(graph_lbl_x, label_buf);
+        readout_set(graph_lbl_x, label_buf);
         format_graph_coord(ry.value, yv_buf, sizeof(yv_buf));
         snprintf(label_buf, sizeof(label_buf), "Y=%s", yv_buf);
-        lv_label_set_text(graph_lbl_y, label_buf);
+        readout_set(graph_lbl_y, label_buf);
     }
 
     int32_t px = graph_coord_math_x_to_px(&graph_state,rx.value);
@@ -800,18 +809,18 @@ static void graph_draw_trace_func(double x, uint8_t eq_idx)
 
     format_graph_coord(x, x_buf, sizeof(x_buf));
     snprintf(label_buf, sizeof(label_buf), "X=%s", x_buf);
-    lv_label_set_text(graph_lbl_x, label_buf);
-    lv_label_set_text(graph_lbl_t, "");
+    readout_set(graph_lbl_x, label_buf);
+    readout_set(graph_lbl_t, "");
 
     if (strlen(eqstr) == 0) {
-        lv_label_set_text(graph_lbl_y, "");
+        readout_set(graph_lbl_y, "");
         return;
     }
 
     CalcResult_t r = Calc_EvaluateAt(CalcState_Get(), eqstr, x);
 
     if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
-        lv_label_set_text(graph_lbl_y, "Y=undef");
+        readout_set(graph_lbl_y, "Y=undef");
         return;
     }
 
@@ -825,13 +834,13 @@ static void graph_draw_trace_func(double x, uint8_t eq_idx)
         format_graph_coord(R,     r_buf,  sizeof(r_buf));
         format_graph_coord(theta, th_buf, sizeof(th_buf));
         snprintf(label_buf, sizeof(label_buf), "R=%s", r_buf);
-        lv_label_set_text(graph_lbl_x, label_buf);
+        readout_set(graph_lbl_x, label_buf);
         snprintf(label_buf, sizeof(label_buf), "\xCE\xB8=%s", th_buf);
-        lv_label_set_text(graph_lbl_y, label_buf);
+        readout_set(graph_lbl_y, label_buf);
     } else {
         format_graph_coord(r.value, y_buf, sizeof(y_buf));
         snprintf(label_buf, sizeof(label_buf), "Y=%s", y_buf);
-        lv_label_set_text(graph_lbl_y, label_buf);
+        readout_set(graph_lbl_y, label_buf);
     }
 
     int32_t px = graph_coord_math_x_to_px(&graph_state,x);
@@ -859,9 +868,9 @@ void Graph_DrawTrace(double x, uint8_t eq_idx)
 
 void Graph_ClearTrace(void)
 {
-    if (graph_lbl_x != NULL) lv_label_set_text(graph_lbl_x, "");
-    if (graph_lbl_y != NULL) lv_label_set_text(graph_lbl_y, "");
-    if (graph_lbl_t != NULL) lv_label_set_text(graph_lbl_t, "");
+    if (graph_lbl_x != NULL) readout_set(graph_lbl_x, "");
+    if (graph_lbl_y != NULL) readout_set(graph_lbl_y, "");
+    if (graph_lbl_t != NULL) readout_set(graph_lbl_t, "");
 }
 
 void Graph_DrawFreeCursor(double x, double y)
@@ -876,11 +885,11 @@ void Graph_DrawFreeCursor(double x, double y)
     char coord_buf[16], lbl_buf[20];
     format_graph_coord(x, coord_buf, sizeof(coord_buf));
     snprintf(lbl_buf, sizeof(lbl_buf), "X=%s", coord_buf);
-    lv_label_set_text(graph_lbl_x, lbl_buf);
-    lv_label_set_text(graph_lbl_t, "");
+    readout_set(graph_lbl_x, lbl_buf);
+    readout_set(graph_lbl_t, "");
     format_graph_coord(y, coord_buf, sizeof(coord_buf));
     snprintf(lbl_buf, sizeof(lbl_buf), "Y=%s", coord_buf);
-    lv_label_set_text(graph_lbl_y, lbl_buf);
+    readout_set(graph_lbl_y, lbl_buf);
 
     int32_t px = graph_coord_math_x_to_px(&graph_state,x);
     int32_t py = graph_coord_math_y_to_px(&graph_state,y);
@@ -972,16 +981,16 @@ void Graph_DrawZBox(int32_t px, int32_t py,
         format_graph_coord(r,     r_buf,  sizeof(r_buf));
         format_graph_coord(theta, th_buf, sizeof(th_buf));
         snprintf(label_buf, sizeof(label_buf), "R=%s", r_buf);
-        lv_label_set_text(graph_lbl_x, label_buf);
+        readout_set(graph_lbl_x, label_buf);
         snprintf(label_buf, sizeof(label_buf), "\xCE\xB8=%s", th_buf);  /* θ= */
-        lv_label_set_text(graph_lbl_y, label_buf);
+        readout_set(graph_lbl_y, label_buf);
     } else {
         format_graph_coord(mx, x_buf, sizeof(x_buf));
         format_graph_coord(my, y_buf, sizeof(y_buf));
         snprintf(label_buf, sizeof(label_buf), "X=%s", x_buf);
-        lv_label_set_text(graph_lbl_x, label_buf);
+        readout_set(graph_lbl_x, label_buf);
         snprintf(label_buf, sizeof(label_buf), "Y=%s", y_buf);
-        lv_label_set_text(graph_lbl_y, label_buf);
+        readout_set(graph_lbl_y, label_buf);
     }
 }
 
