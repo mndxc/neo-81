@@ -390,7 +390,7 @@ static void cmd_prgm_call(const char *line, uint16_t ln)
 static void cmd_clrhome(const char *line, uint16_t ln)
 {
     (void)line; (void)ln;
-    CalcHistory_Clear();
+    CalcHistory_ClearScreen();
     if (s_out) s_out->clr_home();
 }
 

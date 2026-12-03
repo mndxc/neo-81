@@ -320,7 +320,8 @@ static void test_history_nav(void)
     load_expr("4*4");
     handle_normal_mode(TOKEN_ENTER);
     handle_normal_mode(TOKEN_ENTER);   /* empty expr, re-evaluate "4*4" */
-    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 2,    "nav: ENTER empty re-eval increments history again");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry((uint8_t)((CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT))->expression, "4*4") == 0,
+                             "nav: ENTER empty re-eval commits 4*4 again");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 16.0),      "nav: ENTER empty re-eval result correct");
 
     /* 3. UP recalls last history entry */

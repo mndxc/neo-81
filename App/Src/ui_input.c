@@ -149,7 +149,9 @@ static void handle_clear_key(void)
         Platform_LvglUnlock();
         return;
     }
+    /* CLEAR on the Home screen clears everything on it (guidebook p. 1-24). */
     ExprEditor_Clear();
+    CalcHistory_ClearScreen();
     Update_Calculator_Display();
 }
 

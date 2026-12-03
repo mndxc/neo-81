@@ -19,7 +19,8 @@
 static void (*s_display_cb)(void) = NULL;
 
 static HistoryEntry_t s_history[HISTORY_LINE_COUNT];
-static uint8_t        s_history_count         = 0;
+static uint8_t        s_history_count         = 0;  /* commits, kept below 2 × HISTORY_LINE_COUNT */
+static uint8_t        s_screen_count          = 0;  /* entries shown since the screen was cleared */
 static int8_t         s_history_recall_offset = 0;
 static int8_t         s_matrix_scroll_focus   = -1;  /* slot with scroll focus; -1=none */
 static uint8_t        s_matrix_scroll_offset  = 0;   /* horizontal char scroll offset */
@@ -30,6 +31,7 @@ void CalcHistory_Init(void)
 {
     memset(s_history, 0, sizeof(s_history));
     s_history_count         = 0;
+    s_screen_count          = 0;
     s_history_recall_offset = 0;
     s_matrix_scroll_focus   = -1;
     s_matrix_scroll_offset  = 0;
@@ -60,12 +62,19 @@ void CalcHistory_Commit(const char *expression, const char *result,
         s_matrix_scroll_focus  = -1;
         s_matrix_scroll_offset = 0;
     }
+    /* The count is also the ring position (count % HISTORY_LINE_COUNT), so
+     * once the ring is full it stays between N and 2N - 1 rather than
+     * wrapping to 0 at 256, which would empty the history. */
     s_history_count++;
+    if (s_history_count >= 2u * HISTORY_LINE_COUNT)
+        s_history_count = (uint8_t)(s_history_count - HISTORY_LINE_COUNT);
+    if (s_screen_count < HISTORY_LINE_COUNT)
+        s_screen_count++;
 }
 
-void CalcHistory_Clear(void)
+void CalcHistory_ClearScreen(void)
 {
-    s_history_count         = 0;
+    s_screen_count          = 0;
     s_history_recall_offset = 0;
 }
 
@@ -89,6 +98,11 @@ void CalcHistory_RecallDown(void)
 uint8_t CalcHistory_GetCount(void)
 {
     return s_history_count;
+}
+
+uint8_t CalcHistory_GetScreenCount(void)
+{
+    return s_screen_count;
 }
 
 int8_t CalcHistory_GetRecallOffset(void)

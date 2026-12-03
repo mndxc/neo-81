@@ -176,7 +176,6 @@ static const MenuScreenDesc_t matrix_desc = {
     .tab_names     = matrix_tab_names,
     .tab_x         = matrix_tab_x,
     .default_tab   = 0,
-    .wrap_tabs     = false,
     .title         = NULL,
     .tabs          = matrix_tabs,
     .left_mode     = 0,

@@ -77,7 +77,6 @@ typedef struct {
     const char * const *tab_names;      /**< Array of tab_count label strings. NULL when tab_count=0. */
     const int          *tab_x;          /**< Array of tab_count x positions.   NULL when tab_count=0. */
     uint8_t             default_tab;    /**< Initial active tab index.           */
-    bool                wrap_tabs;      /**< Within-menu LEFT wraps to last / RIGHT wraps to 0. */
 
     /** Optional title shown (yellow) when tab_count == 0. */
     const char         *title;

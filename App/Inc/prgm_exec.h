@@ -91,7 +91,7 @@ _Static_assert(sizeof(ProgramStore_t) % 4 == 0,
  *  disp_text   — Disp "<str>", Disp <expr>, Input prompt: commits one
  *                expression/result pair and refreshes the history display.
  *  prog_done   — End of program (normal or Stop): shows "Done" and refreshes.
- *  clr_home    — ClrHome display refresh (CalcHistory_Clear() is still called
+ *  clr_home    — ClrHome display refresh (CalcHistory_ClearScreen() is still called
  *                unconditionally by cmd_clrhome; this fires afterward).
  *  disp_graph  — DispGraph: switches to the graph screen and renders.
  *  show_home   — DispHome and program start: switches to the home screen.
@@ -105,7 +105,7 @@ typedef struct {
     void (*disp_text)(const char *expr, const char *result); /**< Disp/Output: expr=raw token string (may be ""),
                                                                *   result=formatted numeric/matrix string (may be ""). */
     void (*prog_done)(void);   /**< Stop or fall-off-end: show "Done" and refresh display. */
-    void (*clr_home)(void);    /**< After CalcHistory_Clear(); triggers display refresh. */
+    void (*clr_home)(void);    /**< After CalcHistory_ClearScreen(); triggers display refresh. */
     void (*disp_graph)(void);  /**< DispGraph: switch to graph screen and render. */
     void (*show_home)(void);   /**< DispHome / program start: switch to home screen. */
     void (*input_ready)(void); /**< After "?" prompt committed; refresh expression-buffer display. */

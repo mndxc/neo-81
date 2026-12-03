@@ -52,20 +52,6 @@ void MenuState_MoveUp(MenuState_t *s, uint8_t total, uint8_t visible);
 void MenuState_MoveDown(MenuState_t *s, uint8_t total, uint8_t visible);
 
 /**
- * @brief Move to the previous tab (stops at tab 0). Resets cursor and scroll.
- * @param s          Menu state to update.
- * @param tab_count  Total number of tabs.
- */
-void MenuState_PrevTab(MenuState_t *s, uint8_t tab_count);
-
-/**
- * @brief Move to the next tab (stops at tab_count-1). Resets cursor and scroll.
- * @param s          Menu state to update.
- * @param tab_count  Total number of tabs.
- */
-void MenuState_NextTab(MenuState_t *s, uint8_t tab_count);
-
-/**
  * @brief Map a digit token to a 0-based item index.
  *
  * TOKEN_1..TOKEN_9 → 0..8; TOKEN_0 → 9 (matches TI-81 digit-shortcut convention).

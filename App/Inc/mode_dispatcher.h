@@ -6,8 +6,8 @@
  * Process_Hardware_Key() translates raw key IDs to tokens and posts them to the
  * keypad queue.  StartCalcCoreTask() is the FreeRTOS task body.
  *
- * Navigation helpers (hide_all_screens, menu_open/close, menu_insert_text,
- * tab_move) are also here — they are only called from mode handler modules
+ * Navigation helpers (hide_all_screens, menu_open/close, menu_insert_text)
+ * are also here — they are only called from mode handler modules
  * that already depend on this layer.
  */
 
@@ -66,13 +66,6 @@ CalcMode_t menu_close(Token_t menu_token);
  * Updates *ret_mode to MODE_NORMAL on exit.
  */
 void menu_insert_text(const char *ins, CalcMode_t *ret_mode);
-
-/*
- * Moves the active tab in a multi-tab menu left or right.
- * Resets item cursor and scroll offset on tab change.
- */
-void tab_move(uint8_t *tab, uint8_t *cursor, uint8_t *scroll,
-              uint8_t tab_count, bool left, void (*update)(void));
 
 #ifdef HOST_TEST
 /*

@@ -140,7 +140,7 @@ static inline void prgm_slot_id_str(uint8_t slot, char *out)
  * defined in test_prgm_exec.c (or the dummy globals in test_normal_mode.c).
  * These replace the direct history[] writes in prgm_exec.c under HOST_TEST.
  *---------------------------------------------------------------------------*/
-static inline void CalcHistory_Clear(void)
+static inline void CalcHistory_ClearScreen(void)
 {
     history_count         = 0;
     history_recall_offset = 0;

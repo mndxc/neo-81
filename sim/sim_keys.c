@@ -13,6 +13,7 @@
 #include "sim_keys.h"
 #include "app_common.h"     /* Process_Hardware_Key */
 #include "keypad_map.h"
+#include "key_names.h"
 
 extern const KeyDefinition_t TI81_LookupTable[];
 extern const uint32_t        TI81_LookupTable_Size;
@@ -113,21 +114,8 @@ void SimKeys_Handle(const SDL_Event *e)
 
 bool SimKeys_PressNamed(const char *name)
 {
-    static const struct { const char *name; Token_t token; } k_named[] = {
-        { "ENTER", TOKEN_ENTER }, { "CLEAR", TOKEN_CLEAR }, { "DEL", TOKEN_DEL },
-        { "INS", TOKEN_INS },     { "2nd", TOKEN_2ND },     { "ALPHA", TOKEN_ALPHA },
-        { "UP", TOKEN_UP },       { "DOWN", TOKEN_DOWN },   { "LEFT", TOKEN_LEFT },
-        { "RIGHT", TOKEN_RIGHT }, { "Y=", TOKEN_Y_EQUALS }, { "RANGE", TOKEN_RANGE },
-        { "ZOOM", TOKEN_ZOOM },   { "TRACE", TOKEN_TRACE }, { "GRAPH", TOKEN_GRAPH },
-        { "MATH", TOKEN_MATH },   { "MATRX", TOKEN_MATRX }, { "PRGM", TOKEN_PRGM },
-        { "VARS", TOKEN_VARS },   { "MODE", TOKEN_MODE },   { "SIN", TOKEN_SIN },
-        { "COS", TOKEN_COS },     { "TAN", TOKEN_TAN },     { "LOG", TOKEN_LOG },
-        { "LN", TOKEN_LN },       { "x^2", TOKEN_SQUARE },  { "x^-1", TOKEN_X_INV },
-        { "EE", TOKEN_EE },       { "X|T", TOKEN_X_T },     { "STO", TOKEN_STO },
-        { "(-)", TOKEN_NEG },
-    };
-    for (size_t i = 0; i < sizeof(k_named) / sizeof(k_named[0]); i++)
-        if (strcmp(k_named[i].name, name) == 0) { press(k_named[i].token); return true; }
+    uint8_t id = KeyNames_Find(name);
+    if (id != 0) { Process_Hardware_Key(id); return true; }
     if (name[0] != '\0' && name[1] == '\0') { handle_char(name[0]); return true; }
     return false;
 }

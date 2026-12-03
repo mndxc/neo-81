@@ -6,8 +6,8 @@
  * It walks a static routing table (k_route_table[]) and invokes the first
  * matching handler that returns true.
  *
- * Navigation helpers (hide_all_screens, menu_open/close, menu_insert_text,
- * tab_move) live here because they are called only from mode handler modules
+ * Navigation helpers (hide_all_screens, menu_open/close, menu_insert_text)
+ * live here because they are called only from mode handler modules
  * that already depend on this layer.
  */
 
@@ -222,19 +222,6 @@ void menu_insert_text(const char *ins, CalcMode_t *ret_mode)
         Update_Calculator_Display();
     }
     *ret_mode = MODE_NORMAL;
-}
-
-/* Moves the active tab in a multi-tab menu left or right.
- * Resets item cursor and scroll offset on tab change. */
-void tab_move(uint8_t *tab, uint8_t *cursor, uint8_t *scroll,
-                     uint8_t tab_count, bool left, void (*update)(void))
-{
-    if (left) {
-        if (*tab > 0) { (*tab)--; *cursor = 0; if (scroll) *scroll = 0; }
-    } else {
-        if (*tab < tab_count - 1) { (*tab)++; *cursor = 0; if (scroll) *scroll = 0; }
-    }
-    Platform_LvglLock(); update(); Platform_LvglUnlock();
 }
 
 /*---------------------------------------------------------------------------

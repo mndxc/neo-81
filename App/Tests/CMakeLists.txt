@@ -110,6 +110,35 @@ set(CORE_UI
     ${SRC}/expr_editor.c ${PRGM} ${APP}/HW/Keypad/keypad_map.c
     ${CMAKE_CURRENT_SOURCE_DIR}/core_ui_test_globals.c)
 
+# The whole calculator on the real LVGL, headless (ui_test.h): every portable
+# App source as the firmware builds it, with platform_test.c as the platform.
+set(LVGL_DIR ${APP}/../Middlewares/Third_Party/lvgl)
+file(GLOB_RECURSE LVGL_SOURCES ${LVGL_DIR}/src/*.c)
+add_library(lvgl_host STATIC ${LVGL_SOURCES})
+target_include_directories(lvgl_host PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/lvgl ${LVGL_DIR} ${LVGL_DIR}/..)
+target_compile_definitions(lvgl_host PUBLIC LV_CONF_INCLUDE_SIMPLE)
+neo81_sanitize(lvgl_host)
+
+file(GLOB APP_SOURCES ${SRC}/*.c)
+list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_f429.c)
+add_library(neo81_app STATIC ${APP_SOURCES}
+    ${APP}/HW/Keypad/keypad_map.c ${APP}/HW/Keypad/key_names.c
+    ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c
+    ${PLATFORM} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c)
+target_include_directories(neo81_app PUBLIC ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(neo81_app PRIVATE ${NEO81_WARNINGS})
+target_link_libraries(neo81_app PUBLIC lvgl_host unity m)
+if(COVERAGE)
+    target_compile_options(neo81_app PRIVATE --coverage)
+endif()
+neo81_sanitize(neo81_app)
+
+# neo81_ui_test(<name>): test_<name>.c against the whole calculator.
+function(neo81_ui_test name)
+    neo81_test(${name})
+    target_link_libraries(test_${name} PRIVATE neo81_app)
+endfunction()
+
 # --- Maths engine -----------------------------------------------------------
 neo81_test(calc_engine    SOURCES ${ENGINE})
 neo81_test(parse_eval     SOURCES ${ENGINE})
@@ -121,6 +150,7 @@ neo81_test(stat           HOST_TEST SOURCES ${SRC}/calc_stat.c ${ENGINE})
 # --- Expression buffer ------------------------------------------------------
 neo81_test(expr_util      HOST_TEST SOURCES ${SRC}/expr_util.c)
 neo81_test(expr_buffer    HOST_TEST SOURCES ${EXPR})
+neo81_test(calc_history   SOURCES ${SRC}/calc_history.c)
 
 # --- Persistence and programs -----------------------------------------------
 neo81_test(persist_roundtrip HOST_TEST SOURCES ${SRC}/persist.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE})
@@ -133,7 +163,7 @@ neo81_test(ui_menu_screen HOST_TEST SOURCES ${SRC}/ui_menu_screen.c ${SRC}/menu_
 neo81_test(normal_mode    HOST_TEST SOURCES ${CORE_UI})
 neo81_test(mode_topology  HOST_TEST SOURCES ${CORE_UI})
 neo81_test(graph_render   HOST_TEST SOURCES ${SRC}/graph.c ${SRC}/graph_draw.c ${PLATFORM} ${ENGINE})
-neo81_test(guidebook      HOST_TEST SOURCES ${CORE_UI})
+neo81_ui_test(guidebook)
 
 # --- Fuzzing ------------------------------------------------------------------
 neo81_fuzz(calc                   SOURCES ${ENGINE})

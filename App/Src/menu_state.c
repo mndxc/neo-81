@@ -29,23 +29,6 @@ void MenuState_MoveDown(MenuState_t *s, uint8_t total, uint8_t visible)
     }
 }
 
-void MenuState_PrevTab(MenuState_t *s, uint8_t tab_count)
-{
-    (void)tab_count;
-    if (s->tab > 0)
-        s->tab--;
-    s->cursor = 0;
-    s->scroll = 0;
-}
-
-void MenuState_NextTab(MenuState_t *s, uint8_t tab_count)
-{
-    if ((int)s->tab + 1 < (int)tab_count)
-        s->tab++;
-    s->cursor = 0;
-    s->scroll = 0;
-}
-
 int MenuState_DigitToIndex(Token_t t, uint8_t total)
 {
     int idx;

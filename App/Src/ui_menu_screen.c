@@ -203,13 +203,9 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
         if (d->on_tab_switch && d->left_mode) {
             d->on_tab_switch(ms->screen, d->left_mode);
         } else if (d->tab_count > 0) {
-            uint8_t next;
-            if (ms->active_tab > 0)
-                next = ms->active_tab - 1;
-            else if (d->wrap_tabs)
-                next = (uint8_t)(d->tab_count - 1);
-            else
-                return true;
+            /* Tabs wrap: [MATH][LEFT] is the PRB menu (guidebook p. 2-8). */
+            uint8_t next = (ms->active_tab > 0) ? (uint8_t)(ms->active_tab - 1)
+                                                : (uint8_t)(d->tab_count - 1);
             Platform_LvglLock(); MenuScreen_SetTab(ms, next); Platform_LvglUnlock();
         }
         return true;
@@ -218,13 +214,8 @@ bool MenuScreen_HandleToken(MenuScreen_t *ms, Token_t t)
         if (d->on_tab_switch && d->right_mode) {
             d->on_tab_switch(ms->screen, d->right_mode);
         } else if (d->tab_count > 0) {
-            uint8_t next;
-            if ((uint8_t)(ms->active_tab + 1) < d->tab_count)
-                next = (uint8_t)(ms->active_tab + 1);
-            else if (d->wrap_tabs)
-                next = 0;
-            else
-                return true;
+            uint8_t next = ((uint8_t)(ms->active_tab + 1) < d->tab_count)
+                         ? (uint8_t)(ms->active_tab + 1) : 0;
             Platform_LvglLock(); MenuScreen_SetTab(ms, next); Platform_LvglUnlock();
         }
         return true;

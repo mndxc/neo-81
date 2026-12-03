@@ -12,10 +12,9 @@
 void SimKeys_Handle(const SDL_Event *e);
 
 /**
- * Press one key by name, for scripts: a character that can be typed
- * ("7", "+", "A"), or a key name: ENTER CLEAR DEL INS 2nd ALPHA UP DOWN
- * LEFT RIGHT Y= RANGE ZOOM TRACE GRAPH MATH MATRX PRGM VARS MODE SIN COS
- * TAN LOG LN x^2 x^-1 EE X|T STO (-). False if the name is unknown.
+ * Press one key by name, for scripts: a key name from key_names.h ("ENTER",
+ * "2nd", "x^2"...) or one character that can be typed ("A" goes through
+ * ALPHA). False if it is neither.
  */
 bool SimKeys_PressNamed(const char *name);
 

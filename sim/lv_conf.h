@@ -18,7 +18,8 @@
 #undef  LV_ATTRIBUTE_LARGE_RAM_ARRAY
 #define LV_ATTRIBUTE_LARGE_RAM_ARRAY
 
-/* The SDL driver takes its 320×240 frame buffer from LVGL's heap as well: the
- * device's 128 KB plus room for that. */
+/* LVGL objects hold pointers, which are twice as wide on a 64-bit PC, and the
+ * SDL driver takes its frame buffer from the heap too: the device's 128 KB
+ * is not enough here. */
 #undef  LV_MEM_SIZE
 #define LV_MEM_SIZE (512U * 1024U)

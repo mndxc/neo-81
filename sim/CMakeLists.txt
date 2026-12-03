@@ -35,6 +35,7 @@ add_executable(neo81-sim
     main.c platform_sim.c sim_keys.c
     ${APP_SOURCES}
     ${ROOT}/App/HW/Keypad/keypad_map.c
+    ${ROOT}/App/HW/Keypad/key_names.c
     ${ROOT}/App/Fonts/jetbrains_mono_24.c
     ${ROOT}/App/Fonts/jetbrains_mono_20.c)
 target_include_directories(neo81-sim PRIVATE ${ROOT}/App/Inc ${ROOT}/App/HW/Keypad)

@@ -457,7 +457,7 @@ void ui_refresh_display(void)
     int expr_rows = (expr_len == 0) ? 1 : (expr_len + cpr - 1) / cpr;
 
     int cnt = (int)CalcHistory_GetCount();
-    int num_entries = (cnt < HISTORY_LINE_COUNT) ? cnt : HISTORY_LINE_COUNT;
+    int num_entries = (int)CalcHistory_GetScreenCount();   /* ≤ cnt and ≤ HISTORY_LINE_COUNT */
 
     int total_history_lines = 0;
     for (int d = 0; d < num_entries; d++) {

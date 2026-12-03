@@ -170,7 +170,6 @@ static const MenuScreenDesc_t s_desc = {
     .tab_names      = NULL,
     .tab_x          = NULL,
     .default_tab    = 0,
-    .wrap_tabs      = false,
     .title          = "ZOOM",
     .tabs           = &s_tab,
     .left_mode      = 0,

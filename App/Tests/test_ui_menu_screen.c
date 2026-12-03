@@ -85,7 +85,6 @@ static const MenuScreenDesc_t s5_desc = {
     .tab_names   = NULL,
     .tab_x       = NULL,
     .default_tab = 0,
-    .wrap_tabs   = false,
     .title       = "TEST",
     .tabs        = s5_tabs,
     .left_mode   = 0,
@@ -110,7 +109,6 @@ static const MenuScreenDesc_t s10_desc = {
     .tab_names   = NULL,
     .tab_x       = NULL,
     .default_tab = 0,
-    .wrap_tabs   = false,
     .title       = NULL,
     .tabs        = s10_tabs,
     .left_mode   = 0,
@@ -121,7 +119,7 @@ static const MenuScreenDesc_t s10_desc = {
 };
 
 /* -------------------------------------------------------------------------- */
-/* Fixtures — 3-tab within-menu menu (wrap and no-wrap variants)              */
+/* Fixtures — 3-tab within-menu menu (tabs wrap at both ends)                 */
 /* -------------------------------------------------------------------------- */
 
 static const char * const tab0_labels[3] = {"1:X","2:Y","3:Z"};
@@ -136,12 +134,11 @@ static const MenuTabDesc_t mt_tabs[3] = {
     { 4, tab2_labels, NULL, cb_select },
 };
 
-static const MenuScreenDesc_t mt_desc_wrap = {
+static const MenuScreenDesc_t mt_desc = {
     .tab_count     = 3,
     .tab_names     = mt_tab_names,
     .tab_x         = mt_tab_x,
     .default_tab   = 0,
-    .wrap_tabs     = true,
     .title         = NULL,
     .tabs          = mt_tabs,
     .left_mode     = 0,
@@ -151,20 +148,6 @@ static const MenuScreenDesc_t mt_desc_wrap = {
     .on_extra      = NULL,
 };
 
-static const MenuScreenDesc_t mt_desc_nowrap = {
-    .tab_count     = 3,
-    .tab_names     = mt_tab_names,
-    .tab_x         = mt_tab_x,
-    .default_tab   = 0,
-    .wrap_tabs     = false,
-    .title         = NULL,
-    .tabs          = mt_tabs,
-    .left_mode     = 0,
-    .right_mode    = 0,
-    .on_cancel     = cb_cancel,
-    .on_tab_switch = NULL,
-    .on_extra      = NULL,
-};
 
 /* -------------------------------------------------------------------------- */
 /* Fixtures — sibling-mode menu (CTL/I/O/EXEC pattern)                        */
@@ -184,7 +167,6 @@ static const MenuScreenDesc_t sib_desc = {
     .tab_names     = sib_tab_names,
     .tab_x         = sib_tab_x,
     .default_tab   = 0,
-    .wrap_tabs     = false,
     .title         = NULL,
     .tabs          = sib_tabs_ctl,
     .left_mode     = (CalcMode_t)99,   /* sentinel: not MODE_NORMAL */
@@ -288,7 +270,7 @@ static void test_up_down_scroll(void)
 static void test_tab_wrap(void)
 {
     MenuScreen_t ms;
-    ms_init(&ms, &mt_desc_wrap);
+    ms_init(&ms, &mt_desc);
 
     /* Initial tab = 0 */
     TEST_ASSERT_EQUAL_INT_MESSAGE(0, ms.active_tab, "Initial active_tab=0");
@@ -312,31 +294,6 @@ static void test_tab_wrap(void)
     /* LEFT advances backward */
     MenuScreen_HandleToken(&ms, TOKEN_LEFT);
     TEST_ASSERT_EQUAL_INT_MESSAGE(1, ms.active_tab, "LEFT: tab 2->1");
-}
-
-/* -------------------------------------------------------------------------- */
-/* Group 4: LEFT/RIGHT without wrap — boundary behaviour                       */
-/* -------------------------------------------------------------------------- */
-
-static void test_tab_nowrap(void)
-{
-    MenuScreen_t ms;
-    ms_init(&ms, &mt_desc_nowrap);
-
-    /* LEFT at tab 0 — stays at 0, but still returns true (consumes token) */
-    bool ret = MenuScreen_HandleToken(&ms, TOKEN_LEFT);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, ms.active_tab, "LEFT no-wrap at 0: tab stays 0");
-    TEST_ASSERT_TRUE_MESSAGE(ret, "LEFT no-wrap: returns true");
-
-    /* RIGHT to last tab */
-    MenuScreen_HandleToken(&ms, TOKEN_RIGHT);
-    MenuScreen_HandleToken(&ms, TOKEN_RIGHT);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, ms.active_tab, "After 2 RIGHTs: tab=2");
-
-    /* RIGHT at last tab — stays at 2, returns true */
-    ret = MenuScreen_HandleToken(&ms, TOKEN_RIGHT);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, ms.active_tab, "RIGHT no-wrap at last: tab stays 2");
-    TEST_ASSERT_TRUE_MESSAGE(ret, "RIGHT no-wrap at last: returns true");
 }
 
 /* -------------------------------------------------------------------------- */
@@ -456,7 +413,7 @@ static void test_enter_select(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(2, g_select_idx, "ENTER with cursor=2: idx=2");
 
     /* After SetTab cursor resets */
-    ms_init(&ms, &mt_desc_wrap);
+    ms_init(&ms, &mt_desc);
     MenuScreen_HandleToken(&ms, TOKEN_DOWN);
     MenuScreen_HandleToken(&ms, TOKEN_RIGHT);   /* SetTab resets cursor */
     reset_callbacks();
@@ -525,7 +482,7 @@ static void test_default_extra(void)
 static void test_reset_and_show(void)
 {
     MenuScreen_t ms;
-    ms_init(&ms, &mt_desc_wrap);
+    ms_init(&ms, &mt_desc);
 
     /* Navigate away from default */
     MenuScreen_HandleToken(&ms, TOKEN_RIGHT);
@@ -554,7 +511,6 @@ int main(void)
     RUN_TEST(test_digit_shortcuts);
     RUN_TEST(test_up_down_scroll);
     RUN_TEST(test_tab_wrap);
-    RUN_TEST(test_tab_nowrap);
     RUN_TEST(test_clear);
     RUN_TEST(test_unknown_token);
     RUN_TEST(test_on_extra);

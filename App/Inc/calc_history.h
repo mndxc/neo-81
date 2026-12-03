@@ -44,8 +44,9 @@ void CalcHistory_Commit(const char *expression, const char *result,
                         bool has_matrix, uint8_t ring_idx,
                         uint8_t ring_gen, uint8_t rows_cache);
 
-/** Reset history_count to 0 (ClrHome behaviour). */
-void CalcHistory_Clear(void);
+/** Blank the home screen (CLEAR, ClrHome). The entries stay for ENTRY and
+ *  recall: the TI-81 keeps the last entry after the screen is cleared. */
+void CalcHistory_ClearScreen(void);
 
 /* ---- Recall navigation --------------------------------------------------- */
 /** Increment recall offset toward older entries (bounds-checked internally). */
@@ -54,7 +55,11 @@ void CalcHistory_RecallUp(void);
 void CalcHistory_RecallDown(void);
 
 /* ---- Getters ------------------------------------------------------------- */
+/** Commits so far, as a ring position: the newest entry is
+ *  (count - 1) % HISTORY_LINE_COUNT. 0 only before the first commit. */
 uint8_t               CalcHistory_GetCount(void);
+/** How many of the newest entries the home screen shows (0 after CLEAR). */
+uint8_t               CalcHistory_GetScreenCount(void);
 int8_t                CalcHistory_GetRecallOffset(void);
 void                  CalcHistory_ResetRecallOffset(void);
 /** Return a read-only pointer to the entry at slot @p idx. */

@@ -45,10 +45,6 @@ CalcMode_t menu_close(Token_t menu_token);
 void       menu_open(Token_t menu_token, CalcMode_t return_to);
 void       menu_insert_text(const char *ins, CalcMode_t *ret_mode);
 
-/* Tab/scroll navigation */
-void tab_move(uint8_t *tab, uint8_t *cursor, uint8_t *scroll,
-              uint8_t tab_count, bool left, void (*update)(void));
-
 /* Cursor rendering — shared across all expression-editor screens */
 void cursor_box_create(lv_obj_t *parent, bool start_hidden,
                        lv_obj_t **out_box, lv_obj_t **out_inner);

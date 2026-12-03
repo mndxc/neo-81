@@ -41,9 +41,9 @@ exits. `--headless` does the same without a window (CI uses it):
 ./build-sim/neo81-sim --headless --keys "2nd x^2 2 ENTER" --shot root2.bmp
 ```
 
-Key names: any single typeable character, or `ENTER CLEAR DEL INS 2nd ALPHA
-UP DOWN LEFT RIGHT Y= RANGE ZOOM TRACE GRAPH MATH MATRX PRGM VARS MODE SIN
-COS TAN LOG LN x^2 x^-1 EE X|T STO (-)`. `screenshots.sh` makes the images
+Key names are the labels on the keys, as in `App/HW/Keypad/key_names.h`
+(`ENTER CLEAR 2nd ALPHA x^2 x^-1 (-) Y= X|T`...), which the tests use too;
+any single typeable character also works (`A` goes through ALPHA). `screenshots.sh` makes the images
 above this way.
 
 ## How it fits

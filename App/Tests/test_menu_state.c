@@ -107,46 +107,6 @@ static void test_move_down(void)
 }
 
 /* -------------------------------------------------------------------------- */
-/* Group 3: MenuState_PrevTab / MenuState_NextTab                              */
-/* -------------------------------------------------------------------------- */
-
-/* Invariants:
- *   - Any tab switch (prev or next) resets cursor and scroll to 0 regardless of prior state.
- *   - Tab clamps at 0 (PrevTab) and num_tabs-1 (NextTab) — does not wrap.
- *   - NOT tested: num_tabs=0, tabs with differing visible-window sizes.                   */
-static void test_tab_move(void)
-{
-
-    MenuState_t s;
-    s.tab = 2; s.cursor = 3; s.scroll = 1; s.return_mode = MODE_NORMAL;
-
-    /* PrevTab: tab decrements, cursor/scroll reset */
-    MenuState_PrevTab(&s, 5);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(1, s.tab, "PrevTab: tab--");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "PrevTab: cursor reset");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "PrevTab: scroll reset");
-
-    /* PrevTab at tab 0: stops at 0 */
-    s.tab = 0; s.cursor = 2; s.scroll = 1;
-    MenuState_PrevTab(&s, 5);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.tab, "PrevTab at 0: tab stays 0");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "PrevTab at 0: cursor reset");
-
-    /* NextTab: tab increments, cursor/scroll reset */
-    s.tab = 1; s.cursor = 3; s.scroll = 2;
-    MenuState_NextTab(&s, 5);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(2, s.tab, "NextTab: tab++");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "NextTab: cursor reset");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.scroll, "NextTab: scroll reset");
-
-    /* NextTab at last tab: stops */
-    s.tab = 4; s.cursor = 1; s.scroll = 0;
-    MenuState_NextTab(&s, 5);
-    TEST_ASSERT_EQUAL_INT_MESSAGE(4, s.tab, "NextTab at last: tab stays");
-    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s.cursor, "NextTab at last: cursor reset");
-}
-
-/* -------------------------------------------------------------------------- */
 /* Group 4: MenuState_DigitToIndex                                             */
 /* -------------------------------------------------------------------------- */
 
@@ -217,7 +177,6 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_move_up);
     RUN_TEST(test_move_down);
-    RUN_TEST(test_tab_move);
     RUN_TEST(test_digit_to_index);
     RUN_TEST(test_absolute_index);
     return UNITY_END();

@@ -1,0 +1,28 @@
+/**
+ * @file    ui_test.h
+ * @brief   Drive the whole calculator from a test: the real UI on the real
+ *          LVGL, drawing to a headless 320 × 240 display.
+ *
+ * Every App/Src module is linked as the firmware builds it; only the
+ * platform (platform_test.c) differs. Keys go in through the keypad's own
+ * entry point, Process_Hardware_Key(), and every key is followed by an LVGL
+ * refresh, so the drawing code runs too (and under the sanitizers in CI).
+ */
+#ifndef UI_TEST_H
+#define UI_TEST_H
+
+#include "app_common.h"
+
+/** A fresh calculator: boots the UI on first use, then QUIT, RESET all memory, CLEAR. */
+void UiTest_Start(void);
+
+/** Press space-separated keys by name (key_names.h): "2nd x^2 1 6 ENTER". */
+void UiTest_Press(const char *keys);
+
+/** The result line of the newest entry on the home screen ("" when the screen is clear). */
+const char *UiTest_LastResult(void);
+
+/** The mode the calculator is in (which screen or menu has the keys). */
+CalcMode_t UiTest_Mode(void);
+
+#endif /* UI_TEST_H */

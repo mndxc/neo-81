@@ -179,7 +179,6 @@ static const MenuScreenDesc_t s_desc = {
     .tab_names      = stat_tab_names,
     .tab_x          = s_tab_x,
     .default_tab    = 0,
-    .wrap_tabs      = false,
     .title          = NULL,
     .tabs           = s_tabs,
     .left_mode      = 0,

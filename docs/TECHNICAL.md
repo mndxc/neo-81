@@ -19,7 +19,7 @@ App/                            ← Custom application code (never touched by Cu
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
     crc32.c                     CRC-32 for saved data
     platform_f429.c             platform.h for the F429 Discovery: FreeRTOS queue and mutex, FLASH sectors 11/12, SDRAM graph frames
-    calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/Clear/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
+    calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
     graph.c                     Graph canvas, axes, tick marks, curve renderer, STAT plot renderers, Graph_HandleKey() graph-mode key dispatcher
@@ -117,6 +117,7 @@ App/                            ← Custom application code (never touched by Cu
       keypad.c                  Matrix scan driver, FreeRTOS scan task, arrow auto-repeat
       keypad.h                  Key ID enum and scan function prototype
       keypad_map.c              Hardware key to token lookup table
+      key_names.c               Keys by their printed name ("2nd", "x^2", "ENTER"), for the tests and the simulator
       keypad_map.h              Token_t enum and lookup table declaration
   Display/
     lv_conf.h                   LVGL configuration
@@ -193,7 +194,7 @@ Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
 To avoid monolithic growth in `calculator_core.c`, complex sub-menus and distinct feature screens (e.g., Matrix Editor, Program Editor) should be extracted into their own modules within `App/Src/`.
 
 1. **Standalone Modules:** Create isolated `ui_<feature>.c/.h` pairs containing the mode-specific LVGL initialization, display updates, and token handling loops (e.g., `ui_matrix.c`).
-2. **Shared UI Context:** Include `calc_internal.h` in these modules to access global calculator state (`current_mode`, `ans`, `insert_mode`, `cursor_visible`) and cross-module UI functions (`screen_create`, `Platform_LvglLock`, `tab_move`, `menu_insert_text`).
+2. **Shared UI Context:** Include `calc_internal.h` in these modules to access global calculator state (`current_mode`, `ans`, `insert_mode`, `cursor_visible`) and cross-module UI functions (`screen_create`, `Platform_LvglLock`, `menu_insert_text`).
 3. **Core Integration:** In `calculator_core.c`, remove mode-specific logic. Initialize the extracted screen once in `StartCalcCoreTask` (e.g., `ui_init_matrix_screen()`), and delegate mode-specific token handling to the public handlers defined in `ui_<feature>.h`.
 
 > [!NOTE]
@@ -389,7 +390,6 @@ Navigation helpers (all static in `calculator_core.c`):
 - `nav_to(target)` — single entry point for all graph screen transitions; acquires lock internally
 - `menu_open(token, return_to)` — opens MATH/TEST/MATRIX with correct return mode
 - `menu_close(token)` — closes a menu, restores the calling screen, returns the restored mode
-- `tab_move(tab, cursor, scroll, count, left, update)` — shared tab-switching logic for MATH and MATRIX
 
 ### Modifier key behaviour
 

@@ -22,7 +22,8 @@ infinite loop is a failure, not a hung CI job.
 
 | Suite | What it covers |
 |---|---|
-| `guidebook` | The TI-81 Guidebook's worked examples, pressed key by key through the real keypad map and key handlers. The result line must match the book character for character. |
+| `guidebook` | The TI-81 Guidebook's worked examples, pressed key by key on the whole calculator (below). The result line must match the book character for character. |
+| `calc_history` | The history ring: the screen-only CLEAR, and a thousand commits without emptying |
 | `calc_engine` | Tokenizer, order of evaluation, RPN evaluator, number formatting (10 digits, Sci, Eng, Fix), range and error rules, matrices, property checks (sin² + cos² = 1 over random angles) |
 | `parse_eval` | The parse-once / evaluate-many API used by graphing, against `Calc_Evaluate` |
 | `error_codes` | `ERROR nn` strings and the cursor offset of syntax errors |
@@ -40,12 +41,35 @@ infinite loop is a failure, not a hung CI job.
 `App/Tests/test_guidebook.c` holds a table of the guidebook's examples:
 
 ```c
-{ "2-2", "2nd x^-1 (-) 1 . 2 ENTER", "1.2", false },
+{ "2-8", "4 MATH LEFT 2 3 ENTER", "24" },
 ```
 
 page, keys as the book prints them, the result it shows. Adding an example is
-one line. Examples that open a menu are marked `needs_menu` and reported as
-ignored until the menu logic runs on the host (ROADMAP refactor step 5).
+one line.
+
+### The whole calculator on the host
+
+`ui_test.h` runs the firmware's UI exactly as the board does: every
+`App/Src` module except the two that touch the board, on the real LVGL,
+drawing into a headless 320 × 240 display. Only the platform differs
+(`platform_test.c`: storage in RAM, a token queue the harness drains).
+
+```c
+UiTest_Start();                              /* a fresh calculator: QUIT, RESET, CLEAR */
+UiTest_Press("MATH RIGHT 2 (-) 2 3 . 4 5 ENTER");
+TEST_ASSERT_EQUAL_STRING("-23", UiTest_LastResult());
+```
+
+Keys are named as printed on the calculator (`App/HW/Keypad/key_names.h`,
+shared with the [simulator](../sim/README.md)) and go in through
+`Process_Hardware_Key()`, so 2nd and ALPHA resolve as on the device. Every
+key is followed by an LVGL refresh, so the drawing code runs too: under the
+sanitizers in CI, an out-of-bounds write in a screen is a failing test. A
+suite built this way is `neo81_ui_test(<name>)` in `App/Tests/CMakeLists.txt`.
+
+LVGL's heap is larger here than on the device (512 KB, not 128 KB): its
+objects hold pointers, which are twice as wide on a 64-bit PC. The host
+cannot check the device's heap budget; the hardware checklist does.
 
 ### Adding a test
 

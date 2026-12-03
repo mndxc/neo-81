@@ -54,7 +54,6 @@ static const MenuScreenDesc_t s_io_desc = {
     .tab_names      = s_tab_names,
     .tab_x          = s_tab_x,
     .default_tab    = 1,
-    .wrap_tabs      = false,
     .title          = NULL,
     .tabs           = s_io_tabs,
     .left_mode      = MODE_PRGM_CTL_MENU,

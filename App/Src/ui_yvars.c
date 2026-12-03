@@ -223,7 +223,6 @@ static const MenuScreenDesc_t s_desc = {
     .tab_names      = yvars_tab_names,
     .tab_x          = yvars_tab_x,
     .default_tab    = 1,            /* Y is the default tab per guidebook p. 3-19 */
-    .wrap_tabs      = true,
     .title          = NULL,
     .tabs           = s_tabs,
     .left_mode      = 0,
