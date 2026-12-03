@@ -50,6 +50,7 @@
 #include "platform.h"
 #include <assert.h>
 #include <inttypes.h>
+#include "ui_brightness.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -414,6 +415,9 @@ static const ModeRegistration_t k_route_table[] = {
  */
 void Dispatch_Token(Token_t t)
 {
+    /* [2nd][UP]/[DOWN] work on every screen (guidebook p. 1-5); any other
+     * key also hides the brightness level, then routes as usual. */
+    if (Brightness_HandleKey(t)) return;
     for (size_t i = 0; i < ARRAY_SIZE(k_route_table); i++) {
         const ModeRegistration_t *e     = &k_route_table[i];
         bool                      fires = e->pred ? e->pred(t) : (Calc_GetMode() == e->mode);
@@ -570,6 +574,7 @@ void App_UiInit(void)
     Yvars_Init();
     Reset_Init();
     Error_Init();
+    Brightness_Init();
     PrgmUi_Init();
     Zoom_UpdateDisplay();
     UiMode_UpdateDisplay();
@@ -590,6 +595,7 @@ void App_UiInit(void)
 
     UiDisplay_Refresh();
 
+    Brightness_Set(BRIGHTNESS_DEFAULT); /* replaced by the saved level, if any */
     {
         const PersistBlock_t *saved = Persist_Load();
         if (saved != NULL) {

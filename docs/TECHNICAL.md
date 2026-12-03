@@ -59,6 +59,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_vars.c                   VARS menu UI — 5-tab (XY/Σ/LR/DIM/RNG) value-insert menu (extracted module; MenuState_t proof-of-concept)
     ui_yvars.c                  Y-VARS menu UI — 3-tab (Y/ON/OFF) equation-reference insert and enable/disable menu (extracted module)
     ui_param_yeq.c              Parametric Y= editor screen (X₁t/Y₁t … X₃t/Y₃t; extracted module)
+    ui_brightness.c             [2nd][UP]/[2nd][DOWN] screen brightness: level 0–9, the upper-right digit, saved in persist
     ui_reset.c                  RESET confirmation screen (2nd++) — memory usage display, 1:No / 2:Reset handler
     ui_error.c                  TI-81 error overlay screen — shows "ERROR nn type" title, 1:Goto Error / 2:Quit; Goto Error restores expression with cursor at fault offset
   Inc/
@@ -107,6 +108,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_vars.h                   VARS menu UI interface (MenuState_t, handler protos)
     ui_yvars.h                  Y-VARS menu UI interface (YVarsMenuState_t, handler protos)
     ui_param_yeq.h              Parametric Y= editor interface (ParamYeq_Init, handler)
+    ui_brightness.h             Brightness_Get/Set/HandleKey, BRIGHTNESS_DEFAULT
     ui_reset.h                  RESET screen interface (Reset_MenuOpen, Reset_HideScreen, Reset_HandleKey)
     ui_error.h                  Error overlay interface (Error_Open, Error_HideScreen, Error_HandleKey)
     ui_shared.h                 Lightweight shared UI constants used by modules outside the calc super-module
@@ -121,6 +123,8 @@ App/                            ← Custom application code (never touched by Cu
       board_boot.c/h            Chip setup CubeMX leaves to firmware: RAM sections, D-cache, REV_ID, LSE, CRS
       rev_policy.c/h            What the silicon revision changes (LSEDRV, CRS sync source); pure
     Display/
+      backlight.c/h             AW9364 backlight on PD12: on after the first frame, level 0–9, off
+      backlight_seq.c/h         The pulse-count sequence (≥ 4 edges, timed lows) and the level → edges table; pure
       lcd.c/h                   The panel over the FMC: reset, ID check, init, flush, Sleep In/Out
       lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
     Keypad/

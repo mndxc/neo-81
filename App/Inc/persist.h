@@ -3,9 +3,9 @@
  * @brief   Persistent FLASH storage for calculator state.
  *
  * Saves/loads variables A-Z, ANS, MODE settings, graph equations, RANGE
- * parameters, ZOOM factors, matrices, parametric equations, and STAT data
- * to STM32F429 FLASH sector 11 (0x080E0000, 128 KB).  State survives
- * power-off.  Save is triggered by 2nd+ON.
+ * parameters, ZOOM factors, matrices, parametric equations, STAT data and
+ * the screen brightness to PLATFORM_STORE_STATE.  State survives power-off.
+ * Save is triggered by 2nd+ON.
  *
  * FLASH mechanics and state packaging both live in persist.c.
  * The public entry points are Persist_BuildBlock / Persist_ApplyBlock.
@@ -108,7 +108,8 @@ typedef struct {
 typedef struct {
     uint8_t committed[8]; /* MODE screen rows 0–7 */
     uint8_t grid_on;
-    uint8_t _pad[3]; /* word alignment */
+    uint8_t brightness; /* level + 1 (1–10); 0 = not saved (older block, RESET): the default */
+    uint8_t _pad[2];    /* word alignment */
 } ModePersist_t;
 
 /*---------------------------------------------------------------------------

@@ -60,6 +60,10 @@ void Platform_Delay(uint32_t ms);
 /** 2nd+ON, after the state is saved: turn off and return when ON is pressed. */
 void Platform_PowerOff(void);
 
+/** Screen brightness, 0 (dimmest) to 9 (brightest): the main board's
+ *  backlight. Called at start-up with the saved level, and on each step. */
+void Platform_SetBrightness(uint8_t level);
+
 /*---------------------------------------------------------------------------
  * Memory
  *--------------------------------------------------------------------------*/

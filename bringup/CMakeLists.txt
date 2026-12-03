@@ -32,7 +32,7 @@ set(APP_SOURCES
   src/bq25895.c
   src/bq25895_regs.c
   src/backlight.c
-  src/backlight_seq.c
+  ../App/HW/Display/backlight_seq.c
   src/lcd.c
   ../App/HW/Display/lcd_logic.c
   src/keypad.c

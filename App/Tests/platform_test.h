@@ -17,4 +17,7 @@ void PlatformTest_Reset(void);
 /** How many times Platform_PowerOff() was called. */
 int PlatformTest_PowerOffCount(void);
 
+/** The last level passed to Platform_SetBrightness(), or -1 if never called. */
+int PlatformTest_Brightness(void);
+
 #endif /* PLATFORM_TEST_H */

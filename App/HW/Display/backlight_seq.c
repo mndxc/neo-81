@@ -6,6 +6,14 @@ bool bl_edges_valid(int edges)
     return edges >= BL_EDGES_MIN && edges <= BL_EDGES_MAX;
 }
 
+int bl_level_edges(int level)
+{
+    static const int8_t edges[BL_LEVELS] = {16, 15, 14, 13, 12, 11, 10, 8, 6, 4};
+    if (level < 0) level = 0;
+    if (level >= BL_LEVELS) level = BL_LEVELS - 1;
+    return edges[level];
+}
+
 bool bl_set_from_off(const bl_io_t *io, int edges)
 {
     if (!bl_edges_valid(edges)) return false;
@@ -35,6 +43,6 @@ uint32_t bl_total_ma_x100(int edges, bool worst)
 {
     if (edges < 1 || edges > 16) return 0;
     uint32_t per_ch_x100 = 2000u - 125u * (uint32_t)(edges - 1);   /* mA × 100 */
-    uint32_t total = 4u * per_ch_x100;
+    uint32_t total       = 4u * per_ch_x100;
     return worst ? (total * 1175u + 500u) / 1000u : total;
 }

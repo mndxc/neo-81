@@ -62,7 +62,7 @@ The project follows a layered architecture to maximize host-testability.
 graph TD
     subgraph "Hardware Layer"
         HW_B["board_boot.c + rev_policy.c (chip setup)"]
-        HW_D["lv_port_disp.c + lcd.c + lcd_logic.c (panel over the FMC)"]
+        HW_D["lv_port_disp.c + lcd.c + lcd_logic.c (panel over the FMC) + backlight.c"]
         PF["platform_h743.c (implements platform.h)"]
     end
 
@@ -80,7 +80,7 @@ graph TD
 
     subgraph "UI Logic (LVGL: device and simulator)"
         CC["calculator_core.c (Dispatcher)"]
-        GUI["graph_ui.c / graph_ui_range.c / ui_graph_zoom.c / ui_param_yeq.c / ui_matrix.c / ui_math_menu.c / ui_prgm.c (+ ui_prgm_ctl.c / ui_prgm_io.c / ui_prgm_exec.c / ui_prgm_mode.c) / ui_stat.c / ui_stat_edit.c / ui_draw.c / ui_vars.c / ui_yvars.c / ui_mode.c / ui_reset.c / ui_menu_screen.c / ui_input.c / ui_error.c"]
+        GUI["graph_ui.c / graph_ui_range.c / ui_graph_zoom.c / ui_param_yeq.c / ui_matrix.c / ui_math_menu.c / ui_prgm.c (+ ui_prgm_ctl.c / ui_prgm_io.c / ui_prgm_exec.c / ui_prgm_mode.c) / ui_stat.c / ui_stat_edit.c / ui_draw.c / ui_vars.c / ui_yvars.c / ui_mode.c / ui_reset.c / ui_brightness.c / ui_menu_screen.c / ui_input.c / ui_error.c"]
         G["graph.c + graph_draw.c (Renderer + Draw Layer + Graph_HandleKey dispatcher)"]
     end
 

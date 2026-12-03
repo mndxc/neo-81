@@ -105,6 +105,8 @@ typedef enum {
     /* System */
     TOKEN_QUIET,    /* 2nd + MODE     */
     TOKEN_RESET,
+    TOKEN_BRIGHT_UP,   /* 2nd + UP: the TI-81's contrast key (DEVIATIONS) */
+    TOKEN_BRIGHT_DOWN, /* 2nd + DOWN */
 
     /* Navigation */
     TOKEN_UP,

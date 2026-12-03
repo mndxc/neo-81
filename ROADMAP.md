@@ -74,8 +74,8 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 
 0. [x] **Skeleton** (2026-12-03): `Neo81-H743.ioc` at the root generating into `Core/` (`h743/generate.sh sync`), the F429 files retired, CMSIS-RTOS v2, `platform_h743.c`, the two-bank linker script `STM32H743VG_neo81.ld` (LVGL in bank 2, built `-Os`), RAM split over DTCM / AXI / D2, D-cache on (no DMA anywhere), REV_ID → LSEDRV and CRS source, LSE started without waiting (`App/HW/Board/`). CI builds Debug and Release.
 1. [x] **Display** (2026-12-03): `App/HW/Display/lcd.c` over `lcd_logic.c` (FMC values, init table, ID check, landscape rotation in native scan order; host-tested, shared with bring-up). CPU writes, no DMA and no TE sync yet (TECHNICAL "Display"). At first light: pick `LCD_ROTATION`, check BGR and INVON.
-2. [ ] Backlight, then the `[2nd][UP]` / `[2nd][DOWN]` level
-3. [ ] Keypad (10 × 5 + ON on PA0)
+2. [x] **Backlight** (2026-12-03): `App/HW/Display/backlight.c` over `backlight_seq.c` (shared with bring-up); on after the first real frame. `[2nd][UP]`/`[2nd][DOWN]` step a 0–9 level (`ui_brightness.c`), shown upper right, saved in the persist block, default on RESET (DEVIATIONS). Holding the key waits for step 3's auto-repeat.
+3. [ ] Keypad (10 × 5 + ON on PA0); its auto-repeat must repeat `[2nd][UP]`/`[DOWN]` as a brightness step (guidebook p. 1-5 "press and hold"), not as a plain arrow
 4. [ ] Storage on the W25Q128 (decided 2026-12-03: IC_GUIDE §5's rotating slots, not internal flash sectors)
 5. [ ] Charger
 6. [ ] Pi power and USART2

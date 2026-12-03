@@ -94,4 +94,7 @@ void Platform_PowerOff(void)
            k_store_file[PLATFORM_STORE_STATE], k_store_file[PLATFORM_STORE_PROGRAMS]);
 }
 
+/* The simulator has no backlight: the level shows only in the indicator. */
+void Platform_SetBrightness(uint8_t level) { (void)level; }
+
 uint16_t *Platform_GraphFrame(PlatformFrame_t frame) { return s_graph[frame]; }

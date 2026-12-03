@@ -9,6 +9,7 @@
 
 #include "platform.h"
 #include "app_init.h"
+#include "backlight.h"
 #include "graph.h"
 #include <string.h>
 
@@ -71,6 +72,11 @@ void Platform_Delay(uint32_t ms)
 void Platform_PowerOff(void)
 {
     Power_DisplayBlankAndMessage();
+}
+
+void Platform_SetBrightness(uint8_t level)
+{
+    Backlight_SetLevel(level);
 }
 
 /*---------------------------------------------------------------------------

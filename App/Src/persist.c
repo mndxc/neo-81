@@ -10,6 +10,7 @@
  */
 
 #include "persist.h"
+#include "ui_brightness.h"
 #include "crc32.h"
 #include "platform.h"
 #include <string.h>
@@ -205,6 +206,7 @@ void Persist_BuildBlock(PersistBlock_t *out)
     out->mode_ver   = MODE_PERSIST_VERSION;
 
     UiMode_GetCommittedArray(out->mode.committed, MODE_ROW_COUNT);
+    out->mode.brightness = (uint8_t)(Brightness_Get() + 1u);
     build_graph_state(out);
     build_matrix_state(out);
     build_stat_state(out);
@@ -226,6 +228,10 @@ void Persist_ApplyBlock(const PersistBlock_t *block)
     CalcState_Get()->notation     = (uint8_t)(block->mode.committed[0]);
     CalcState_Get()->decimal_mode = (uint8_t)(block->mode.committed[1]);
     CalcState_Get()->degrees      = block->mode.committed[2] == 1;
+
+    /* RESET sets the contrast to its default (guidebook p. 1-28). */
+    uint8_t b = block->mode.brightness;
+    Brightness_Set(b >= 1u && b <= BRIGHTNESS_LEVELS ? (uint8_t)(b - 1u) : BRIGHTNESS_DEFAULT);
 
     apply_graph_state(block);
     apply_matrix_state(block);
@@ -269,6 +275,7 @@ void Persist_Reset(void)
      * – CalcState_Get()->vars[27] = 0  → A–Z, θ all zero
      * – ans = 0
      * – mode_committed[8] = 0  → all row-0: Normal/Float/Radian/Function/Connected/Sequential/GridOff/Rect
+     * – mode.brightness = 0     → the default brightness
      * – matrix_data = 0        → all matrix elements zero
      * – equations/param_x/y = "" (null-terminated by memset)
      * – stat_list_len = 0      → stat data cleared */

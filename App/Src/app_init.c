@@ -7,10 +7,15 @@
  * heap in DTCM):
  *   defaultTask  (CubeMX, 4096 words)  LVGL init, then lv_timer_handler()
  *   calcCore     (2048 words)          Dispatch_Token() for each queued token
+ *
+ * Start-up order for the screen: panel init and a black frame (Lcd_Init),
+ * the calculator builds its screens and restores the saved brightness, the
+ * first real frame is drawn, then the backlight comes on.
  */
 
 #include "app_init.h"
 #include "app_common.h"
+#include "backlight.h"
 #include "board_boot.h"
 #include "lcd.h"
 #include "lv_port_disp.h"
@@ -31,6 +36,10 @@ SemaphoreHandle_t  xLVGL_Ready;
 
 static osThreadId_t calcTaskHandle;
 
+/* Set by the calculator task once its screens exist: the next frame drawn
+ * is a real one, and the backlight may come on. */
+static volatile bool s_ui_built;
+
 /* The FreeRTOS heap, in DTCM (configAPPLICATION_ALLOCATED_HEAP). */
 uint8_t ucHeap[configTOTAL_HEAP_SIZE] __attribute__((section(".dtcm")));
 
@@ -42,6 +51,7 @@ void StartCalcCoreTask(void *argument)
     (void)argument;
     xSemaphoreTake(xLVGL_Ready, portMAX_DELAY);
     App_UiInit();
+    s_ui_built = true;
     Token_t token;
     for (;;) {
         if (osMessageQueueGet(keypadQueueHandle, &token, NULL, osWaitForever) == osOK)
@@ -122,10 +132,18 @@ void App_DefaultTask_Run(void)
     /* Seed the RNG: the tick here varies with start-up timing. */
     srand(HAL_GetTick());
 
+    bool lit = false;
     for (;;) {
         if (xSemaphoreTake(xLVGL_Mutex, portMAX_DELAY) == pdTRUE) {
             lv_timer_handler();
+            if (s_ui_built && !lit) lv_refr_now(NULL); /* the first real frame, now */
             xSemaphoreGive(xLVGL_Mutex);
+        }
+        /* Backlight only once the panel shows that frame, at the level the
+         * start-up restored [IC_GUIDE §6 Firmware rule 4]. */
+        if (s_ui_built && !lit) {
+            if (Lcd_IsPresent()) Backlight_On();
+            lit = true;
         }
         Board_Poll();
         osDelay(5);

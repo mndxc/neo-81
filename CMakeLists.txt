@@ -67,6 +67,8 @@ set(APP_SOURCES
     App/Fonts/jetbrains_mono_20.c
     App/HW/Board/board_boot.c
     App/HW/Board/rev_policy.c
+    App/HW/Display/backlight.c
+    App/HW/Display/backlight_seq.c
     App/HW/Display/lcd.c
     App/HW/Display/lcd_logic.c
     App/HW/Keypad/keypad_map.c
@@ -110,6 +112,7 @@ set(APP_SOURCES
     App/Src/ui_draw.c
     App/Src/ui_vars.c
     App/Src/ui_yvars.c
+    App/Src/ui_brightness.c
     App/Src/ui_reset.c
     App/Src/ui_error.c
     App/Src/graph_ui.c

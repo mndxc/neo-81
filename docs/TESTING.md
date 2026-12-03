@@ -31,6 +31,7 @@ infinite loop is a failure, not a hung CI job.
 | `param`, `yvars` | Parametric equations (T) and Y₁–Y₄ references |
 | `stat` | 1-Var statistics and the four regressions |
 | `expr_util`, `expr_buffer` | The expression buffer: UTF-8 cursor movement, insert and overwrite, overflow |
+| `brightness` | `[2nd][UP]`/`[2nd][DOWN]`: the level, its limits, the upper-right digit, every screen, saved and RESET |
 | `normal_mode`, `mode_topology` | Home-screen key handling, stores key by key; every mode has exactly one route |
 | `menu_state`, `ui_menu_screen` | Menu navigation, and what the menu draws (rows, scroll arrows) |
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
@@ -85,7 +86,9 @@ Each H743 driver in `App/HW/<area>/` is a thin HAL wrapper over a pure file
 (register values, decode tables, timing) that builds on the host. The pure
 file has its own suite, under "Board drivers" in `App/Tests/CMakeLists.txt`
 (`test_rev_policy.c`: the silicon-revision rules and CRS values;
-`test_lcd_logic.c`: FMC timing, the panel's init sequence, the rotation). The HAL
+`test_lcd_logic.c`: FMC timing, the panel's init sequence, the rotation;
+`test_backlight_seq.c`: the AW9364 waveform against a fake pin, and the
+brightness levels). The HAL
 wrappers are checked by the firmware build only, until the board arrives.
 
 ### Adding a test
