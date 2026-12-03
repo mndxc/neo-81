@@ -80,7 +80,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 | Charger | BQ25895 over I²C (address 0x6A, 100 kHz) |
 | Backlight | AW9364 pulse-count dimming on PD12, plus a new user control: `[2nd][UP]` / `[2nd][DOWN]`, level 0–9, saved across power-off |
 | Pi Zero 2 W | Power switch (PI_EN on PB0) and USART2 on PA2/PA3 |
-| Project files | A new CubeMX project for the H743: started in [h743/](h743/README.md) (pins, clocks, FMC, QUADSPI, built headless and pin-checked; FreeRTOS and MPU region 1 still need the GUI step). The F429 names (`STM32F429-TI81-Calculator.ioc`, the CMake project, the F429 linker and startup files) retire with the Discovery |
+| Project files | A new CubeMX project for the H743: started in [h743/](h743/README.md) (pins, clocks, FMC, QUADSPI, built headless and pin-checked; FreeRTOS and MPU region 1 still need the GUI step). FreeRTOS moves to CMSIS_V2 (the H7 package dropped V1): rewrite the few `osThreadCreate` / `osMessageCreate` calls. The F429 names (`STM32F429-TI81-Calculator.ioc`, the CMake project, the F429 linker and startup files) retire with the Discovery |
 | Power off | Real low-power off instead of the prototype's stand-in: `route_token_on()` (`mode_dispatcher.c`) calls a new low-power off instead of `Power_DisplayBlankAndMessage()`; the prototype's `Power_EnterStop()` is the model ([POWER_AND_DISPLAY.md](docs/POWER_AND_DISPLAY.md)) |
 
 <details>
