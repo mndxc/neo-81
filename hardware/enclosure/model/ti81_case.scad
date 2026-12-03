@@ -167,9 +167,10 @@ module front_shell() {
         }
         // display bay: between the bay walls, up to the (tilted) underside of the lip
         bay_tilt() translate([-BAY_W/2, POST_Y - 6, -20]) cube([BAY_W, BAY_TOP_Y - POST_Y + 6, 20 + LIP_Z_POSTS]);
-        // relief in the FPC-end wall for the panel shift (tail root bend), 47 mm wide
-        bay_tilt() translate([BAY_W/2 - 0.01, BAY_TOP_Y - PANEL[1]/2 - 23.5, LIP_Z_POSTS - PANEL[2] - 0.5])
-            cube([WALL_RELIEF + 0.01, 47, PANEL[2] + 0.7]);
+        // relief in the FPC-end wall for the panel shift (tail root bend), over the module's full
+        // 50.20 length (51 mm): a 47 mm relief left the module's corners 0.06 mm into the wall
+        bay_tilt() translate([BAY_W/2 - 0.01, BAY_TOP_Y - PANEL[1]/2 - 25.5, LIP_Z_POSTS - PANEL[2] - 0.5])
+            cube([WALL_RELIEF + 0.01, 51, PANEL[2] + 0.7]);
         // window: the lip opening, straight out through the front
         bay_tilt() translate([-LIP_W/2, BAY_TOP_Y - 4.12 - LIP_H, LIP_Z_POSTS - 1]) cube([LIP_W, LIP_H, 20]);
         // key holes

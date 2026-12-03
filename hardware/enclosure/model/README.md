@@ -70,10 +70,10 @@ The active area is centred top to bottom, but **not left to right**: 8.50 mm fro
 | | Result |
 |---|---|
 | Picture | centred (0.00 mm) |
-| Module edge to the FPC-end wall | -0.06 mm: **file ~0.3 mm off that wall** over the tail's 47 mm (`WALL_RELIEF`) for the module and the tail's root bend. Without filing, 2.45 mm is the most it can shift (0.2 mm off-centre) |
+| Module edge to the FPC-end wall | -0.06 mm: **file ~0.3 mm off that wall** over the module's **full 50.2 mm length (51 mm)**, not just the tail's 47 mm, or its corners still touch (`WALL_RELIEF`) for the module and the tail's root bend. Without filing, 2.45 mm is the most it can shift (0.2 mm off-centre) |
 | Far end on the lip | **-0.47 mm: no lip under it any more.** Add a ledge or shim there (part of the new window piece; the lip is being reworked anyway) |
-| FPC tail (`tail_plot.py`) | route needs **25.6 mm** of 26.70 +-0.50: **~1.1 mm spare** (0.6 at the short end of tolerance; the root-height and insertion-depth guesses add about +-0.8). **Dry-fit the real panel before fixing it in place** |
-| Stiffener vs the bends | the last bend ends 20.3 mm along the tail; the stiffener starts at 23.2 +-0.5: clear |
+| FPC tail (`tail_plot.py`) | route needs **26.2 mm** of 26.70 +-0.50: **~0.5 mm spare** (**~0 at the short end of tolerance**; the root-height and insertion-depth guesses add about +-0.8). Was 25.6 / 1.1 until 2026-12-02: the old slot bends were centred inside the carrier and cut its corners; they now wrap the slot's edges, and the run lies in a 0.4 mm [guess] back recess. **Dry-fit the real panel before fixing it in place** |
+| Stiffener vs the bends | the last slot bend ends 20.7 mm along the tail; the stiffener starts at 23.2 +-0.5: clear |
 | Slot | only the 25.5 mm part passes (it narrows 13.2 mm along); slot 28.5 long, so ~1.5 mm a side (~1.1 at JLCPCB's +-0.2); 2.5 wide against a 0.12 film |
 
 With the module centred instead, the route needed 22.9 mm (3.8 spare). The window (lip opening) is centred on the case, so it now frames the picture evenly: 3.7 mm each side of the active area.

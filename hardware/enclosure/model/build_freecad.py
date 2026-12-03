@@ -67,6 +67,11 @@ POST_Y = BAY_TOP_Y - POST_BAY_Y
 MAIN_CX, MAIN_Y0 = 148.678, BAY_TOP_Y - 2.0
 SLOPE = (FRONT_AT_TOP - FRONT_AT_BOT) / CASE_L
 PANEL_BACK_Z = LIP_Z - PANEL[2]
+# FreeCAD display only: parts that touch in reality (seam, panel on the carrier, glass on the lip...)
+# are pulled this far apart, because coincident faces z-fight (flicker) in the 3D view. The fit
+# numbers come from ti81_case.scad / check_fit.py, which do not use it.
+SHOW_GAP = 0.02
+RELIEF_LEN = 51.0       # length of the FPC-end wall relief: the module's full 50.20 plus margin
 
 
 def front_z(y):
@@ -143,8 +148,8 @@ def front_shell():
     cav = outline(-1, FRONT_AT_TOP + 5, SIDE_WALL).cut(above_front(-FRONT_SKIN))
     cav = cav.common(box(-50, 50, -1, POST_Y - 3, -1, 40))
     bay = tilted(box(-BAY_W / 2, BAY_W / 2, POST_Y - 6, BAY_TOP_Y, -20, LIP_Z))
-    relief = tilted(box(BAY_W / 2 - 0.01, BAY_W / 2 + WALL_RELIEF, BAY_TOP_Y - PANEL[1] / 2 - 23.5,
-                        BAY_TOP_Y - PANEL[1] / 2 + 23.5, PANEL_BACK_Z - 0.5, LIP_Z + 0.2))
+    relief = tilted(box(BAY_W / 2 - 0.01, BAY_W / 2 + WALL_RELIEF, BAY_TOP_Y - PANEL[1] / 2 - RELIEF_LEN / 2,
+                        BAY_TOP_Y - PANEL[1] / 2 + RELIEF_LEN / 2, PANEL_BACK_Z - 0.5, LIP_Z + 0.2))
     win = tilted(box(-LIP_W / 2, LIP_W / 2, BAY_TOP_Y - 4.12 - LIP_H, BAY_TOP_Y - 4.12, LIP_Z - 1, LIP_Z + 20))
     holes = []
     for k in KEYS:
@@ -158,8 +163,10 @@ def front_shell():
     adds = []
     for sx in (-1, 1):
         h = front_z(POST_Y) - PANEL_BACK_Z - 0.5
-        post = Part.makeCylinder(POST_OD / 2, h, Vector(sx * POST_PITCH / 2, POST_Y, PANEL_BACK_Z))
-        adds.append(post.cut(Part.makeCylinder(1.0, 6, Vector(sx * POST_PITCH / 2, POST_Y, PANEL_BACK_Z - 0.1))))
+        post = Part.makeCylinder(POST_OD / 2, h + 1.0, Vector(sx * POST_PITCH / 2, POST_Y, PANEL_BACK_Z - 1.0))
+        # end face parallel to the (tilted) carrier it holds, SHOW_GAP clear of it
+        post = post.cut(tilted(box(-50, 50, POST_Y - 10, POST_Y + 10, PANEL_BACK_Z - 5, PANEL_BACK_Z + SHOW_GAP)))
+        adds.append(post.cut(Part.makeCylinder(1.0, 7, Vector(sx * POST_PITCH / 2, POST_Y, PANEL_BACK_Z - 1.1))))
     for hx, hy, r in BOARD_HOLES + [[n[0], n[1], 1.05] for n in BOARD_NOTCHES]:
         x, y = main2case(hx, hy)
         z0 = BOARD_BACK_Z + BOARD_T
@@ -205,7 +212,7 @@ def ffc():
 # Landscape in the bay. Bay coords, seen from the back: the FPC end is at the left (small bay x).
 P_X0 = (BAY_W - PANEL[0]) / 2 - PANEL_SHIFT   # panel's FPC-end edge, bay x (shifted to centre the picture)
 P_X1 = P_X0 + PANEL[0]
-P_Y0, P_Y1 = 0.0, PANEL[1]             # butts the top wall
+P_Y0, P_Y1 = SHOW_GAP, SHOW_GAP + PANEL[1]   # butts the top wall
 P_YC = (P_Y0 + P_Y1) / 2
 
 
@@ -241,15 +248,17 @@ def tail_path():
     contact end. Returns (points, nominal length without the slack loop, slack)."""
     zb = PANEL_BACK_Z
     zf = zb + TAIL_RECESS / 2                    # lies flat, centred in the panel's back recess
-    zc = zb - CARRIER_T - TAIL_T / 2             # along the carrier's back face
+    zc = zb - CARRIER_T - TAIL_T / 2             # film lying on the carrier's back face (loop depth reference)
     zm = zb - CARRIER_T - J1_MOUTH_H             # J1 entry height
-    r = 0.4                                      # bend radius at the panel corner and slot edges
-    xw = SLOT_X0 + TAIL_T / 2                    # down the slot's left wall
+    r = 0.4                                      # bend radius at the panel corner
+    # Round the slot's left wall: each bend is centred on the edge it wraps (front edge, then back
+    # edge), so the film never cuts into the carrier. Radius = the run's height over the carrier.
+    rs = zf - zb
     xr = P_X0 - TAIL_T / 2 - TAIL_GAP + r        # bend centres, hugging the module's end face
     root = arc_pts(xr, zb + TAIL_EXIT - r, r, math.pi / 2, math.pi)    # root leaves the module, turns down
     root += arc_pts(xr, zf + r, r, math.pi, 1.5 * math.pi)              # and under, behind the panel
-    run = [(xw - r, zf)] + arc_pts(xw - r, zf - r, r, math.pi / 2, 0)
-    down = arc_pts(xw - r, zc + r, r, 0, -math.pi / 2)        # around the slot's bottom edge, turning back
+    run = [(SLOT_X0, zf)] + arc_pts(SLOT_X0, zb, rs, math.pi / 2, 0)
+    down = arc_pts(SLOT_X0, zb - CARRIER_T, rs, 0, -math.pi / 2)     # around the slot's back edge, turning back
     mouth = [(J1_MOUTH_X + 0.6, zm), (J1_MOUTH_X, zm), (J1_MOUTH_X - J1_INSERT, zm)]
     body = root + run + down
     nominal = path_len(body + mouth)
@@ -337,7 +346,7 @@ def display_parts():
     glass_t = 1.1                                             # [guess] split of the 2.80
     parts = {}
     # module body (white backlight frame), full outline 69.30 x 50.20, behind the glass
-    body = bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back, z_front - glass_t)
+    body = bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back + SHOW_GAP, z_front - glass_t)
     # recess the tail's flat run lies in (FPC end, full tail width), so no tail face is coplanar with
     # a body face: coplanar faces z-fight (striped flicker) in the FreeCAD view
     body = body.cut(bay_box(P_X0 - 1.0, SLOT_X0 + 1.0, P_YC - 23.20, P_YC + 23.20, z_back - 1.0,
@@ -345,15 +354,16 @@ def display_parts():
     parts["Display_body"] = (body, (0.93, 0.93, 0.93))
     # LCD glass 64.75 x 46.20; far edge (away from the FPC) 1.70 from the module edge
     gx1 = P_X1 - 1.70
-    parts["Display_glass"] = (bay_box(gx1 - 64.75, gx1, P_YC - 23.10, P_YC + 23.10, z_front - glass_t, z_front),
+    parts["Display_glass"] = (bay_box(gx1 - 64.75, gx1, P_YC - 23.10, P_YC + 23.10, z_front - glass_t + SHOW_GAP,
+                                      z_front - 0.10),
                               (0.55, 0.62, 0.62))
     # visual area 59.20 x 44.80 (2.40 from the far edge) and active area 57.60 x 43.20 (3.20 / 8.50)
     vx1 = P_X1 - 2.40
-    parts["Display_VA"] = (bay_box(vx1 - 59.20, vx1, P_YC - 22.40, P_YC + 22.40, z_front, z_front + 0.02),
+    parts["Display_VA"] = (bay_box(vx1 - 59.20, vx1, P_YC - 22.40, P_YC + 22.40, z_front - 0.09, z_front - 0.06),
                            (0.05, 0.05, 0.06))
     ax0 = P_X0 + 8.50
-    parts["Display_AA_240x320"] = (bay_box(ax0, ax0 + 57.60, P_YC - 21.60, P_YC + 21.60, z_front + 0.02,
-                                           z_front + 0.04), (0.10, 0.22, 0.40))
+    parts["Display_AA_240x320"] = (bay_box(ax0, ax0 + 57.60, P_YC - 21.60, P_YC + 21.60, z_front - 0.05,
+                                           z_front - 0.02), (0.10, 0.22, 0.40))
     # Tail (datasheet p.6): 45.90 wide to 8.70 from the outline edge, shoulder to 13.20, then 25.50
     # wide; last 3.50 is the 0.30 stiffener. Position across: stiffener at bay y 20.2-45.7.
     pts, nominal, slack, depth = tail_path()
@@ -419,7 +429,9 @@ def main():
     asm.addObject(g_case)
     navy = (0.12, 0.20, 0.50)
     add(doc, "FrontShell", front_shell(), navy, g_case, 35)
-    add(doc, "BackShell", back_shell(), navy, g_case, 35)
+    bs = back_shell()
+    bs.translate(Vector(0, 0, -SHOW_GAP))       # seam (and the cell on the floor) apart: see SHOW_GAP
+    add(doc, "BackShell", bs, navy, g_case, 35)
     g_keys = doc.addObject("App::DocumentObjectGroup", "Keycaps")
     asm.addObject(g_keys)
     add(doc, "Keys", keycaps(False), (0.18, 0.18, 0.20), g_keys)
