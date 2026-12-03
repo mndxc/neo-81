@@ -37,8 +37,8 @@
  *   - calc_mode_topology_validate() must return true iff every CalcMode_t value in
  *     [0, MODE_COUNT) appears in exactly one of k_route_table[] or known_special_cases[];
  *     adding a new mode without updating either table causes this test to fail.
- *   - CalcMode_IsValidTransition returns false for MODE_STO (synthetic), MODE_COUNT
- *     (sentinel), and any value >= MODE_COUNT; returns true for all real modes [0, MODE_STO).
+ *   - CalcMode_IsValidTransition returns false for MODE_COUNT (sentinel) and any
+ *     value beyond it; true for every mode below it.
  *   - The mode set tested is exhaustive for defined values and representative for
  *     out-of-range inputs.
  *   - NOT tested: specific topology edges (valid mode A → valid mode B); those belong
@@ -48,22 +48,13 @@ static void test_mode_topology(void)
     TEST_ASSERT_TRUE_MESSAGE(calc_mode_topology_validate(),
           "CalcMode_t — every mode in route table XOR known_special_cases, no stale entries");
 
-    /* CalcMode_IsValidTransition: MODE_STO and MODE_COUNT are not settable */
-    TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition(MODE_STO),
-          "MODE_STO is not a valid transition target");
+    /* CalcMode_IsValidTransition: every mode, and nothing past the sentinel */
     TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition(MODE_COUNT),
           "MODE_COUNT sentinel is not a valid transition target");
     TEST_ASSERT_TRUE_MESSAGE(!CalcMode_IsValidTransition((CalcMode_t)(MODE_COUNT + 1)),
           "out-of-range value is not a valid transition target");
-
-    /* All real modes (excluding synthetic/sentinel) are valid targets */
-    bool all_real_modes_valid = true;
-    for (int m = 0; m < (int)MODE_STO; m++) {
-        if (!CalcMode_IsValidTransition((CalcMode_t)m)) {
-            all_real_modes_valid = false;
-        }
-    }
-    TEST_ASSERT_TRUE_MESSAGE(all_real_modes_valid, "all non-synthetic modes are valid transition targets");
+    for (int m = 0; m < (int)MODE_COUNT; m++)
+        TEST_ASSERT_TRUE_MESSAGE(CalcMode_IsValidTransition((CalcMode_t)m), "every mode is a valid target");
 }
 
 void setUp(void) {}

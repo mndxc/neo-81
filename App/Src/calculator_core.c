@@ -7,7 +7,7 @@
  *      insert_mode) and their getter/setter API.
  *   2. LVGL mutex helpers (Platform_LvglLock / Platform_LvglUnlock).
  *   3. History evaluation and navigation (commit_history_entry,
- *      history_enter_evaluate, handle_history_nav, Calc_CommitMatrixToHistory).
+ *      history_enter_evaluate, handle_history_nav).
  *
  * Extracted responsibilities:
  *   - LVGL UI object creation and display rendering → ui_main_display.c
@@ -24,6 +24,7 @@
 #include "prgm_exec.h"
 #include "ui_shared.h"
 #include "calc_history.h"
+#include "calc_store.h"
 #include "calculator_core.h"
 #include "ui_mode.h"
 #include "ui_input.h"
@@ -61,7 +62,7 @@
  * Private variables
  *---------------------------------------------------------------------------*/
 
-/* expr / sto_pending / cursor_visible moved to expr_editor.c */
+/* expr / cursor_visible moved to expr_editor.c */
 static bool insert_mode = false;
 
 static CalcMode_t   current_mode = MODE_NORMAL;
@@ -125,18 +126,6 @@ static void commit_history_entry(const char *expr_buf, const char *result_str,
     Platform_LvglUnlock();
 }
 
-void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx)
-{
-    static const char * const mat_names[4] = {"[A]", "[B]", "[C]", "[ANS]"};
-    uint8_t ring_idx, ring_gen, rows_cache;
-    UiDisplay_PushMatrixToRing(mat_idx, &ring_idx, &ring_gen, &rows_cache);
-    CalcHistory_Commit(expr_text, mat_idx < 4 ? mat_names[mat_idx] : "?",
-                       true, ring_idx, ring_gen, rows_cache);
-    Platform_LvglLock();
-    CalcHistory_UpdateDisplay();
-    Platform_LvglUnlock();
-}
-
 /* The expression entered @p offset entries back (1 = the last), or NULL when
  * there is none. Rows with no expression ("Mem cleared", a program's Disp
  * output) are not entries: ENTER and ENTRY never replay them. */
@@ -181,7 +170,7 @@ static void history_enter_evaluate(void)
         Update_Calculator_Display();
         return;
     }
-    CalcResult_t result = Calc_Evaluate(CalcState_Get(), ebuf);
+    CalcResult_t result = CalcStore_Execute(CalcState_Get(), ebuf);   /* a store too: "2->A" */
     if (result.error != CALC_OK) {
         Error_Open(result.error, ebuf, result.error_offset, true);
         ExprEditor_Clear();

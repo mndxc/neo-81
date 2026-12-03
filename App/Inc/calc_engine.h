@@ -223,6 +223,7 @@ typedef struct {
     double     (*stat_x)(int n);                 /* {x}(n), 1-based, or NULL */
     double     (*stat_y)(int n);                 /* {y}(n), 1-based, or NULL */
     int        (*stat_len)(void);
+    bool       (*stat_set)(bool y_list, int n, double value);  /* →{x}(n), →{y}(n); false if n is out of range */
 
     /* Engine workspace, not state: kept here so an evaluation needs little stack. */
     uint8_t      y_depth;

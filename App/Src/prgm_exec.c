@@ -24,6 +24,7 @@
 #endif
 #include "calc_engine.h"
 #include "calc_state.h"
+#include "calc_store.h"
 #include <stddef.h>
 #include <string.h>
 #include <stdio.h>
@@ -717,37 +718,9 @@ static void prgm_execute_line(uint16_t ln)
         }
     }
 
-    /* STO (expr->VAR) — matched by pattern anywhere in line, not a prefix */
-    const char *sto_arrow = strstr(line, "->");
-    if (sto_arrow) {
-        size_t llen = (size_t)(sto_arrow - line);
-        if (llen > 0 && llen < (size_t)(MAX_EXPR_LEN - 1)) {
-            char left[MAX_EXPR_LEN];
-            strncpy(left, line, llen);
-            left[llen] = '\0';
-            const char *varname = sto_arrow + 2;
-            if (*varname >= 'A' && *varname <= 'Z') {
-                CalcResult_t r = Calc_Evaluate(CalcState_Get(), left);
-                if (r.error == CALC_OK && !r.has_matrix) {
-                    CalcState_Get()->vars[*varname - 'A'] = r.value;
-                    CalcState_SetAnsValue(r.value);
-                }
-            } else if ((unsigned char)varname[0] == 0xCEu &&
-                       (unsigned char)varname[1] == 0xB8u) {
-                /* STO → θ (U+03B8, UTF-8: CE B8) */
-                CalcResult_t r = Calc_Evaluate(CalcState_Get(), left);
-                if (r.error == CALC_OK && !r.has_matrix) {
-                    CalcState_Get()->vars[26] = r.value;
-                    CalcState_SetAnsValue(r.value);
-                }
-            }
-        }
-        return;
-    }
-
-    /* General expression line — evaluate and update ANS */
+    /* An expression or a store ("expr->dest", calc_store.c): evaluate, update ANS. */
     {
-        CalcResult_t r = Calc_Evaluate(CalcState_Get(), line);
+        CalcResult_t r = CalcStore_Execute(CalcState_Get(), line);
         if (r.error == CALC_OK) {
             if (!r.has_matrix)
                 CalcState_SetAnsValue(r.value);

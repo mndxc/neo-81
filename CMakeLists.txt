@@ -69,10 +69,10 @@ set(APP_SOURCES
     App/Src/ui_mode.c
     App/Src/ui_input.c
     App/Src/key_text.c
-    App/Src/ui_sto.c
     App/Src/ui_math_menu.c
     App/Src/calc_engine.c
     App/Src/calc_state.c
+    App/Src/calc_store.c
     App/Src/crc32.c
     App/Src/platform_f429.c
     App/Src/expr_util.c

@@ -252,7 +252,6 @@ static bool route_token_on(Token_t t)
 
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    ExprEditor_SetStoPending(false);
     Prgm_ResetExecutionState();
     Platform_LvglLock();
     lv_obj_del(saving_lbl);
@@ -271,7 +270,6 @@ static bool route_token_quit(Token_t t)
     (void)t;
     Calc_SetMode(MODE_NORMAL);
     Calc_SetReturnMode(MODE_NORMAL);
-    ExprEditor_SetStoPending(false);
     Prgm_ResetExecutionState();
     Platform_LvglLock();
     hide_all_screens();
@@ -337,7 +335,6 @@ static bool pred_graph_mode(Token_t t) {
            cm == MODE_GRAPH_PARAM_YEQ;
 }
 
-static bool pred_sto_pending(Token_t t) { (void)t; return ExprEditor_GetStoPending(); }
 static bool pred_always     (Token_t t) { (void)t; return true; }
 
 /*---------------------------------------------------------------------------
@@ -380,7 +377,6 @@ static const ModeRegistration_t k_route_table[] = {
     { MODE_PRGM_NEW_NAME,      pred_prgm_new_name, handle_prgm_new_name },
     { MODE_PRGM_EDITOR,        pred_prgm_editor,   handle_prgm_editor   },
     /* STO intercept and normal-mode fallback --------------------------------*/
-    { MODE_NORMAL,             pred_sto_pending, handle_sto_pending      },
     { MODE_NORMAL,             pred_always,      route_normal_mode       },
 };
 
@@ -450,8 +446,6 @@ void Process_Hardware_Key(uint8_t key_id)
             return;
         }
         token_to_send = key.alpha;
-    } else if (ExprEditor_GetStoPending()) {
-        token_to_send = key.alpha;
     } else {
         token_to_send  = key.normal;
     }
@@ -507,6 +501,14 @@ static double calc_stat_get_x(int n)   { return Stat_GetData()->list_x[n - 1]; }
 static double calc_stat_get_y(int n)   { return Stat_GetData()->list_y[n - 1]; }
 static int   calc_stat_get_len(void)  { return Stat_GetData()->list_len; }
 
+static bool calc_stat_set(bool y_list, int n, double value)
+{
+    if (n < 1 || n > Stat_GetData()->list_len) return false;
+    if (y_list) Stat_WriteListY((uint8_t)n, value);
+    else        Stat_WriteListX((uint8_t)n, value);
+    return true;
+}
+
 /*---------------------------------------------------------------------------
  * Start-up
  *---------------------------------------------------------------------------*/
@@ -543,6 +545,7 @@ void App_UiInit(void)
     ctx->stat_x   = calc_stat_get_x;
     ctx->stat_y   = calc_stat_get_y;
     ctx->stat_len = calc_stat_get_len;
+    ctx->stat_set = calc_stat_set;
     Prgm_Init();
 
     ui_refresh_display();
@@ -571,7 +574,7 @@ void App_UiInit(void)
  *
  * Each mode in [0, MODE_COUNT) must appear in exactly one of:
  *   (a) k_route_table[] — a non-fallback pred fires when current_mode == mode
- *       (uses TOKEN_ENTER as a neutral token; sto_pending and return_mode at
+ *       (uses TOKEN_ENTER as a neutral token; return_mode at
  *        their default values so only mode-based predicates can fire), or
  *   (b) known_special_cases[] — modes intentionally handled by the fallback.
  *
@@ -589,7 +592,6 @@ bool calc_mode_topology_validate(void)
         MODE_ALPHA,       /* overlay: no dedicated entry; falls to handle_normal_mode */
         MODE_ALPHA_LOCK,  /* compound preds (pred_prgm_new_name/pred_prgm_editor) cover
                            * the ALPHA_LOCK+return_mode sub-cases; base case falls through */
-        MODE_STO,         /* synthetic: never stored in current_mode */
     };
     static const size_t n_special =
         sizeof(known_special_cases) / sizeof(known_special_cases[0]);
@@ -598,25 +600,20 @@ bool calc_mode_topology_validate(void)
 
     CalcMode_t saved_mode = Calc_GetMode();
     CalcMode_t saved_ret  = Calc_GetReturnMode();
-    bool       saved_sto  = ExprEditor_GetStoPending();
     Calc_SetReturnMode(MODE_NORMAL);
-    ExprEditor_SetStoPending(false);
 
     bool ok = true;
 
     for (int m = 0; m < MODE_COUNT; m++) {
         CalcMode_t mode = (CalcMode_t)m;
 
-        /* A mode that can't be entered (MODE_STO) has no route to check. */
         bool has_dedicated = false;
-        if (CalcMode_IsValidTransition(mode)) {
-            Calc_SetMode(mode);
-            for (size_t i = 0; i < ARRAY_SIZE(k_route_table) - 1; i++) {
-                const ModeRegistration_t *e = &k_route_table[i];
-                if (e->pred ? e->pred(neutral) : (mode == e->mode)) {
-                    has_dedicated = true;
-                    break;
-                }
+        Calc_SetMode(mode);
+        for (size_t i = 0; i < ARRAY_SIZE(k_route_table) - 1; i++) {
+            const ModeRegistration_t *e = &k_route_table[i];
+            if (e->pred ? e->pred(neutral) : (mode == e->mode)) {
+                has_dedicated = true;
+                break;
             }
         }
 
@@ -648,6 +645,5 @@ bool calc_mode_topology_validate(void)
 
     Calc_SetMode(saved_mode);
     Calc_SetReturnMode(saved_ret);
-    ExprEditor_SetStoPending(saved_sto);
     return ok;
 }

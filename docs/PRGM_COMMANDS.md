@@ -249,13 +249,16 @@ Sets Polar (R/θ) coordinate display at the graph cursor and in TRACE readout.
 
 ### `<expr>-><var>`
 
-Evaluates `<expr>` and stores the result in variable `<var>` (A–Z). Also updates ANS.
-The `->` arrow is entered via the **STO→** key.
+Evaluates `<expr>` and stores the result, then updates ANS. The destination is
+a variable (A–Z, θ), a matrix (`[A]`), a matrix element (`[A](r,c)`) or a
+statistics data point (`{x}(n)`, `{y}(n)`): the same `calc_store.c` code as on the
+home screen. The `->` arrow is entered via the **STO→** key.
 
 ```
 5->A
 A*2->B
-sin(45)->X
+sin 45->X
+I*J->[A](I,J)
 ```
 
 ---

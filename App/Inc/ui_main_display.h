@@ -21,7 +21,7 @@
 #include "calc_history.h"  /* HistoryEntry_t */
 
 /*
- * Matrix ring write — called by commit_history_entry and Calc_CommitMatrixToHistory
+ * Matrix ring write — called by commit_history_entry
  * in calculator_core.c to store a matrix result into the display ring before
  * passing the ring index/gen to CalcHistory_Commit.
  *

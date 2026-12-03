@@ -407,40 +407,23 @@ static void test_clear_key(void)
 }
 
 /* -------------------------------------------------------------------------
- * Group 6: handle_sto_key — TOKEN_STO (4 tests)
+ * Group 6: handle_sto_key — TOKEN_STO
  * ---------------------------------------------------------------------- */
 
-/* Invariants:
- *   - TOKEN_STO sets sto_pending=true; subsequent tokens are dispatched to handle_sto_pending.
- *   - On empty expression, STO auto-prepends ANS before setting sto_pending.
- *   - STO on a non-empty expression does not alter the expression content.
- *   - NOT tested: the full STO→variable commit path (handle_sto_pending, tested in Group 12). */
+/* Invariants (guidebook p. 1-20):
+ *   - STO copies the arrow into the expression; on a blank line, after ANS.
+ *   - The keyboard is then set for one letter (MODE_ALPHA).                 */
 static void test_sto_key(void)
 {
-
-    /* 1. STO sets sto_pending */
     reset_state();
     load_expr("42");
     handle_normal_mode(TOKEN_STO);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == true, "sto: TOKEN_STO sets sto_pending");
+    TEST_ASSERT_EQUAL_STRING("42->", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_INT(MODE_ALPHA, Calc_GetMode());
 
-    /* 2. STO on empty expression prepends ANS first */
     reset_state();
-    CalcState_Get()->ans = 7.0;
     handle_normal_mode(TOKEN_STO);
-    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "sto: STO on empty prepends ANS");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == true,                "sto: sto_pending set after ANS prepend");
-
-    /* 3. sto_pending starts false */
-    reset_state();
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == false, "sto: sto_pending initially false");
-
-    /* 4. STO with expression already populated does not modify expression */
-    reset_state();
-    load_expr("PI");
-    handle_normal_mode(TOKEN_STO);
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "PI") == 0, "sto: STO does not modify non-empty expression");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == true,           "sto: sto_pending set with non-empty expression");
+    TEST_ASSERT_EQUAL_STRING("ANS->", ExprEditor_GetBuf());
 }
 
 /* -------------------------------------------------------------------------
@@ -575,18 +558,10 @@ static void test_expr_building(void)
     handle_normal_mode(TOKEN_ENTER);
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 15.0), "build: ANS+5=15 (ANS=10)");
 
-    /* 4. STO + variable letter stores the value */
+    /* 4. STO, a letter and ENTER store the value (keys, as on the calculator) */
     reset_state();
-    load_expr("8");
-    handle_normal_mode(TOKEN_ENTER);
-    /* sto_pending path: use handle_normal_mode which dispatches through sto_pending */
-    load_expr("8");
-    handle_normal_mode(TOKEN_STO);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == true, "build: sto pending set");
-    /* Simulate pressing TOKEN_A while sto_pending — handled by handle_sto_pending
-     * which is dispatched from Execute_Token, not handle_normal_mode directly.
-     * Reset sto_pending manually for this stub environment. */
-    ExprEditor_SetStoPending(false);
+    UiTest_Press("8 STO MATH ENTER");                     /* 8->A */
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars[0], 8.0), "build: 8->A stores 8");
 
     /* 5. ENTRY immediately after an ENTER recalls correctly */
     reset_state();
@@ -687,149 +662,57 @@ static void test_graph_mode_accessors(void)
 }
 
 /* -------------------------------------------------------------------------
- * Group 12: STO → matrix / matrix element / Y= slot (10 tests)
+ * Group 12: stores, pressed key by key: variables, matrices, Y= (p. 1-20)
  * ---------------------------------------------------------------------- */
 
 /* Invariants:
- *   - STO→[M] fills all elements with the scalar; sets CalcState_Get()->ans_is_matrix=true and CalcState_Get()->ans=matrix index.
- *   - STO→[M](r,c) stores the scalar to the specified cell (1-based row/col); updates ans to scalar.
- *   - Dimension errors (0×0 matrix, out-of-range row/col) commit an ERR history entry, no crash.
- *   - STO→Y_VARS clears sto_pending, clears the expr buffer, and opens MODE_YVARS_MENU.
- *   - NOT tested: STO→[M](r,c) with a compound expression for r or c.                    */
+ *   - ENTER runs "value->dest"; the stored value is the result and ANS.
+ *   - A store is an entry like any other: ENTRY recalls it, ENTER on a blank
+ *     line runs it again (it used to give ERROR 06).
+ *   - Errors open the ERROR screen: 16 for a subscript out of range.
+ *   - STO then Y-VARS stores the expression's text in a Y= slot.             */
 static void test_sto_matrix_yvars(void)
 {
+    CalcMatrix_t *a = &CalcState_Get()->matrices[0];
 
-    /* 1. STO then MTRX_A keeps sto_pending (waiting for ( or ENTER) */
+    /* A variable, then Last Entry */
     reset_state();
-    load_expr("5");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == true,
-          "sto_mat: TOKEN_MTRX_A in STO keeps sto_pending for ( or ENTER");
+    UiTest_Press("2 STO MATH ENTER");                     /* 2->A */
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars[0], 2.0));
+    TEST_ASSERT_EQUAL_STRING("2", UiTest_LastResult());
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("2", UiTest_LastResult());
+    UiTest_Press("2nd ENTER");
+    TEST_ASSERT_EQUAL_STRING("2->A", ExprEditor_GetBuf());
 
-    /* 2. STO+MTRX_A+CLEAR cancels and clears sto_pending */
+    /* One element: [A](1,2) */
     reset_state();
-    load_expr("5");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    handle_sto_pending(TOKEN_CLEAR);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == false,
-          "sto_mat: CLEAR after MTRX_A cancels sto_pending");
+    a->rows = 3; a->cols = 3;
+    UiTest_Press("4 2 STO 2nd 1 ( 1 ALPHA . 2 ) ENTER");
+    TEST_ASSERT_TRUE(NEAR(a->data[0][1], 42.0));
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->ans, 42.0));
+    TEST_ASSERT_EQUAL_STRING("42", UiTest_LastResult());
 
-    /* 3. STO+MTRX_A+ENTER fills all matrix elements with scalar (DIMENSION guard) */
+    /* A number fills a whole matrix, which becomes ANS */
     reset_state();
-    CalcState_Get()->matrices[0].rows = 2;
-    CalcState_Get()->matrices[0].cols = 2;
-    load_expr("7");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    handle_sto_pending(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == false,
-          "sto_mat: whole-matrix STO clears sto_pending");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[0][0], 7.0),
-          "sto_mat: element (0,0) filled with 7");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[1][1], 7.0),
-          "sto_mat: element (1,1) filled with 7");
-    TEST_ASSERT_TRUE_MESSAGE(CalcState_Get()->ans_is_matrix == true,
-          "sto_mat: ANS becomes matrix after whole-matrix STO");
-    TEST_ASSERT_TRUE_MESSAGE((int)CalcState_Get()->ans == 0,
-          "sto_mat: ANS matrix index is 0 ([A])");
+    a->rows = 2; a->cols = 2;
+    UiTest_Press("7 STO 2nd 1 ENTER");
+    TEST_ASSERT_TRUE(NEAR(a->data[0][0], 7.0) && NEAR(a->data[1][1], 7.0));
+    TEST_ASSERT_TRUE(CalcState_Get()->ans_is_matrix);
+    TEST_ASSERT_EQUAL_INT(0, (int)CalcState_Get()->ans);
 
-    /* 4. STO+MTRX_A+ENTER on uninitialized matrix commits ERR:DIMENSION */
+    /* An element outside the matrix: ERROR 16 */
     reset_state();
-    CalcState_Get()->matrices[0].rows = 0;
-    CalcState_Get()->matrices[0].cols = 0;
-    load_expr("9");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    handle_sto_pending(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1,
-          "sto_mat: DIMENSION error still commits history entry");
-    TEST_ASSERT_TRUE_MESSAGE(strstr(CalcHistory_GetEntry(0)->result, "ERR") != NULL,
-          "sto_mat: DIMENSION error result contains ERR");
+    a->rows = 2; a->cols = 2;
+    UiTest_Press("1 STO 2nd 1 ( 3 ALPHA . 1 ) ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
 
-    /* 5. STO→[A](r,c): full element sequence stores scalar to correct cell */
+    /* Y-VARS after the arrow: choose the Y= slot for the expression */
     reset_state();
-    CalcState_Get()->matrices[0].rows = 3;
-    CalcState_Get()->matrices[0].cols = 3;
-    CalcState_Get()->matrices[0].data[0][1] = 0.0;   /* row=1, col=2 → index [0][1] */
-    load_expr("42");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    handle_sto_pending(TOKEN_L_PAR);
-    handle_sto_pending(TOKEN_1);
-    handle_sto_pending(TOKEN_COMMA);
-    handle_sto_pending(TOKEN_2);
-    handle_sto_pending(TOKEN_R_PAR);
-    handle_sto_pending(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == false,
-          "sto_elem: element STO clears sto_pending");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->matrices[0].data[0][1], 42.0),
-          "sto_elem: element [1][2] stores 42");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 42.0),
-          "sto_elem: ANS becomes stored scalar");
-
-    /* 6. Element STO out of bounds gives ERR:DIMENSION in history */
-    reset_state();
-    CalcState_Get()->matrices[0].rows = 2;
-    CalcState_Get()->matrices[0].cols = 2;
-    load_expr("1");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    handle_sto_pending(TOKEN_L_PAR);
-    handle_sto_pending(TOKEN_3);   /* row 3 > rows 2 */
-    handle_sto_pending(TOKEN_COMMA);
-    handle_sto_pending(TOKEN_1);
-    handle_sto_pending(TOKEN_R_PAR);
-    handle_sto_pending(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(strstr(CalcHistory_GetEntry(0)->result, "ERR") != NULL,
-          "sto_elem: out-of-bounds row → ERR in history");
-
-    /* 7. STO→[A](row,col) history expression contains the element address */
-    reset_state();
-    CalcState_Get()->matrices[1].rows = 2;
-    CalcState_Get()->matrices[1].cols = 2;
-    load_expr("5");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_B);
-    handle_sto_pending(TOKEN_L_PAR);
-    handle_sto_pending(TOKEN_2);
-    handle_sto_pending(TOKEN_COMMA);
-    handle_sto_pending(TOKEN_1);
-    handle_sto_pending(TOKEN_R_PAR);
-    handle_sto_pending(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(strstr(CalcHistory_GetEntry(0)->expression, "[B]") != NULL,
-          "sto_elem: history expression contains [B]");
-    TEST_ASSERT_TRUE_MESSAGE(strstr(CalcHistory_GetEntry(0)->expression, "2,1") != NULL,
-          "sto_elem: history expression contains (2,1)");
-
-    /* 8. Bad digit in element row cancels STO cleanly */
-    reset_state();
-    load_expr("1");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_MTRX_A);
-    handle_sto_pending(TOKEN_L_PAR);
-    handle_sto_pending(TOKEN_0);   /* 0 is not a valid row (1–6 only) */
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == false,
-          "sto_elem: digit 0 in row position cancels STO");
-
-    /* 9. STO+TOKEN_Y_VARS switches to MODE_YVARS_MENU */
-    reset_state();
-    load_expr("1+1");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_Y_VARS);
-    TEST_ASSERT_TRUE_MESSAGE(Calc_GetMode() == MODE_YVARS_MENU,
-          "sto_yvar: TOKEN_Y_VARS in STO opens Y-VARS menu");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetStoPending() == false,
-          "sto_yvar: sto_pending cleared when Y-VARS opens");
-
-    /* 10. STO+TOKEN_Y_VARS clears expression buffer (expr saved inside Yvars) */
-    reset_state();
-    load_expr("sqrt(X)");
-    handle_normal_mode(TOKEN_STO);
-    handle_sto_pending(TOKEN_Y_VARS);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0,
-          "sto_yvar: expression buffer cleared after opening Y-VARS for STO");
+    UiTest_Press("1 + 1 STO 2nd VARS");
+    TEST_ASSERT_EQUAL_INT(MODE_YVARS_MENU, UiTest_Mode());
+    TEST_ASSERT_EQUAL_INT(0, ExprEditor_GetLen());
 }
 
 /* -------------------------------------------------------------------------

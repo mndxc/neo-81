@@ -54,8 +54,8 @@ CalcMode_t  Calc_GetReturnMode(void);
 const char *Calc_GetExprBuf(void);
 
 /*
- * Input state reset — sets sto_pending = false and clears the expression
- * buffer.  Used by ui_reset.c after a full memory clear.
+ * Input state reset — clears the expression buffer. Used by ui_reset.c
+ * after a full memory clear.
  */
 void Calc_ResetInputState(void);
 
@@ -64,7 +64,7 @@ void Calc_ResetInputState(void);
  *
  * insert_mode and cursor_visible are shared across all overlay cursor editors
  * (Y=, RANGE, MATRIX, PRGM, etc.) and remain in calculator_core.c.
- * The expression buffer, sto_pending flag, and main-screen cursor objects
+ * The expression buffer and main-screen cursor objects
  * have moved to expr_editor.c — use ExprEditor_* (from expr_editor.h) directly.
  */
 bool Calc_GetInsertMode(void);
@@ -86,13 +86,6 @@ void ui_refresh_display(void);
 void ui_output_row(uint8_t row_1based, const char *text);
 void handle_history_nav(Token_t t);
 
-/*
- * Matrix history commit — writes calc_matrices[mat_idx] into the matrix ring
- * and calls CalcHistory_Commit with the has_matrix fields filled in.
- * Used by handle_sto_pending (ui_input.c) which cannot access the private ring.
- * Must not be called when the matrix has rows == 0 or cols == 0.
- */
-void Calc_CommitMatrixToHistory(const char *expr_text, uint8_t mat_idx);
 
 
 #endif /* CALCULATOR_CORE_H */

@@ -5,7 +5,6 @@
  *
  * State owned here:
  *   expr          — the live expression buffer (text + length + cursor position)
- *   sto_pending   — true after STO; next alpha key commits ans to a variable
  *   cursor_visible — shared blink state toggled by the cursor timer
  *   cursor_box / cursor_inner — LVGL objects for the main-screen block cursor
  */
@@ -20,7 +19,6 @@
  *---------------------------------------------------------------------------*/
 
 static ExprBuffer_t expr         = {{0}, 0, 0};
-static bool         sto_pending  = false;
 static bool         cursor_visible = true;
 static lv_obj_t    *cursor_box   = NULL;
 static lv_obj_t    *cursor_inner = NULL;
@@ -47,8 +45,6 @@ void        ExprEditor_SetCursor(int pos) { expr.cursor = (uint8_t)pos; }
  * STO-pending flag
  *---------------------------------------------------------------------------*/
 
-bool ExprEditor_GetStoPending(void)    { return sto_pending; }
-void ExprEditor_SetStoPending(bool v)  { sto_pending = v; }
 
 /*---------------------------------------------------------------------------
  * Cursor blink state
@@ -61,16 +57,12 @@ void ExprEditor_SetCursorVisible(bool v)  { cursor_visible = v; }
  * Cursor rendering
  *---------------------------------------------------------------------------*/
 
-/**
- * Render cursor_box onto row_label at char_pos, synthesising MODE_STO from
- * sto_pending.  This is the single site where the STO cursor synthesis rule lives.
- */
+/** Render cursor_box onto row_label at char_pos. */
 void ExprEditor_CursorUpdate(lv_obj_t *row_label, uint32_t char_pos,
                               CalcMode_t mode, bool insert_mode)
 {
-    CalcMode_t display_mode = sto_pending ? MODE_STO : mode;
     cursor_render(cursor_box, cursor_inner, row_label, char_pos,
-                  cursor_visible, display_mode, insert_mode);
+                  cursor_visible, mode, insert_mode);
 }
 
 void ExprEditor_CursorHide(void)
@@ -120,7 +112,6 @@ void ExprEditor_PrependAns(void)
 
 void ExprEditor_Reset(void)
 {
-    sto_pending = false;
     ExprBuffer_Clear(&expr);
 }
 

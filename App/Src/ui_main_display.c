@@ -203,7 +203,6 @@ lv_obj_t *screen_create(lv_obj_t *parent)
  * module-level globals.
  *
  * Cursor inner-char key:
- *   MODE_STO        → green 'A'  (STO-pending synthetic mode)
  *   MODE_2ND        → amber '^'
  *   MODE_ALPHA/LOCK → green 'A'
  *   insert=true     → grey underline style  (overwrite = default: blank grey block)
@@ -214,7 +213,6 @@ lv_obj_t *screen_create(lv_obj_t *parent)
  * @param glyph_pos    Glyph index within parent_label at which to place the cursor.
  * @param visible      Whether the cursor is currently in the visible blink phase.
  * @param mode         Calculator mode driving cursor color/inner-char appearance.
- *                     Pass MODE_STO (synthesised from sto_pending) for STO-pending state.
  * @param insert       True when insert mode is active (renders underscore-style cursor).
  */
 void cursor_render(lv_obj_t *box, lv_obj_t *inner,
@@ -227,10 +225,6 @@ void cursor_render(lv_obj_t *box, lv_obj_t *inner,
     const char *inner_text;
 
     switch (mode) {
-        case MODE_STO:
-            box_color  = lv_color_hex(COLOR_ALPHA);
-            inner_text = "A";
-            break;
         case MODE_2ND:
             box_color  = lv_color_hex(COLOR_2ND);
             inner_text = "^";
@@ -262,7 +256,7 @@ void cursor_render(lv_obj_t *box, lv_obj_t *inner,
      * In insert mode the box is 3 px tall; the inner label (^/A) overflows
      * above the underline via LV_OBJ_FLAG_OVERFLOW_VISIBLE, giving a combined
      * "underline + mode indicator" visual for insert+2ND or insert+ALPHA. */
-    bool in_insert = insert && (mode != MODE_STO);
+    bool in_insert = insert;
     lv_obj_set_height(box, in_insert ? 3 : 26);
     lv_obj_set_pos(box, lx + pos.x, ly + pos.y + (in_insert ? 23 : 0));
 

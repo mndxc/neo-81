@@ -10,7 +10,8 @@
  *   handle_function_insert, handle_sto_key,
  *   handle_clear_key, handle_normal_graph_nav, handle_normal_mode.
  *
- * STO state machine (handle_sto_pending and helpers) extracted to ui_sto.c.
+ * A store is part of the expression ("2->A"): STO inserts the arrow and
+ * ENTER runs it (calc_store.c), as on the TI-81 (guidebook p. 1-20).
  *
  * Stays in calculator_core.c (uses private statics):
  *   handle_history_nav, commit_history_entry, history_enter_evaluate,
@@ -26,6 +27,9 @@
 #include "graph.h"
 #include "expr_util.h"
 #include "key_text.h"
+#include "calc_store.h"
+#include "ui_yvars.h"
+#include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
@@ -145,16 +149,36 @@ static void handle_clear_key(void)
     Update_Calculator_Display();
 }
 
+/* STO copies the arrow into the expression ("ANS->" on a blank line) and
+ * sets the keyboard for a letter, the variable's name (guidebook p. 1-20). */
 static void handle_sto_key(void)
 {
-    if (ExprEditor_GetLen() == 0) {
-        expr_prepend_ans_if_empty();
-        Update_Calculator_Display();
-    }
-    ExprEditor_SetStoPending(true);
+    expr_prepend_ans_if_empty();
+    expr_insert_str(CALC_STORE_ARROW);
+    Calc_SetReturnMode(Calc_GetMode());
+    Calc_SetMode(MODE_ALPHA);
+    Update_Calculator_Display();
     Platform_LvglLock();
     ui_update_status_bar();
     Platform_LvglUnlock();
+}
+
+/* Y-VARS right after the arrow stores the expression's text in a Y= slot,
+ * chosen from the menu; otherwise the menu inserts a Y name. */
+static void handle_yvars_key(void)
+{
+    const char *buf   = ExprEditor_GetBuf();
+    const char *arrow = CalcStore_Find(buf);
+    if (arrow != NULL && arrow[2] == '\0' && arrow > buf) {
+        char text[MAX_EXPR_LEN];
+        snprintf(text, sizeof(text), "%.*s", (int)(arrow - buf), buf);
+        ExprEditor_Clear();
+        Platform_LvglLock();
+        Yvars_OpenForSto(text);
+        Platform_LvglUnlock();
+        return;
+    }
+    menu_open(TOKEN_Y_VARS, Calc_GetMode());
 }
 
 static void handle_normal_graph_nav(Token_t t)
@@ -202,7 +226,7 @@ void handle_normal_mode(Token_t t)
     case TOKEN_STAT:                menu_open(TOKEN_STAT,  Calc_GetMode()); break;
     case TOKEN_DRAW:                menu_open(TOKEN_DRAW,  Calc_GetMode()); break;
     case TOKEN_VARS:                menu_open(TOKEN_VARS,   Calc_GetMode()); break;
-    case TOKEN_Y_VARS:              menu_open(TOKEN_Y_VARS, Calc_GetMode()); break;
+    case TOKEN_Y_VARS:              handle_yvars_key();          break;
     case TOKEN_MTRX_A: case TOKEN_MTRX_B: case TOKEN_MTRX_C:
     case TOKEN_LIST_X: case TOKEN_LIST_Y:
     case TOKEN_SIN: case TOKEN_COS: case TOKEN_TAN:

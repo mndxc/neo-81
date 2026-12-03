@@ -1,16 +1,14 @@
 /**
  * @file    expr_editor.h
- * @brief   Main expression editor — owns the expression buffer, STO-pending flag,
- *          and main-screen cursor objects.
+ * @brief   Main expression editor — owns the expression buffer and the
+ *          main-screen cursor objects.
  *
- * Extracted from calculator_core.c.  All expression buffer mutations and the
- * STO synthesis rule ("pass MODE_STO when sto_pending is true") now live here
- * rather than being repeated at every call site.
+ * Extracted from calculator_core.c: all expression buffer mutations live here.
  *
  * Dependency note: the expression display itself is rendered by
  * ui_refresh_display() in calculator_core.c, which calls ExprEditor_CursorUpdate()
  * and ExprEditor_CursorHide() at the right points in its layout pass.
- * Callers in ui_input.c / ui_sto.c use the buffer-mutation API and never need
+ * Callers in ui_input.c use the buffer-mutation API and never need
  * to see the LVGL cursor objects directly.
  */
 
@@ -50,18 +48,6 @@ int ExprEditor_GetCursor(void);
 void ExprEditor_SetCursor(int pos);
 
 /*---------------------------------------------------------------------------
- * STO-pending flag
- *---------------------------------------------------------------------------*/
-
-bool ExprEditor_GetStoPending(void);
-/** Set or clear the STO-pending transient prefix flag.
- *  When true, the next ExprEditor_CursorUpdate() call renders the cursor in
- *  MODE_STO (green 'A') regardless of the mode argument — this is the STO
- *  synthesis rule.  Set to true when TOKEN_STO is pressed; cleared on the
- *  next keypress that consumes or cancels the STO action. */
-void ExprEditor_SetStoPending(bool v);
-
-/*---------------------------------------------------------------------------
  * Cursor blink state (shared: toggled once per blink tick, read by all cursors)
  *---------------------------------------------------------------------------*/
 
@@ -71,8 +57,7 @@ void ExprEditor_SetCursorVisible(bool v);
 /*---------------------------------------------------------------------------
  * Cursor rendering — called from ui_refresh_display() in calculator_core.c
  *
- * ExprEditor_CursorUpdate: renders cursor_box onto @p row_label at @p char_pos,
- *   applying the STO synthesis rule internally (passes MODE_STO when sto_pending).
+ * ExprEditor_CursorUpdate: renders cursor_box onto @p row_label at @p char_pos.
  * ExprEditor_CursorHide: hides cursor_box (called when expr cursor scrolls off-screen).
  *---------------------------------------------------------------------------*/
 
@@ -112,7 +97,7 @@ void ExprEditor_Right(void);
  */
 void ExprEditor_PrependAns(void);
 
-/** Clear expression and set sto_pending = false. Used by Calc_ResetInputState(). */
+/** Clear the expression. Used by Calc_ResetInputState(). */
 void ExprEditor_Reset(void);
 
 /**

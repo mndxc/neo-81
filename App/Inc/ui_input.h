@@ -8,14 +8,12 @@
  *   expr_delete_at_cursor — backspace helper called by ui_prgm.c as well
  *   handle_normal_mode    — normal-mode token dispatcher (called from Execute_Token)
  *
- * STO state machine API is in ui_sto.h (included transitively below).
  */
 
 #ifndef UI_INPUT_H
 #define UI_INPUT_H
 
 #include "app_common.h"
-#include "ui_sto.h"
 #include <stdbool.h>
 
 /**

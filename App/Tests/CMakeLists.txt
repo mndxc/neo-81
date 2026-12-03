@@ -99,7 +99,7 @@ function(neo81_fuzz name)
 endfunction()
 
 # Groups of sources that travel together.
-set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_state.c)
+set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
 set(PLATFORM    ${CMAKE_CURRENT_SOURCE_DIR}/platform_test.c)
 set(EXPR        ${SRC}/expr_util.c ${SRC}/expr_buffer.c)
 set(PRGM        ${SRC}/prgm_exec.c ${SRC}/crc32.c ${PLATFORM} ${ENGINE} ${EXPR})
@@ -137,6 +137,7 @@ endfunction()
 # --- Maths engine -----------------------------------------------------------
 neo81_test(calc_engine    SOURCES ${ENGINE})
 neo81_test(parse_eval     SOURCES ${ENGINE})
+neo81_test(calc_store     SOURCES ${ENGINE})
 neo81_test(error_codes    SOURCES ${ENGINE})
 neo81_test(param          SOURCES ${ENGINE})
 neo81_test(yvars          SOURCES ${ENGINE})

@@ -17,6 +17,7 @@ App/                            ← Custom application code (never touched by Cu
     calculator_core.c           Calculator UI, token processing, expression building
     calc_engine.c               Expression parser and evaluator (shunting-yard + RPN); no state of its own
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
+    calc_store.c                Store instructions "value->dest" (STO), for the home screen and programs
     crc32.c                     CRC-32 for saved data
     platform_f429.c             platform.h for the F429 Discovery: FreeRTOS queue and mutex, FLASH sectors 11/12, SDRAM graph frames
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
@@ -33,10 +34,9 @@ App/                            ← Custom application code (never touched by Cu
     ui_cursor.c                 UICursor_t — shared blink-timer cursor lifecycle for UI modules
     persist.c                   FLASH sector 10 erase/write/load for calculator state
     prgm_exec.c                 Program storage (FLASH sector 11 erase/write/load) and execution engine
-    expr_editor.c               Expression editor module — owns ExprBuffer_t expr, sto_pending, cursor_visible, LVGL cursor objects; STO synthesis rule consolidated in ExprEditor_CursorUpdate() (extracted from calculator_core.c)
-    ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c; STO state machine in ui_sto.c)
+    expr_editor.c               Expression editor module — owns ExprBuffer_t expr, cursor_visible, LVGL cursor objects (extracted from calculator_core.c)
+    ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c); STO inserts "->" and ALPHA
     key_text.c                  Text each key inserts into an editor (one table for home, Y=, program editor)
-    ui_sto.c                    STO→variable, STO→matrix, and STO→Y= state machine (extracted from ui_input.c)
     ui_math_menu.c              MATH/NUM/HYP/PRB and TEST menu UI — state, LVGL init, display, and token handlers (extracted module)
     ui_matrix.c                 Matrix cell editor UI (extracted module)
     ui_mode.c                   MODE settings screen — state, LVGL init, display, and token handler (extracted module)
@@ -62,6 +62,7 @@ App/                            ← Custom application code (never touched by Cu
     app_common.h                Shared types, handles and function declarations
     calc_engine.h               Math engine interface and CalcContext_t
     calc_state.h                CalcState_Get(), CalcState_SetAnsValue/Matrix()
+    calc_store.h                CalcStore_Find(), CalcStore_Execute()
     crc32.h                     Crc32_Compute()
     platform.h                  Everything board- or OS-specific the calculator uses: storage, token queue, LVGL lock, delay, power-off, graph memory
     calc_history.h              History ring buffer API (HistoryEntry_t, HISTORY_LINE_COUNT, CalcHistory_* declarations; CalcHistory_UpdateDisplay declared here, defined in calculator_core.c)
@@ -82,10 +83,9 @@ App/                            ← Custom application code (never touched by Cu
     ui_cursor.h                 UICursor_t blink-timer cursor API
     persist.h                   Persistent storage API
     prgm_exec.h                 Program storage/FLASH persistence and execution engine API
-    expr_editor.h               Expression editor module API (ExprBuffer_t ownership, sto_pending, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
+    expr_editor.h               Expression editor module API (ExprBuffer_t ownership, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
     key_text.h                  KeyText_Insert(): token → inserted text
-    ui_input.h                  Normal-mode input handler API (expr_insert_str, expr_delete_at_cursor, handle_normal_mode; includes ui_sto.h)
-    ui_sto.h                    STO state machine API (handle_sto_pending)
+    ui_input.h                  Normal-mode input handler API (expr_insert_str, expr_delete_at_cursor, handle_normal_mode)
     ui_math_menu.h              MATH/TEST menu UI interface (screen pointers, open/close/handler protos)
     ui_matrix.h                 Matrix editor UI interface
     ui_mode.h                   MODE screen state and API (ModeScreenState_t, ui_mode_init, handle_mode_screen)
@@ -360,9 +360,11 @@ Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Gr
 | `MODE_GRAPH_DRAW_CURSOR`   | Interactive cursor-pick for on-graph DRAW (Line(, PT-On/Off/Chg() — two ENTERs for Line(, one per point for PT ops |
 | `MODE_VARS_MENU`           | VARS 5-tab menu (XY/Σ/LR/DIM/RNG) — inserts current variable value           |
 
-Pressing 2nd or ALPHA a second time cancels the modifier (toggle). `STO→` sets
-a pending flag and automatically enters ALPHA mode for the next keypress so the
-destination variable can be typed without pressing ALPHA manually.
+Pressing 2nd or ALPHA a second time cancels the modifier (toggle). `STO→`
+inserts `->` and enters ALPHA mode for one key, so the destination variable can
+be typed without pressing ALPHA (guidebook p. 1-20). ENTER then runs the store:
+`calc_store.c` evaluates the value and stores it (A–Z, θ, `[A]`, `[A](r,c)`,
+`{x}(n)`); programs run their store lines through the same function.
 
 ### Execute_Token handler order
 
@@ -385,7 +387,6 @@ destination variable can be typed without pressing ALPHA manually.
 15. `MODE_STAT_MENU` / `MODE_STAT_EDIT` / `MODE_STAT_RESULTS`
 16. `MODE_DRAW_MENU`
 17. `MODE_VARS_MENU`
-18. STO pending check — fires if `sto_pending`, then falls through
 18. Main switch (`MODE_NORMAL`)
 
 Navigation helpers (all static in `calculator_core.c`):
@@ -399,7 +400,7 @@ Navigation helpers (all static in `calculator_core.c`):
 
 - Pressing 2ND or ALPHA a second time cancels the mode (toggle)
 - `TOKEN_A_LOCK` (2nd+ALPHA) enters `MODE_ALPHA_LOCK` — stays active until ALPHA is pressed again
-- `TOKEN_STO` sets `sto_pending = true`; the next keypress uses the `key.alpha` layer automatically
+- `TOKEN_STO` inserts `->` and enters `MODE_ALPHA`, so the next keypress uses the `key.alpha` layer
 - Mode state is shown entirely through the block cursor — no status bar:
   - Normal: blinking light-grey block, no inner character
   - 2nd: steady amber block, `^` inside
@@ -411,7 +412,7 @@ Navigation helpers (all static in `calculator_core.c`):
 `cursor_update(row_label, char_pos)` in `calculator_core.c`:
 
 - Uses `lv_label_get_letter_pos()` to find the pixel X of the insertion point
-- Positions `cursor_box` over that point; sets background colour and `cursor_inner` label based on mode and `sto_pending`
+- Positions `cursor_box` over that point; sets background colour and `cursor_inner` label based on mode
 - LVGL timer `cursor_timer_cb` fires every `CURSOR_BLINK_MS` (530 ms)
 - Default: overwrite mode (`insert_mode = false`); INS key toggles; insert mode shifts characters right
 
@@ -848,9 +849,9 @@ Adding a new graph field: update this table and the ownership comment block in `
 
 | Field | Writers | Readers |
 |---|---|---|
-| `vars[]` | `ui_sto.c` (STO), `calc_stat.c` (regression results), `prgm_exec.c` (IS>, DS<, STO in programs), `graph.c` (trace cursor), `persist.c` (load) | engine, `ui_vars.c`, `persist.c` |
+| `vars[]` | `calc_store.c` (STO, home screen and programs), `calc_stat.c` (regression results), `prgm_exec.c` (IS>, DS<, STO in programs), `graph.c` (trace cursor), `persist.c` (load) | engine, `ui_vars.c`, `persist.c` |
 | `matrices[]` | `ui_matrix.c` (editor), engine (`[3]`), `persist.c` | engine, `ui_matrix.c`, `persist.c` |
-| `ans`, `ans_is_matrix` | `ui_main_display.c`, `ui_sto.c`, `prgm_exec.c`, `persist.c` | engine |
+| `ans`, `ans_is_matrix` | `ui_main_display.c`, `prgm_exec.c`, `persist.c` | engine |
 | `degrees`, `decimal_mode`, `notation` | `ui_mode.c` (MODE), `prgm_exec.c` (mode commands), `persist.c` | engine, display |
 | `y_equations`, `stat_*` | `mode_dispatcher.c` at start-up | engine (Y₁–Y₄, {x}(n), {y}(n)) |
 
