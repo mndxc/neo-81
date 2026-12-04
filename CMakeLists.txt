@@ -86,6 +86,9 @@ set(APP_SOURCES
     App/HW/Storage/storage.c
     App/HW/Storage/w25q.c
     App/HW/Keypad/keypad_map.c
+    App/HW/Keypad/key_names.c
+    App/HW/Usb/console.c
+    App/HW/Usb/console_board.c
     App/HW/Usb/usb.c
     App/HW/Usb/usb_descriptors.c
     App/Src/app_init.c

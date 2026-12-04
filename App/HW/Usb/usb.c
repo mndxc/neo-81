@@ -1,7 +1,8 @@
 /**
  * @file    usb.c
  * @brief   See usb.h. TinyUSB (third_party/tinyusb) on OTG_FS, device
- *          only, in its own task.
+ *          only, in its own task, which also runs the console
+ *          (console_board.c).
  *
  * CubeMX's MX_USB_OTG_FS_PCD_Init (main.c) does the clock (HSI48, trimmed
  * by the CRS: board_boot.c), the USB supply detector (USB33DEN), the pins
@@ -21,6 +22,7 @@
 #include "usb.h"
 #include "charger.h"
 #include "cmsis_os2.h"
+#include "console_board.h"
 #include "main.h"
 #include "tusb.h"
 
@@ -74,12 +76,14 @@ static void disconnect(void)
 static void usb_task(void *argument)
 {
     (void)argument;
+    ConsoleBoard_Init();
     for (;;) {
         bool want = !s_hold && Charger_UsbAttached();
         if (want && s_detached) connect();
         else if (!want && !s_detached) disconnect();
         if (s_started) tud_task_ext(USB_POLL_MS, false);
         else osDelay(USB_POLL_MS);
+        if (!s_detached) ConsoleBoard_Poll();
     }
 }
 

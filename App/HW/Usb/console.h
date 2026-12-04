@@ -1,0 +1,39 @@
+/**
+ * @file    console.h
+ * @brief   The USB serial console: line editing and the commands (pure,
+ *          host-tested). What each command does on the board is a hook
+ *          (console_board.c).
+ *
+ * Commands: help; info (board, power, USB); bq (the charger's registers);
+ * keys NAME... (press keys by their printed names, as the simulator's
+ * --keys does: "keys 2nd x^2 2 ENTER").
+ */
+
+#ifndef CONSOLE_H
+#define CONSOLE_H
+
+#include <stdbool.h>
+#include <stddef.h>
+
+typedef struct {
+    void (*write)(const char *s, size_t n); /* to the host */
+    void (*info)(void);
+    void (*bq)(void);
+    void (*keys)(const char *keys);          /* every name already checked */
+} console_hooks_t;
+
+#define CONSOLE_LINE_MAX 160u
+
+/** Set the hooks; the console then waits for input (no prompt until then). */
+void Console_Init(const console_hooks_t *hooks);
+
+/** Bytes from the host: echoed, edited (backspace), run at CR or LF. */
+void Console_Input(const char *buf, size_t n);
+
+/** Formatted output, for the hooks. Lines end in "\r\n". */
+void Console_Printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/** The names in keys that aren't keys: NULL if all are, else the first. */
+const char *Console_BadKey(const char *keys);
+
+#endif /* CONSOLE_H */

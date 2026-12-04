@@ -20,6 +20,9 @@
  *  from a task, before anything reads the stores. */
 bool Storage_Init(void);
 
+/** The chip answered with the right ID at Storage_Init. */
+bool Storage_IsPresent(void);
+
 /** The region's RAM copy (0xFF where nothing was saved). */
 const void *Storage_Read(PlatformStore_t store);
 

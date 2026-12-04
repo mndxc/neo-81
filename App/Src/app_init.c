@@ -51,6 +51,10 @@ SemaphoreHandle_t  xLVGL_Ready;
 
 static osThreadId_t calcTaskHandle;
 
+/* Tokens queued and tokens run: equal when the calculator task is idle. */
+static volatile uint32_t s_tokens_posted;
+static volatile uint32_t s_tokens_done;
+
 /* Set by the calculator task once its screens exist: the next frame drawn
  * is a real one, and the backlight may come on. */
 static volatile bool s_ui_built;
@@ -78,12 +82,23 @@ void StartCalcCoreTask(void *argument)
     for (;;) {
         if (osMessageQueueGet(keypadQueueHandle, &token, NULL, 1000u) == osOK) {
             Dispatch_Token(token);
-            last_key = osKernelGetTickCount();
+            s_tokens_done = s_tokens_done + 1u; /* this task only */
+            last_key      = osKernelGetTickCount();
         } else if (apd_due(osKernelGetTickCount() - last_key, Calc_GetMode() == MODE_PRGM_RUNNING)) {
             Dispatch_AutoPowerDown(); /* returns once ON has woken it */
             last_key = osKernelGetTickCount();
         }
     }
+}
+
+void App_NoteTokenPosted(void)
+{
+    __atomic_fetch_add(&s_tokens_posted, 1u, __ATOMIC_SEQ_CST); /* keypad and calculator tasks */
+}
+
+bool App_CalcIdle(void)
+{
+    return s_tokens_done == s_tokens_posted;
 }
 
 void App_RTOS_Init(void)

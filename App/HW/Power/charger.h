@@ -39,6 +39,21 @@ void Charger_SetUsbBus(usb_bus_t bus);
  *  pull-up (which stays when HIZ is on). False without the charger. */
 bool Charger_UsbAttached(void);
 
+/** What the charger knows, as of the last poll: for the console. */
+typedef struct {
+    bool            present, vbus_good, cell_seen, batv_known;
+    cc_adv_t        adv;
+    usb_bus_t       bus;
+    charger_input_t input; /* as last written; iinlim_ma 0 = not yet */
+    uint32_t        batv_mv;
+} charger_status_t;
+void Charger_GetStatus(charger_status_t *st);
+
+/** Read n registers from first, for the console's dump. False on an I²C
+ *  error or without the charger. Never REG0C: reading it clears the faults
+ *  the poll watches for (a watchdog fault re-runs the start-up rules). */
+bool Charger_ReadRegs(uint8_t first, uint8_t *out, uint8_t n);
+
 /** IC_GUIDE §4 rule 2: enough power to start (or keep) the Pi. */
 bool Charger_PiPowerOk(void);
 

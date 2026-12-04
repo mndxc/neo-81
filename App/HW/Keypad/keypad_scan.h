@@ -13,8 +13,18 @@
 #ifndef KEYPAD_SCAN_H
 #define KEYPAD_SCAN_H
 
+#include <stdbool.h>
+
 /** The keypad task's body (created by App_RTOS_Init). Never returns. */
 void Keypad_Task(void *argument);
+
+/** Press keys by name ("2nd x^2 2 ENTER", key_names.h; every name valid)
+ *  on the keypad task, as if typed: each waits until the calculator has
+ *  taken the last (at most 1 s, so a program waiting at Input doesn't stop
+ *  the rest). keys must stay valid until Keypad_KeysDone(). From the USB
+ *  console. */
+void Keypad_RunKeys(const char *keys);
+bool Keypad_KeysDone(void);
 
 /** The next ON press isn't a key press, only its release re-arms ON: for
  *  the press that wakes the calculator from Off. */

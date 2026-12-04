@@ -36,7 +36,9 @@ bool Platform_StoreWrite(PlatformStore_t store, const void *data, size_t len)
 /* Timeout 0, so this is also safe from an interrupt (CMSIS-RTOS v2). */
 bool Platform_PostToken(Token_t token)
 {
-    return osMessageQueuePut(keypadQueueHandle, &token, 0, 0) == osOK;
+    if (osMessageQueuePut(keypadQueueHandle, &token, 0, 0) != osOK) return false;
+    App_NoteTokenPosted();
+    return true;
 }
 
 void Platform_LvglLock(void)

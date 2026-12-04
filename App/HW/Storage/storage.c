@@ -55,6 +55,8 @@ bool Storage_Init(void)
     return ok;
 }
 
+bool Storage_IsPresent(void) { return s_chip_ok; }
+
 const void *Storage_Read(PlatformStore_t store)
 {
     return store < PLATFORM_STORE_COUNT ? s_ram[store] : NULL;

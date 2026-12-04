@@ -12,6 +12,7 @@
 #ifndef APP_INIT_H
 #define APP_INIT_H
 
+#include <stdbool.h>
 #include "cmsis_os2.h"
 #include "FreeRTOS.h"
 #include "semphr.h"
@@ -27,6 +28,13 @@ extern SemaphoreHandle_t xLVGL_Ready;
 
 /** Calculator task body: builds the UI, then runs every key token. */
 void StartCalcCoreTask(void *argument);
+
+/** Every token posted so far has been run (the calculator task is back
+ *  waiting for the next). For keys pressed from the USB console. */
+bool App_CalcIdle(void);
+
+/** Platform_PostToken counts each token it queues, for App_CalcIdle. */
+void App_NoteTokenPosted(void);
 
 /** Creates the mutex, semaphore, queue and tasks. Call before osKernelStart(). */
 void App_RTOS_Init(void);

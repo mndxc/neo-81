@@ -12,8 +12,10 @@
 
 #include "keypad_scan.h"
 #include "app_common.h"
+#include "app_init.h"
 #include "board_boot.h"
 #include "cmsis_os2.h"
+#include "key_names.h"
 #include "keypad_logic.h"
 #include "main.h"
 
@@ -91,6 +93,17 @@ static void on_event(const kp_state_t *st, kp_repeat_t *rep, const kp_event_t *e
     kp_repeat_press(rep, e->row, e->col);
 }
 
+static const char *volatile s_keys; /* a script waiting to run, or NULL */
+
+static void wait_calc_idle(void)
+{
+    for (uint32_t t = 0; !App_CalcIdle() && t < 1000u; t += SCAN_MS)
+        osDelay(SCAN_MS);
+}
+
+void Keypad_RunKeys(const char *keys) { s_keys = keys; }
+bool Keypad_KeysDone(void) { return s_keys == NULL; }
+
 void Keypad_IgnoreOnUntilReleased(void)
 {
     s_on_disarm = true;
@@ -116,6 +129,10 @@ void Keypad_Task(void *argument)
         for (int i = 0; i < n; i++)
             on_event(&st, &rep, &ev[i], &on_armed);
         if (kp_repeat_tick(&rep, SCAN_MS)) Dispatch_RepeatKey();
+        if (s_keys != NULL) { /* the hardware keys wait meanwhile */
+            (void)KeyNames_PressAll(s_keys, wait_calc_idle);
+            s_keys = NULL;
+        }
         osDelay(SCAN_MS);
     }
 }

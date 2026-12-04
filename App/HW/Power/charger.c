@@ -182,6 +182,29 @@ void Charger_Refresh(void)
     unlock();
 }
 
+void Charger_GetStatus(charger_status_t *st)
+{
+    *st = (charger_status_t){
+        .present    = s_present,
+        .vbus_good  = s_vbus_good,
+        .cell_seen  = s_cell_seen,
+        .batv_known = s_batv_known,
+        .adv        = s_adv,
+        .bus        = s_bus,
+        .input      = s_input,
+        .batv_mv    = s_batv_mv,
+    };
+}
+
+bool Charger_ReadRegs(uint8_t first, uint8_t *out, uint8_t n)
+{
+    if (!s_present || (first <= 0x0C && first + n > 0x0C)) return false;
+    lock();
+    bool ok = HAL_I2C_Mem_Read(&hi2c1, BQ_ADDR, first, I2C_MEMADD_SIZE_8BIT, out, n, I2C_MS * n) == HAL_OK;
+    unlock();
+    return ok;
+}
+
 void Charger_SetUsbBus(usb_bus_t bus)
 {
     s_bus = bus;

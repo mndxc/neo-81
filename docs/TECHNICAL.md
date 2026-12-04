@@ -143,6 +143,8 @@ App/                            ← Custom application code (never touched by Cu
       qspi_logic.c/h            JEDEC ID and status decode, QUADSPI clock values; pure
     Usb/
       usb.c/h                   The USB task: TinyUSB on OTG_FS, connect only with a source attached, link state to the charger
+      console.c/h               The serial console: line editing, commands, key-name check; pure
+      console_board.c/h         The console's commands on the board (info, bq, keys) and the CDC glue
       usb_descriptors.c         Device, configuration (CDC serial port, 500 mA) and string descriptors
       tusb_config.h             TinyUSB settings: STM32H7, FreeRTOS, device, CDC
     Keypad/
@@ -150,7 +152,7 @@ App/                            ← Custom application code (never touched by Cu
       keypad_scan.c/h           The keypad task: 10 × 5 scan + ON (PA0) every 5 ms, presses and repeats to the dispatcher
       keypad_logic.c/h          Debounce, key names, matrix position → TI-81 key ID, ghost check, repeat timing; pure
       keypad_map.c              Hardware key to token lookup table
-      key_names.c               Keys by their printed name ("2nd", "x^2", "ENTER"), for the tests and the simulator
+      key_names.c               Keys by their printed name ("2nd", "x^2", "ENTER"), for the tests, the simulator and the USB console
       keypad_map.h              Token_t enum and lookup table declaration
   Display/
     lv_conf.h                   LVGL configuration
@@ -921,6 +923,24 @@ bring-up) on its own task. The device is one CDC serial port, VID:PID
 - **Off:** `Usb_Detach` before Stop, `Usb_Attach` after; a Standby
   check-in boot never starts USB (`Usb_Init` comes after `Power_Boot`).
 - **No charger:** without the BQ25895 there is no attach signal, so no USB.
+
+**Console** (`console.c`, pure and host-tested; `console_board.c` on the
+USB task). Open the port in any terminal (`screen /dev/tty.usbmodem* 115200`;
+the baud rate is ignored). Commands:
+
+| Command | Does |
+|---|---|
+| `help` | lists them |
+| `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi |
+| `bq` | BQ25895 registers 00h–14h, except 0Ch: reading it clears the faults the 1 s poll watches for |
+| `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
+
+Keys run on the keypad task (`Keypad_RunKeys`), through the same
+`Dispatch_HardwareKey` as a real press; before each, it waits until the
+calculator has run every token so far (`App_CalcIdle`: tokens posted vs
+tokens run), at most 1 s, so a program waiting at `Input` doesn't stall
+the rest. Hardware keys wait while a script runs. Output goes only to an
+open terminal (DTR); there is no log kept for later.
 
 ### Pi Zero 2 W (IC_GUIDE §4)
 
