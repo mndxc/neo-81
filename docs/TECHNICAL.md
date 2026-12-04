@@ -128,8 +128,8 @@ App/                            ← Custom application code (never touched by Cu
       lcd.c/h                   The panel over the FMC: reset, ID check, init, flush, Sleep In/Out
       lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
     Power/
-      charger.c/h               BQ25895 start-up rules, 1 s poll (watchdog fault, battery, CC input limit), save gate
-      charger_logic.c/h         CC thresholds → input limit, IINLIM value, ADC scaling, the low-battery save rule; pure
+      charger.c/h               BQ25895 start-up rules, 1 s poll (watchdog fault, battery, CC input limit), the USB link's limit, save gate
+      charger_logic.c/h         CC thresholds and USB link → input limit or HIZ, cell seen, IINLIM value, ADC scaling, the low-battery save rule; pure
       bq25895_regs.c/h          BQ25895 register map, decode and the start-up register values; pure
       i2c_timing.c/h            I2C1_TIMINGR (100 kHz with setup margin) and its decode; pure
       pi.c/h                    Pi Zero 2 W: PI_EN (PB0) and USART2, opened only while the Pi is on
@@ -141,6 +141,10 @@ App/                            ← Custom application code (never touched by Cu
       flash_store.c/h           Rotating slots with sequence numbers and CRC-32, pre-erased; pure (any NOR flash)
       w25q.c/h                  W25Q128 over QUADSPI: boot sequence, EBh read, 32h program, 20h erase, power-down
       qspi_logic.c/h            JEDEC ID and status decode, QUADSPI clock values; pure
+    Usb/
+      usb.c/h                   The USB task: TinyUSB on OTG_FS, connect only with a source attached, link state to the charger
+      usb_descriptors.c         Device, configuration (CDC serial port, 500 mA) and string descriptors
+      tusb_config.h             TinyUSB settings: STM32H7, FreeRTOS, device, CDC
     Keypad/
       keypad.h                  Key ID enum (the TI-81's matrix numbering) and KeyDefinition_t
       keypad_scan.c/h           The keypad task: 10 × 5 scan + ON (PA0) every 5 ms, presses and repeats to the dispatcher
@@ -198,7 +202,7 @@ Middlewares/
 
 ## Architecture
 
-Three FreeRTOS tasks coordinate the system:
+Four FreeRTOS tasks coordinate the system:
 
 Tasks are created through CMSIS-RTOS v2 (`osThreadNew`, `osMessageQueueNew`);
 the rest of the code uses plain FreeRTOS calls. Every task stack comes from
@@ -218,6 +222,10 @@ CalcCoreTask busy.
 Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
 `keypadQueueHandle` and processes tokens via `Dispatch_Token()`.
 
+**Usb** (1024 word stack, above normal priority, started by `Usb_Init`)
+Runs TinyUSB (`App/HW/Usb/usb.c`). Above normal so the host is answered
+while a program keeps CalcCoreTask busy. See "USB" below.
+
 ### Synchronisation
 
 | Primitive           | Purpose                                                  |
@@ -225,6 +233,7 @@ Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
 | `xLVGL_Mutex`       | Mutual exclusion for all LVGL API calls across tasks     |
 | `xLVGL_Ready`       | Binary semaphore — signals when LVGL init is complete    |
 | `keypadQueueHandle` | Token queue from KeypadTask to CalcCoreTask              |
+| charger `s_lock`    | I²C1 to the BQ25895: the render task's poll and the USB task's link changes |
 
 ### UI Extensibility Pattern
 
@@ -835,10 +844,13 @@ number, length, CRC-32) and the data from the next page.
   timing, then IC_GUIDE §2's rules in order: charge current 512 mA (until
   the bench heat check), watchdog off, D+/D− detection, HVDCP, MaxCharge
   and ICO off, then the input limit.
-- **Input limit from USB-C CC** (PC4/PC5 on ADC1): 1.5 A or 3 A
-  advertisements get that; a Default port (a computer) gets **100 mA**,
-  because 500 mA needs USB enumeration, which the firmware doesn't do yet.
-  Followed every second while attached.
+- **Input limit from USB-C CC** (PC4/PC5 on ADC1) and the USB link
+  (`charger_input`): 1.5 A or 3 A advertisements get that; a Default
+  port (a computer) gets 100 mA until the host configures the board, then
+  500 mA, and nothing (EN_HIZ) while the host has the link suspended.
+  The CC reading is followed every second; a link change (`Charger_SetUsbBus`,
+  from the USB task) is applied at once. Every I²C transaction holds a mutex,
+  since both tasks reach the charger. See "USB".
 - **Every second** (`Charger_Poll`): REG0C twice (latched, then present);
   a watchdog fault re-runs the start-up rules; VBUS_GD; a one-shot ADC for
   the battery voltage, read on the next poll.
@@ -857,7 +869,9 @@ User decision 2026-12-03: Stop first, Standby after a long off.
   the off to the render task (`Power_Poll`) and waits: that task owns the
   panel, backlight, charger and Pi, so nothing is mid-transfer.
 - **Going off:** ON released for 50 ms (it is usually still held), the
-  keypad told to ignore the wake-up press, backlight off, panel Display
+  keypad told to ignore the wake-up press, USB disconnected (`Usb_Detach`:
+  the host sees an unplug, and a Default port's limit drops to 100 mA;
+  `Usb_Attach` on resume), backlight off, panel Display
   Off + Sleep In (120 ms), flash power-down (B9h), the RTC wake-up timer
   at 10 minutes, then Stop: kernel locked, interrupts and ticks off,
   SVOS5, flash powered down, WFE on EXTI0 (PA0) and EXTI19 (RTC).
@@ -878,6 +892,35 @@ User decision 2026-12-03: Stop first, Standby after a long off.
   else LSI; the reset prescalers give ≈ 1 Hz from either.
 - **Not yet:** storage off (ship mode); the off currents are unmeasured
   (IC_GUIDE §9 Still to verify 3).
+
+### USB (OTG_FS, IC_GUIDE §10)
+
+`App/HW/Usb/usb.c` runs TinyUSB (`third_party/tinyusb`, shared with
+bring-up) on its own task. The device is one CDC serial port, VID:PID
+1209:0001 (pid.codes' shared test ID), asking for 500 mA.
+
+- **Set-up:** CubeMX's `MX_USB_OTG_FS_PCD_Init` does the clock (HSI48,
+  trimmed by the CRS, `board_boot.c`), USB33DEN, the pins and the
+  peripheral clock, and leaves the core disconnected; TinyUSB then resets
+  and owns the core. Interrupt priority 6, under FreeRTOS's syscall limit.
+- **Connect:** only while `Charger_UsbAttached()` (VBUS good or a CC
+  pull-up, as of the charger's last poll): there is no VBUS sensing (PA9
+  is the debug UART), and a device must not pull D+ up without VBUS.
+  TinyUSB starts on the first attach, since its init connects. Detach and
+  attach are acted on within 20 ms of the poll seeing them.
+- **Link state → charger:** TinyUSB's mount, unmount, suspend and resume
+  callbacks call `Charger_SetUsbBus` (ignored while disconnected, when an
+  idle bus would look like a suspend). Suspend → HIZ within the charger's
+  I²C time, inside USB's 10 ms.
+- **No cell:** HIZ in suspend needs a cell, or it cuts the board's only
+  power. `charger_cell_seen`: once the board has run with VBUS absent
+  since power-on, a cell is fitted (with VBUS in, the battery reading
+  can't tell). Until then a suspended Default port keeps 100 mA: a breach
+  of USB's 2.5 mA suspend limit that only a bench board without a cell
+  (or a fitted cell never yet run on alone) can show.
+- **Off:** `Usb_Detach` before Stop, `Usb_Attach` after; a Standby
+  check-in boot never starts USB (`Usb_Init` comes after `Power_Boot`).
+- **No charger:** without the BQ25895 there is no attach signal, so no USB.
 
 ### Pi Zero 2 W (IC_GUIDE §4)
 

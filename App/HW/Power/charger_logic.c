@@ -21,13 +21,21 @@ cc_adv_t cc_decode(uint32_t cc1_mv, uint32_t cc2_mv)
     return decode_one(cc1_mv > cc2_mv ? cc1_mv : cc2_mv);
 }
 
-uint32_t charger_input_limit_ma(cc_adv_t adv)
+charger_input_t charger_input(cc_adv_t adv, usb_bus_t bus, bool cell_seen)
 {
     switch (adv) {
-    case CC_3A0: return 3000u; /* R4 caps the hardware at 2.67 A worst case */
-    case CC_1A5: return 1500u;
-    default: return 100u;      /* Default port, or VBUS with no CC (a legacy cable's Rp is Default) */
+    case CC_3A0: return (charger_input_t){3000u, false}; /* R4 caps the hardware at 2.67 A worst case */
+    case CC_1A5: return (charger_input_t){1500u, false};
+    default: break;
     }
+    if (bus == USB_BUS_SUSPENDED && adv == CC_DEFAULT && cell_seen) return (charger_input_t){100u, true};
+    if (bus == USB_BUS_CONFIGURED) return (charger_input_t){500u, false};
+    return (charger_input_t){100u, false};
+}
+
+bool charger_cell_seen(bool seen, bool vbus_read, bool vbus_good)
+{
+    return seen || (vbus_read && !vbus_good);
 }
 
 uint8_t bq_r00_iinlim(uint8_t r00, uint32_t ma)

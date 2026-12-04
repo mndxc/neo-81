@@ -77,9 +77,10 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 2. [x] **Backlight** (2026-12-03): `App/HW/Display/backlight.c` over `backlight_seq.c` (shared with bring-up); on after the first real frame. `[2nd][UP]`/`[2nd][DOWN]` step a 0–9 level (`ui_brightness.c`), shown upper right, saved in the persist block, default on RESET (DEVIATIONS). Holding the key waits for step 3's auto-repeat.
 3. [x] **Keypad** (2026-12-03): `App/HW/Keypad/keypad_scan.c` task over `keypad_logic.c` (shared with bring-up): presses only, 15 ms debounce, matrix → TI-81 key IDs, ghost presses ignored, ON on PA0 through `Calc_PressOn()`. Held arrows repeat what their press did (`Dispatch_RepeatKey`), so `[2nd]` + held UP keeps stepping brightness. At first light: confirm `kp_label`'s inferred key positions with bring-up's keypad scan.
 4. [x] **Storage** (2026-12-03): `App/HW/Storage/`: W25Q128 driver (`w25q.c`, boot sequence for a chip in any state, ES0392 2.7.4 in `Board_Init`), rotating slots with sequence numbers and CRC (`flash_store.c`, host-tested with power cuts), RAM copies loaded at boot (TECHNICAL "Saved data"). Left for step 5: no save below the low-battery warning (IC_GUIDE §5 rule 7). Left for step 7: `Storage_Sleep` before Stop.
-5. [x] **Charger** (2026-12-03): `App/HW/Power/charger.c` over `charger_logic.c` / `bq25895_regs.c` / `i2c_timing.c` (shared with bring-up, which no longer has tests of its own): §2's start-up rules, CC → input limit, watchdog-fault recovery, battery voltage; saves refused on battery below 3.6 V. Open: a Default (computer) port is held to 100 mA until the firmware enumerates on USB (IC_GUIDE §10); ship mode is step 7.
+5. [x] **Charger** (2026-12-03): `App/HW/Power/charger.c` over `charger_logic.c` / `bq25895_regs.c` / `i2c_timing.c` (shared with bring-up, which no longer has tests of its own): §2's start-up rules, CC → input limit, watchdog-fault recovery, battery voltage; saves refused on battery below 3.6 V. Ship mode is step 7; a computer port's 500 mA came with step 8.
 6. [x] **Pi power and USART2** (2026-12-03): `App/HW/Power/pi.c` over `pi_logic.c` (IC_GUIDE §4 rules 1–4, 7; host-tested). Open: nothing asks for the Pi yet; the Pi's side (`shutdown` line, a heartbeat for rule 5) is unwritten.
 7. [x] **Low-power off** (2026-12-03): `App/HW/Power/power.c` over `power_logic.c` (host-tested). `[2nd][OFF]` and APD (5 min, new: DEVIATIONS) save, then backlight off, panel Sleep In, flash power-down, Stop (SVOS5, flash off), woken by ON (EXTI0) or the RTC every 10 min to re-read the USB-C source; after 4 h, Standby (WKUP pin PA0), with the RTC's 10-minute charger checks as short dark boots. Open: measure both off currents and the Standby floating-pin current (IC_GUIDE §9 Still to verify 3) before trusting the 4 h choice; storage off (ship mode, §9 rule 4) has no place in the TI-81's keys and isn't offered yet.
+8. [ ] **USB** (started 2026-12-04): `App/HW/Usb/usb.c`, TinyUSB (moved to `third_party/`, shared with bring-up) on its own task. [x] The link: one CDC serial port, connected only while a source is attached; a computer port's input limit follows it (100 mA, 500 mA once configured, HIZ in suspend with a cell seen; `charger_input`, host-tested); disconnected through the off. [ ] A console on the serial port (log, `info`, `bq`, keys from the computer). [ ] `dfu-util -e` restarts into the ROM bootloader (DFU runtime interface). At first light: enumeration, the 500 mA step, suspend → HIZ on a sleeping Mac.
 
 **New drivers**
 
@@ -92,6 +93,7 @@ The firmware moves from the Discovery (STM32F429, RGB display, SDRAM) to the mai
 | Backlight | AW9364 pulse-count dimming on PD12, plus a new user control: `[2nd][UP]` / `[2nd][DOWN]`, level 0–9, saved across power-off |
 | Pi Zero 2 W | Power switch (PI_EN on PB0) and USART2 on PA2/PA3 |
 | Power off | Stop, then Standby after 4 h, plus APD (`App/HW/Power/power.c`, TECHNICAL "Power off") |
+| USB | OTG_FS device on PA11/PA12 (TinyUSB): serial console, the computer port's 500 mA, DFU restart (`App/HW/Usb/`, TECHNICAL "USB") |
 
 <details>
 <summary><b>Hardware rules the port must follow</b> (from IC_GUIDE; each one prevents a real failure)</summary>
@@ -174,6 +176,7 @@ These features are written and pass the host tests and the simulator, but haven'
 The project keeps a rule that complexity is paid down as fast as it is added (see [CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
 - **`bringup/` is a second firmware next to the calculator** (added 2026-12-02, ≈ 3 k lines plus vendored CMSIS and TinyUSB). Decided at the start of the port (2026-12-03): each pure `*_logic.c` / `*_regs.c` / `*_seq.c` file moves into `App/HW/<area>/`, `bringup/` builds it from there, and its test moves to Unity in `App/Tests/`, so there is one copy of each hardware rule (done: `rev_policy`). Bring-up's register-level drivers stay its own (the port uses the HAL). Once bring-up is done on the board, retire `bringup/`.
+- **Two tasks reach the charger's I²C** (added 2026-12-04, USB step 8): `App/HW/Power/charger.c` is polled by the render task (`Charger_Poll`) and called by the USB task (`Charger_SetUsbBus`, for suspend's 10 ms), so every transaction holds `s_lock`. Fix: give the charger its own task, woken by its INT line (PB5, unused so far), a link change or its 1 s timer, so one task owns I²C1 and the lock goes.
 
 ---
 

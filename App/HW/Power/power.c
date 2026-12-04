@@ -20,6 +20,7 @@
 #include "main.h"
 #include "power_logic.h"
 #include "storage.h"
+#include "usb.h"
 
 void SystemClock_Config(void);       /* main.c */
 void PeriphCommonClock_Config(void); /* main.c */
@@ -178,6 +179,10 @@ static void off_sequence(void)
     wait_on_released();
     Keypad_IgnoreOnUntilReleased(); /* the wake-up press isn't an [ON] */
 
+    /* USB first: the host sees an unplug, not a device that stops
+     * answering, and a Default port's limit drops back to 100 mA [§10]. */
+    Usb_Detach();
+
     /* Backlight, panel (120 ms Sleep In), flash: §6, §8, §5 rule 8. The
      * keypad task is between scans, so its rows are released: no current
      * through the column pull-ups. */
@@ -211,6 +216,7 @@ static void off_sequence(void)
     Storage_Wake();
     Lcd_Wake(); /* no redraw: GRAM kept the screen */
     Backlight_On();
+    Usb_Attach();
 }
 
 void Power_Boot(void)

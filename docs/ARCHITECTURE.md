@@ -35,6 +35,7 @@ graph TD
 - **KeypadTask**: Scans the 10 × 5 matrix and ON every 5 ms and posts a token per key press, plus auto-repeat for held arrows (`App/HW/Keypad/keypad_scan.c`).
 - **CalcCoreTask**: The main logic processor. It waits for tokens from the queue and updates the calculator state and UI.
 - **DefaultTask**: Handles LVGL and display initialisation and the display refresh loop.
+- **UsbTask**: Runs TinyUSB: the serial port and the USB link's state, which sets the charger's input limit (`App/HW/Usb/usb.c`).
 
 **LVGL mutex rule:** all `lv_*` API calls must be wrapped with `Platform_LvglLock()` / `Platform_LvglUnlock()`. Never call `Platform_LvglLock()` inside `cursor_timer_cb()` — it runs inside `lv_task_handler()` which DefaultTask already holds the lock for.
 

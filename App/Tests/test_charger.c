@@ -2,7 +2,8 @@
  * @file    test_charger.c
  * @brief   The charger's pure logic: BQ25895 register decode and the
  *          start-up rules [IC_GUIDE §2 Firmware 1–3], the I²C1 timing, the
- *          CC advertisement and input limit [§10], and when saving is
+ *          CC advertisement and the input it allows with the USB link
+ *          [§10], and when saving is
  *          allowed [§5 rule 7].
  */
 
@@ -103,15 +104,51 @@ static void test_cc_bands_survive_the_vdda_tolerance(void)
 
 static void test_input_limit_policy_and_register(void)
 {
-    TEST_ASSERT_EQUAL_UINT32_MESSAGE(100, charger_input_limit_ma(CC_DEFAULT), "no enumeration: 100 mA");
-    TEST_ASSERT_EQUAL_UINT32(100, charger_input_limit_ma(CC_NONE));
-    TEST_ASSERT_EQUAL_UINT32(1500, charger_input_limit_ma(CC_1A5));
-    TEST_ASSERT_EQUAL_UINT32(3000, charger_input_limit_ma(CC_3A0));
+    TEST_ASSERT_EQUAL_UINT32(1500, charger_input(CC_1A5, USB_BUS_UNCONFIGURED, false).iinlim_ma);
+    TEST_ASSERT_EQUAL_UINT32(3000, charger_input(CC_3A0, USB_BUS_UNCONFIGURED, false).iinlim_ma);
     TEST_ASSERT_EQUAL_UINT32(100, bq_iinlim_ma(bq_r00_iinlim(0x08, 100)));
     TEST_ASSERT_EQUAL_UINT32(1500, bq_iinlim_ma(bq_r00_iinlim(0x08, 1500)));
     TEST_ASSERT_EQUAL_UINT32(3000, bq_iinlim_ma(bq_r00_iinlim(0x08, 3000)));
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(3250, bq_iinlim_ma(bq_r00_iinlim(0, 9000)), "clamped");
     TEST_ASSERT_EQUAL_HEX8_MESSAGE(0xC0, bq_r00_iinlim(0xC8, 1500) & 0xC0, "EN_HIZ and EN_ILIM kept");
+}
+
+/* Every advertisement × link state × cell, against IC_GUIDE §10 Firmware. */
+static void test_input_follows_the_usb_link(void)
+{
+    static const struct {
+        cc_adv_t    adv;
+        usb_bus_t   bus;
+        bool        cell;
+        uint32_t    ma;
+        bool        hiz;
+        const char *why;
+    } cases[] = {
+        {CC_DEFAULT, USB_BUS_UNCONFIGURED, true, 100, false, "computer port, not configured: 100 mA"},
+        {CC_DEFAULT, USB_BUS_CONFIGURED, true, 500, false, "configured: the 500 mA bMaxPower"},
+        {CC_DEFAULT, USB_BUS_SUSPENDED, true, 100, true, "suspended with a cell: input off"},
+        {CC_DEFAULT, USB_BUS_SUSPENDED, false, 100, false, "suspended, no cell: never cut the only power"},
+        {CC_DEFAULT, USB_BUS_CONFIGURED, false, 500, false, "no cell doesn't change the configured limit"},
+        {CC_NONE, USB_BUS_UNCONFIGURED, true, 100, false, "VBUS with no CC: like Default"},
+        {CC_NONE, USB_BUS_CONFIGURED, true, 500, false, "no CC but enumerated"},
+        {CC_NONE, USB_BUS_SUSPENDED, true, 100, false, "CC gone in suspend (unplugged): input back on"},
+        {CC_1A5, USB_BUS_SUSPENDED, true, 1500, false, "1.5 A: also in suspend"},
+        {CC_1A5, USB_BUS_CONFIGURED, true, 1500, false, "1.5 A: enumeration doesn't lower it"},
+        {CC_3A0, USB_BUS_SUSPENDED, true, 3000, false, "3 A: also in suspend"},
+    };
+    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        charger_input_t in = charger_input(cases[i].adv, cases[i].bus, cases[i].cell);
+        TEST_ASSERT_EQUAL_UINT32_MESSAGE(cases[i].ma, in.iinlim_ma, cases[i].why);
+        TEST_ASSERT_EQUAL_MESSAGE(cases[i].hiz, in.hiz, cases[i].why);
+    }
+}
+
+static void test_cell_seen_only_off_usb(void)
+{
+    TEST_ASSERT_FALSE_MESSAGE(charger_cell_seen(false, false, false), "no reading yet");
+    TEST_ASSERT_FALSE_MESSAGE(charger_cell_seen(false, true, true), "on USB: can't tell");
+    TEST_ASSERT_TRUE_MESSAGE(charger_cell_seen(false, true, false), "running without VBUS: a cell");
+    TEST_ASSERT_TRUE_MESSAGE(charger_cell_seen(true, true, true), "kept once seen");
 }
 
 static void test_save_allowed(void)
@@ -132,6 +169,8 @@ int main(void)
     RUN_TEST(test_cc_thresholds);
     RUN_TEST(test_cc_bands_survive_the_vdda_tolerance);
     RUN_TEST(test_input_limit_policy_and_register);
+    RUN_TEST(test_input_follows_the_usb_link);
+    RUN_TEST(test_cell_seen_only_off_usb);
     RUN_TEST(test_save_allowed);
     return UNITY_END();
 }

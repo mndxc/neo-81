@@ -9,6 +9,8 @@
  *   calcCore     (2048 words)          Dispatch_Token() for each queued token
  *   keypad       (1024 words)          the 5 ms key scan (keypad_scan.c); above
  *                                      normal, so ON still breaks a busy program
+ *   usb          (1024 words)          TinyUSB (usb.c), from Usb_Init; above
+ *                                      normal, so the host is answered meanwhile
  *
  * The low-power off (power.c) runs on this render task: the calculator task
  * asks (Platform_PowerOff) and waits. APD: five minutes without a key.
@@ -30,6 +32,7 @@
 #include "power.h"
 #include "power_logic.h"
 #include "storage.h"
+#include "usb.h"
 #include "lv_port_disp.h"
 #include "lv_port_indev.h"
 #include "lvgl.h"
@@ -121,6 +124,7 @@ void App_DefaultTask_Run(void)
      * current, watchdog, detection, then the input limit: IC_GUIDE §2). */
     Charger_Init();
     Pi_Init(); /* PB0 read before anything drives it (IC_GUIDE §4 rule 1) */
+    Usb_Init(); /* connects once the charger has seen a source */
 
     /* The panel next: reset, init, a black frame. Without it the calculator
      * still runs (keys, saving), drawing nothing. */

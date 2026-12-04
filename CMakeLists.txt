@@ -86,6 +86,8 @@ set(APP_SOURCES
     App/HW/Storage/storage.c
     App/HW/Storage/w25q.c
     App/HW/Keypad/keypad_map.c
+    App/HW/Usb/usb.c
+    App/HW/Usb/usb_descriptors.c
     App/Src/app_init.c
     App/Src/calc_history.c
     App/Src/calculator_core.c
@@ -139,11 +141,26 @@ set(APP_SOURCES
     App/Display/lv_port_indev.c
 )
 
+# TinyUSB, device side (shared with bring-up: third_party/README.md)
+set(TUSB_DIR ${CMAKE_CURRENT_SOURCE_DIR}/third_party/tinyusb/src)
+set(TUSB_SOURCES
+    ${TUSB_DIR}/tusb.c
+    ${TUSB_DIR}/common/tusb_fifo.c
+    ${TUSB_DIR}/device/usbd.c
+    ${TUSB_DIR}/class/cdc/cdc_device.c
+    ${TUSB_DIR}/portable/synopsys/dwc2/dcd_dwc2.c
+    ${TUSB_DIR}/portable/synopsys/dwc2/dwc2_common.c
+)
+
 # Add sources to executable
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${APP_SOURCES}
     ${LVGL_SOURCES}
+    ${TUSB_SOURCES}
 )
+
+# Vendor code: its warnings aren't ours to fix.
+set_source_files_properties(${TUSB_SOURCES} PROPERTIES COMPILE_OPTIONS "-w")
 
 # LVGL is vendor code nobody steps through: -Os in every build type, so a
 # Debug image still fits flash bank 2 (STM32H743VG_neo81.ld).
@@ -161,11 +178,14 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
     App/HW/Keypad
     App/HW/Power
     App/HW/Storage
+    App/HW/Usb
     App/Display
 
     ${LVGL_ROOT_DIR}
     ${LVGL_ROOT_DIR}/..     # needed for #include "lvgl/lvgl.h" in generated font files
 )
+# TinyUSB's headers as system headers: App's -Wundef etc. stop at them.
+target_include_directories(${CMAKE_PROJECT_NAME} SYSTEM PRIVATE ${TUSB_DIR})
 
 # Add project symbols (macros)
 target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE

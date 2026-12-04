@@ -1,8 +1,9 @@
 /**
  * @file    charger_logic.h
  * @brief   Charger decisions (pure, host-tested): what the USB-C CC pins
- *          advertise, the input limit that allows, the IINLIM register
- *          value, and when saving is allowed. IC_GUIDE §2, §5, §10.
+ *          advertise, the input that allows with the USB link's state,
+ *          the IINLIM register value, and when saving is allowed.
+ *          IC_GUIDE §2, §5, §10.
  */
 
 #ifndef CHARGER_LOGIC_H
@@ -24,10 +25,34 @@ typedef enum { CC_NONE,
 /** The source's advertisement from the two CC pins (the one that isn't ≈ 0). */
 cc_adv_t cc_decode(uint32_t cc1_mv, uint32_t cc2_mv);
 
-/** The input limit for an advertisement, in mA. A Default port gets 100 mA:
- *  500 mA needs USB enumeration, which this firmware doesn't do yet
- *  [IC_GUIDE §10; USB2 §7.2.1]. 1.5 A and 3 A need none. */
-uint32_t charger_input_limit_ma(cc_adv_t adv);
+/** Where the host has our USB link (usb.c). Detached is "unconfigured":
+ *  both mean the host hasn't granted the 500 mA. */
+typedef enum { USB_BUS_UNCONFIGURED,
+               USB_BUS_CONFIGURED,
+               USB_BUS_SUSPENDED } usb_bus_t;
+
+/** What the charger may take from VBUS: IINLIM, or nothing (EN_HIZ). */
+typedef struct {
+    uint32_t iinlim_ma;
+    bool     hiz;
+} charger_input_t;
+
+/**
+ * The input for an advertisement and the USB link [IC_GUIDE §10 Firmware;
+ * USB2 §7.2.1, §7.2.3; USB-C §4.6.1.1]. 1.5 A and 3 A: that much, whatever
+ * the link. Default (a computer port; also no CC, a non-compliant cable):
+ * 100 mA until the host configures us, then 500 mA (the bMaxPower we ask
+ * for); in suspend nothing (HIZ, ≤ 2.5 mA), but only with a cell seen: with
+ * no cell HIZ would cut the board's only power, so it stays at 100 mA, a
+ * bench-only breach (TECHNICAL "USB"). HIZ needs a Default advertisement: with
+ * CC gone (unplugged) the input is never left off.
+ */
+charger_input_t charger_input(cc_adv_t adv, usb_bus_t bus, bool cell_seen);
+
+/** A cell is fitted: once the board has run with no VBUS since power-on,
+ *  it was running on one. With VBUS in, a reading can't tell (the charger
+ *  holds BAT up with or without a cell). */
+bool charger_cell_seen(bool seen, bool vbus_read, bool vbus_good);
 
 /** REG00 with IINLIM set to ma (50 mA steps from 100, max 3250); EN_HIZ and
  *  EN_ILIM kept. */
