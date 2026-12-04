@@ -20,6 +20,7 @@
  */
 
 #include "usb.h"
+#include "app_init.h"
 #include "charger.h"
 #include "cmsis_os2.h"
 #include "console_board.h"
@@ -50,6 +51,10 @@ void tud_suspend_cb(bool remote_wakeup_en)
     set_bus(USB_BUS_SUSPENDED);
 }
 void tud_resume_cb(void) { set_bus(tud_mounted() ? USB_BUS_CONFIGURED : USB_BUS_UNCONFIGURED); }
+
+/* DFU_DETACH (dfu-util -e), already acknowledged: save, then restart into
+ * the ROM bootloader, which enumerates as 0483:df11. */
+void tud_dfu_runtime_reboot_to_dfu_cb(void) { App_RequestDfu(); }
 
 void OTG_FS_IRQHandler(void) { tusb_int_handler(BOARD_TUD_RHPORT, true); }
 

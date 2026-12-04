@@ -256,6 +256,11 @@ void Dispatch_RepeatKey(void);
  *  Does nothing while a program runs. From the calculator task. */
 void Dispatch_AutoPowerDown(void);
 
+/** Save everything that is saved before an off (variables, Y=, programs,
+ *  MODE...), with nothing shown. From the calculator task: before the
+ *  restart into the bootloader. */
+void Dispatch_SaveAll(void);
+
 /** The ON key (not part of the key matrix): breaks a running program, or
  *  sends TOKEN_ON. The keypad scan calls it on each press of ON. */
 void Calc_PressOn(void);

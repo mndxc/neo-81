@@ -54,6 +54,7 @@ static osThreadId_t calcTaskHandle;
 /* Tokens queued and tokens run: equal when the calculator task is idle. */
 static volatile uint32_t s_tokens_posted;
 static volatile uint32_t s_tokens_done;
+static volatile bool     s_dfu_requested;
 
 /* Set by the calculator task once its screens exist: the next frame drawn
  * is a real one, and the backlight may come on. */
@@ -84,11 +85,21 @@ void StartCalcCoreTask(void *argument)
             Dispatch_Token(token);
             s_tokens_done = s_tokens_done + 1u; /* this task only */
             last_key      = osKernelGetTickCount();
+        }
+        if (s_dfu_requested) {
+            Dispatch_SaveAll();
+            Power_RestartToDfu(); /* never returns */
         } else if (apd_due(osKernelGetTickCount() - last_key, Calc_GetMode() == MODE_PRGM_RUNNING)) {
             Dispatch_AutoPowerDown(); /* returns once ON has woken it */
             last_key = osKernelGetTickCount();
         }
     }
+}
+
+void App_RequestDfu(void)
+{
+    s_dfu_requested = true;
+    Calc_PressOn(); /* breaks a running program; nothing otherwise */
 }
 
 void App_NoteTokenPosted(void)

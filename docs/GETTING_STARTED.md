@@ -51,7 +51,9 @@ dfu-util -a 0 -s 0x08000000 -D build/Debug/neo81-bank1.bin
 dfu-util -a 0 -s 0x08100000:leave -D build/Debug/neo81-bank2.bin
 ```
 
-Two steps on purpose: ROM bootloader V9.1 returns from a bank 2 erase before it has finished, so bank 2 gets its own command. Over SWD (J6), or with STM32CubeProgrammer, flash `neo81.elf` or `neo81.hex` in one go.
+Two steps on purpose: ROM bootloader V9.1 returns from a bank 2 erase before it has finished, so bank 2 gets its own command.
+
+**Once the calculator firmware runs, JP1 isn't needed:** with the board on USB, `dfu-util -e` makes it save and restart into the ROM bootloader (or type `dfu` in its serial console). `dfu-util -l` lists `0483:df11` about a second later; then flash as above. JP1 stays the way in when the firmware won't start. Over SWD (J6), or with STM32CubeProgrammer, flash `neo81.elf` or `neo81.hex` in one go.
 
 ---
 

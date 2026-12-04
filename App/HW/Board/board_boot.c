@@ -15,6 +15,53 @@
 /* Linker symbols for the .dtcm section (STM32H743VG_neo81.ld). */
 extern uint8_t __dtcm_start__[], __dtcm_end__[];
 
+/*---------------------------------------------------------------------------
+ * The jump to the ROM bootloader [IC_GUIDE §1 Gotchas "USB DFU": "a
+ * firmware jump to 0x1FF09800 (the app's stack pointer must be below RAM
+ * end − 16 bytes)"; AN2606 Table 3].
+ *
+ * Board_RestartToDfu leaves a word in .noinit (DTCM: not cached, kept
+ * through a system reset) and resets; the next boot jumps before anything
+ * runs. "Before anything" matters: CubeMX's ExitRun0Mode, which the
+ * startup code calls first, writes the supply configuration in PWR_CR3,
+ * which takes one write per power-on, and the bootloader needs that write
+ * unused. The link wraps ExitRun0Mode (-Wl,--wrap, root CMakeLists.txt),
+ * so the check comes first without editing CubeMX's files.
+ *--------------------------------------------------------------------------*/
+
+#define SYSMEM_BASE       0x1FF09800u
+#define DFU_REQUEST_MAGIC 0xDF00B007u
+
+static volatile uint32_t s_dfu_request __attribute__((section(".noinit")));
+
+void __real_ExitRun0Mode(void);
+void __wrap_ExitRun0Mode(void);
+
+void __wrap_ExitRun0Mode(void)
+{
+    if (s_dfu_request == DFU_REQUEST_MAGIC) {
+        /* Straight after a software reset: every peripheral and clock is at
+         * its reset value, PD12 (backlight) and PB0 (PI_EN) are analog, held
+         * off by their pull-downs [§4 Firmware rule 6, §6 Firmware rule 5]. */
+        s_dfu_request = 0;
+        uint32_t sp   = *(volatile uint32_t *)SYSMEM_BASE;
+        uint32_t pc   = *(volatile uint32_t *)(SYSMEM_BASE + 4u);
+        /* One statement: unoptimised code would read pc from the old stack
+         * after the switch. */
+        __asm volatile("msr msp, %0\n\tbx %1" : : "r"(sp), "r"(pc) : "memory");
+        __builtin_unreachable();
+    }
+    __real_ExitRun0Mode();
+}
+
+void Board_RestartToDfu(void)
+{
+    __disable_irq();
+    s_dfu_request = DFU_REQUEST_MAGIC;
+    __DSB();
+    NVIC_SystemReset();
+}
+
 static uint16_t     s_rev_id;
 static rev_policy_t s_policy;
 static int          s_crs_started;

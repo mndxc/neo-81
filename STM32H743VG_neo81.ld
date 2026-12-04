@@ -144,6 +144,16 @@ SECTIONS
     __dtcm_end__ = .;
   } >DTCM
 
+  /* Kept through a system reset, never zeroed: the DFU request word
+   * (board_boot.c), read before the startup code's first write. */
+  .noinit (NOLOAD) :
+  {
+    . = ALIGN(4);
+    *(.noinit)
+    *(.noinit*)
+    . = ALIGN(4);
+  } >DTCM
+
   /* newlib heap: from here up to the main stack (Core/Src/sysmem.c). */
   ._user_heap_stack (NOLOAD) :
   {

@@ -120,7 +120,7 @@ App/                            ← Custom application code (never touched by Cu
     jetbrains_mono_20.c              LVGL bitmap font 20px (generated from Custom TTF)
   HW/                           Board drivers: a HAL wrapper plus the pure logic it uses (host-tested)
     Board/
-      board_boot.c/h            Chip setup CubeMX leaves to firmware: RAM sections, D-cache, REV_ID, LSE, CRS
+      board_boot.c/h            Chip setup CubeMX leaves to firmware: RAM sections, D-cache, REV_ID, LSE, CRS; the restart into the ROM bootloader
       rev_policy.c/h            What the silicon revision changes (LSEDRV, CRS sync source); pure
     Display/
       backlight.c/h             AW9364 backlight on PD12: on after the first frame, level 0–9, off
@@ -145,7 +145,7 @@ App/                            ← Custom application code (never touched by Cu
       usb.c/h                   The USB task: TinyUSB on OTG_FS, connect only with a source attached, link state to the charger
       console.c/h               The serial console: line editing, commands, key-name check; pure
       console_board.c/h         The console's commands on the board (info, bq, keys) and the CDC glue
-      usb_descriptors.c         Device, configuration (CDC serial port, 500 mA) and string descriptors
+      usb_descriptors.c         Device, configuration (CDC serial port, DFU runtime, 500 mA) and string descriptors
       tusb_config.h             TinyUSB settings: STM32H7, FreeRTOS, device, CDC
     Keypad/
       keypad.h                  Key ID enum (the TI-81's matrix numbering) and KeyDefinition_t
@@ -898,8 +898,9 @@ User decision 2026-12-03: Stop first, Standby after a long off.
 ### USB (OTG_FS, IC_GUIDE §10)
 
 `App/HW/Usb/usb.c` runs TinyUSB (`third_party/tinyusb`, shared with
-bring-up) on its own task. The device is one CDC serial port, VID:PID
-1209:0001 (pid.codes' shared test ID), asking for 500 mA.
+bring-up) on its own task. The device is a CDC serial port and a DFU
+runtime interface, VID:PID 1209:0001 (pid.codes' shared test ID), asking
+for 500 mA.
 
 - **Set-up:** CubeMX's `MX_USB_OTG_FS_PCD_Init` does the clock (HSI48,
   trimmed by the CRS, `board_boot.c`), USB33DEN, the pins and the
@@ -934,6 +935,7 @@ the baud rate is ignored). Commands:
 | `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi |
 | `bq` | BQ25895 registers 00h–14h, except 0Ch: reading it clears the faults the 1 s poll watches for |
 | `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
+| `dfu` | the same restart into the bootloader as `dfu-util -e` (below) |
 
 Keys run on the keypad task (`Keypad_RunKeys`), through the same
 `Dispatch_HardwareKey` as a real press; before each, it waits until the
@@ -941,6 +943,19 @@ calculator has run every token so far (`App_CalcIdle`: tokens posted vs
 tokens run), at most 1 s, so a program waiting at `Input` doesn't stall
 the rest. Hardware keys wait while a script runs. Output goes only to an
 open terminal (DTR); there is no log kept for later.
+
+**Restart into the ROM bootloader** (`dfu-util -e`, or the console's
+`dfu`): the DFU runtime interface (will-detach, 1 s detach timeout) gets
+DFU_DETACH and calls `App_RequestDfu`. A running program is broken as by
+ON; the calculator task saves everything (`Dispatch_SaveAll`), then
+`Power_RestartToDfu` hands over to the render task, which asks the Pi off
+and waits for it (a running Pi could capture the bootloader on USART2,
+IC_GUIDE §1 "USB DFU"), disconnects USB, turns the backlight off and calls
+`Board_RestartToDfu`: a word in `.noinit` (DTCM, kept through a reset),
+then a system reset. On the next boot `__wrap_ExitRun0Mode` sees the word
+and jumps to the bootloader (0x1FF09800) before CubeMX's `ExitRun0Mode`
+makes its one write to PWR_CR3, which the bootloader needs unused. The link
+wraps `ExitRun0Mode` (`-Wl,--wrap`), so CubeMX's files stay untouched.
 
 ### Pi Zero 2 W (IC_GUIDE §4)
 

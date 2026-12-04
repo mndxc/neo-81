@@ -53,7 +53,8 @@ static void cmd_help(void)
         "keys NAME...     press keys by name: keys 2nd x^2 2 ENTER\r\n"
         "                 names: 0-9 . (-) + - * / ^ ( ) x^2 x^-1 SIN COS TAN LOG LN EE\r\n"
         "                 STO ENTER CLEAR DEL INS 2nd ALPHA X|T MATH MATRX PRGM VARS\r\n"
-        "                 MODE Y= RANGE ZOOM TRACE GRAPH UP DOWN LEFT RIGHT ON\r\n");
+        "                 MODE Y= RANGE ZOOM TRACE GRAPH UP DOWN LEFT RIGHT ON\r\n"
+        "dfu              save, then restart into the ROM USB bootloader (as dfu-util -e)\r\n");
 }
 
 static void run(char *line)
@@ -68,7 +69,10 @@ static void run(char *line)
     if (strcmp(cmd, "help") == 0) cmd_help();
     else if (strcmp(cmd, "info") == 0) s_hooks->info();
     else if (strcmp(cmd, "bq") == 0) s_hooks->bq();
-    else if (strcmp(cmd, "keys") == 0) {
+    else if (strcmp(cmd, "dfu") == 0) {
+        put("saving, then restarting into the bootloader (0483:df11)\r\n");
+        s_hooks->dfu();
+    } else if (strcmp(cmd, "keys") == 0) {
         const char *bad = Console_BadKey(args);
         if (*args == '\0') put("keys: give key names (help lists them)\r\n");
         else if (bad != NULL) Console_Printf("keys: no key named \"%s\"; nothing pressed\r\n", bad);

@@ -33,6 +33,12 @@ void StartCalcCoreTask(void *argument);
  *  waiting for the next). For keys pressed from the USB console. */
 bool App_CalcIdle(void);
 
+/** Restart into the ROM bootloader for a firmware update (the host's
+ *  DFU_DETACH, or the console's dfu): a running program stops as with ON,
+ *  the calculator task saves, the render task turns the Pi and the
+ *  backlight off and resets. Any task; acted on within a second. */
+void App_RequestDfu(void);
+
 /** Platform_PostToken counts each token it queues, for App_CalcIdle. */
 void App_NoteTokenPosted(void);
 

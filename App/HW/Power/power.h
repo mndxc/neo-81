@@ -23,7 +23,13 @@ void Power_Boot(void);
  *  then a cold boot). */
 void Power_Off(void);
 
-/** Call every few ms from the render loop: carries out a Power_Off. */
+/** From the calculator task, state already saved: the Pi off (asked, then
+ *  forced after its timeout), USB disconnected, backlight off, then the
+ *  reset into the ROM bootloader. Never returns. */
+void Power_RestartToDfu(void) __attribute__((noreturn));
+
+/** Call every few ms from the render loop: carries out a Power_Off or a
+ *  Power_RestartToDfu. */
 void Power_Poll(void);
 
 #endif /* POWER_H */

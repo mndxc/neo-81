@@ -28,6 +28,11 @@ void Board_Poll(void);
  *  Board_Init). For the few µs-scale waits: backlight pulses, key settling. */
 void Board_DelayUs(uint32_t us);
 
+/** Reset into the ROM USB DFU bootloader (0483:df11). Never returns.
+ *  The caller has saved, turned the Pi and backlight off [IC_GUIDE §1
+ *  Gotchas "USB DFU", §4]. */
+void Board_RestartToDfu(void) __attribute__((noreturn));
+
 /** DBGMCU_IDC REV_ID, read by Board_Init(): 0x1003 = Y, 0x2003 = V. */
 uint16_t Board_RevId(void);
 

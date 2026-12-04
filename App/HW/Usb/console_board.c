@@ -8,6 +8,7 @@
  */
 
 #include "console_board.h"
+#include "app_init.h"
 #include "board_boot.h"
 #include "charger.h"
 #include "console.h"
@@ -100,7 +101,8 @@ static void keys(const char *k)
         tud_task_ext(5, false);
 }
 
-static const console_hooks_t s_hooks = {.write = cdc_write, .info = info, .bq = bq, .keys = keys};
+static const console_hooks_t s_hooks = {
+    .write = cdc_write, .info = info, .bq = bq, .keys = keys, .dfu = App_RequestDfu};
 
 void ConsoleBoard_Init(void) { Console_Init(&s_hooks); }
 

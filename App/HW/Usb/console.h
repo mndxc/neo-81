@@ -6,7 +6,8 @@
  *
  * Commands: help; info (board, power, USB); bq (the charger's registers);
  * keys NAME... (press keys by their printed names, as the simulator's
- * --keys does: "keys 2nd x^2 2 ENTER").
+ * --keys does: "keys 2nd x^2 2 ENTER"); dfu (save, then restart into the
+ * ROM USB bootloader, as dfu-util -e does).
  */
 
 #ifndef CONSOLE_H
@@ -20,6 +21,7 @@ typedef struct {
     void (*info)(void);
     void (*bq)(void);
     void (*keys)(const char *keys);          /* every name already checked */
+    void (*dfu)(void);                       /* restart into the ROM bootloader */
 } console_hooks_t;
 
 #define CONSOLE_LINE_MAX 160u

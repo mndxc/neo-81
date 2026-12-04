@@ -1,7 +1,8 @@
 /**
  * @file    usb_descriptors.c
  * @brief   The calculator's USB descriptors: one CDC-ACM serial port (the
- *          console). Called by TinyUSB.
+ *          console) and a DFU runtime interface (dfu-util -e restarts the
+ *          board into the ROM bootloader). Called by TinyUSB.
  *
  * VID:PID 1209:0001 is pid.codes' shared test ID, as bring-up uses: fine
  * for a device with no driver of its own (the host's CDC driver). A PID of
@@ -36,17 +37,24 @@ const uint8_t *tud_descriptor_device_cb(void) { return (const uint8_t *)&desc_de
 
 enum { ITF_NUM_CDC = 0,
        ITF_NUM_CDC_DATA,
+       ITF_NUM_DFU_RT,
        ITF_NUM_TOTAL };
 #define EPNUM_CDC_NOTIF  0x81
 #define EPNUM_CDC_OUT    0x02
 #define EPNUM_CDC_IN     0x82
-#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN)
+#define CONFIG_TOTAL_LEN (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_DFU_RT_DESC_LEN)
+
+/* Will-detach: the board resets itself after DFU_DETACH, the host needn't
+ * reset the bus. The ROM's own DFU descriptors take over from there. */
+#define DFU_RT_ATTR   (DFU_ATTR_WILL_DETACH | DFU_ATTR_CAN_DOWNLOAD | DFU_ATTR_CAN_UPLOAD)
+#define DFU_DETACH_MS 1000u /* the calculator saves first: up to ≈ 1 s */
 
 /* bMaxPower 500 mA: what a Default port grants once configured; the
  * charger raises its limit to it on mount [IC_GUIDE §10 Firmware]. */
 static const uint8_t desc_configuration[] = {
     TUD_CONFIG_DESCRIPTOR(1, ITF_NUM_TOTAL, 0, CONFIG_TOTAL_LEN, 0x00, 500),
     TUD_CDC_DESCRIPTOR(ITF_NUM_CDC, 4, EPNUM_CDC_NOTIF, 8, EPNUM_CDC_OUT, EPNUM_CDC_IN, 64),
+    TUD_DFU_RT_DESCRIPTOR(ITF_NUM_DFU_RT, 5, DFU_RT_ATTR, DFU_DETACH_MS, 2048),
 };
 
 const uint8_t *tud_descriptor_configuration_cb(uint8_t index)
@@ -61,6 +69,7 @@ static const char *const string_desc[] = {
     "Neo-81",         /* 2: product */
     NULL,             /* 3: serial = the MCU's unique ID */
     "Neo-81 console", /* 4: CDC interface */
+    "Neo-81 update",  /* 5: DFU runtime interface */
 };
 
 static uint16_t desc_str[32 + 1];

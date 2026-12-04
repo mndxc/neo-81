@@ -151,6 +151,7 @@ set(TUSB_SOURCES
     ${TUSB_DIR}/common/tusb_fifo.c
     ${TUSB_DIR}/device/usbd.c
     ${TUSB_DIR}/class/cdc/cdc_device.c
+    ${TUSB_DIR}/class/dfu/dfu_rt_device.c
     ${TUSB_DIR}/portable/synopsys/dwc2/dcd_dwc2.c
     ${TUSB_DIR}/portable/synopsys/dwc2/dwc2_common.c
 )
@@ -211,6 +212,9 @@ add_custom_command(TARGET ${CMAKE_PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_OBJCOPY} -O binary -j .bank2 $<TARGET_FILE:${CMAKE_PROJECT_NAME}> ${CMAKE_PROJECT_NAME}-bank2.bin
     COMMAND ${CMAKE_SIZE} $<TARGET_FILE:${CMAKE_PROJECT_NAME}>
     COMMENT "${CMAKE_PROJECT_NAME}: .hex, one .bin per flash bank, size")
+
+# The DFU restart's check runs before CubeMX's ExitRun0Mode (board_boot.c).
+target_link_options(${CMAKE_PROJECT_NAME} PRIVATE -Wl,--wrap=ExitRun0Mode)
 
 # Add linked libraries
 target_link_libraries(${CMAKE_PROJECT_NAME}

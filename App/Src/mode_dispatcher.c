@@ -246,6 +246,11 @@ static void save_all(void)
     Prgm_Save();
 }
 
+void Dispatch_SaveAll(void)
+{
+    save_all();
+}
+
 void Dispatch_AutoPowerDown(void)
 {
     if (Calc_GetMode() == MODE_PRGM_RUNNING) return;

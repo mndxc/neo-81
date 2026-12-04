@@ -13,10 +13,12 @@
 
 #include "power.h"
 #include "backlight.h"
+#include "board_boot.h"
 #include "charger.h"
 #include "cmsis_os2.h"
 #include "keypad_scan.h"
 #include "lcd.h"
+#include "pi.h"
 #include "main.h"
 #include "power_logic.h"
 #include "storage.h"
@@ -29,6 +31,7 @@ void PeriphCommonClock_Config(void); /* main.c */
 #define EXTI_RTC (1u << 19)
 
 static volatile bool s_off_requested;
+static volatile bool s_dfu_requested;
 
 static bool on_low(void)
 {
@@ -247,8 +250,32 @@ void Power_Off(void)
         osDelay(10);
 }
 
+void Power_RestartToDfu(void)
+{
+    s_dfu_requested = true;
+    for (;;)
+        osDelay(1000);
+}
+
+/* A Pi running in DFU could capture the bootloader on USART2 [IC_GUIDE §1
+ * Gotchas "USB DFU"]: ask it off and wait for pi.c to finish (it forces
+ * PB0 low after 30 s). */
+static void restart_to_dfu_step(void)
+{
+    static bool asked;
+    if (!asked) {
+        Pi_Request(false);
+        asked = true;
+    }
+    if (Pi_IsOn()) return;
+    Usb_Detach();
+    Backlight_Off();
+    Board_RestartToDfu();
+}
+
 void Power_Poll(void)
 {
+    if (s_dfu_requested) restart_to_dfu_step();
     if (!s_off_requested) return;
     off_sequence();
     s_off_requested = false;

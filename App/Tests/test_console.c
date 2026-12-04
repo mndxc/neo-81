@@ -14,7 +14,7 @@ void Dispatch_HardwareKey(uint8_t key_id) { (void)key_id; }
 void Calc_PressOn(void) {}
 
 static char s_out[4096];
-static int  s_info, s_bq;
+static int  s_info, s_bq, s_dfu;
 static char s_keys[CONSOLE_LINE_MAX];
 
 static void out(const char *s, size_t n)
@@ -28,13 +28,14 @@ static void out(const char *s, size_t n)
 static void info(void) { s_info++; }
 static void bq(void) { s_bq++; }
 static void keys(const char *k) { strcpy(s_keys, k); }
+static void dfu(void) { s_dfu++; }
 
-static const console_hooks_t hooks = {.write = out, .info = info, .bq = bq, .keys = keys};
+static const console_hooks_t hooks = {.write = out, .info = info, .bq = bq, .keys = keys, .dfu = dfu};
 
 void setUp(void)
 {
     s_out[0] = s_keys[0] = '\0';
-    s_info = s_bq = 0;
+    s_info = s_bq = s_dfu = 0;
     Console_Init(&hooks);
 }
 void tearDown(void) {}
@@ -70,6 +71,13 @@ static void test_backspace_edits(void)
     setUp();
     type("\b\b");
     TEST_ASSERT_EQUAL_STRING_MESSAGE("", s_out, "nothing to erase: nothing echoed");
+}
+
+static void test_dfu_command(void)
+{
+    type("dfu\r");
+    TEST_ASSERT_EQUAL_INT(1, s_dfu);
+    TEST_ASSERT_NOT_NULL(strstr(s_out, "0483:df11"));
 }
 
 static void test_unknown_command(void)
@@ -131,6 +139,7 @@ int main(void)
     RUN_TEST(test_echo_and_prompt);
     RUN_TEST(test_crlf_runs_once_and_lf_alone_works);
     RUN_TEST(test_backspace_edits);
+    RUN_TEST(test_dfu_command);
     RUN_TEST(test_unknown_command);
     RUN_TEST(test_help_lists_commands);
     RUN_TEST(test_keys_pass_through_when_all_names_are_keys);
