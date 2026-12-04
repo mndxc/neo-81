@@ -88,3 +88,6 @@ hardware/**/jlcpcb/project.db
 /hardware/enclosure/model/build_freecad.log
 __pycache__/
 /hardware/enclosure/model/*.FCStd.*
+
+# Oscilloscope captures from the siglent MCP server (local only)
+/scope-captures/
