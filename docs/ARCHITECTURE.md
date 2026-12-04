@@ -6,7 +6,7 @@ A 5-minute orientation for new contributors. For the full technical reference se
 
 ## Task Architecture
 
-The system is split into three main FreeRTOS tasks to ensure responsive UI and accurate keypad scanning.
+The calculator runs on three main FreeRTOS tasks, for a responsive UI and accurate keypad scanning; two driver tasks (USB, charger) sit beside them.
 
 ```mermaid
 graph TD
@@ -36,6 +36,7 @@ graph TD
 - **CalcCoreTask**: The main logic processor. It waits for tokens from the queue and updates the calculator state and UI.
 - **DefaultTask**: Handles LVGL and display initialisation and the display refresh loop.
 - **UsbTask**: Runs TinyUSB: the serial port and the USB link's state, which sets the charger's input limit (`App/HW/Usb/usb.c`).
+- **ChargerTask**: The only user of I²C1: the BQ25895's 1 s poll, its INT line, and the input limit the USB link and CC allow (`App/HW/Power/charger.c`).
 
 **LVGL mutex rule:** all `lv_*` API calls must be wrapped with `Platform_LvglLock()` / `Platform_LvglUnlock()`. Never call `Platform_LvglLock()` inside `cursor_timer_cb()` — it runs inside `lv_task_handler()` which DefaultTask already holds the lock for.
 

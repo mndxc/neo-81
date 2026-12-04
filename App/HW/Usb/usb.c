@@ -21,6 +21,7 @@
 
 #include "usb.h"
 #include "app_init.h"
+#include "board_irq.h"
 #include "charger.h"
 #include "cmsis_os2.h"
 #include "console_board.h"
@@ -30,9 +31,6 @@
 #define USB_STACK_BYTES    (1024u * 4u)
 #define USB_POLL_MS        20u /* how soon a detach or attach is acted on */
 #define USB_DETACH_WAIT_MS 200u
-/* Below configMAX_SYSCALL_INTERRUPT_PRIORITY (5): TinyUSB's interrupt
- * queues events through FreeRTOS's FromISR calls. */
-#define USB_IRQ_PRIORITY   6u
 
 static volatile bool s_hold;            /* the off: stay disconnected */
 static volatile bool s_detached = true; /* D+ released (this task's view) */
@@ -61,7 +59,7 @@ void OTG_FS_IRQHandler(void) { tusb_int_handler(BOARD_TUD_RHPORT, true); }
 static void connect(void)
 {
     if (!s_started) {
-        NVIC_SetPriority(OTG_FS_IRQn, USB_IRQ_PRIORITY);
+        NVIC_SetPriority(OTG_FS_IRQn, BOARD_IRQ_PRIORITY); /* TinyUSB queues events from it */
         const tusb_rhport_init_t init = {.role = TUSB_ROLE_DEVICE, .speed = TUSB_SPEED_FULL};
         s_started                     = tusb_rhport_init(BOARD_TUD_RHPORT, &init);
         if (!s_started) return;

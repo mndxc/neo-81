@@ -67,9 +67,10 @@ const lcd_init_cmd_t *lcd_init_find(uint8_t cmd);
 /* ── Landscape rotation ────────────────────────────────────────────────────
  * The panel is 240 × 320 portrait and always scans its 320 rows in native
  * order; the calculator draws 320 × 240 landscape. Rotating in software and
- * writing in native order keeps each write ahead of the scan (no diagonal
- * tear), which MADCTL rotation would not [IC_GUIDE §8 Gotchas "Write in the
- * panel's scan order", Firmware rule 7].
+ * writing in native order keeps each strip's write ahead of the scan, which
+ * MADCTL rotation would not; a refresh of many strips can still lag a frame
+ * on part of the screen (TECHNICAL "Display") [IC_GUIDE §8 Gotchas "Write
+ * in the panel's scan order", Firmware rule 7].
  *   LCD_ROT_CCW  logical (x, y) -> native (y, 319 - x)   (the prototype's)
  *   LCD_ROT_CW   logical (x, y) -> native (239 - y, x)
  * Which one suits the board's mounting is checked at first light. */

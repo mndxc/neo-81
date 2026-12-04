@@ -8,10 +8,21 @@
  * values the host tests check against the panel's limits [rule 2], FMCEN
  * included. The MPU makes the bank Device memory (MPU_Config, region 1)
  * [rule 3].
+ *
+ * Pixels go out by MDMA channel 0 [rule 6]: each strip is rotated into one
+ * of two buffers in AXI SRAM (the D-cache cleaned over it), and while the
+ * MDMA writes one to the data register, LVGL draws the next strip and the
+ * CPU rotates it into the other. Only one transfer runs at a time, and the
+ * CPU writes the window commands between transfers, so the bus never
+ * interleaves the two. The MPU region doesn't apply to the MDMA; its
+ * halfword writes are what the bank wants.
+ *
+ * TE: EXTI6 is unmasked only while Lcd_WaitVBlank waits [rule 4].
  */
 
 #include "lcd.h"
 #include "lcd_logic.h"
+#include "board_irq.h"
 #include "cmsis_os2.h"
 #include "main.h"
 
@@ -23,8 +34,29 @@
  * (bringup "lcd" reports the edge the red bar is at). */
 #define LCD_ROTATION LCD_ROT_CCW
 
+#define TE_LINE     LCD_TE_Pin /* EXTI6's bit */
+#define TE_WAIT_MS  20u        /* one frame is 14.3 ms at 70 Hz */
+#define TE_MAX_MISS 3u
+#define DMA_WAIT_MS 10u /* a strip takes 0.24 ms */
+
 static bool     s_present;
 static uint32_t s_sleep_in_tick;
+
+/* TE */
+static osSemaphoreId_t s_te;
+static bool            s_te_ok;
+static unsigned        s_te_misses;
+
+/* MDMA */
+static MDMA_HandleTypeDef s_mdma;
+static osSemaphoreId_t    s_dma_done;
+static volatile bool      s_dma_err;
+static bool               s_dma_ok;
+static bool               s_dma_busy; /* a transfer was started and not yet waited for */
+static lcd_rect_t         s_dma_rect; /* its native window, to redo it by CPU */
+static const uint16_t    *s_dma_src;
+static uint16_t           s_buf[2][LCD_FLUSH_MAX_PX] __attribute__((aligned(32)));
+static unsigned           s_next_buf;
 
 static void cmd(uint8_t c) { LCD_CMD = c; }
 static void dat(uint16_t d) { LCD_DAT = d; }
@@ -49,6 +81,73 @@ static void fmc_setup(void)
     FMC_Bank1E_R->BWTR[0] = lcd_fmc_bwtr1();
     FMC_Bank1_R->BTCR[0]  = lcd_fmc_bcr1(); /* FMCEN: the H7's global FMC enable */
     __DSB();
+}
+
+/* A native window's pixels from RAM, by CPU. */
+static void cpu_write_native(lcd_rect_t n, const uint16_t *px)
+{
+    uint32_t count = (uint32_t)(n.x1 - n.x0 + 1u) * (uint32_t)(n.y1 - n.y0 + 1u);
+    set_window(n);
+    cmd(0x2C); /* RAMWR */
+    for (uint32_t i = 0; i < count; i++)
+        dat(px[i]);
+    __DSB();
+}
+
+static void mdma_done_cb(MDMA_HandleTypeDef *h)
+{
+    (void)h;
+    osSemaphoreRelease(s_dma_done);
+}
+
+static void mdma_error_cb(MDMA_HandleTypeDef *h)
+{
+    (void)h;
+    s_dma_err = true;
+    osSemaphoreRelease(s_dma_done);
+}
+
+void MDMA_IRQHandler(void) { HAL_MDMA_IRQHandler(&s_mdma); }
+
+/* One block from RAM (halfwords, incrementing) to the data register
+ * (halfwords, fixed), started by software. */
+static bool mdma_setup(void)
+{
+    __HAL_RCC_MDMA_CLK_ENABLE();
+    s_mdma.Instance                      = MDMA_Channel0;
+    s_mdma.Init.Request                  = MDMA_REQUEST_SW;
+    s_mdma.Init.TransferTriggerMode      = MDMA_BLOCK_TRANSFER;
+    s_mdma.Init.Priority                 = MDMA_PRIORITY_HIGH;
+    s_mdma.Init.Endianness               = MDMA_LITTLE_ENDIANNESS_PRESERVE;
+    s_mdma.Init.SourceInc                = MDMA_SRC_INC_HALFWORD;
+    s_mdma.Init.DestinationInc           = MDMA_DEST_INC_DISABLE;
+    s_mdma.Init.SourceDataSize           = MDMA_SRC_DATASIZE_HALFWORD;
+    s_mdma.Init.DestDataSize             = MDMA_DEST_DATASIZE_HALFWORD;
+    s_mdma.Init.DataAlignment            = MDMA_DATAALIGN_PACKENABLE;
+    s_mdma.Init.BufferTransferLength     = 128;
+    s_mdma.Init.SourceBurst              = MDMA_SOURCE_BURST_SINGLE;
+    s_mdma.Init.DestBurst                = MDMA_DEST_BURST_SINGLE;
+    s_mdma.Init.SourceBlockAddressOffset = 0;
+    s_mdma.Init.DestBlockAddressOffset   = 0;
+    if (HAL_MDMA_Init(&s_mdma) != HAL_OK) return false;
+    s_mdma.XferCpltCallback  = mdma_done_cb;
+    s_mdma.XferErrorCallback = mdma_error_cb;
+    HAL_NVIC_SetPriority(MDMA_IRQn, BOARD_IRQ_PRIORITY, 0);
+    HAL_NVIC_EnableIRQ(MDMA_IRQn);
+    return true;
+}
+
+/* Wait for the running transfer, if any. One that never finishes or fails
+ * is written again by CPU, and the MDMA isn't used again. */
+static void dma_wait(void)
+{
+    if (!s_dma_busy) return;
+    s_dma_busy = false;
+    bool done  = osSemaphoreAcquire(s_dma_done, DMA_WAIT_MS) == osOK;
+    if (done && !s_dma_err) return;
+    if (!done) (void)HAL_MDMA_Abort(&s_mdma);
+    s_dma_ok = false;
+    cpu_write_native(s_dma_rect, s_dma_src);
 }
 
 /* Wait until at least ms have passed since tick (Sleep In/Out spacing). */
@@ -99,6 +198,15 @@ bool Lcd_Init(void)
     cmd(0x29); /* Display On */
     __DSB();
     s_sleep_in_tick = osKernelGetTickCount() - 1000u; /* no Sleep In yet */
+
+    /* TE masked until a wait (the .ioc arms EXTI6), and the MDMA. */
+    EXTI_D1->IMR1 &= ~TE_LINE;
+    if (!s_te) {
+        s_te       = osSemaphoreNew(1, 0, NULL);
+        s_dma_done = osSemaphoreNew(1, 0, NULL);
+        s_dma_ok   = s_te && s_dma_done && mdma_setup();
+    }
+    s_te_ok = s_te != NULL;
     return true;
 }
 
@@ -110,16 +218,80 @@ bool Lcd_IsPresent(void)
 void Lcd_Flush(int x0, int y0, int x1, int y1, const uint16_t *pixels)
 {
     if (!s_present) return;
-    lcd_rect_t l = {(uint16_t)x0, (uint16_t)y0, (uint16_t)x1, (uint16_t)y1};
-    set_window(lcd_native_rect(l, LCD_ROTATION));
+    lcd_rect_t l     = {(uint16_t)x0, (uint16_t)y0, (uint16_t)x1, (uint16_t)y1};
+    lcd_rect_t n     = lcd_native_rect(l, LCD_ROTATION);
+    uint32_t   count = (uint32_t)(x1 - x0 + 1) * (uint32_t)(y1 - y0 + 1);
+
+    if (!s_dma_ok || count > LCD_FLUSH_MAX_PX) {
+        dma_wait();
+        set_window(n);
+        cmd(0x2C); /* RAMWR */
+        lcd_rotate_copy(pixels, l, LCD_ROTATION, &LCD_DAT, 0);
+        __DSB();
+        return;
+    }
+
+    /* The other buffer may still be going out; this one is free (each
+     * transfer is waited for before the next starts). */
+    uint16_t *buf = s_buf[s_next_buf];
+    s_next_buf ^= 1u;
+    lcd_rotate_copy(pixels, l, LCD_ROTATION, buf, 1);
+    SCB_CleanDCache_by_Addr((uint32_t *)buf, (int32_t)((count * 2u + 31u) & ~31u));
+
+    dma_wait();
+    if (!s_dma_ok) { /* it failed just now */
+        cpu_write_native(n, buf);
+        return;
+    }
+    set_window(n);
     cmd(0x2C); /* RAMWR */
-    lcd_rotate_copy(pixels, l, LCD_ROTATION, &LCD_DAT, 0);
-    __DSB();
+    __DSB();   /* the commands out before the pixels */
+    s_dma_rect = n;
+    s_dma_src  = buf;
+    s_dma_err  = false;
+    (void)osSemaphoreAcquire(s_dma_done, 0); /* nothing stale */
+    if (HAL_MDMA_Start_IT(&s_mdma, (uint32_t)buf, (uint32_t)&LCD_DAT, count * 2u, 1) == HAL_OK) {
+        s_dma_busy = true;
+    } else {
+        s_dma_ok = false;
+        cpu_write_native(n, buf);
+    }
 }
+
+void Lcd_WaitVBlank(void)
+{
+    if (!s_present || !s_te_ok) return;
+    dma_wait(); /* the last refresh's tail, so the new one starts clean */
+    (void)osSemaphoreAcquire(s_te, 0);
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    EXTI_D1->PR1 = TE_LINE; /* an edge from before the wait doesn't count */
+    EXTI_D1->IMR1 |= TE_LINE;
+    __set_PRIMASK(primask);
+
+    bool seen = osSemaphoreAcquire(s_te, TE_WAIT_MS) == osOK;
+
+    __disable_irq();
+    EXTI_D1->IMR1 &= ~TE_LINE;
+    __set_PRIMASK(primask);
+    s_te_misses = seen ? 0u : s_te_misses + 1u;
+    if (s_te_misses >= TE_MAX_MISS) s_te_ok = false;
+}
+
+void Lcd_TeFromIsr(void)
+{
+    EXTI_D1->IMR1 &= ~TE_LINE; /* one edge per wait */
+    if (s_te) osSemaphoreRelease(s_te);
+}
+
+bool Lcd_TeOk(void) { return s_present && s_te_ok; }
+
+bool Lcd_DmaOk(void) { return s_present && s_dma_ok; }
 
 void Lcd_Sleep(void)
 {
     if (!s_present) return;
+    dma_wait();
     cmd(0x28); /* Display Off */
     cmd(0x10); /* Sleep In: blanks, keeps GRAM, takes 120 ms */
     __DSB();

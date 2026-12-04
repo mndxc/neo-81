@@ -4,33 +4,38 @@
  *          charger_logic.c (host-tested); each rule cites IC_GUIDE §2
  *          Firmware or §10 Firmware.
  *
- * The INT line (PB5) isn't used yet: the 1 s poll reads REG0C (twice, latched
- * then present) and the status itself. OTG (PB7) stays low as the .ioc
- * leaves it [§2 rules 5, 9].
- *
- * Two tasks use it: the render task (Init, Poll, Refresh) and the USB task
- * (Charger_SetUsbBus, which must reach HIZ within a USB suspend's 10 ms),
- * so every I²C transaction holds s_lock.
+ * One task owns I²C1 once Charger_Init has run the start-up rules: it polls
+ * once a second, and at once when INT (PB5) pulses on a status change or a
+ * fault [§2 rule 6]; the poll reads REG0C twice (latched, then present) and
+ * the status. Other tasks set a flag and, for a refresh or a register read,
+ * wait for its answer; they read what it stored without a lock (single
+ * words). OTG (PB7) stays low as the .ioc leaves it [§2 rules 5, 9].
  */
 
 #include "charger.h"
 #include "bq25895_regs.h"
 #include "charger_logic.h"
 #include "i2c_timing.h"
+#include "cmsis_os2.h"
 #include "main.h"
-#include "FreeRTOS.h"
-#include "semphr.h"
 
 extern I2C_HandleTypeDef hi2c1;
 extern ADC_HandleTypeDef hadc1;
 
-#define BQ_ADDR   (0x6Au << 1)
-#define I2C_MS    10u
-#define POLL_MS   1000u
-#define ICHG_CODE BQ_ICHG_BRINGUP_CODE /* 512 mA: "start at 500 mA" until the bench heat check [§2 rule 1] */
+#define BQ_ADDR (0x6Au << 1)
+#define I2C_MS  10u
+#define POLL_MS 1000u
+#define STACK_B (512u * 4u)
+
+/* What the task is asked to do (thread flags). */
+#define EV_INT     (1u << 0) /* INT pulsed: poll now */
+#define EV_BUS     (1u << 1) /* the USB link changed: the input limit */
+#define EV_REFRESH (1u << 2) /* poll now, then answer s_refreshed */
+#define EV_REGS    (1u << 3) /* read s_regs, then answer s_regs_done */
+#define EV_ALL     (EV_INT | EV_BUS | EV_REFRESH | EV_REGS)
+#define ICHG_CODE  BQ_ICHG_BRINGUP_CODE /* 512 mA: "start at 500 mA" until the bench heat check [§2 rule 1] */
 
 static bool               s_present;
-static uint32_t           s_last_poll;
 static uint32_t           s_iinlim_ma;
 static volatile bool      s_vbus_good;
 static volatile bool      s_batv_known;
@@ -40,11 +45,14 @@ static charger_input_t    s_input;       /* last written; iinlim_ma 0 = not yet 
 static volatile cc_adv_t  s_adv;
 static volatile usb_bus_t s_bus;
 static volatile bool      s_cell_seen;
-static SemaphoreHandle_t  s_lock;
-static StaticSemaphore_t  s_lock_buf;
 
-static void lock(void) { xSemaphoreTake(s_lock, portMAX_DELAY); }
-static void unlock(void) { xSemaphoreGive(s_lock); }
+static osThreadId_t    s_task;
+static osSemaphoreId_t s_refreshed, s_regs_done;
+static struct {
+    uint8_t  first, n;
+    uint8_t *out;
+    bool     ok;
+} s_regs; /* one console read at a time: only the USB task asks */
 
 static bool rd(uint8_t reg, uint8_t *v)
 {
@@ -132,35 +140,9 @@ static bool apply_rules(void)
     return ok;
 }
 
-bool Charger_Init(void)
+/* The once-a-second work. */
+static void poll(void)
 {
-    /* The host-tested timing (≥ 550 ns data setup on the slow 10 kΩ bus) in
-     * place of CubeMX's, which gives 260 ns [§2 Timing "I²C"]. */
-    if (!s_lock) s_lock = xSemaphoreCreateMutexStatic(&s_lock_buf);
-    lock();
-    hi2c1.Init.Timing = I2C1_TIMINGR;
-    HAL_I2C_Init(&hi2c1);
-    HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
-
-    uint8_t r14;
-    s_present   = rd(0x14, &r14) && bq_is_bq25895(r14) && apply_rules();
-    s_last_poll = HAL_GetTick();
-    unlock();
-    return s_present;
-}
-
-void Charger_Poll(void)
-{
-    if (!s_present || HAL_GetTick() - s_last_poll < POLL_MS) return;
-    Charger_Refresh();
-}
-
-void Charger_Refresh(void)
-{
-    if (!s_present) return;
-    lock();
-    s_last_poll = HAL_GetTick();
-
     /* REG0C twice: the latched faults, then the present state [§2 rule 6].
      * A watchdog fault means the unsafe defaults are back: rules again [rule 2]. */
     uint8_t r0c;
@@ -179,7 +161,65 @@ void Charger_Refresh(void)
     }
     s_adc_started = rmw(0x02, f_adc_start, 0); /* next second's reading */
     update_input_limit();
-    unlock();
+}
+
+static void charger_task(void *argument)
+{
+    (void)argument;
+    uint32_t last = osKernelGetTickCount();
+    for (;;) {
+        uint32_t since = osKernelGetTickCount() - last;
+        uint32_t ev    = osThreadFlagsWait(EV_ALL, osFlagsWaitAny, since >= POLL_MS ? 0u : POLL_MS - since);
+        if (ev & osFlagsError) ev = 0; /* the timeout: the second is up */
+
+        /* The link first: a suspend's HIZ is the one with a deadline. */
+        if (ev & EV_BUS) apply_input();
+        if (ev & EV_REGS) {
+            s_regs.ok = HAL_I2C_Mem_Read(&hi2c1, BQ_ADDR, s_regs.first, I2C_MEMADD_SIZE_8BIT, s_regs.out, s_regs.n,
+                                         I2C_MS * s_regs.n) == HAL_OK;
+            osSemaphoreRelease(s_regs_done);
+        }
+        if ((ev & (EV_INT | EV_REFRESH)) || osKernelGetTickCount() - last >= POLL_MS) {
+            poll();
+            last = osKernelGetTickCount();
+        }
+        if (ev & EV_REFRESH) osSemaphoreRelease(s_refreshed);
+    }
+}
+
+bool Charger_Init(void)
+{
+    /* The host-tested timing (≥ 550 ns data setup on the slow 10 kΩ bus) in
+     * place of CubeMX's, which gives 260 ns [§2 Timing "I²C"]. */
+    hi2c1.Init.Timing = I2C1_TIMINGR;
+    HAL_I2C_Init(&hi2c1);
+    HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
+
+    uint8_t r14;
+    s_present = rd(0x14, &r14) && bq_is_bq25895(r14) && apply_rules();
+    if (s_present && !s_task) {
+        s_refreshed                      = osSemaphoreNew(1, 0, NULL);
+        s_regs_done                      = osSemaphoreNew(1, 0, NULL);
+        static const osThreadAttr_t attr = {
+            .name       = "charger",
+            .stack_size = STACK_B,
+            .priority   = osPriorityHigh, /* a suspend's HIZ within 10 ms, whatever else runs */
+        };
+        s_task = osThreadNew(charger_task, NULL, &attr);
+    }
+    return s_present;
+}
+
+void Charger_IntFromIsr(void)
+{
+    if (s_task) (void)osThreadFlagsSet(s_task, EV_INT);
+}
+
+void Charger_Refresh(void)
+{
+    if (!s_task) return;
+    (void)osThreadFlagsSet(s_task, EV_REFRESH);
+    (void)osSemaphoreAcquire(s_refreshed, osWaitForever);
 }
 
 void Charger_GetStatus(charger_status_t *st)
@@ -198,20 +238,21 @@ void Charger_GetStatus(charger_status_t *st)
 
 bool Charger_ReadRegs(uint8_t first, uint8_t *out, uint8_t n)
 {
-    if (!s_present || (first <= 0x0C && first + n > 0x0C)) return false;
-    lock();
-    bool ok = HAL_I2C_Mem_Read(&hi2c1, BQ_ADDR, first, I2C_MEMADD_SIZE_8BIT, out, n, I2C_MS * n) == HAL_OK;
-    unlock();
-    return ok;
+    if (!s_task || (first <= 0x0C && first + n > 0x0C)) return false;
+    s_regs.first = first;
+    s_regs.n     = n;
+    s_regs.out   = out;
+    (void)osThreadFlagsSet(s_task, EV_REGS);
+    /* No timeout: the task writes into out, so this mustn't return first.
+     * The HAL's own timeouts end the read. */
+    (void)osSemaphoreAcquire(s_regs_done, osWaitForever);
+    return s_regs.ok;
 }
 
 void Charger_SetUsbBus(usb_bus_t bus)
 {
     s_bus = bus;
-    if (!s_present) return;
-    lock();
-    apply_input();
-    unlock();
+    if (s_task) (void)osThreadFlagsSet(s_task, EV_BUS);
 }
 
 bool Charger_UsbAttached(void)

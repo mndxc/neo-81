@@ -66,6 +66,7 @@ set(APP_SOURCES
     App/Fonts/jetbrains_mono_24.c
     App/Fonts/jetbrains_mono_20.c
     App/HW/Board/board_boot.c
+    App/HW/Board/board_irq.c
     App/HW/Board/rev_policy.c
     App/HW/Display/backlight.c
     App/HW/Display/backlight_seq.c

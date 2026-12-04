@@ -121,14 +121,15 @@ App/                            ← Custom application code (never touched by Cu
   HW/                           Board drivers: a HAL wrapper plus the pure logic it uses (host-tested)
     Board/
       board_boot.c/h            Chip setup CubeMX leaves to firmware: RAM sections, D-cache, REV_ID, LSE, CRS; the restart into the ROM bootloader
+      board_irq.c/h             EXTI9_5, shared by the charger's INT (PB5) and the panel's TE (PD6); the drivers' interrupt priority
       rev_policy.c/h            What the silicon revision changes (LSEDRV, CRS sync source); pure
     Display/
       backlight.c/h             AW9364 backlight on PD12: on after the first frame, level 0–9, off
       backlight_seq.c/h         The pulse-count sequence (≥ 4 edges, timed lows) and the level → edges table; pure
-      lcd.c/h                   The panel over the FMC: reset, ID check, init, flush, Sleep In/Out
+      lcd.c/h                   The panel over the FMC: reset, ID check, init, flush by MDMA from TE, Sleep In/Out
       lcd_logic.c/h             FMC register values, the init sequence, ID and bus checks, landscape rotation; pure
     Power/
-      charger.c/h               BQ25895 start-up rules, 1 s poll (watchdog fault, battery, CC input limit), the USB link's limit, save gate
+      charger.c/h               BQ25895 start-up rules, then its own task (the only user of I²C1): poll every 1 s and on INT (watchdog fault, battery, CC input limit), the USB link's limit, save gate
       charger_logic.c/h         CC thresholds and USB link → input limit or HIZ, cell seen, IINLIM value, ADC scaling, the low-battery save rule; pure
       bq25895_regs.c/h          BQ25895 register map, decode and the start-up register values; pure
       i2c_timing.c/h            I2C1_TIMINGR (100 kHz with setup margin) and its decode; pure
@@ -204,7 +205,7 @@ Middlewares/
 
 ## Architecture
 
-Four FreeRTOS tasks coordinate the system:
+Five FreeRTOS tasks coordinate the system:
 
 Tasks are created through CMSIS-RTOS v2 (`osThreadNew`, `osMessageQueueNew`);
 the rest of the code uses plain FreeRTOS calls. Every task stack comes from
@@ -228,6 +229,13 @@ Waits on `xLVGL_Ready` before creating any UI elements. Blocks on
 Runs TinyUSB (`App/HW/Usb/usb.c`). Above normal so the host is answered
 while a program keeps CalcCoreTask busy. See "USB" below.
 
+**Charger** (512 word stack, high priority, started by `Charger_Init`)
+The only code that touches I²C1 (`App/HW/Power/charger.c`). Polls once a
+second and when the charger's INT pulses; other tasks set a thread flag
+(a USB link change) or ask and wait (a refresh while off, the console's
+register dump). High so a USB suspend reaches HIZ within 10 ms. See
+"Charger" below.
+
 ### Synchronisation
 
 | Primitive           | Purpose                                                  |
@@ -235,7 +243,7 @@ while a program keeps CalcCoreTask busy. See "USB" below.
 | `xLVGL_Mutex`       | Mutual exclusion for all LVGL API calls across tasks     |
 | `xLVGL_Ready`       | Binary semaphore — signals when LVGL init is complete    |
 | `keypadQueueHandle` | Token queue from KeypadTask to CalcCoreTask              |
-| charger `s_lock`    | I²C1 to the BQ25895: the render task's poll and the USB task's link changes |
+| charger thread flags | Requests to the charger task: INT, a link change, a refresh, a register read (the last two answered by a semaphore) |
 
 ### UI Extensibility Pattern
 
@@ -301,13 +309,30 @@ drives it; every rule is in IC_GUIDE §8.
   Display On. ≈ 130 ms.
 - **Drawing:** LVGL renders a 320 × 240 landscape canvas in 10-row strips;
   `Lcd_Flush()` rotates each strip into the panel's native 240 × 320 order
-  and writes it through the data register (`lcd_rotate_copy`). Native order
-  keeps the write ahead of the panel's scan, so there is no diagonal tear.
-  `LCD_ROTATION` in `lcd.c` picks which way round (checked at first light).
-- **Not yet:** the CPU writes the pixels; IC_GUIDE §8 rule 6's DMA would need
-  a contiguous source, which the rotation doesn't give (≈ 5.8 ms per full
-  frame either way). Starting large updates on TE (rule 7) waits for a
-  measured tear.
+  (`lcd_rotate_copy`) in one of two 6.4 KB buffers in AXI SRAM, cleans the
+  D-cache over it, writes the window commands and starts MDMA channel 0
+  (halfwords to the fixed data register; rule 6). While that runs (0.24 ms
+  per strip), LVGL draws the next strip, so drawing and the bus overlap and
+  the render task sleeps instead of spinning on the FMC. One transfer at a
+  time: the next strip's commands wait for the last one. A transfer that
+  fails or takes over 10 ms is written again by CPU, and the CPU writes from
+  then on. `LCD_ROTATION` in `lcd.c` picks which way round (checked at
+  first light).
+- **TE** (rule 7): `lv_port_disp.c` calls `Lcd_WaitVBlank()` before a
+  refresh's first strip. It unmasks EXTI6 (PD6, rising) and waits up to
+  20 ms for the start of the vertical blank (70 Hz, 14.3 ms); the handler
+  masks it again. After three misses in a row it stops waiting (no TE: a
+  loose cable, or a panel that doesn't drive it). The console's `info`
+  shows both (`TE seen` / `no TE`, `MDMA` / `CPU writes`).
+- **What TE buys, and what it can't:** the panel scans its 320 native rows,
+  which are the landscape screen's columns, while each 10-row landscape
+  strip covers every native row. So only a refresh written within the
+  ≈ 1 ms blank (a few strips: a cursor, one text row) is tear-free. A
+  bigger one can show, for one 14 ms frame, a staircase where later strips
+  appear a frame late on part of the screen. Removing that needs the whole
+  refresh rendered first and written in native row order from TE: a
+  150 KB framebuffer, which RAM doesn't have (the three graph frames and
+  LVGL's heap take it).
 - **Off:** `Lcd_Sleep()` / `Lcd_Wake()` (Display Off + Sleep In, GRAM kept;
   the 120 ms spacing enforced) for the low-power off.
 
@@ -785,8 +810,8 @@ D-cache, the linker script, and USART2 to the Pi once it is powered
 
 ## Building
 
-**Requirements:** arm-none-eabi-gcc 14, CMake 3.22+, Ninja; dfu-util or
-STM32CubeProgrammer to flash. STM32CubeMX 6.19 only to change the `.ioc`.
+**Requirements:** arm-none-eabi-gcc 14, CMake 3.22+, Ninja; dfu-util to
+flash (STM32CubeProgrammer also works, but nothing needs it). STM32CubeMX 6.19 only to change the `.ioc`.
 
 ```bash
 cmake --preset Debug
@@ -851,13 +876,17 @@ number, length, CRC-32) and the data from the next page.
   port (a computer) gets 100 mA until the host configures the board, then
   500 mA, and nothing (EN_HIZ) while the host has the link suspended.
   The CC reading is followed every second; a link change (`Charger_SetUsbBus`,
-  from the USB task) is applied at once. Every I²C transaction holds a mutex,
-  since both tasks reach the charger. See "USB".
-- **Every second** (`Charger_Poll`): REG0C twice (latched, then present);
-  a watchdog fault re-runs the start-up rules; VBUS_GD; a one-shot ADC for
-  the battery voltage, read on the next poll.
-- **Not yet:** the INT line (PB5; the poll covers it), ship mode (the
-  low-power off), a battery display.
+  from the USB task) is a thread flag to the charger task, applied next,
+  ahead of anything else it was asked. See "USB".
+- **The charger task** owns I²C1 after `Charger_Init`, so no lock: other
+  tasks read what the poll stored, and `Charger_Refresh` (the off's
+  check-ins) and `Charger_ReadRegs` (the console) wait for its answer.
+- **Every second, and on INT** (PB5 falling, EXTI9_5 in `board_irq.c`):
+  REG0C twice (latched, then present); a watchdog fault re-runs the start-up
+  rules; VBUS_GD; a one-shot ADC for the battery voltage, read on the next
+  poll. INT doesn't wake the chip from Stop; a pulse during the off is
+  handled on the next wake.
+- **Not yet:** ship mode (the low-power off), a battery display.
 
 ### Power off
 

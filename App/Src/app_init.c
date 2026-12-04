@@ -11,6 +11,8 @@
  *                                      normal, so ON still breaks a busy program
  *   usb          (1024 words)          TinyUSB (usb.c), from Usb_Init; above
  *                                      normal, so the host is answered meanwhile
+ *   charger      (512 words)           the only user of I²C1 (charger.c), from
+ *                                      Charger_Init; high, for a suspend's 10 ms
  *
  * The low-power off (power.c) runs on this render task: the calculator task
  * asks (Platform_PowerOff) and waits. APD: five minutes without a key.
@@ -23,6 +25,7 @@
 #include "app_init.h"
 #include "app_common.h"
 #include "backlight.h"
+#include "board_irq.h"
 #include "board_boot.h"
 #include "calculator_core.h"
 #include "charger.h"
@@ -155,6 +158,7 @@ void App_DefaultTask_Run(void)
     /* The panel next: reset, init, a black frame. Without it the calculator
      * still runs (keys, saving), drawing nothing. */
     Lcd_Init();
+    Board_IrqInit(); /* the charger's INT and the panel's TE */
 
     lv_init();
     lv_tick_set_cb(HAL_GetTick);
@@ -181,7 +185,6 @@ void App_DefaultTask_Run(void)
             lit = true;
         }
         Board_Poll();
-        Charger_Poll();
         Pi_Poll();
         Power_Poll();
         osDelay(5);

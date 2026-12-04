@@ -61,7 +61,11 @@ static void info(void)
     Console_Printf("board    REV_ID 0x%04X (%s), ROM bootloader 0x%02X, CPU %lu MHz\r\n", Board_RevId(),
                    rev_name(Board_RevId()), *(const volatile uint8_t *)BOOTLOADER_VERSION_ADDR,
                    (unsigned long)(SystemCoreClock / 1000000u));
-    Console_Printf("panel    %s; flash %s\r\n", Lcd_IsPresent() ? "answering" : "not answering",
+    Console_Printf("panel    %s%s%s; flash %s\r\n", Lcd_IsPresent() ? "answering" : "not answering",
+                   !Lcd_IsPresent() ? "" : Lcd_TeOk() ? ", TE seen"
+                                                      : ", no TE",
+                   !Lcd_IsPresent() ? "" : Lcd_DmaOk() ? ", MDMA"
+                                                       : ", CPU writes",
                    Storage_IsPresent() ? "answering" : "not answering");
 
     charger_status_t c;

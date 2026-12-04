@@ -7,7 +7,7 @@ How to get the first firmware onto a freshly assembled main board, and what to d
 ## What you need
 
 - A USB-C cable **that carries data** (not charge-only), straight into a Mac port: no hub or dock for the first try.
-- `dfu-util` (installed: Homebrew, 0.11). Optional but recommended: **STM32CubeProgrammer** (free from st.com, needs an ST account): it shows the bootloader version on connect and flashes ELF/HEX files with gaps, which a split H743VG image needs (below).
+- `dfu-util` (installed: Homebrew, 0.11). That is all this guide needs: the split H743VG image goes on as two `dfu-util` commands, one per bank (below), and the bring-up firmware's `info` prints the bootloader version. **STM32CubeProgrammer** (st.com, needs an ST account) is optional: it shows the version on connect and flashes an ELF/HEX in one go.
 - Tweezers or a short wire. A multimeter. Optional: an inline USB-C current meter.
 
 ## Before the first plug-in (board out of the case)
@@ -23,7 +23,7 @@ How to get the first firmware onto a freshly assembled main board, and what to d
 6. Run `dfu-util -l`. Expect a DFU device **0483:df11** with alt settings named "@Internal Flash …", "@Option Bytes …". macOS: System Information → USB also shows "DFU in FS Mode" (STMicroelectronics). No driver is needed.
 7. Current, if you have a meter: tens of mA. **Over ~200 mA with no cell: unplug** and look for a short.
 8. Measure: **TP5 (+3V3) 3.05–3.25 V** (3.15 V nominal; outside that range see IC_GUIDE §3), **TP31 (VCAP) ≈ 1.2 V**.
-9. **Note the bootloader version** (STM32CubeProgrammer shows it on connect; over SWD it's the byte at **0x1FF1E7FE**: 0x90, 0x91 or 0x92) and record it in IC_GUIDE §1 "Still to verify" 3. It decides which traps below apply.
+9. **Note the bootloader version** once the bring-up firmware runs (step 11): its `info` prints the byte at **0x1FF1E7FE** (0x90, 0x91 or 0x92; STM32CubeProgrammer also shows it on connect, if you have it) and record it in IC_GUIDE §1 "Still to verify" 3. It decides which traps below apply.
 
 ## Flash a first test program
 
@@ -40,7 +40,7 @@ How to get the first firmware onto a freshly assembled main board, and what to d
 | Same, JP1 surely bridged | **Bootloader V9.0: needs one extra reset after every power-on** | With power still on, touch **J6 pin 4 (NRST) to J6 pin 8 (GND)** briefly; there's no reset button |
 | Same, with a cell fitted | Plugging USB isn't a power-on with a cell in | Take the cell out, or pulse NRST as above |
 | DFU device appears, then vanishes or the bootloader stops answering | Something talking on a UART the bootloader listens to (Pi on PA3, adapter on J6 PA10) | Disconnect them (IC_GUIDE §1 DFU traps) |
-| Writes past 0x08080000 fail | **The VG's flash hole**: 0x08080000–0x080FFFFF doesn't exist | Split image: ELF/HEX via STM32CubeProgrammer, or a multi-element `.dfu`; never one `.bin` |
+| Writes past 0x08080000 fail | **The VG's flash hole**: 0x08080000–0x080FFFFF doesn't exist | Split image: one `dfu-util` per bank (docs/GETTING_STARTED.md), or ELF/HEX over SWD or STM32CubeProgrammer; never one `.bin` |
 | Hang after erasing 0x081xxxxx | **Bootloader V9.1 bank 2 erase bug** | Flash bank 2 as a separate step and wait ≥ 3.6 s per sector before writing; or use SWD |
 | App flashed but `:leave` does nothing | Stack pointer at RAM end | Unplug/replug with JP1 open; set `_estack` ≥ 16 bytes lower |
 | DFU never works | Assembly fault on U1/U6/J2, or a dead PHY | Check U1/U6 orientation; go to SWD |
