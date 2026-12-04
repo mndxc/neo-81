@@ -17,7 +17,7 @@ if(NOT CMAKE_BUILD_TYPE)
 endif()
 
 set(TP ${CMAKE_CURRENT_SOURCE_DIR}/third_party)
-set(TUSB ${TP}/tinyusb/src)
+set(TUSB ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/tinyusb/src)  # shared with the calculator firmware
 
 set(APP_SOURCES
   src/main.c

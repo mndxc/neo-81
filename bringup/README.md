@@ -275,6 +275,6 @@ and for `qspi test`, five lines ending in `OK`.
 | `src/qspi.c`; `App/HW/Storage/qspi_logic.c` | program 6 |
 | `src/board.h`, `gpio.c` | every pin from PIN_PLAN; unused pins analog |
 | `linker/stm32h743vg_bank1.ld` | bank 1 only, `_estack` = DTCM end − 16 |
-| `third_party/` | trimmed CMSIS and TinyUSB; versions and licences in [VERSIONS.md](third_party/VERSIONS.md) |
+| `third_party/` | trimmed CMSIS; versions and licences in [VERSIONS.md](third_party/VERSIONS.md). TinyUSB is the repository's shared copy in [`../third_party/tinyusb`](../third_party/README.md) |
 
 Files named `*_logic.c`, `*_regs.c` or `*_seq.c` hold no register access: they are the parts the host tests cover.
