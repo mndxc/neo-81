@@ -890,8 +890,8 @@ bool DrawCursor_HandleKey(Token_t t)
                 s_draw_cursor.px1          = px;
                 s_draw_cursor.py1          = py;
             } else {
-                Graph_DrawLayerLine(s_draw_cursor.px1, s_draw_cursor.py1,
-                                    px, py, draw_white);
+                if (Graph_BeginDrawing())
+                    Graph_DrawLine(s_draw_cursor.px1, s_draw_cursor.py1, px, py, draw_white);
                 s_draw_cursor.first_picked = false;
                 Platform_LvglLock();
                 Graph_Render();
@@ -899,13 +899,14 @@ bool DrawCursor_HandleKey(Token_t t)
                 Platform_LvglUnlock();
             }
         } else { /* PT-On(, PT-Off(, PT-Chg( — one pick per point */
-            if (s_draw_cursor.op == 3) {
-                Graph_DrawLayerSetPixel(px, py, draw_white);
+            if (!Graph_BeginDrawing()) {
+                /* no graph to draw on */
+            } else if (s_draw_cursor.op == 3) {
+                Graph_DrawPixel(px, py, draw_white);
             } else if (s_draw_cursor.op == 4) {
-                Graph_DrawLayerSetPixel(px, py, 0x0000);
+                Graph_DrawPixel(px, py, 0x0000);
             } else {
-                uint16_t cur = Graph_DrawLayerGetPixel(px, py);
-                Graph_DrawLayerSetPixel(px, py, cur ? 0x0000 : draw_white);
+                Graph_DrawPixel(px, py, Graph_GetPixel(px, py) ? 0x0000 : draw_white);
             }
             Platform_LvglLock();
             Graph_Render();

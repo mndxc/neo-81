@@ -72,9 +72,8 @@ void Platform_SetBrightness(uint8_t level);
 
 /** The graph's pixel frames, each GRAPH_W × GRAPH_H RGB565 pixels. */
 typedef enum {
-    PLATFORM_FRAME_PLOT,    /* what the graph screen shows */
-    PLATFORM_FRAME_CLEAN,   /* the plot without the cursor, to restore from */
-    PLATFORM_FRAME_DRAW,    /* the DRAW menu's layer (Line, PT-On, Shade...) */
+    PLATFORM_FRAME_PLOT,    /* what the graph screen shows: the image and a cursor */
+    PLATFORM_FRAME_IMAGE,   /* the graph: the plot and its drawings, no cursor */
     PLATFORM_FRAME_COUNT
 } PlatformFrame_t;
 

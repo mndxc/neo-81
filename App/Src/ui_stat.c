@@ -111,16 +111,15 @@ static void stat_run_draw(uint8_t item)
     CalcMode_t ret_mode       = s_stat_ms.nav.return_mode;
     s_stat_ms.nav.return_mode = MODE_NORMAL;
 
+    /* Plotted on the graph of the selected functions, as a drawing (p. 7-14). */
     Platform_LvglLock();
     Stat_HideMenuScreen();
-    Platform_LvglUnlock();
-
-    Graph_SetVisible(true);
     switch (item) {
     case 0: Graph_DrawHistogram(&stat_data); break;
     case 1: Graph_DrawScatter(&stat_data); break;
     case 2: Graph_DrawXYLine(&stat_data); break;
     }
+    Platform_LvglUnlock();
 
     Calc_SetMode(ret_mode);
 }

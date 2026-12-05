@@ -77,12 +77,21 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
  * Trace_HandleKey
  *---------------------------------------------------------------------------*/
 
-/* Graph keys that leave TRACE or the free cursor for another graph screen.
- * @p stop clears this screen's cursor first. Returns false for other keys. */
+/* Graph keys that leave TRACE or the free cursor for another graph screen,
+ * or DRAW, whose Line( and PT- items then draw at a cursor on this graph
+ * (guidebook p. 5-2). @p stop clears this screen's cursor first. Returns
+ * false for other keys. */
 static bool graph_nav_key(Token_t t, void (*stop)(void))
 {
     const GraphState_t *gs = Graph_GetState();
     CalcMode_t          to;
+    if (t == TOKEN_DRAW) {
+        Platform_LvglLock();
+        stop();
+        Platform_LvglUnlock();
+        Ui_MenuOpen(TOKEN_DRAW, Calc_GetMode());
+        return true;
+    }
     switch (t) {
     case TOKEN_Y_EQUALS: to = gs->param_mode ? MODE_GRAPH_PARAM_YEQ : MODE_GRAPH_YEQ; break;
     case TOKEN_RANGE: to = MODE_GRAPH_RANGE; break;

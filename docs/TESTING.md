@@ -40,6 +40,7 @@ infinite loop is a failure, not a hung CI job.
 | `persist_roundtrip` | Saved data: CRC-32, every single-bit corruption detected, every save cut off by power loss rejected; the whole calculator's state through a save and a power cycle; RESET's defaults |
 | `graph_render` | Function plotting on the real LVGL canvas, pixel by pixel |
 | `graph_keys` | The graph screens' keys: the free cursor, TRACE (stepping, changing function, panning at the edge), the zoom cursors, RANGE and ZOOM FACTORS editing |
+| `draw` | DRAW and STAT DRAW read off the screen: drawings stay through GRAPH, cursors and TRACE; ClrDraw, a Y= change or a used variable's new value replot (Smart Graph), an unused one doesn't; PT-Off/PT-Chg on graph pixels; PT-On( at the cursor from the graph |
 
 ### Guidebook examples
 

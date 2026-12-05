@@ -16,6 +16,7 @@
 #include "ui_reset.h"
 #include "ui_shared.h"
 #include "calculator_core.h"
+#include "graph.h"
 #include "persist.h"
 #include "prgm_exec.h"
 #include "ui_stat.h"
@@ -133,6 +134,7 @@ static void reset_confirm_and_apply(void)
 {
     /* Reset calc state + persist to FLASH */
     Persist_Reset();
+    Graph_ClearDrawings();
 
     /* Erase all programs */
     Prgm_Init();

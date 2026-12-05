@@ -28,7 +28,7 @@ App/                            ← Custom application code (never touched by Cu
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
     graph.c                     Graph canvas, axes, tick marks, curve renderer, STAT plot renderers, Graph_HandleKey() graph-mode key dispatcher
-    graph_draw.c                Draw layer — persistent user-drawn overlay (DRAW menu; PLATFORM_FRAME_DRAW)
+    graph_draw.c                DRAW: Line, points, DrawF, Shade drawn into the graph image (PLATFORM_FRAME_IMAGE)
     graph_ui.c                  Graph screen UI and handlers (Y=, TRACE, ZBox)
     graph_ui_cursor.c           Trace and free-cursor mode state machines for the graph canvas (extracted from graph_ui.c)
     graph_ui_range.c            RANGE field editor and ZOOM FACTORS editor screens (extracted from graph_ui.c)
@@ -79,7 +79,7 @@ App/                            ← Custom application code (never touched by Cu
     expr_util.h                 Expression buffer utility API
     graph.h                     Graphing subsystem interface (Y= renderer, trace, ZBox, stat plots)
     graph_coord.h               Graph coordinate transforms — header-only static inline (graph_coord_math_x_to_px, math_y_to_px, px_to_math_x, px_to_math_y); shared by graph.c and graph_draw.c
-    graph_draw.h                Draw layer API (Graph_DrawLayer*, Graph_DrawF, Graph_Shade, Graph_ApplyDrawLayer)
+    graph_draw.h                DRAW API (Graph_DrawPixel / GetPixel / DrawLine, Graph_DrawF, Graph_Shade)
     graph_ui.h                  Graph screen UI interface (Y=, TRACE, ZBox; includes graph_ui_range.h and ui_param_yeq.h)
     graph_ui_cursor.h           Trace and free-cursor mode API (extracted from graph_ui.h)
     graph_ui_range.h            RANGE and ZOOM FACTORS screen API (screen pointers, nav entry points, handlers)
@@ -331,8 +331,8 @@ drives it; every rule is in IC_GUIDE §8.
   bigger one can show, for one 14 ms frame, a staircase where later strips
   appear a frame late on part of the screen. Removing that needs the whole
   refresh rendered first and written in native row order from TE: a
-  150 KB framebuffer, which RAM doesn't have (the three graph frames and
-  LVGL's heap take it).
+  150 KB framebuffer. D2 SRAM has room for it (160 KB free since the DRAW
+  frame went, 2026-12-05); that is the next display step (ROADMAP).
 - **Off:** `Lcd_Sleep()` / `Lcd_Wake()` (Display Off + Sleep In, GRAM kept;
   the 120 ms spacing enforced) for the low-power off.
 
@@ -758,7 +758,26 @@ Two fields: `XFact=` and `YFact=` (defaults 4.0). State: `zoom_x_fact`, `zoom_y_
 
 ### Renderer
 
-`Graph_Render(bool angle_degrees)` in `graph.c`:
+Two frames: the **graph image** (`PLATFORM_FRAME_IMAGE`), which is the
+graph itself, plot and drawings, and the **canvas** (`PLATFORM_FRAME_PLOT`),
+what the screen shows: the image with a cursor drawn on it.
+
+`Graph_Render()` is "Smart Graph" (guidebook p. 3-8): it replots only when
+something a plot depends on has changed since the image was plotted (the Y=
+functions or their selection, RANGE, the graph MODE rows, Rad/Deg, the value
+of a variable a function's text uses) or after ClrDraw
+(`Graph_ClearDrawings`); then it copies the image to the canvas. The inputs
+are captured in a `PlotInputs_t` at each plot and compared on each call.
+
+Drawings go into the image, so they stay until ClrDraw or a replot (p. 5-3):
+the DRAW instructions (`ui_draw.c`, and at a cursor on the graph,
+`graph_ui.c`) and the STAT DRAW plots (`Graph_DrawScatter` / `XYLine` /
+`Histogram`, drawn on the graph of the selected functions, p. 7-14) call
+`Graph_BeginDrawing()` (bring the image up to date), draw, then show the
+graph. Cursors (trace, free, ZBox, DRAW's) are drawn on the canvas after
+`Graph_Render()` has put the image back.
+
+A replot (`plot_functions` / `plot_parametric`), into the canvas, then copied to the image:
 
 1. Clears canvas to black
 2. Draws grid dots if `graph_state.grid_on` at every (x_scl, y_scl) intersection
@@ -768,11 +787,11 @@ Two fields: `XFact=` and `YFact=` (defaults 4.0). State: `zoom_x_fact`, `zoom_y_
 
 ### Trace mode
 
-`Graph_DrawTrace()` in `graph.c`: memcpy `graph_buf_clean` → `graph_buf` if `graph_clean_valid` (fast path); otherwise calls `Graph_Render` to populate the cache. Draws a green crosshair ±5 px at the cursor; updates `graph_lbl_x` (X=) and `graph_lbl_y` (Y=). `graph_clean_valid` is invalidated by `Graph_SetVisible(false)`.
+`Graph_DrawTrace()` in `graph.c`: `Graph_Render()` (the image back on the canvas; a replot only if Smart Graph says so), then a green crosshair ±5 px at the cursor; updates `graph_lbl_x` (X=) and `graph_lbl_y` (Y=).
 
 ### ZBox mode
 
-`Graph_DrawZBox()` in `graph.c`: restores the clean frame, draws a yellow crosshair, and a white rectangle once the first corner is set. ENTER sets the first corner or commits the zoom; ZOOM cancels and stays on the graph canvas; CLEAR exits to the calculator.
+`Graph_DrawZBox()` in `graph.c`: `Graph_Render()`, then draws a yellow crosshair, and a white rectangle once the first corner is set. ENTER sets the first corner or commits the zoom; ZOOM cancels and stays on the graph canvas; CLEAR exits to the calculator.
 
 ---
 
@@ -833,12 +852,13 @@ FLASH   bank 1  512 KB @ 0x08000000   vectors, App, HAL, FreeRTOS, fonts   (≈ 
 FLASH2  bank 2  512 KB @ 0x08100000   .bank2: LVGL code and constants      (≈ 272 KB)
 DTCM            128 KB @ 0x20000000   .dtcm: FreeRTOS heap 64 KB, PLATFORM_FAST_RAM (program store ≈ 38 KB);
                                       newlib heap; main stack at the top − 16 B
-AXI SRAM        512 KB @ 0x24000000   .data, .bss: PLATFORM_FRAME_PLOT and _CLEAN (150 KB each), the rest
-D2 SRAM         288 KB @ 0x30000000   .ram_d2: LVGL heap 128 KB, PLATFORM_FRAME_DRAW 150 KB (NOLOAD)
+AXI SRAM        512 KB @ 0x24000000   .data, .bss: PLATFORM_FRAME_PLOT and _IMAGE (150 KB each), the rest
+D2 SRAM         288 KB @ 0x30000000   .ram_d2: LVGL heap 128 KB (NOLOAD); 160 KB free
 ```
 
-There is no DMA, so no region needs to be non-cacheable except the FMC
-window (MPU region 1, Device).
+The display's MDMA reads its strip buffers in AXI SRAM, cleaned from the
+D-cache before each transfer (`lcd.c`), so no region needs to be
+non-cacheable except the FMC window (MPU region 1, Device).
 
 ### Saved data (W25Q128, IC_GUIDE §5)
 

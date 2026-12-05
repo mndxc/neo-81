@@ -1,10 +1,10 @@
 /**
  * @file    graph_draw.c
- * @brief   Draw layer — persistent user-drawn overlay (DRAW menu operations).
+ * @brief   DRAW (guidebook chapter 5): drawing on the graph itself.
  *
- * Owns the DRAW layer (PLATFORM_FRAME_DRAW) and all Graph_DrawLayer* / Graph_DrawF /
- * Graph_Shade operations.  graph.c calls Graph_ApplyDrawLayer(graph_buf) at the
- * end of every render pass so drawn content persists across equation re-renders.
+ * A drawing goes into the graph image (PLATFORM_FRAME_IMAGE), the frame
+ * graph.c keeps the graph in, so it stays until ClrDraw or a replot (p. 5-3).
+ * Call Graph_BeginDrawing() first, then Graph_Render() to show the result.
  *
  * Coordinate helpers here mirror the private statics in graph.c; both read only
  * from the graph state via Graph_GetState().
@@ -17,38 +17,32 @@
 #include "calc_state.h"
 #include "platform.h"
 #include <math.h>
-#include <string.h>
 
 /*---------------------------------------------------------------------------
  * Private state
  *--------------------------------------------------------------------------*/
 
-/* The DRAW menu's overlay layer (SDRAM on the device). */
-#define draw_buf (Platform_GraphFrame(PLATFORM_FRAME_DRAW))
+/* The graph image, drawn on. */
+#define image (Platform_GraphFrame(PLATFORM_FRAME_IMAGE))
 
 /*---------------------------------------------------------------------------
  * Public API
  *--------------------------------------------------------------------------*/
 
-void Graph_DrawLayerClear(void)
-{
-    memset(draw_buf, 0, (size_t)GRAPH_W * GRAPH_H * sizeof(uint16_t));
-}
-
-void Graph_DrawLayerSetPixel(int32_t px, int32_t py, uint16_t color)
+void Graph_DrawPixel(int32_t px, int32_t py, uint16_t color)
 {
     if (px < 0 || px >= GRAPH_W || py < 0 || py >= GRAPH_H) return;
-    draw_buf[py * GRAPH_W + px] = color;
+    image[py * GRAPH_W + px] = color;
 }
 
-uint16_t Graph_DrawLayerGetPixel(int32_t px, int32_t py)
+uint16_t Graph_GetPixel(int32_t px, int32_t py)
 {
     if (px < 0 || px >= GRAPH_W || py < 0 || py >= GRAPH_H) return 0;
-    return draw_buf[py * GRAPH_W + px];
+    return image[py * GRAPH_W + px];
 }
 
-void Graph_DrawLayerLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
-                         uint16_t color)
+void Graph_DrawLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
+                    uint16_t color)
 {
     int32_t dx = x1 - x0, dy = y1 - y0;
     int32_t ax  = dx < 0 ? -dx : dx;
@@ -58,7 +52,7 @@ void Graph_DrawLayerLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     int32_t err = ax - ay;
     int32_t cx = x0, cy = y0;
     while (1) {
-        Graph_DrawLayerSetPixel(cx, cy, color);
+        Graph_DrawPixel(cx, cy, color);
         if (cx == x1 && cy == y1) break;
         int32_t e2 = 2 * err;
         if (e2 > -ay) {
@@ -82,7 +76,7 @@ void Graph_DrawF(const char *expr, uint16_t color)
         CalcResult_t r = Calc_Eval(ctx, &f, x, 0.0);
         if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) continue;
         int32_t py = graph_coord_math_y_to_px(Graph_GetState(), r.value);
-        Graph_DrawLayerSetPixel(px, py, color);
+        Graph_DrawPixel(px, py, color);
     }
 }
 
@@ -119,8 +113,8 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
         bool hi_valid = (r_hi.error == CALC_OK && !isnan(r_hi.value) && !isinf(r_hi.value));
 
         /* Draw the two boundary curves at every column */
-        if (lo_valid) Graph_DrawLayerSetPixel(px, graph_coord_math_y_to_px(Graph_GetState(), r_lo.value), fill_color);
-        if (hi_valid) Graph_DrawLayerSetPixel(px, graph_coord_math_y_to_px(Graph_GetState(), r_hi.value), fill_color);
+        if (lo_valid) Graph_DrawPixel(px, graph_coord_math_y_to_px(Graph_GetState(), r_lo.value), fill_color);
+        if (hi_valid) Graph_DrawPixel(px, graph_coord_math_y_to_px(Graph_GetState(), r_hi.value), fill_color);
 
         /* Fill only where lower < upper; respect resolution column spacing */
         if (!lo_valid || !hi_valid) continue;
@@ -137,14 +131,6 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
         if (py_top < 0) py_top = 0;
         if (py_bot >= GRAPH_H) py_bot = GRAPH_H - 1;
         for (int32_t py = py_top; py <= py_bot; py++)
-            Graph_DrawLayerSetPixel(px, py, fill_color);
-    }
-}
-
-void Graph_ApplyDrawLayer(uint16_t *dest)
-{
-    for (int32_t i = 0; i < GRAPH_W * GRAPH_H; i++) {
-        if (draw_buf[i] != 0)
-            dest[i] = draw_buf[i];
+            Graph_DrawPixel(px, py, fill_color);
     }
 }

@@ -64,10 +64,27 @@ char *Graph_GetParamEquationYBuf(uint8_t pair);
 void Graph_Init(lv_obj_t *parent);
 
 /**
- * @brief Renders the current Y= equation onto the canvas.
- *        Uses graph_state for equation, range and scale.
+ * @brief Shows the graph on the canvas, without a cursor. "Smart Graph"
+ *        (guidebook p. 3-8): replots only if a function, its selection, a
+ *        variable one uses, RANGE or a graph MODE setting changed since the
+ *        last plot, or after ClrDraw; otherwise shows the graph as it was,
+ *        drawings included. Does nothing when Xmin >= Xmax or Ymin >= Ymax.
  */
 void Graph_Render(void);
+
+/**
+ * @brief Before drawing on the graph (DRAW, guidebook p. 5-3): brings the
+ *        graph image up to date as Graph_Render would, without showing it.
+ *        The drawing then goes into the image (graph_draw.h). False when
+ *        there is no graph to draw on (an impossible RANGE).
+ */
+bool Graph_BeginDrawing(void);
+
+/**
+ * @brief ClrDraw (p. 5-4): the next Graph_Render replots, so every drawing
+ *        (DRAW and STAT DRAW) is gone.
+ */
+void Graph_ClearDrawings(void);
 
 /**
  * @brief Shows or hides the graph screen.
@@ -75,7 +92,7 @@ void Graph_Render(void);
 void Graph_SetVisible(bool visible);
 
 /**
- * @brief Re-renders the graph and draws a trace cursor at math coordinate x.
+ * @brief Shows the graph (Graph_Render) and draws a trace cursor at math coordinate x.
  *        Updates the X/Y readout label. eq_idx selects which Y= equation to
  *        evaluate for the Y value (0–GRAPH_NUM_EQ-1).
  */
@@ -87,24 +104,18 @@ void Graph_DrawTrace(double x, uint8_t eq_idx);
 void Graph_ClearTrace(void);
 
 /**
- * @brief Restores the clean frame and draws a free-roaming crosshair at
+ * @brief Shows the graph (Graph_Render) and draws a free-roaming crosshair at
  *        math coordinate (x, y). Updates the X=/Y= readout labels.
  *        White crosshair — distinct from the green trace cursor.
  */
 void Graph_DrawFreeCursor(double x, double y);
 
 /**
- * @brief Restores the clean frame without crosshair pixels. Coordinate labels
+ * @brief Shows the graph image without crosshair pixels. Coordinate labels
  *        are left unchanged. Called by the blink timer to hide the cursor
  *        between flashes. Must be called under Platform_LvglLock().
  */
 void Graph_EraseFreeCursor(void);
-
-/**
- * @brief Renders parametric X(t)/Y(t) pairs onto the canvas.
- *        Dispatched from Graph_Render when graph_state.param_mode is true.
- */
-void Graph_RenderParametric(void);
 
 /**
  * @brief Invalidates all per-equation postfix caches so the next render
@@ -114,7 +125,7 @@ void Graph_InvalidateCache(void);
 
 /**
  * @brief Draws the ZBox rubber-band overlay on the graph canvas.
- *        Restores the clean frame then overlays:
+ *        Shows the graph (Graph_Render) then overlays:
  *          - A yellow crosshair at the current cursor (px, py).
  *          - A white rectangle from (px1, py1) to (px, py) once the first
  *            corner has been set (corner1_set = true).
@@ -125,7 +136,7 @@ void Graph_DrawZBox(int32_t px, int32_t py,
                     bool corner1_set);
 
 /**
- * @brief Restore the clean frame, draw an optional preview line from (px1,py1)
+ * @brief Show the graph (Graph_Render), draw an optional preview line from (px1,py1)
  *        to (px,py), then draw the cursor crosshair at (px,py).
  *        Used by DrawCursor_HandleKey for Line( second-pick preview.
  */
@@ -134,20 +145,21 @@ void Graph_DrawLineCursor(int32_t px, int32_t py,
 
 /**
  * @brief Draws a scatter plot of the stat data list onto the graph canvas.
- *        Each point is rendered as a 3×3 cross.
- *        Calls Graph_SetVisible(true) to display the canvas.
+ *        Each point is rendered as a 3×3 cross. Like every STAT DRAW plot,
+ *        it is drawn on the graph of the selected functions and stays until
+ *        ClrDraw (guidebook p. 7-14); shows the graph.
  */
 void Graph_DrawScatter(const StatData_t *d);
 
 /**
- * @brief Draws a scatter plot with consecutive points connected by lines.
- *        Calls Graph_SetVisible(true) to display the canvas.
+ * @brief Draws a scatter plot with consecutive points connected by lines,
+ *        on the graph as Graph_DrawScatter; shows the graph.
  */
 void Graph_DrawXYLine(const StatData_t *d);
 
 /**
- * @brief Draws a histogram of the X values (10 equal-width bins, Y = count).
- *        Calls Graph_SetVisible(true) to display the canvas.
+ * @brief Draws a histogram of the X values (bars Xscl wide, p. 7-15), on
+ *        the graph as Graph_DrawScatter; shows the graph.
  */
 void Graph_DrawHistogram(const StatData_t *d);
 

@@ -67,22 +67,19 @@ void Platform_SetBrightness(uint8_t level)
 }
 
 /*---------------------------------------------------------------------------
- * Memory: the plot and clean frames in AXI SRAM (.bss), the DRAW layer in
- * D2 SRAM beside the LVGL heap (STM32H743VG_neo81.ld).
+ * Memory: the graph's two frames in AXI SRAM (.bss).
  *--------------------------------------------------------------------------*/
 
 #define FRAME_PIXELS ((size_t)GRAPH_W * GRAPH_H)
 
 static uint16_t s_plot[FRAME_PIXELS];
-static uint16_t s_clean[FRAME_PIXELS];
-static uint16_t s_draw[FRAME_PIXELS] __attribute__((section(".ram_d2")));
+static uint16_t s_image[FRAME_PIXELS];
 
 uint16_t *Platform_GraphFrame(PlatformFrame_t frame)
 {
     static uint16_t *const k_frame[PLATFORM_FRAME_COUNT] = {
         [PLATFORM_FRAME_PLOT]  = s_plot,
-        [PLATFORM_FRAME_CLEAN] = s_clean,
-        [PLATFORM_FRAME_DRAW]  = s_draw,
+        [PLATFORM_FRAME_IMAGE] = s_image,
     };
     return k_frame[frame];
 }

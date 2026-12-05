@@ -3,7 +3,7 @@
  * @brief   DRAW menu UI (2nd+PRGM).
  *
  * Single-list menu, 7 items, no tabs:
- *   1:ClrDraw  — executes immediately (clears draw layer, re-renders graph)
+ *   1:ClrDraw  — executes immediately (erases the drawings, re-shows the graph)
  *   2:Line(    — inserts "Line(" into expression buffer
  *   3:PT-On(   — inserts "PT-On("
  *   4:PT-Off(  — inserts "PT-Off("
@@ -13,6 +13,9 @@
  *
  * Items 2–7 return the user to the expression editor (or Y= editor if opened
  * from there) to complete the argument list before pressing ENTER.
+ *
+ * Drawings go into the graph itself (graph_draw.h): they stay until ClrDraw
+ * or until "Smart Graph" replots (guidebook p. 5-3).
  */
 
 #include "ui_draw.h"
@@ -66,6 +69,28 @@ static bool is_graph_context(CalcMode_t m)
     return m == MODE_GRAPH_FREE_CURSOR || m == MODE_GRAPH_TRACE || m == MODE_GRAPH_ZBOX || m == MODE_GRAPH_ZOOM_CURSOR || m == MODE_GRAPH_DRAW_CURSOR;
 }
 
+/* ClrDraw (p. 5-4): the drawings are gone; a graph on the screen is shown
+ * again without them. */
+static void clr_draw(void)
+{
+    Graph_ClearDrawings();
+    if (Graph_IsVisible()) {
+        Platform_LvglLock();
+        Graph_Render();
+        Platform_LvglUnlock();
+    }
+}
+
+/* The other DRAW instructions also display the graph (p. 5-3). */
+static void show_graph(void)
+{
+    Platform_LvglLock();
+    Ui_HideAllScreens();
+    Graph_SetVisible(true);
+    Graph_Render();
+    Platform_LvglUnlock();
+}
+
 /*---------------------------------------------------------------------------
  * MenuScreen_t descriptor and callbacks
  *---------------------------------------------------------------------------*/
@@ -77,10 +102,7 @@ static void draw_on_select(int idx, lv_obj_t *screen)
     (void)screen;
 
     if (idx == 0) {
-        /* ClrDraw — immediate: clear layer, re-render if graph was visible */
-        Graph_DrawLayerClear();
-        if (Graph_IsVisible())
-            Graph_Render();
+        clr_draw();   /* immediate */
         Ui_MenuClose(TOKEN_DRAW);
         Ui_UpdateCalculatorDisplay();
         return;
@@ -268,9 +290,7 @@ bool Draw_TryExecute(void)
 
     /* ClrDraw */
     if (strcmp(Calc_GetExprBuf(), "ClrDraw") == 0) {
-        Graph_DrawLayerClear();
-        if (Graph_IsVisible())
-            Graph_Render();
+        clr_draw();
         return true;
     }
 
@@ -278,14 +298,13 @@ bool Draw_TryExecute(void)
     if (strncmp(Calc_GetExprBuf(), "Line(", 5) == 0) {
         const char *p       = Calc_GetExprBuf() + 4;
         double      args[4] = {0};
-        if (parse_draw_args(&p, args, 4) == 4) {
+        if (parse_draw_args(&p, args, 4) == 4 && Graph_BeginDrawing()) {
             int32_t px1 = Graph_MathXToPx(args[0]);
             int32_t py1 = Graph_MathYToPx(args[1]);
             int32_t px2 = Graph_MathXToPx(args[2]);
             int32_t py2 = Graph_MathYToPx(args[3]);
-            Graph_DrawLayerLine(px1, py1, px2, py2, draw_white);
-            if (Graph_IsVisible())
-                Graph_Render();
+            Graph_DrawLine(px1, py1, px2, py2, draw_white);
+            show_graph();
         }
         return true;
     }
@@ -294,11 +313,9 @@ bool Draw_TryExecute(void)
     if (strncmp(Calc_GetExprBuf(), "PT-On(", 6) == 0) {
         const char *p       = Calc_GetExprBuf() + 5;
         double      args[2] = {0};
-        if (parse_draw_args(&p, args, 2) >= 2) {
-            Graph_DrawLayerSetPixel(Graph_MathXToPx(args[0]),
-                                    Graph_MathYToPx(args[1]), draw_white);
-            if (Graph_IsVisible())
-                Graph_Render();
+        if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
+            Graph_DrawPixel(Graph_MathXToPx(args[0]), Graph_MathYToPx(args[1]), draw_white);
+            show_graph();
         }
         return true;
     }
@@ -307,11 +324,9 @@ bool Draw_TryExecute(void)
     if (strncmp(Calc_GetExprBuf(), "PT-Off(", 7) == 0) {
         const char *p       = Calc_GetExprBuf() + 6;
         double      args[2] = {0};
-        if (parse_draw_args(&p, args, 2) >= 2) {
-            Graph_DrawLayerSetPixel(Graph_MathXToPx(args[0]),
-                                    Graph_MathYToPx(args[1]), 0x0000);
-            if (Graph_IsVisible())
-                Graph_Render();
+        if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
+            Graph_DrawPixel(Graph_MathXToPx(args[0]), Graph_MathYToPx(args[1]), 0x0000);
+            show_graph();
         }
         return true;
     }
@@ -320,13 +335,11 @@ bool Draw_TryExecute(void)
     if (strncmp(Calc_GetExprBuf(), "PT-Chg(", 7) == 0) {
         const char *p       = Calc_GetExprBuf() + 6;
         double      args[2] = {0};
-        if (parse_draw_args(&p, args, 2) >= 2) {
-            int32_t  px  = Graph_MathXToPx(args[0]);
-            int32_t  py  = Graph_MathYToPx(args[1]);
-            uint16_t cur = Graph_DrawLayerGetPixel(px, py);
-            Graph_DrawLayerSetPixel(px, py, cur ? 0x0000 : draw_white);
-            if (Graph_IsVisible())
-                Graph_Render();
+        if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
+            int32_t px = Graph_MathXToPx(args[0]);
+            int32_t py = Graph_MathYToPx(args[1]);
+            Graph_DrawPixel(px, py, Graph_GetPixel(px, py) ? 0x0000 : draw_white);
+            show_graph();
         }
         return true;
     }
@@ -334,10 +347,9 @@ bool Draw_TryExecute(void)
     /* DrawF <expr> */
     if (strncmp(Calc_GetExprBuf(), "DrawF ", 6) == 0) {
         const char *expr_part = Calc_GetExprBuf() + 6;
-        if (strlen(expr_part) > 0) {
+        if (strlen(expr_part) > 0 && Graph_BeginDrawing()) {
             Graph_DrawF(expr_part, draw_white);
-            if (Graph_IsVisible())
-                Graph_Render();
+            show_graph();
         }
         return true;
     }
@@ -376,11 +388,12 @@ bool Draw_TryExecute(void)
             int resolution = (int)scalar_args[0];
             if (resolution < 1) resolution = 1;
             if (resolution > 8) resolution = 8;
-            Graph_Shade(func_lo, func_hi, resolution,
-                        scalar_args[1], scalar_args[2],
-                        shade_grey);
-            if (Graph_IsVisible())
-                Graph_Render();
+            if (Graph_BeginDrawing()) {
+                Graph_Shade(func_lo, func_hi, resolution,
+                            scalar_args[1], scalar_args[2],
+                            shade_grey);
+                show_graph();
+            }
         }
         return true;
     }

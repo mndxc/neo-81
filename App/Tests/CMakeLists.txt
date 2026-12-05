@@ -180,6 +180,7 @@ neo81_ui_test(mode_topology)
 neo81_ui_test(graph_render)
 neo81_ui_test(guidebook)
 neo81_ui_test(graph_keys)
+neo81_ui_test(draw)
 
 # --- Board drivers: the pure logic under each H743 driver (no HAL) ----------
 set(HW ${APP}/HW)

@@ -279,11 +279,11 @@ From graph screen, press 2nd+DRAW. Verify DRAW menu opens listing: ClrDraw, Line
 RESULT:
 
 ### DR02 — ClrDraw
-Use free cursor or another DRAW command to mark something on the canvas. Then open DRAW → ClrDraw. Verify the draw layer is cleared and graph re-renders cleanly.
+Draw something (DRAW → Line( or PT-On(). Then open DRAW → ClrDraw and press GRAPH. Verify the drawing is gone and the functions are still plotted.
 RESULT:
 
 ### DR03 — Line(
-Open DRAW → Line(. Complete the expression as `Line(−5,−5,5,5)` on the home screen and press ENTER. Verify a diagonal line appears on the graph canvas.
+Open DRAW → Line(. Complete the expression as `Line(−5,−5,5,5)` on the home screen and press ENTER. Verify the graph is shown with a diagonal line; press CLEAR, then GRAPH: the line is still there, and stays while the cursor moves and during TRACE.
 RESULT:
 
 ### DR04 — Shade(

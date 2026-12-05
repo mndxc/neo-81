@@ -15,6 +15,7 @@
 #include "ui_graph_zoom.h"
 #include "calc_state.h"
 #include "platform.h"
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -147,11 +148,26 @@ void Graph_ResetZBox(void)
  * Private variables
  *--------------------------------------------------------------------------*/
 
-/* The canvas pixels, RGB565: the plot, and a clean copy without the cursor
- * (two frames from the platform; SDRAM on the device). */
-#define graph_buf       (Platform_GraphFrame(PLATFORM_FRAME_PLOT))
-#define graph_buf_clean (Platform_GraphFrame(PLATFORM_FRAME_CLEAN))
-static bool graph_clean_valid = false;
+/* Two RGB565 frames from the platform. The graph image is the graph itself:
+ * the plot and everything drawn on it (DRAW, STAT DRAW), no cursor. The
+ * canvas is what the screen shows: the image, with a cursor drawn on it. */
+#define graph_buf   (Platform_GraphFrame(PLATFORM_FRAME_PLOT))
+#define graph_image (Platform_GraphFrame(PLATFORM_FRAME_IMAGE))
+#define FRAME_BYTES ((size_t)GRAPH_W * GRAPH_H * sizeof(uint16_t))
+
+/* "Smart Graph" (guidebook p. 3-8): what a plot depends on. GRAPH replots
+ * only when one of these has changed since the image was plotted (or after
+ * ClrDraw); otherwise it shows the image, drawings and all. */
+typedef struct {
+    GraphState_t gs;                    /* Y=, selection, RANGE, graph MODE rows */
+    bool         degrees;               /* MODE: Rad/Deg changes trig functions */
+    uint32_t     vars_used;             /* bit v: variable v appears in a function */
+    double       vars[CALC_VAR_COUNT];  /* their values (others not compared) */
+} PlotInputs_t;
+
+static PlotInputs_t s_plotted;     /* the inputs graph_image was plotted from */
+static PlotInputs_t s_now;         /* scratch: static, it's 1 KB */
+static bool         s_image_valid; /* false: never plotted, or ClrDraw */
 
 
 static lv_obj_t *graph_screen = NULL;
@@ -335,8 +351,8 @@ static void format_graph_coord(double val, char *buf, size_t len)
 
 /**
  * @brief Clears the canvas to black and draws grid, axes, and ticks.
- *        Shared setup called at the start of both Graph_Render() and
- *        Graph_RenderParametric().
+ *        Shared setup called at the start of plot_functions() and
+ *        plot_parametric().
  */
 static void graph_render_setup(void)
 {
@@ -347,7 +363,7 @@ static void graph_render_setup(void)
 }
 
 /*---------------------------------------------------------------------------
- * Render helpers (static — used only by Graph_Render / Graph_RenderParametric)
+ * Render helpers (static — used only by plot_functions / plot_parametric)
  *--------------------------------------------------------------------------*/
 
 /* Validate or rebuild the postfix cache for a Y= equation. */
@@ -501,6 +517,94 @@ static void plot_param_sample(uint8_t p, double t,
     *prev_valid = true;
 }
 
+/* The variables a function's text can read: a capital letter that isn't
+ * part of a function name (nDeriv) or a Y= reference (Y followed by a
+ * subscript digit), and θ. X (and T in parametric mode) is the plotting
+ * variable, not the stored one. Cautious: a letter in [A] or 2E3 counts too,
+ * which can only cause a replot that wasn't needed. */
+static uint32_t vars_in(const char *s, uint32_t used)
+{
+    for (size_t i = 0; s[i] != '\0'; i++) {
+        unsigned char c    = (unsigned char)s[i];
+        unsigned char next = (unsigned char)s[i + 1];
+        if (c == 0xCE && next == 0xB8) {   /* θ */
+            used |= 1u << CALC_VAR_THETA;
+            i++;
+            continue;
+        }
+        if (c < 'A' || c > 'Z') continue;
+        bool in_name = (i > 0 && islower((unsigned char)s[i - 1])) || islower(next);
+        bool y_ref   = c == 'Y' && next == 0xE2;
+        if (!in_name && !y_ref) used |= 1u << (c - 'A');
+    }
+    return used;
+}
+
+static void plot_inputs_capture(PlotInputs_t *p)
+{
+    const CalcContext_t *ctx  = CalcState_Get();
+    uint32_t             used = 0;
+    p->gs                     = graph_state;
+    p->degrees                = ctx->degrees;
+    for (int i = 0; i < GRAPH_NUM_EQ; i++)
+        used = vars_in(graph_state.equations[i], used);
+    for (int i = 0; i < GRAPH_NUM_PARAM; i++)
+        used = vars_in(graph_state.param_y[i], vars_in(graph_state.param_x[i], used));
+    used &= ~(1u << ('X' - 'A'));
+    if (graph_state.param_mode) used &= ~(1u << ('T' - 'A'));
+    p->vars_used = used;
+    memcpy(p->vars, ctx->vars, sizeof(p->vars));
+}
+
+/* Doubles are compared as bits: the same stored value is the same bits. */
+static bool same_double(double a, double b) { return memcmp(&a, &b, sizeof a) == 0; }
+
+static bool plot_inputs_equal(const PlotInputs_t *a, const PlotInputs_t *b)
+{
+    const GraphState_t *g = &a->gs, *h = &b->gs;
+    for (int i = 0; i < GRAPH_NUM_EQ; i++)
+        if (strcmp(g->equations[i], h->equations[i]) != 0 || g->enabled[i] != h->enabled[i])
+            return false;
+    for (int i = 0; i < GRAPH_NUM_PARAM; i++)
+        if (strcmp(g->param_x[i], h->param_x[i]) != 0 || strcmp(g->param_y[i], h->param_y[i]) != 0 ||
+            g->param_enabled[i] != h->param_enabled[i])
+            return false;
+    const double gw[] = {g->x_min, g->x_max, g->y_min, g->y_max, g->x_scl, g->y_scl, g->x_res, g->t_min, g->t_max, g->t_step};
+    const double hw[] = {h->x_min, h->x_max, h->y_min, h->y_max, h->x_scl, h->y_scl, h->x_res, h->t_min, h->t_max, h->t_step};
+    for (size_t i = 0; i < sizeof gw / sizeof gw[0]; i++)
+        if (!same_double(gw[i], hw[i])) return false;
+    if (g->grid_on != h->grid_on || g->param_mode != h->param_mode ||
+        g->plot_connected != h->plot_connected || g->plot_sequential != h->plot_sequential ||
+        a->degrees != b->degrees || a->vars_used != b->vars_used)
+        return false;
+    for (int v = 0; v < CALC_VAR_COUNT; v++)
+        if ((a->vars_used >> v & 1u) && !same_double(a->vars[v], b->vars[v])) return false;
+    return true;
+}
+
+static void plot_functions(void);
+static void plot_parametric(void);
+
+/* Bring the graph image up to date: replot if Smart Graph says so. False
+ * when there is nothing to show (no canvas yet, or an impossible RANGE). */
+static bool graph_image_update(void)
+{
+    if (graph_canvas == NULL) return false;
+    /* Guidebook p. 5-3: Xmin < Xmax and Ymin < Ymax must hold or ERROR 11 RANGE. */
+    if (graph_state.x_min >= graph_state.x_max || graph_state.y_min >= graph_state.y_max)
+        return false;
+    plot_inputs_capture(&s_now);
+    if (s_image_valid && plot_inputs_equal(&s_now, &s_plotted)) return true;
+
+    Graph_InvalidateCache();   /* parsing reads the variables' values */
+    if (graph_state.param_mode) plot_parametric();
+    else plot_functions();
+    memcpy(graph_image, graph_buf, FRAME_BYTES);
+    plot_inputs_capture(&s_plotted);   /* after: plotting may store to variables */
+    s_image_valid = true;
+    return true;
+}
+
 /*---------------------------------------------------------------------------
  * Public functions
  *--------------------------------------------------------------------------*/
@@ -554,28 +658,22 @@ void Graph_Init(lv_obj_t *parent)
     for (int i = 0; i < GRAPH_NUM_EQ; i++) {
         graph_state.enabled[i] = true;
     }
-
-    /* Zero draw layer so uninitialized SDRAM doesn't appear as drawn pixels */
-    Graph_DrawLayerClear();
 }
 
 void Graph_Render(void)
 {
-    if (graph_canvas == NULL) return;
+    if (!graph_image_update()) return;
+    memcpy(graph_buf, graph_image, FRAME_BYTES);
+    lv_obj_invalidate(graph_canvas);
+}
 
-    /* Guidebook p. 5-3: DRAW content is erased whenever the graph is replotted. */
-    Graph_DrawLayerClear();
+bool Graph_BeginDrawing(void) { return graph_image_update(); }
 
-    /* Guidebook p. 5-3: Xmin < Xmax and Ymin < Ymax must hold or ERROR 11 RANGE. */
-    if (graph_state.x_min >= graph_state.x_max ||
-        graph_state.y_min >= graph_state.y_max)
-        return;
+void Graph_ClearDrawings(void) { s_image_valid = false; }
 
-    if (graph_state.param_mode) {
-        Graph_RenderParametric();
-        return;
-    }
-
+/* Plot the selected Y= functions on the canvas. */
+static void plot_functions(void)
+{
     graph_render_setup();
 
     /* One color per Y= slot */
@@ -634,13 +732,6 @@ void Graph_Render(void)
             }
         }
     }
-
-    /* Blend user draw layer on top before caching */
-    Graph_ApplyDrawLayer(graph_buf);
-
-    /* Cache the clean frame so Graph_DrawTrace can restore it without re-rendering */
-    memcpy(graph_buf_clean, graph_buf, (size_t)GRAPH_W * GRAPH_H * 2);
-    graph_clean_valid = true;
 }
 
 void Graph_SetVisible(bool visible)
@@ -651,7 +742,6 @@ void Graph_SetVisible(bool visible)
         lv_obj_clear_flag(graph_screen, LV_OBJ_FLAG_HIDDEN);
     } else {
         lv_obj_add_flag(graph_screen, LV_OBJ_FLAG_HIDDEN);
-        graph_clean_valid = false;
     }
 }
 
@@ -663,9 +753,9 @@ void Graph_InvalidateCache(void)
         param_postfix_valid[i] = false;
 }
 
-void Graph_RenderParametric(void)
+/* Plot the selected parametric pairs on the canvas. */
+static void plot_parametric(void)
 {
-    if (graph_canvas == NULL) return;
     graph_render_setup();
 
     static const uint32_t pair_palette[GRAPH_NUM_PARAM] = {
@@ -723,12 +813,6 @@ void Graph_RenderParametric(void)
             }
         }
     }
-
-    /* Blend user draw layer on top before caching */
-    Graph_ApplyDrawLayer(graph_buf);
-
-    memcpy(graph_buf_clean, graph_buf, (size_t)GRAPH_W * GRAPH_H * 2);
-    graph_clean_valid = true;
 }
 
 static void draw_crosshair_px(int32_t px, int32_t py, lv_color_t c)
@@ -865,12 +949,7 @@ void Graph_DrawTrace(double x, uint8_t eq_idx)
 {
     if (graph_canvas == NULL) return;
 
-    /* Restore the clean frame — avoids a full re-render on every step */
-    if (graph_clean_valid) {
-        memcpy(graph_buf, graph_buf_clean, (size_t)GRAPH_W * GRAPH_H * 2);
-    } else {
-        Graph_Render();
-    }
+    Graph_Render();   /* the graph without the old cursor; replots only if needed */
 
     /* Parametric trace: x = t value, eq_idx = pair index (0-2) */
     if (graph_state.param_mode)
@@ -890,10 +969,7 @@ void Graph_DrawFreeCursor(double x, double y)
 {
     if (graph_canvas == NULL) return;
 
-    if (graph_clean_valid)
-        memcpy(graph_buf, graph_buf_clean, (size_t)GRAPH_W * GRAPH_H * 2);
-    else
-        Graph_Render();
+    Graph_Render();
 
     char coord_buf[16], lbl_buf[20];
     format_graph_coord(x, coord_buf, sizeof(coord_buf));
@@ -911,8 +987,8 @@ void Graph_DrawFreeCursor(double x, double y)
 
 void Graph_EraseFreeCursor(void)
 {
-    if (graph_canvas == NULL || !graph_clean_valid) return;
-    memcpy(graph_buf, graph_buf_clean, (size_t)GRAPH_W * GRAPH_H * 2);
+    if (graph_canvas == NULL || !s_image_valid) return;
+    memcpy(graph_buf, graph_image, FRAME_BYTES);
     lv_obj_invalidate(graph_canvas);
 }
 
@@ -923,12 +999,7 @@ void Graph_DrawZBox(int32_t px, int32_t py,
     if (graph_canvas == NULL) return;
     bool angle_degrees = CalcState_Get()->degrees;
 
-    /* Restore the clean frame — avoids a full re-render on every cursor step */
-    if (graph_clean_valid) {
-        memcpy(graph_buf, graph_buf_clean, (size_t)GRAPH_W * GRAPH_H * 2);
-    } else {
-        Graph_Render();
-    }
+    Graph_Render();   /* the graph without the old box and cursor */
 
     /* Precompute RGB565 pixel values — avoids per-pixel LVGL call overhead in the loops */
     uint16_t box_px = lv_color_to_u16(lv_color_hex(COLOR_WHITE));
@@ -1012,11 +1083,7 @@ void Graph_DrawLineCursor(int32_t px, int32_t py,
 {
     if (graph_canvas == NULL) return;
 
-    if (graph_clean_valid) {
-        memcpy(graph_buf, graph_buf_clean, (size_t)GRAPH_W * GRAPH_H * 2);
-    } else {
-        Graph_Render();
-    }
+    Graph_Render();
 
     uint16_t line_px = lv_color_to_u16(lv_color_hex(COLOR_WHITE));
     uint16_t cur_px  = lv_color_to_u16(lv_color_hex(COLOR_YELLOW));
@@ -1063,13 +1130,9 @@ void Graph_DrawLineCursor(int32_t px, int32_t py,
 /*---------------------------------------------------------------------------
  * STAT plot helpers (Graph_DrawScatter / XYLine / Histogram)
  *
- * These live in graph.c rather than a separate graph_stat.c because they are
- * the main render pass: they clear graph_canvas, redraw axes/ticks, and write
- * directly into graph_buf.  Contrast with graph_draw.c, which owns a separate
- * overlay buffer composited onto graph_buf at render time — a clean seam.
- * Extraction here would require exposing graph_canvas, graph_buf, and the
- * private axes/ticks helpers (3-4 new API seams) for ~155 lines of savings,
- * which is not worth the coupling surface added.
+ * Statistical data is plotted on the graph of the selected functions, and
+ * stays there as a drawing until ClrDraw (guidebook p. 7-14): each plot
+ * brings the graph image up to date, draws into it, then shows it.
  *---------------------------------------------------------------------------*/
 
 /** Bresenham line between two canvas pixel coordinates. */
@@ -1086,7 +1149,7 @@ static void draw_line_px(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     int32_t  cx = x0, cy = y0;
     while (1) {
         if (cx >= 0 && cx < GRAPH_W && cy >= 0 && cy < GRAPH_H)
-            graph_buf[cy * GRAPH_W + cx] = px_val;
+            graph_image[cy * GRAPH_W + cx] = px_val;
         if (cx == x1 && cy == y1) break;
         int32_t e2 = 2 * err;
         if (e2 > -ay) {
@@ -1100,22 +1163,17 @@ static void draw_line_px(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
     }
 }
 
-/** Prepare canvas: clear, draw axes/ticks, make graph visible. */
-static void stat_plot_prepare(void)
+/** Show the graph image, the plot just drawn included. */
+static void stat_plot_show(void)
 {
-    if (graph_canvas == NULL) return;
-    lv_canvas_fill_bg(graph_canvas, lv_color_hex(COLOR_BLACK), LV_OPA_COVER);
-    if (graph_state.grid_on) draw_grid();
-    draw_axes();
-    draw_ticks();
-    graph_clean_valid = false;
+    Graph_SetVisible(true);
+    Graph_Render();
 }
 
 void Graph_DrawScatter(const StatData_t *d)
 {
-    stat_plot_prepare();
-    if (d->list_len == 0) {
-        Graph_SetVisible(true);
+    if (!graph_image_update() || d->list_len == 0) {
+        stat_plot_show();
         return;
     }
 
@@ -1127,23 +1185,21 @@ void Graph_DrawScatter(const StatData_t *d)
         for (int32_t dx = -1; dx <= 1; dx++) {
             int32_t ex = px + dx;
             if (ex >= 0 && ex < GRAPH_W && py >= 0 && py < GRAPH_H)
-                graph_buf[py * GRAPH_W + ex] = c;
+                graph_image[py * GRAPH_W + ex] = c;
         }
         for (int32_t dy = -1; dy <= 1; dy++) {
             int32_t ey = py + dy;
             if (px >= 0 && px < GRAPH_W && ey >= 0 && ey < GRAPH_H)
-                graph_buf[ey * GRAPH_W + px] = c;
+                graph_image[ey * GRAPH_W + px] = c;
         }
     }
-    lv_obj_invalidate(graph_canvas);
-    Graph_SetVisible(true);
+    stat_plot_show();
 }
 
 void Graph_DrawXYLine(const StatData_t *d)
 {
-    stat_plot_prepare();
-    if (d->list_len == 0) {
-        Graph_SetVisible(true);
+    if (!graph_image_update() || d->list_len == 0) {
+        stat_plot_show();
         return;
     }
 
@@ -1156,12 +1212,12 @@ void Graph_DrawXYLine(const StatData_t *d)
         for (int32_t dx = -1; dx <= 1; dx++) {
             int32_t ex = px + dx;
             if (ex >= 0 && ex < GRAPH_W && py >= 0 && py < GRAPH_H)
-                graph_buf[py * GRAPH_W + ex] = c16;
+                graph_image[py * GRAPH_W + ex] = c16;
         }
         for (int32_t dy = -1; dy <= 1; dy++) {
             int32_t ey = py + dy;
             if (px >= 0 && px < GRAPH_W && ey >= 0 && ey < GRAPH_H)
-                graph_buf[ey * GRAPH_W + px] = c16;
+                graph_image[ey * GRAPH_W + px] = c16;
         }
     }
     /* Connect consecutive points */
@@ -1172,21 +1228,19 @@ void Graph_DrawXYLine(const StatData_t *d)
         int32_t y1 = graph_coord_math_y_to_px(&graph_state, d->list_y[i]);
         draw_line_px(x0, y0, x1, y1, c);
     }
-    lv_obj_invalidate(graph_canvas);
-    Graph_SetVisible(true);
+    stat_plot_show();
 }
 
 void Graph_DrawHistogram(const StatData_t *d)
 {
-    stat_plot_prepare();
-    if (d->list_len == 0) {
-        Graph_SetVisible(true);
+    if (!graph_image_update() || d->list_len == 0) {
+        stat_plot_show();
         return;
     }
 
     double range = graph_state.x_max - graph_state.x_min;
     if (fabs(range) < GRAPH_COORD_MIN_RANGE) {
-        Graph_SetVisible(true);
+        stat_plot_show();
         return;
     }
 
@@ -1194,7 +1248,7 @@ void Graph_DrawHistogram(const StatData_t *d)
      * multiple of Xscl.  Boundary values go into the bar to the right. */
     double bin_width = graph_state.x_scl;
     if (bin_width <= 0.0) {
-        Graph_SetVisible(true);
+        stat_plot_show();
         return;
     }
 
@@ -1203,7 +1257,7 @@ void Graph_DrawHistogram(const StatData_t *d)
     /* Cap bin count at GRAPH_W (one pixel wide minimum per bin) */
     double bins_needed = ceil((graph_state.x_max - first_bin_left) / bin_width);
     if (!(bins_needed > 0.0)) {
-        Graph_SetVisible(true);
+        stat_plot_show();
         return;
     }
     int32_t n_bins = (bins_needed > GRAPH_W) ? GRAPH_W : (int32_t)bins_needed;
@@ -1261,13 +1315,12 @@ void Graph_DrawHistogram(const StatData_t *d)
 
         for (int32_t px = x_start; px <= x_end; px++) {
             for (int32_t py = y_top; py <= y_bottom; py++) {
-                graph_buf[py * GRAPH_W + px] = c;
+                graph_image[py * GRAPH_W + px] = c;
             }
         }
     }
 #undef HIST_MAX_BINS
-    lv_obj_invalidate(graph_canvas);
-    Graph_SetVisible(true);
+    stat_plot_show();
 }
 
 

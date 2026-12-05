@@ -17,7 +17,7 @@ Thanks for your interest. Bug reports, features, tests and documentation fixes a
 
 **1. The TI-81 Guidebook is the spec.** Anything the user can see must behave like the original calculator, as its guidebook describes. Read the guidebook's chapter before changing a feature and cite the page in the commit or PR. A deliberate difference is fine, but only once it's recorded in [docs/DEVIATIONS.md](docs/DEVIATIONS.md); an unrecorded one is a bug. (The guidebook is TI's copyright, so it isn't in the repo; any TI-81 guidebook scan works.)
 
-**2. Tests pass and the build stays warning-free.** `ctest --test-dir build-tests` passes, and the firmware builds with `-Werror`. New logic in the math engine, persistence or program executor gets a host test.
+**2. Tests pass and the build stays warning-free.** `ctest --test-dir build-tests` passes, and the firmware builds with `-Werror`. New logic in the math engine, persistence or program executor gets a host test. **A change to what the calculator does (a fix, a new behaviour, a guidebook correction) comes with a test that fails without it**: for anything on screen, a `neo81_ui_test` suite that presses the keys and checks the result or the pixels ([docs/TESTING.md](docs/TESTING.md#the-whole-calculator-on-the-host)). Run it once against the old code and see it fail. A commit that changes several behaviours tests each one.
 
 **3. Don't break saved data** (see [Breaking changes](#breaking-changes)).
 
