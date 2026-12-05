@@ -106,7 +106,9 @@ static void fill_rect(uint16_t x0, uint16_t y0, uint16_t x1, uint16_t y1, uint16
 }
 
 /* Colour bars, top to bottom (native portrait rows): red, green, blue, white,
- * black, yellow, cyan, magenta; with a one-pixel white frame. */
+ * black, yellow, cyan, magenta; with a one-pixel white frame. A black square
+ * at native (0, 0), in the red bar's column-0 end, shows the column order
+ * too: without it a mirror image looks the same. */
 static const uint16_t s_bars[8] = { 0xF800, 0x07E0, 0x001F, 0xFFFF, 0x0000, 0xFFE0, 0x07FF, 0xF81F };
 static const char *const s_bar_names[8] = { "red", "green", "blue", "white", "black", "yellow", "cyan", "magenta" };
 
@@ -118,6 +120,7 @@ static void draw_bars(void)
     fill_rect(0, PANEL_H - 1, PANEL_W - 1, PANEL_H - 1, 0xFFFF);
     fill_rect(0, 0, 0, PANEL_H - 1, 0xFFFF);
     fill_rect(PANEL_W - 1, 0, PANEL_W - 1, PANEL_H - 1, 0xFFFF);
+    fill_rect(1, 1, 24, 24, 0x0000);
 }
 
 bool lcd_init_and_test(int backlight_edges)
@@ -142,8 +145,10 @@ bool lcd_init_and_test(int backlight_edges)
     s_inited = true;
     con_puts("test pattern: 8 bars of 40 lines from panel row 0 (the edge the panel scans first):\n  ");
     for (int b = 0; b < 8; b++) con_printf("%s%s", s_bar_names[b], b < 7 ? ", " : "\n");
-    con_puts("  with a 1-pixel white frame. Note which physical edge the red bar is at (decides MADCTL\n"
-             "  for the port). Red shown as blue = BGR wrong; colours inverted = INVON wrong.\n");
+    con_puts("  with a 1-pixel white frame, and a black square at one end of the red bar (panel\n"
+             "  pixel 0, 0). Note which edge the red bar is at and which end the square is at:\n"
+             "  the README's table turns them into LCD_ROTATION. Red shown as blue = BGR wrong;\n"
+             "  colours inverted = INVON wrong.\n");
     if (backlight_edges > 0) {
         /* Backlight only after the first frame [IC_GUIDE §6 Firmware rule 4]. */
         backlight_set(backlight_edges);

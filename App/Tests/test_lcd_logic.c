@@ -3,7 +3,8 @@
  * @brief   The display's pure logic: FMC register values and the bus timing
  *          they give [IC_GUIDE §8 Timing, Firmware rules 1–2], the init
  *          sequence's 8080-mode rules [§8 Gotchas, rule 5], the ID and
- *          data-line checks, and the landscape rotation [§8 rule 7].
+ *          data-line checks, the landscape rotation [§8 rule 7], and the
+ *          console's test pattern.
  */
 
 #include <string.h>
@@ -199,6 +200,81 @@ static void test_fifo_destination_gets_every_pixel_in_order(void)
     TEST_ASSERT_EQUAL_UINT16_MESSAGE(1, reg, "CCW writes logical x high to low: x = 10 last");
 }
 
+/* ── Test pattern ───────────────────────────────────────────────────────── */
+
+static void test_pattern_corners_and_frame(void)
+{
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0xF800, lcd_pattern_px(5, 5), "red top-left");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0x07E0, lcd_pattern_px(314, 5), "green top-right");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0x001F, lcd_pattern_px(5, 234), "blue bottom-left");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0xFFE0, lcd_pattern_px(314, 234), "yellow bottom-right");
+    for (unsigned x = 0; x < LCD_LOGICAL_W; x++) {
+        TEST_ASSERT_EQUAL_HEX16(0xFFFF, lcd_pattern_px(x, 0));
+        TEST_ASSERT_EQUAL_HEX16(0xFFFF, lcd_pattern_px(x, LCD_LOGICAL_H - 1u));
+    }
+    for (unsigned y = 0; y < LCD_LOGICAL_H; y++) {
+        TEST_ASSERT_EQUAL_HEX16(0xFFFF, lcd_pattern_px(0, y));
+        TEST_ASSERT_EQUAL_HEX16(0xFFFF, lcd_pattern_px(LCD_LOGICAL_W - 1u, y));
+    }
+    TEST_ASSERT_NOT_EQUAL_MESSAGE(0xFFFF, lcd_pattern_px(1, 100), "the frame is one pixel wide");
+}
+
+/* The first white pixel of a row inside the strips, past the corner squares. */
+static unsigned step_x(unsigned y)
+{
+    for (unsigned x = 24; x < LCD_LOGICAL_W - 24u; x++)
+        if (lcd_pattern_px(x, y) == 0xFFFF) return x;
+    return 0;
+}
+
+/* A strip's background: x = 26 is past the corner squares and before the
+ * first step. */
+static uint16_t grey(unsigned y) { return lcd_pattern_px(26, y); }
+
+static void test_pattern_every_strip_differs_from_the_two_before(void)
+{
+    /* A stale strip comes from the same buffer, two strips back; a repeated
+     * one is the strip before. Both must look different. */
+    unsigned strips = LCD_LOGICAL_H / LCD_PATTERN_STRIP;
+    for (unsigned s = 0; s < strips; s++) {
+        unsigned y = s * LCD_PATTERN_STRIP + LCD_PATTERN_STRIP / 2u;
+        TEST_ASSERT_NOT_EQUAL_MESSAGE(0u, step_x(y), "every strip has a step");
+        if (s == 0) continue;
+        TEST_ASSERT_EQUAL_UINT_MESSAGE(step_x(y - LCD_PATTERN_STRIP) + 11u, step_x(y), "a staircase");
+        TEST_ASSERT_NOT_EQUAL_MESSAGE(grey(y - LCD_PATTERN_STRIP), grey(y), "the strip above is another grey");
+        if (s >= 2)
+            TEST_ASSERT_NOT_EQUAL_MESSAGE(grey(y - 2u * LCD_PATTERN_STRIP), grey(y),
+                                          "so is the one two above (the same buffer)");
+        for (unsigned k = 0; k < LCD_PATTERN_STRIP; k++) {
+            unsigned yk = s * LCD_PATTERN_STRIP + k;
+            if (yk == 0 || yk == LCD_LOGICAL_H - 1u) continue; /* the frame */
+            TEST_ASSERT_EQUAL_HEX16_MESSAGE(grey(y), grey(yk), "one grey for the whole strip");
+        }
+    }
+}
+
+static void test_pattern_through_the_rotation_lands_in_the_panels_corners(void)
+{
+    /* Sent as the console sends it, in 10-row strips: logical top-right is
+     * native (0, 0) for CCW, bottom-left for CW. */
+    static uint16_t strip[LCD_LOGICAL_W * LCD_PATTERN_STRIP];
+    for (int r = 0; r < 2; r++) {
+        memset(s_gram, 0, sizeof s_gram);
+        for (unsigned y0 = 0; y0 < LCD_LOGICAL_H; y0 += LCD_PATTERN_STRIP) {
+            for (unsigned y = 0; y < LCD_PATTERN_STRIP; y++)
+                for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
+                    strip[y * LCD_LOGICAL_W + x] = lcd_pattern_px(x, y0 + y);
+            lcd_rect_t l = {0, (uint16_t)y0, LCD_LOGICAL_W - 1u, (uint16_t)(y0 + LCD_PATTERN_STRIP - 1u)};
+            flush_to_gram(l, strip, (lcd_rot_t)r);
+        }
+        uint16_t at_origin = s_gram[5][5];
+        TEST_ASSERT_EQUAL_HEX16_MESSAGE(r == LCD_ROT_CCW ? 0x07E0 : 0x001F, at_origin,
+                                        "native (0, 0): green for CCW, blue for CW");
+        TEST_ASSERT_EQUAL_HEX16_MESSAGE(r == LCD_ROT_CCW ? 0x001F : 0x07E0, s_gram[LCD_NATIVE_H - 6u][LCD_NATIVE_W - 6u],
+                                        "and the opposite corner");
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -215,5 +291,8 @@ int main(void)
     RUN_TEST(test_full_screen_window_is_the_whole_panel);
     RUN_TEST(test_ccw_matches_the_prototype);
     RUN_TEST(test_fifo_destination_gets_every_pixel_in_order);
+    RUN_TEST(test_pattern_corners_and_frame);
+    RUN_TEST(test_pattern_every_strip_differs_from_the_two_before);
+    RUN_TEST(test_pattern_through_the_rotation_lands_in_the_panels_corners);
     return UNITY_END();
 }

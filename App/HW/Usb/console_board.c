@@ -14,8 +14,11 @@
 #include "console.h"
 #include "keypad_scan.h"
 #include "lcd.h"
+#include "lcd_logic.h"
+#include "lvgl.h"
 #include "main.h"
 #include "pi.h"
+#include "platform.h"
 #include "storage.h"
 #include "tusb.h"
 
@@ -98,6 +101,65 @@ static void bq(void)
     }
 }
 
+/* The test pattern exactly as LVGL sends a full refresh: from TE, in 10-row
+ * strips through Lcd_Flush, under the LVGL lock so no refresh interleaves.
+ * The strip is borrowed from LVGL's heap, not kept for a rare command. */
+static bool draw_pattern(void)
+{
+    Platform_LvglLock();
+    uint16_t *strip = lv_malloc(LCD_LOGICAL_W * LCD_PATTERN_STRIP * sizeof *strip);
+    if (strip != NULL) {
+        Lcd_WaitVBlank();
+        for (unsigned y0 = 0; y0 < LCD_LOGICAL_H; y0 += LCD_PATTERN_STRIP) {
+            for (unsigned y = 0; y < LCD_PATTERN_STRIP; y++)
+                for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
+                    strip[y * LCD_LOGICAL_W + x] = lcd_pattern_px(x, y0 + y);
+            Lcd_Flush(0, (int)y0, (int)LCD_LOGICAL_W - 1, (int)(y0 + LCD_PATTERN_STRIP - 1u), strip);
+        }
+        lv_free(strip); /* Lcd_Flush has copied the last strip */
+    }
+    Platform_LvglUnlock();
+    return strip != NULL;
+}
+
+static void redraw(void)
+{
+    Platform_LvglLock();
+    lv_obj_invalidate(lv_screen_active());
+    Platform_LvglUnlock();
+}
+
+static void lcd(console_lcd_t what)
+{
+    if (!Lcd_IsPresent()) {
+        Console_Printf("lcd: the panel didn't answer at start-up (no ID): check the FFC, then bring-up's lcd id\r\n");
+        return;
+    }
+    switch (what) {
+    case CONSOLE_LCD_PATTERN:
+        if (!draw_pattern()) {
+            Console_Printf("lcd: no room in LVGL's heap for a strip\r\n");
+            return;
+        }
+        Console_Printf("pattern drawn by %s. Red top-left, green top-right, blue bottom-left, yellow\r\n"
+                       "bottom-right; a white frame; a white staircase on grey bands. lcd redraw: back\r\n",
+                       Lcd_DmaOk() ? "MDMA" : "CPU writes");
+        return;
+    case CONSOLE_LCD_REDRAW: redraw(); break;
+    case CONSOLE_LCD_CPU:
+    case CONSOLE_LCD_DMA:
+        Platform_LvglLock();
+        bool dma = Lcd_UseDma(what == CONSOLE_LCD_DMA);
+        Platform_LvglUnlock();
+        if (what == CONSOLE_LCD_DMA && !dma) Console_Printf("the MDMA failed earlier: CPU writes until a restart\r\n");
+        redraw(); /* the whole screen through the new path at once */
+        break;
+    case CONSOLE_LCD_STATUS: break;
+    }
+    Console_Printf("panel answering, %s, %s\r\n", Lcd_TeOk() ? "TE seen" : "no TE",
+                   Lcd_DmaOk() ? "MDMA" : "CPU writes");
+}
+
 static void keys(const char *k)
 {
     Keypad_RunKeys(k);
@@ -106,7 +168,7 @@ static void keys(const char *k)
 }
 
 static const console_hooks_t s_hooks = {
-    .write = cdc_write, .info = info, .bq = bq, .keys = keys, .dfu = App_RequestDfu};
+    .write = cdc_write, .info = info, .bq = bq, .keys = keys, .lcd = lcd, .dfu = App_RequestDfu};
 
 void ConsoleBoard_Init(void) { Console_Init(&s_hooks); }
 

@@ -22,7 +22,7 @@ The six programs are commands in one image, typed over the USB serial port:
 Why one image:
 - **Every program needs program 1 anyway.** Programs 2–6 report over the USB serial port, so each one would carry the same clock and USB code.
 - **One image means one flash.** With JP1 needing a bridge or a reset for each DFU entry, that saves five rounds. After the first flash, the `dfu` command reboots into the ROM bootloader with no JP1 at all.
-- **It stays small.** The image is **37.6 KB** (7 % of bank 1; RAM 7.5 KB of 128 KB DTCM).
+- **It stays small.** The image is **37.8 KB** (7 % of bank 1; RAM 7.5 KB of 128 KB DTCM).
 - **Nothing runs until you ask.** At boot only program 1 and the charger's start-up rules run (IC_GUIDE §2: they must run first on every boot). The backlight, display, keypad and flash wait for their commands. So a fault in one part can't stop you from testing the others.
 
 ## Build
@@ -45,8 +45,8 @@ Size at the last build:
 
 ```
    text    data     bss     dec     hex  filename
-  37460     140    7368   44968    afa8  neo81_bringup.elf
-FLASH: 37608 B of 512 KB (7.17 %)   DTCM: 7500 B of 128 KB (5.72 %)
+  37632     140    7368   45140    b054  neo81_bringup.elf
+FLASH: 37780 B of 512 KB (7.21 %)   DTCM: 7500 B of 128 KB (5.72 %)
 ```
 
 **Host tests:** the pure logic (pulse-count timeline, keypad decode and debounce, charger register decode, I²C and FMC timing, CRS values, flash ID decode) is shared with the calculator firmware and lives in `App/HW/<area>/`; its tests are in the calculator's suite (`App/Tests`, [TESTING.md](../docs/TESTING.md) "Board drivers"). They need no ARM toolchain:
@@ -186,8 +186,18 @@ Needs the display FFC fitted (power off to plug it in).
 
 **You should see:**
 - `panel ID (D3h): xxxx xx00 xx93 xx41 -> ILI9341 OK` (the first word is a dummy read; only the low byte of the others counts).
-- Then 8 horizontal bars on the panel (red, green, blue, white, black, yellow, cyan, magenta, 40 lines each) inside a 1-pixel white frame, then the backlight.
-- **Record which physical edge the red bar is at.** That decides the scan direction (MADCTL) for the port.
+- Then 8 bars on the panel (red, green, blue, white, black, yellow, cyan, magenta, 40 lines each) inside a 1-pixel white frame, with a black square at one end of the red bar (the panel's pixel 0, 0), then the backlight.
+- **Record which edge the red bar is at, and which end of it the square is at.** Together they give the calculator's `LCD_ROTATION` (`App/HW/Display/lcd.c`), and show whether the panel's columns run mirrored. Hold the board as the calculator is held, screen above the keypad:
+
+  | Red bar along | Black square at | Then |
+  |---|---|---|
+  | the right edge | the top | `LCD_ROT_CCW`, as set now: nothing to change |
+  | the left edge | the bottom | `LCD_ROT_CW` in `lcd.c` |
+  | the right edge | the bottom | Columns mirrored: `LCD_ROT_CCW`, and MADCTL 48h (MX + BGR) instead of 08h in `lcd_init_seq` (`lcd_logic.c`) |
+  | the left edge | the top | Columns mirrored: `LCD_ROT_CW`, and MADCTL 48h |
+  | the top or bottom edge | either | The panel sits 90° from where the case design assumes it: report it |
+
+  The bars run across the screen's short side because the panel scans in portrait; the calculator draws landscape and rotates in software (TECHNICAL "Display").
 
 | If you see | Check |
 |---|---|
@@ -198,6 +208,28 @@ Needs the display FFC fitted (power off to plug it in).
 | Colours inverted (white shows black) | INVON: the firmware sends it, matching the vendor's demo. Note it. |
 | Picture fine, `lcd te` counts 0 | PD6 or the TE pin on the carrier. Not needed for bring-up. |
 | Picture but tearing/snow | FMC timing. `lcd timing` prints the cycle; report what you saw. |
+
+### Then in the calculator firmware
+
+Bring-up writes every pixel by CPU, in the panel's own order. The calculator also rotates each 10-row strip, sends it from two buffers by MDMA after cleaning the D-cache over it, and starts each refresh on TE (TECHNICAL "Display"). Once `LCD_ROTATION` is set and the calculator firmware is flashed, check that path from its USB console (same `screen` command):
+
+- `info` should say `panel answering, TE seen, MDMA`.
+- `lcd pattern` draws this through the whole path:
+
+  ![The calculator's display test pattern](../docs/images/lcd-pattern.png)
+
+  A red, green, blue and yellow square in the corners as shown; a 1-pixel white frame on all four edges; grey bands with an unbroken white staircase. `lcd redraw` puts the calculator's screen back.
+- `lcd cpu`, then `lcd pattern` again: the same picture without the MDMA. `lcd dma` turns it back on.
+
+| If you see | Then |
+|---|---|
+| Right with `lcd cpu`, wrong with MDMA (broken staircase, bands repeated or out of order, speckles) | The MDMA or the cache clean in `Lcd_Flush` (`App/HW/Display/lcd.c`). A step that sits 22 pixels left of its place is a buffer sent before the CPU's copy reached RAM. The calculator runs fine on `lcd cpu` meanwhile, a little slower (it lasts until a restart). |
+| Wrong both ways, the same way | The drawing side: the rotation or the window commands, not the DMA |
+| Squares in the wrong corners | `LCD_ROTATION`, or the mirror rows in the table above |
+| Red and blue swapped, cyan instead of yellow | BGR in MADCTL |
+| The frame missing on one edge, or a line of old pixels beside it | A window off by one: `lcd_native_rect` |
+| `info` says `CPU writes` without `lcd cpu` | The MDMA failed or timed out once and the driver went back to CPU writes; report it |
+| `info` says `no TE` | As bring-up's `lcd te` counting 0: PD6 or the carrier. Refreshes still go out, without waiting for the blank. |
 
 ---
 

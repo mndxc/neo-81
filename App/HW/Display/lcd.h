@@ -50,6 +50,12 @@ void Lcd_TeFromIsr(void);
 bool Lcd_TeOk(void);
 bool Lcd_DmaOk(void);
 
+/** For the console's "lcd cpu" / "lcd dma": strips by CPU writes, or by
+ *  MDMA again, to tell a DMA or cache fault from a drawing one. Call under
+ *  the LVGL lock (no Lcd_Flush running). Returns Lcd_DmaOk(): false after
+ *  "dma" too if the MDMA failed earlier (it stays off until a restart). */
+bool Lcd_UseDma(bool on);
+
 /** Display Off and Sleep In (GRAM kept, ≤ 100 µA); returns after the 120 ms
  *  Sleep In needs. Turn the backlight off first. [IC_GUIDE §8 Firmware rule 8] */
 void Lcd_Sleep(void);

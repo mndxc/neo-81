@@ -15,6 +15,7 @@ void Calc_PressOn(void) {}
 
 static char s_out[4096];
 static int  s_info, s_bq, s_dfu;
+static int  s_lcd; /* the last lcd hook's argument, -1 for none */
 static char s_keys[CONSOLE_LINE_MAX];
 
 static void out(const char *s, size_t n)
@@ -29,13 +30,15 @@ static void info(void) { s_info++; }
 static void bq(void) { s_bq++; }
 static void keys(const char *k) { strcpy(s_keys, k); }
 static void dfu(void) { s_dfu++; }
+static void lcd(console_lcd_t what) { s_lcd = (int)what; }
 
-static const console_hooks_t hooks = {.write = out, .info = info, .bq = bq, .keys = keys, .dfu = dfu};
+static const console_hooks_t hooks = {.write = out, .info = info, .bq = bq, .keys = keys, .lcd = lcd, .dfu = dfu};
 
 void setUp(void)
 {
     s_out[0] = s_keys[0] = '\0';
     s_info = s_bq = s_dfu = 0;
+    s_lcd = -1;
     Console_Init(&hooks);
 }
 void tearDown(void) {}
@@ -78,6 +81,26 @@ static void test_dfu_command(void)
     type("dfu\r");
     TEST_ASSERT_EQUAL_INT(1, s_dfu);
     TEST_ASSERT_NOT_NULL(strstr(s_out, "0483:df11"));
+}
+
+static void test_lcd_commands(void)
+{
+    static const struct {
+        const char *line;
+        int         what;
+    } cases[] = {
+        {"lcd\r", CONSOLE_LCD_STATUS},  {"lcd pattern\r", CONSOLE_LCD_PATTERN}, {"lcd  redraw\r", CONSOLE_LCD_REDRAW},
+        {"lcd cpu\r", CONSOLE_LCD_CPU}, {"lcd dma\r", CONSOLE_LCD_DMA},
+    };
+    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        setUp();
+        type(cases[i].line);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(cases[i].what, s_lcd, cases[i].line);
+    }
+    setUp();
+    type("lcd sparkle\r");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(-1, s_lcd, "an unknown lcd command does nothing");
+    TEST_ASSERT_NOT_NULL(strstr(s_out, "lcd: no \"sparkle\""));
 }
 
 static void test_unknown_command(void)
@@ -140,6 +163,7 @@ int main(void)
     RUN_TEST(test_crlf_runs_once_and_lf_alone_works);
     RUN_TEST(test_backspace_edits);
     RUN_TEST(test_dfu_command);
+    RUN_TEST(test_lcd_commands);
     RUN_TEST(test_unknown_command);
     RUN_TEST(test_help_lists_commands);
     RUN_TEST(test_keys_pass_through_when_all_names_are_keys);

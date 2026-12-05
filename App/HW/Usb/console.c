@@ -54,6 +54,11 @@ static void cmd_help(void)
         "                 names: 0-9 . (-) + - * / ^ ( ) x^2 x^-1 SIN COS TAN LOG LN EE\r\n"
         "                 STO ENTER CLEAR DEL INS 2nd ALPHA X|T MATH MATRX PRGM VARS\r\n"
         "                 MODE Y= RANGE ZOOM TRACE GRAPH UP DOWN LEFT RIGHT ON\r\n"
+        "lcd              the display: answering, TE, MDMA or CPU writes\r\n"
+        "lcd pattern      a test pattern through the whole drawing path (corners: red\r\n"
+        "                 top-left, green top-right, blue bottom-left, yellow bottom-right)\r\n"
+        "lcd redraw       the calculator's screen again\r\n"
+        "lcd cpu|dma      send the screen by CPU writes, or by MDMA again\r\n"
         "dfu              save, then restart into the ROM USB bootloader (as dfu-util -e)\r\n");
 }
 
@@ -80,6 +85,13 @@ static void run(char *line)
             s_hooks->keys(args);
             put("ok\r\n");
         }
+    } else if (strcmp(cmd, "lcd") == 0) {
+        static const char *const names[] = {"", "pattern", "redraw", "cpu", "dma"};
+        unsigned i = 0;
+        while (i < sizeof names / sizeof names[0] && strcmp(args, names[i]) != 0)
+            i++;
+        if (i < sizeof names / sizeof names[0]) s_hooks->lcd((console_lcd_t)i);
+        else Console_Printf("lcd: no \"%s\" (lcd, lcd pattern, lcd redraw, lcd cpu, lcd dma)\r\n", args);
     } else Console_Printf("%s: no such command (help lists them)\r\n", cmd);
 }
 

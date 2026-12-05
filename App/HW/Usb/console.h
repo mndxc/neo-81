@@ -6,8 +6,10 @@
  *
  * Commands: help; info (board, power, USB); bq (the charger's registers);
  * keys NAME... (press keys by their printed names, as the simulator's
- * --keys does: "keys 2nd x^2 2 ENTER"); dfu (save, then restart into the
- * ROM USB bootloader, as dfu-util -e does).
+ * --keys does: "keys 2nd x^2 2 ENTER"); lcd [pattern|redraw|cpu|dma] (the
+ * display's state, a test pattern through the whole drawing path, and the
+ * MDMA on or off, for first light); dfu (save, then restart into the ROM
+ * USB bootloader, as dfu-util -e does).
  */
 
 #ifndef CONSOLE_H
@@ -16,11 +18,20 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+typedef enum {
+    CONSOLE_LCD_STATUS,  /* lcd */
+    CONSOLE_LCD_PATTERN, /* lcd pattern: the test pattern (lcd_pattern_px) */
+    CONSOLE_LCD_REDRAW,  /* lcd redraw: the calculator's screen again, all of it */
+    CONSOLE_LCD_CPU,     /* lcd cpu: strips by CPU writes, the MDMA unused */
+    CONSOLE_LCD_DMA,     /* lcd dma: strips by MDMA again */
+} console_lcd_t;
+
 typedef struct {
     void (*write)(const char *s, size_t n); /* to the host */
     void (*info)(void);
     void (*bq)(void);
     void (*keys)(const char *keys);          /* every name already checked */
+    void (*lcd)(console_lcd_t what);
     void (*dfu)(void);                       /* restart into the ROM bootloader */
 } console_hooks_t;
 

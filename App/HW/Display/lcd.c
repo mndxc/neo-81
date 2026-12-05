@@ -52,6 +52,7 @@ static MDMA_HandleTypeDef s_mdma;
 static osSemaphoreId_t    s_dma_done;
 static volatile bool      s_dma_err;
 static bool               s_dma_ok;
+static bool               s_dma_on = true; /* the console's "lcd cpu" clears it */
 static bool               s_dma_busy; /* a transfer was started and not yet waited for */
 static lcd_rect_t         s_dma_rect; /* its native window, to redo it by CPU */
 static const uint16_t    *s_dma_src;
@@ -222,7 +223,7 @@ void Lcd_Flush(int x0, int y0, int x1, int y1, const uint16_t *pixels)
     lcd_rect_t n     = lcd_native_rect(l, LCD_ROTATION);
     uint32_t   count = (uint32_t)(x1 - x0 + 1) * (uint32_t)(y1 - y0 + 1);
 
-    if (!s_dma_ok || count > LCD_FLUSH_MAX_PX) {
+    if (!s_dma_ok || !s_dma_on || count > LCD_FLUSH_MAX_PX) {
         dma_wait();
         set_window(n);
         cmd(0x2C); /* RAMWR */
@@ -286,7 +287,13 @@ void Lcd_TeFromIsr(void)
 
 bool Lcd_TeOk(void) { return s_present && s_te_ok; }
 
-bool Lcd_DmaOk(void) { return s_present && s_dma_ok; }
+bool Lcd_DmaOk(void) { return s_present && s_dma_ok && s_dma_on; }
+
+bool Lcd_UseDma(bool on)
+{
+    s_dma_on = on; /* the CPU path waits for a transfer still running */
+    return Lcd_DmaOk();
+}
 
 void Lcd_Sleep(void)
 {

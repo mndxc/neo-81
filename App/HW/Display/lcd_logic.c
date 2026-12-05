@@ -133,3 +133,20 @@ void lcd_rotate_copy(const uint16_t *src, lcd_rect_t l, lcd_rot_t rot, volatile 
             }
     }
 }
+
+uint16_t lcd_pattern_px(unsigned x, unsigned y)
+{
+    static const uint16_t greys[3] = {0x18C3, 0x3186, 0x4A49};
+    const unsigned        c = 24u; /* corner square */
+    if (x == 0 || y == 0 || x == LCD_LOGICAL_W - 1u || y == LCD_LOGICAL_H - 1u) return 0xFFFF;
+    bool left = x < c, right = x >= LCD_LOGICAL_W - c;
+    bool top = y < c, bottom = y >= LCD_LOGICAL_H - c;
+    if (top && left) return 0xF800;     /* red */
+    if (top && right) return 0x07E0;    /* green */
+    if (bottom && left) return 0x001F;  /* blue */
+    if (bottom && right) return 0xFFE0; /* yellow */
+    unsigned s    = y / LCD_PATTERN_STRIP;
+    unsigned step = 30u + 11u * s;
+    if (x >= step && x < step + 10u) return 0xFFFF;
+    return greys[s % 3u];
+}

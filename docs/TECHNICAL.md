@@ -323,7 +323,9 @@ drives it; every rule is in IC_GUIDE §8.
   20 ms for the start of the vertical blank (70 Hz, 14.3 ms); the handler
   masks it again. After three misses in a row it stops waiting (no TE: a
   loose cable, or a panel that doesn't drive it). The console's `info`
-  shows both (`TE seen` / `no TE`, `MDMA` / `CPU writes`).
+  shows both (`TE seen` / `no TE`, `MDMA` / `CPU writes`); `lcd cpu`
+  turns the MDMA off to compare, and `lcd pattern` draws a test picture
+  through the whole path (USB "Console" below).
 - **What TE buys, and what it can't:** the panel scans its 320 native rows,
   which are the landscape screen's columns, while each 10-row landscape
   strip covers every native row. So only a refresh written within the
@@ -983,6 +985,9 @@ the baud rate is ignored). Commands:
 | `help` | lists them |
 | `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi |
 | `bq` | BQ25895 registers 00h–14h, except 0Ch: reading it clears the faults the 1 s poll watches for |
+| `lcd` | the panel: answering, `TE seen` / `no TE`, `MDMA` / `CPU writes` |
+| `lcd pattern` | a test pattern (`lcd_pattern_px`) sent as a full refresh is, from TE in 10-row strips through `Lcd_Flush`, under the LVGL lock; `lcd redraw` invalidates the screen to put the calculator back. What each part shows: bring-up README, Program 4 |
+| `lcd cpu` / `lcd dma` | strips by CPU writes, or by MDMA again (`Lcd_UseDma`), then a full redraw: tells a DMA or cache fault from a drawing one |
 | `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
 | `dfu` | the same restart into the bootloader as `dfu-util -e` (below) |
 

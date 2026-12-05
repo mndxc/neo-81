@@ -95,4 +95,19 @@ lcd_rect_t lcd_native_rect(lcd_rect_t logical, lcd_rot_t rot);
 void lcd_rotate_copy(const uint16_t *src, lcd_rect_t logical, lcd_rot_t rot,
                      volatile uint16_t *dst, int dst_step);
 
+/* ── Test pattern (the console's "lcd pattern") ────────────────────────────
+ * A logical 320 × 240 picture, drawn through the whole path (TE, 10-row
+ * strips, rotation, the two MDMA buffers, the D-cache clean). Each part
+ * shows a different fault:
+ *   - corners: a 24 × 24 square in each, red top-left, green top-right,
+ *     blue bottom-left, yellow bottom-right. Squares in the wrong corners =
+ *     rotation or mirror; red and blue swapped and cyan for yellow = BGR.
+ *   - a 1-pixel white frame on the outermost pixels: a window off by one.
+ *   - strips: each 10-row band is one of three greys in turn and holds a
+ *     10 × 10 white step 11 pixels right of the band above's. A lost,
+ *     repeated or stale strip (a buffer sent before the cache was cleaned)
+ *     breaks the staircase and the shading. */
+#define LCD_PATTERN_STRIP 10u
+uint16_t lcd_pattern_px(unsigned x, unsigned y);
+
 #endif
