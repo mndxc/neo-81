@@ -20,6 +20,7 @@
 #include "graph_draw.h"
 #include "expr_util.h"
 #include "calc_engine.h"
+#include <math.h>
 #include "ui_palette.h"
 #include "lvgl.h"
 #include <stdio.h>
@@ -773,6 +774,16 @@ bool ZBox_HandleKey(Token_t t)
     }
 }
 
+/* A window @p w wide and @p h tall with (x, y) on the middle dot
+ * (GRAPH_W/2, GRAPH_H/2): the cursor there is exactly on the point. */
+static void zoom_window_at(double x, double y, double w, double h)
+{
+    const GraphState_t *gs    = Graph_GetState();
+    double              x_min = x - w * (GRAPH_W / 2) / (GRAPH_W - 1);
+    double              y_max = y + h * (GRAPH_H / 2) / (GRAPH_H - 1);
+    Graph_SetWindow(x_min, x_min + w, y_max - h, y_max, gs->x_scl, gs->y_scl, gs->x_res);
+}
+
 bool ZoomCursor_HandleKey(Token_t t)
 {
     if (pixel_cursor_arrow(t)) {
@@ -791,40 +802,27 @@ bool ZoomCursor_HandleKey(Token_t t)
         double              y_range = gs->y_max - gs->y_min;
         double              cx      = gs->x_min + (double)px / (double)(GRAPH_W - 1) * x_range;
         double              cy      = gs->y_max - (double)py / (double)(GRAPH_H - 1) * y_range;
+        /* The new window puts the picked point on the middle dot. */
         switch (s_zoom_cursor_op) {
-        case 1: { /* Zoom In — shrink window around picked centre */
-            double xf = 1.0 / ZoomFactors_GetX();
-            double yf = 1.0 / ZoomFactors_GetY();
-            double xh = x_range * xf / 2.0;
-            double yh = y_range * yf / 2.0;
-            Graph_SetWindow(cx - xh, cx + xh, cy - yh, cy + yh,
-                            gs->x_scl, gs->y_scl, gs->x_res);
+        case 1: /* Zoom In (p. 3-13): smaller by XFact, YFact */
+            zoom_window_at(cx, cy, x_range / ZoomFactors_GetX(), y_range / ZoomFactors_GetY());
             break;
-        }
-        case 2: { /* Zoom Out — expand window around picked centre */
-            double xf = ZoomFactors_GetX();
-            double yf = ZoomFactors_GetY();
-            double xh = x_range * xf / 2.0;
-            double yh = y_range * yf / 2.0;
-            Graph_SetWindow(cx - xh, cx + xh, cy - yh, cy + yh,
-                            gs->x_scl, gs->y_scl, gs->x_res);
+        case 2: /* Zoom Out (p. 3-14): larger by XFact, YFact */
+            zoom_window_at(cx, cy, x_range * ZoomFactors_GetX(), y_range * ZoomFactors_GetY());
             break;
-        }
-        case 3: { /* Integer — centre on nearest integer; same window size as ZInteger preset */
-            double cx_i = (double)(int)(cx + (cx >= 0.0 ? 0.5 : -0.5));
-            double cy_i = (double)(int)(cy + (cy >= 0.0 ? 0.5 : -0.5));
-            Graph_SetWindow(cx_i - 159.5, cx_i + 159.5,
-                            cy_i - 109.5, cy_i + 109.5,
-                            10.0, 10.0, gs->x_res);
+        case 3: /* Integer (p. 3-16): every dot 1 wide and 1 tall, so each dot's
+                 * middle is an integer, around the picked point rounded */
+            zoom_window_at(round(cx), round(cy), GRAPH_W - 1, GRAPH_H - 1);
+            Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, 10.0, 10.0, gs->x_res);
             break;
-        }
         default: break;
         }
-        /* Re-render with new window; cursor stays at same pixel — guidebook says
-         * pressing ENTER again zooms further at the same point. */
+        /* The picked point is now the middle of the graph, and the cursor
+         * with it: ENTER again zooms again at the same point (p. 3-13). */
+        Graph_SetZBoxCursorPos(GRAPH_W / 2, GRAPH_H / 2);
         Platform_LvglLock();
         Graph_Render();
-        Graph_DrawZBox(px, py, 0, 0, false);
+        Graph_DrawZBox(GRAPH_W / 2, GRAPH_H / 2, 0, 0, false);
         Platform_LvglUnlock();
         return true;
     }

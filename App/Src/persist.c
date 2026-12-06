@@ -258,8 +258,8 @@ void Persist_Reset(void)
     block.graph.y_scl  = 1.0;
     block.graph.x_res  = 1.0;
     block.graph.t_min  = 0.0;
-    block.graph.t_max  = 6.2832;
-    block.graph.t_step = 0.10472; /* π/30, guidebook p. 4-5 */
+    block.graph.t_max  = 2.0 * CALC_PI_VALUE;   /* 2π, guidebook p. 4-5 */
+    block.graph.t_step = CALC_PI_VALUE / 30.0;  /* π/30 */
 
     /* Zoom factors: 4 (guidebook p. 1-28) */
     block.graph.zoom_x_fact = 4.0;

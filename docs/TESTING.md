@@ -39,6 +39,7 @@ infinite loop is a failure, not a hung CI job.
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
 | `persist_roundtrip` | Saved data: CRC-32, every single-bit corruption detected, every save cut off by power loss rejected; the whole calculator's state through a save and a power cycle; RESET's defaults |
 | `graph_plot` | What GRAPH draws, every pixel checked with `graph_probe.h` (below): a table of functions (trig in both angle modes, asymptotes, undefined regions, curves leaving the screen, tiny and huge windows) in Connected and Dot; Xres 1–8; axes, tick marks and grid over a table of windows; four functions and three parametric pairs in Sequential and Simul; parametric curves from the guidebook; the screen after GRAPH |
+| `graph_zoom` | ZOOM, each item against the guidebook: Standard's and Trig's exact RANGE (2π to every digit, Xres, T in Param), Square's equal dots around the same middle, Integer's whole-number dots, Zoom In/Out by the factors around the cursor and again at the same point, Box's two corners; the zoom cursors and box on the screen; the graph replotted after each |
 | `graph_keys` | The graph screens' keys: the free cursor, TRACE (stepping, changing function, panning at the edge), the zoom cursors, RANGE and ZOOM FACTORS editing |
 | `draw` | DRAW and STAT DRAW read off the screen: drawings stay through GRAPH, cursors and TRACE; ClrDraw, a Y= change or a used variable's new value replot (Smart Graph), an unused one doesn't; PT-Off/PT-Chg on graph pixels; PT-On( at the cursor from the graph |
 

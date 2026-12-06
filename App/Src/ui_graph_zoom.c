@@ -70,40 +70,33 @@ static void zoom_enter_factors(void)
     Platform_LvglUnlock();
 }
 
-static void apply_zoom_preset(uint8_t preset)
+/* Standard (p. 3-16, 4-5): -10 to 10 both ways, scales 1, Xres 1; in
+ * Param also T from 0 to 2π by π/30. */
+static void zoom_standard(void)
+{
+    Graph_SetWindow(-10.0, 10.0, -10.0, 10.0, 1.0, 1.0, 1.0);
+    if (Graph_GetState()->param_mode) Graph_SetParamWindow(0.0, 2.0 * CALC_PI_VALUE, CALC_PI_VALUE / 30.0);
+}
+
+/* Trig (p. 3-16): X from -2π to 2π by π/2, Y from -3 to 3 by .25. */
+static void zoom_trig(void)
 {
     const GraphState_t *gs = Graph_GetState();
-    switch (preset) {
-    case 1: /* ZStandard */
-        Graph_SetWindow(-10.0, 10.0, -10.0, 10.0, 1.0, 1.0, gs->x_res);
-        if (gs->param_mode) Graph_SetParamWindow(0.0, 6.2832, 0.10472);
-        break;
-    case 2: /* ZTrig */
-        Graph_SetWindow(-6.2832, 6.2832, -3.0, 3.0, 1.5708, 0.25, gs->x_res);
-        break;
-    case 3: /* ZDecimal */
-        Graph_SetWindow(-4.7, 4.7, -3.1, 3.1, 0.5, 0.5, gs->x_res);
-        break;
-    case 4: /* ZSquare */
-    {
-        double xs = (gs->x_max - gs->x_min) / GRAPH_W;
-        double ys = (gs->y_max - gs->y_min) / GRAPH_H;
-        if (xs > ys) {
-            double yc = (gs->y_max + gs->y_min) * 0.5;
-            double yh = xs * GRAPH_H * 0.5;
-            Graph_SetWindow(gs->x_min, gs->x_max, yc - yh, yc + yh,
-                            gs->x_scl, gs->y_scl, gs->x_res);
-        } else {
-            double xc = (gs->x_max + gs->x_min) * 0.5;
-            double xh = ys * GRAPH_W * 0.5;
-            Graph_SetWindow(xc - xh, xc + xh, gs->y_min, gs->y_max,
-                            gs->x_scl, gs->y_scl, gs->x_res);
-        }
-    } break;
-    default:
-        Graph_SetWindow(-10.0, 10.0, -10.0, 10.0, 1.0, 1.0, gs->x_res);
-        break;
-    }
+    Graph_SetWindow(-2.0 * CALC_PI_VALUE, 2.0 * CALC_PI_VALUE, -3.0, 3.0, CALC_PI_VALUE / 2.0, 0.25, gs->x_res);
+}
+
+/* Square (p. 3-16): dots as tall as they are wide, around the same middle;
+ * the side whose dots are smaller grows, so all of the old window stays in
+ * view. A dot is the window over GRAPH_W-1 (GRAPH_H-1) intervals. */
+static void zoom_square(void)
+{
+    const GraphState_t *gs = Graph_GetState();
+    double              dw = (gs->x_max - gs->x_min) / (GRAPH_W - 1);
+    double              dh = (gs->y_max - gs->y_min) / (GRAPH_H - 1);
+    double              d  = dw > dh ? dw : dh;
+    double              xc = (gs->x_max + gs->x_min) * 0.5, xh = d * (GRAPH_W - 1) * 0.5;
+    double              yc = (gs->y_max + gs->y_min) * 0.5, yh = d * (GRAPH_H - 1) * 0.5;
+    Graph_SetWindow(xc - xh, xc + xh, yc - yh, yc + yh, gs->x_scl, gs->y_scl, gs->x_res);
 }
 
 static void zoom_execute_item(uint8_t item_num)
@@ -115,15 +108,15 @@ static void zoom_execute_item(uint8_t item_num)
     case 3: Zoom_EnterCursorPick(2); break; /* Zoom Out */
     case 4: zoom_enter_factors(); break;
     case 5:
-        apply_zoom_preset(4);
+        zoom_square();
         zoom_show_graph();
         break;
     case 6:
-        apply_zoom_preset(1);
+        zoom_standard();
         zoom_show_graph();
         break;
     case 7:
-        apply_zoom_preset(2);
+        zoom_trig();
         zoom_show_graph();
         break;
     case 8: Zoom_EnterCursorPick(3); break; /* Integer */

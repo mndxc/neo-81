@@ -38,8 +38,8 @@ static GraphState_t graph_state = {
     .x_res           = 1.0,
     .active          = false,
     .t_min           = 0.0,
-    .t_max           = 6.2832,   /* 2π */
-    .t_step          = 0.10472,  /* π/30 */
+    .t_max           = 2.0 * CALC_PI_VALUE,   /* 2π */
+    .t_step          = CALC_PI_VALUE / 30.0,  /* π/30 */
     .param_mode      = false,
     .plot_connected  = true,
     .plot_sequential = true,
@@ -681,7 +681,7 @@ static void graph_draw_trace_param(double t, uint8_t pair)
     if (graph_state.polar_display) {
         double R     = sqrt(rx.value * rx.value + ry.value * ry.value);
         double theta = atan2(ry.value, rx.value);
-        if (angle_degrees) theta *= (180.0 / 3.14159265358979);
+        if (angle_degrees) theta *= (180.0 / CALC_PI_VALUE);
         CalcState_Get()->vars['R' - 'A'] = R;
         CalcState_Get()->vars[26]        = theta;
         char r_buf[16], th_buf[16];
@@ -734,7 +734,7 @@ static void graph_draw_trace_func(double x, uint8_t eq_idx)
     if (graph_state.polar_display) {
         double R     = sqrt(x * x + r.value * r.value);
         double theta = atan2(r.value, x);
-        if (angle_degrees) theta *= (180.0 / 3.14159265358979);
+        if (angle_degrees) theta *= (180.0 / CALC_PI_VALUE);
         CalcState_Get()->vars['R' - 'A'] = R;
         CalcState_Get()->vars[26]        = theta;
         char r_buf[16], th_buf[16];
@@ -832,7 +832,7 @@ void Graph_DrawZBox(int32_t px, int32_t py,
     if (graph_state.polar_display) {
         double r     = sqrt(mx * mx + my * my);
         double theta = atan2(my, mx);
-        if (angle_degrees) theta *= (180.0 / 3.14159265358979);
+        if (angle_degrees) theta *= (180.0 / CALC_PI_VALUE);
         CalcState_Get()->vars['X' - 'A'] = mx;
         CalcState_Get()->vars['Y' - 'A'] = my;
         CalcState_Get()->vars['R' - 'A'] = r;

@@ -18,7 +18,6 @@
 #define CALC_RESULT_MAX      1e100   /* |result| >= this is ERROR 01 OVERFLOW */
 #define CALC_RESULT_MIN      1e-99   /* |result| below this underflows to 0 */
 #define CALC_SINGULARITY_EPS 1e-10   /* pivot threshold below which matrix is singular */
-#define CALC_PI_VALUE        3.14159265358979323846
 
 /* A list of tokens: infix after the tokenizer, postfix after the parser. */
 typedef struct {
