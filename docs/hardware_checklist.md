@@ -108,7 +108,7 @@ With VARS menu open on XY tab, select `x̄`. Verify menu closes and `x̄` is ins
 RESULT:
 
 ### V03 — Stat variables populated after calculation
-Enter STAT data (at least 3 x/y pairs). Run 1-Var Stats. Open VARS → XY tab. Verify `n`, `x̄`, `Sx`, `σx` show meaningful values when inserted and evaluated.
+Enter STAT data (at least 3 x/y pairs). Run 1-Var Stats. Open VARS → XY tab. Verify `n`, `x̄`, `Sx`, `σx` are inserted as names and evaluate to the results; `a` is ERROR 08 after 1-Var (p. 7-11).
 RESULT:
 
 ### V04 — Window range variables (RNG tab)

@@ -52,18 +52,11 @@ void CalcStat_SortY(StatData_t *d);
 void CalcStat_Clear(StatData_t *d);
 
 /**
- * @brief Y-variable statistics — Σy, Σy², Σxy, ȳ, Sy (sample), σy (population).
- *
- * These mirror the x-stat fields stored in StatResults_t but are computed
- * on-the-fly from the raw list_y array so that any precision fix applied to
- * CalcStat_Compute1Var automatically propagates to the y path.
+ * @brief The value of statistics variable @p v (VARS, p. 7-10) into @p out;
+ *        false if it has none: nothing calculated, or after 1-Var any but n,
+ *        x̄, Sx, σx, Σx and Σx² (p. 7-11).
  */
-double CalcStat_SumY(const StatData_t *d);
-double CalcStat_SumY2(const StatData_t *d);
-double CalcStat_SumXY(const StatData_t *d);
-double CalcStat_MeanY(const StatData_t *d);
-double CalcStat_SxY(const StatData_t *d);
-double CalcStat_SigmaY(const StatData_t *d);
+bool CalcStat_Var(const StatResults_t *r, CalcStatVar_t v, double *out);
 
 /**
  * @brief Insert a new (0,0) data point before position at_row.

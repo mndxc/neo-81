@@ -43,7 +43,7 @@ static size_t scan_number(const char *s, double *val)
     }
     if (digits == 0 && i != 0) return 0;   /* a lone '.' */
     size_t mant = i, exp_at = 0, exp_len = 0;
-    size_t ee   = strlen(CALC_SYM_EE);
+    size_t ee = strlen(CALC_SYM_EE);
     if (strncmp(s + i, CALC_SYM_EE, ee) == 0) {
         exp_at   = i + ee;
         size_t d = exp_at + (s[exp_at] == '-');
@@ -81,8 +81,8 @@ static CalcError_t try_tokenize_number(const char **p, TokenList_t *out, bool *m
     *matched = false;
     if (strncmp(*p, CALC_SYM_TEN, strlen(CALC_SYM_TEN)) == 0)
         return emit(out, p, strlen(CALC_SYM_TEN), MATH_NUMBER, 10.0, matched);
-    bool neg = **p == '-' && out->count > 0 &&
-               out->tokens[out->count - 1].type == MATH_OP_POW;
+    bool   neg = **p == '-' && out->count > 0 &&
+                 out->tokens[out->count - 1].type == MATH_OP_POW;
     double val;
     size_t n = scan_number(*p + neg, &val);
     if (n == 0) return CALC_OK;
@@ -213,7 +213,53 @@ static bool at_utf8(const char *p, unsigned char b0, unsigned char b1)
     return (unsigned char)p[0] == b0 && (unsigned char)p[1] == b1;
 }
 
-/* Try to tokenize a name at *p: Ans, X, T, [A]-[C], π, rand, nDeriv(, the
+/* The statistics variables' symbols, in CalcStatVar_t order. n, a, b, r and
+ * the ² of Σx² and Σy² are private-use characters drawn as those letters
+ * (calc_engine.h): r alone is the radian mark, and a, b then sin would read
+ * as abs. */
+#define STAT_SQ "\xEE\x80\x8A"   /* ² */
+static const char *const k_stat_names[CALC_STAT_VAR_COUNT] = {
+    "\xEE\x80\x86",           /* n */
+    "\xEE\x80\x80",           /* x̄ */
+    "Sx",
+    "\xCF\x83x",               /* σx */
+    "\xC8\xB3",                /* ȳ */
+    "Sy",
+    "\xCF\x83y",               /* σy */
+    "\xCE\xA3x",               /* Σx */
+    "\xCE\xA3x" STAT_SQ,       /* Σx² */
+    "\xCE\xA3y",               /* Σy */
+    "\xCE\xA3y" STAT_SQ,       /* Σy² */
+    "\xCE\xA3xy",              /* Σxy */
+    "\xEE\x80\x87",           /* a */
+    "\xEE\x80\x88",           /* b */
+    "\xEE\x80\x89",           /* r */
+};
+
+const char *Calc_StatVarName(CalcStatVar_t v)
+{
+    return (unsigned)v < CALC_STAT_VAR_COUNT ? k_stat_names[v] : "";
+}
+
+/* A statistics variable at *p (the longest name: Σx² before Σx): its value
+ * now, or ERROR 08 if it has not been calculated (p. 7-11). */
+static CalcError_t try_stat_var(const CalcContext_t *ctx, const char **p, TokenList_t *out,
+                                bool *matched)
+{
+    int    found = -1;
+    size_t len   = 0;
+    for (int i = 0; i < CALC_STAT_VAR_COUNT; i++) {
+        size_t n = strlen(k_stat_names[i]);
+        if (n > len && strncmp(*p, k_stat_names[i], n) == 0) found = i, len = n;
+    }
+    if (found < 0) return CALC_OK;
+    double v;
+    if (ctx->stat_var == NULL || !ctx->stat_var((CalcStatVar_t)found, &v))
+        return CALC_ERR_UNDEFINED;
+    return emit(out, p, len, MATH_NUMBER, v, matched);
+}
+
+/* Try to tokenize a name at *p: the statistics variables, Ans, X, T, [A]-[C], π, rand, nDeriv(, the
  * named functions, e, the radian mark r, Y₁-Y₄, X₁t-Y₃t, A-Z and θ. The order of the
  * checks matters where one name starts another; each says why it is where
  * it is. *matched is false if *p is not a name. */
@@ -226,6 +272,8 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     const char *s = *p;
     *matched      = false;
 
+    CalcError_t err = try_stat_var(ctx, p, out, matched);   /* before X and S */
+    if (err != CALC_OK || *matched) return err;
     if (strncmp(s, CALC_SYM_ANS, 3) == 0)   /* a matrix Ans is slot 3 */
         return ctx->ans_is_matrix ? emit(out, p, 3, MATH_MATRIX_VAL, 3.0, matched)
                                   : emit(out, p, 3, MATH_NUMBER, ctx->ans, matched);

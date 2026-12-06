@@ -322,37 +322,54 @@ static void test_sort_y(void)
     TEST_ASSERT_TRUE_MESSAGE(d.list_y[3] == 4.0 && d.list_x[3] == 40.0, "sorty: row3 y=4 x=40");
 }
 
+/* A regression stores the Y statistics (p. 7-10): they are the values when
+ * it ran, not the list's now. */
 static void test_ystat(void)
 {
-    /* Dataset: x={1,2,3,4,5}, y={2,4,6,8,10}
-     * Expected:
-     *   SumY  = 30
-     *   SumY2 = 220  (4+16+36+64+100)
-     *   SumXY = 110  (2+8+18+32+50)
-     *   MeanY = 6
-     *   SxY   = sqrt(10) ≈ 3.1623   (sample stdev, n-1 denominator)
-     *   SigmaY= sqrt(8)  ≈ 2.8284   (population stdev, n denominator)
-     */
-    StatData_t d     = {0};
-    double     xs[5] = {1.0, 2.0, 3.0, 4.0, 5.0};
-    double     ys[5] = {2.0, 4.0, 6.0, 8.0, 10.0};
+    /* x={1,2,3,4,5}, y={2,4,6,8,10}: Σy 30, Σy² 220, Σxy 110, ȳ 6,
+     * Sy √10 ≈ 3.1623 (n-1), σy √8 ≈ 2.8284 (n) */
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[5] = {1.0, 2.0, 3.0, 4.0, 5.0};
+    double        ys[5] = {2.0, 4.0, 6.0, 8.0, 10.0};
     fill_xy(&d, xs, ys, 5);
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeLinReg(&d, &r));
+    d.list_y[0] = 100.0;   /* changing the list afterwards changes nothing */
 
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumY(&d), 30.0), "ystat: SumY=30");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumY2(&d), 220.0), "ystat: SumY2=220");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_SumXY(&d), 110.0), "ystat: SumXY=110");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcStat_MeanY(&d), 6.0), "ystat: MeanY=6");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcStat_SxY(&d), 3.1623, 0.001), "ystat: SxY≈3.1623");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcStat_SigmaY(&d), 2.8284, 0.001), "ystat: SigmaY≈2.8284");
+    static const struct {
+        CalcStatVar_t v;
+        double        want;
+    } k[] = {{CALC_STAT_SUM_Y, 30.0}, {CALC_STAT_SUM_Y2, 220.0}, {CALC_STAT_SUM_XY, 110.0}, {CALC_STAT_MEAN_Y, 6.0}, {CALC_STAT_SY, 3.16227766}, {CALC_STAT_SIGMA_Y, 2.82842712}, {CALC_STAT_N, 5.0}, {CALC_STAT_B, 2.0}, {CALC_STAT_R, 1.0}};
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
+        double v = -1.0;
+        TEST_ASSERT_TRUE(CalcStat_Var(&r, k[i].v, &v));
+        TEST_ASSERT_DOUBLE_WITHIN(1e-6, k[i].want, v);
+    }
+}
 
-    /* Edge: empty list */
-    StatData_t e = {0};
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumY(&e) == 0.0, "ystat_empty: SumY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumY2(&e) == 0.0, "ystat_empty: SumY2=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SumXY(&e) == 0.0, "ystat_empty: SumXY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_MeanY(&e) == 0.0, "ystat_empty: MeanY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SxY(&e) == 0.0, "ystat_empty: SxY=0");
-    TEST_ASSERT_TRUE_MESSAGE(CalcStat_SigmaY(&e) == 0.0, "ystat_empty: SigmaY=0");
+/* After 1-Var only n, x̄, Sx, σx, Σx and Σx² have values (p. 7-11), even
+ * if a regression ran before; before any calculation none has. */
+static void test_variables_after_1var(void)
+{
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[3] = {1.0, 2.0, 3.0};
+    double        ys[3] = {1.0, 2.0, 4.0};
+    double        v;
+    fill_xy(&d, xs, ys, 3);
+    TEST_ASSERT_FALSE(CalcStat_Var(&r, CALC_STAT_N, &v));
+
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeLinReg(&d, &r));
+    TEST_ASSERT_TRUE(CalcStat_Var(&r, CALC_STAT_A, &v));
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_Compute1Var(&d, &r));
+    for (int i = 0; i < CALC_STAT_VAR_COUNT; i++) {
+        bool one_var = i == CALC_STAT_N || i == CALC_STAT_MEAN_X || i == CALC_STAT_SX ||
+                       i == CALC_STAT_SIGMA_X || i == CALC_STAT_SUM_X || i == CALC_STAT_SUM_X2;
+        TEST_ASSERT_EQUAL_MESSAGE(one_var, CalcStat_Var(&r, (CalcStatVar_t)i, &v),
+                                  Calc_StatVarName((CalcStatVar_t)i));
+    }
+    TEST_ASSERT_TRUE(CalcStat_Var(&r, CALC_STAT_MEAN_X, &v));
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 17.0 / 7.0, v);   /* (1 + 4 + 12) / 7 */
 }
 
 static void test_clear(void)
@@ -476,6 +493,7 @@ int main(void)
     RUN_TEST(test_sort_x);
     RUN_TEST(test_sort_y);
     RUN_TEST(test_ystat);
+    RUN_TEST(test_variables_after_1var);
     RUN_TEST(test_clear);
     RUN_TEST(test_insert_row);
     RUN_TEST(test_delete_row);

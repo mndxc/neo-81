@@ -3,14 +3,15 @@
  * @brief   VARS menu UI (VARS key).
  *
  * Five-tab menu:
- *   XY  — n, x̄, Sx, σx, ȳ, Sy, σy          (7 items, from stat_results / stat_data)
- *   Σ   — Σx, Σx², Σy, Σy², Σxy             (5 items, from stat_results / stat_data)
+ *   XY  — n, x̄, Sx, σx, ȳ, Sy, σy          (7 items, CalcStatVar_t)
+ *   Σ   — Σx, Σx², Σy, Σy², Σxy             (5 items, CalcStatVar_t)
  *   LR  — a, b, r, RegEQ                     (4 items, from stat_results)
  *   DIM — Arow, Acol, Brow, Bcol, Crow, Ccol (6 items, from CalcState_Get()->matrices)
  *   RNG — Xmin…Tstep                         (10 items, from graph_state; scrolls)
  *
- * ENTER inserts the current numeric value of the selected variable into the
- * active expression buffer (main expression or Y= editor).
+ * ENTER copies a statistics variable's name (XY, Σ, LR), which the line
+ * reads when it runs, or RegEQ's equation (p. 7-11); DIM and RNG still copy
+ * the current value (ROADMAP).
  *
  * Font notes (see docs/GOTCHAS.md #14 and MENU_SPECS.md):
  *   x̄ = U+E000 PUA  → \xEE\x80\x80
@@ -97,70 +98,32 @@ static MenuScreen_t s_vars_ms;
  * Value formatting — returns the current value string for a given item
  *---------------------------------------------------------------------------*/
 
+/* The regression equation with its numbers (RegEQ, p. 7-9, 7-11); "0" if
+ * no regression has been calculated. */
+static void vars_format_regeq(char *buf, size_t len)
+{
+    const StatResults_t *sr = Stat_GetResults();
+    if (!sr->valid || !sr->two_var) {
+        snprintf(buf, len, "0");
+        return;
+    }
+    char abuf[16], bbuf[16];
+    Calc_FormatResult(CalcState_Get(), sr->reg_a, abuf, (uint8_t)sizeof(abuf));
+    Calc_FormatResult(CalcState_Get(), sr->reg_b, bbuf, (uint8_t)sizeof(bbuf));
+    switch (sr->last_model) {
+    case 1: snprintf(buf, len, "%s+%s*ln(X)", abuf, bbuf); break; /* LnReg */
+    case 2: snprintf(buf, len, "%s*%s^X", abuf, bbuf); break; /* ExpReg */
+    case 3: snprintf(buf, len, "%s*X^%s", abuf, bbuf); break; /* PwrReg */
+    default: snprintf(buf, len, "%s+%sX", abuf, bbuf); break; /* LinReg */
+    }
+}
+
+/* The current value of a DIM or RNG item. */
 static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
 {
-    double               v  = 0.0;
-    const StatResults_t *sr = Stat_GetResults();
+    double v = 0.0;
 
     switch (tab) {
-    case 0: /* XY */
-        if (!sr->valid) {
-            snprintf(buf, len, "0");
-            return;
-        }
-        switch (item) {
-        case 0: v = sr->n; break;
-        case 1: v = sr->mean_x; break;
-        case 2: v = sr->sx; break;
-        case 3: v = sr->sigma_x; break;
-        case 4: v = CalcStat_MeanY(Stat_GetData()); break;
-        case 5: v = CalcStat_SxY(Stat_GetData()); break;
-        case 6: v = CalcStat_SigmaY(Stat_GetData()); break;
-        default: snprintf(buf, len, "0"); return;
-        }
-        break;
-
-    case 1: /* Σ */
-        if (!sr->valid) {
-            snprintf(buf, len, "0");
-            return;
-        }
-        switch (item) {
-        case 0: v = sr->sum_x; break;
-        case 1: v = sr->sum_x2; break;
-        case 2: v = CalcStat_SumY(Stat_GetData()); break;
-        case 3: v = CalcStat_SumY2(Stat_GetData()); break;
-        case 4: v = CalcStat_SumXY(Stat_GetData()); break;
-        default: snprintf(buf, len, "0"); return;
-        }
-        break;
-
-    case 2: /* LR */
-        if (!sr->valid) {
-            snprintf(buf, len, "0");
-            return;
-        }
-        if (item == 3) {
-            /* RegEQ: model-aware string per guidebook p. 7-9 */
-            char abuf[16], bbuf[16];
-            Calc_FormatResult(CalcState_Get(), sr->reg_a, abuf, (uint8_t)sizeof(abuf));
-            Calc_FormatResult(CalcState_Get(), sr->reg_b, bbuf, (uint8_t)sizeof(bbuf));
-            switch (sr->last_model) {
-            case 1: snprintf(buf, len, "%s+%s*ln(X)", abuf, bbuf); break; /* LnReg */
-            case 2: snprintf(buf, len, "%s*%s^X", abuf, bbuf); break; /* ExpReg */
-            case 3: snprintf(buf, len, "%s*X^%s", abuf, bbuf); break; /* PwrReg */
-            default: snprintf(buf, len, "%s+%sX", abuf, bbuf); break; /* LinReg */
-            }
-            return;
-        }
-        switch (item) {
-        case 0: v = sr->reg_a; break;
-        case 1: v = sr->reg_b; break;
-        case 2: v = sr->reg_r; break;
-        default: snprintf(buf, len, "0"); return;
-        }
-        break;
-
     case 3: /* DIM */
         switch (item) {
         case 0: v = (double)CalcState_Get()->matrices[0].rows; break;
@@ -204,11 +167,22 @@ static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
  * Insert action
  *---------------------------------------------------------------------------*/
 
+/* XY, Σ and LR copy the variable's name, which the line reads when it runs;
+ * RegEQ copies the equation (p. 7-11). DIM and RNG copy the value. */
 static void vars_do_insert(uint8_t tab, uint8_t item)
 {
-    char buf[64];
-    vars_format_value(tab, item, buf, sizeof(buf));
-    Calc_NumberTextToExpr(buf, sizeof(buf));
+    static const uint8_t first_stat_var[3] = {CALC_STAT_N, CALC_STAT_SUM_X, CALC_STAT_A};
+    char                 buf[64];
+    if (tab == 2 && item == 3) {
+        vars_format_regeq(buf, sizeof(buf));
+        Calc_NumberTextToExpr(buf, sizeof(buf));
+    } else if (tab < 3) {
+        snprintf(buf, sizeof(buf), "%s",
+                 Calc_StatVarName((CalcStatVar_t)(first_stat_var[tab] + item)));
+    } else {
+        vars_format_value(tab, item, buf, sizeof(buf));
+        Calc_NumberTextToExpr(buf, sizeof(buf));
+    }
     Platform_LvglLock();
     lv_obj_add_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();

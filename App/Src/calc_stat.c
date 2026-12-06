@@ -65,6 +65,25 @@ static void x_summary(const StatData_t *d, const double *freq, StatResults_t *r)
     r->sigma_x = sqrt(ss / n);
 }
 
+/* Σy, Σy², Σxy, ȳ, Sy and σy, each point counted once. */
+static void y_summary(const StatData_t *d, StatResults_t *r)
+{
+    double n = (double)d->list_len, sy = 0.0, sy2 = 0.0, sxy = 0.0;
+    for (uint8_t i = 0; i < d->list_len; i++) {
+        sy += d->list_y[i];
+        sy2 += d->list_y[i] * d->list_y[i];
+        sxy += d->list_x[i] * d->list_y[i];
+    }
+    r->sum_y  = sy;
+    r->sum_y2 = sy2;
+    r->sum_xy = sxy;
+    r->mean_y = sy / n;
+    double ss = sy2 - sy * sy / n;   /* Σ(y - ȳ)² */
+    if (ss < 0.0) ss = 0.0;
+    r->sy      = sqrt(ss / (n - 1.0));   /* n >= 2: a regression needs two points */
+    r->sigma_y = sqrt(ss / n);
+}
+
 /* A regression (p. 7-8): the line through (u, v), the standard results with
  * each point counted once, and the model's a and b: e^ of the fitted
  * intercept or slope when @p exp_a / @p exp_b. */
@@ -75,6 +94,8 @@ static CalcError_t regression(const StatData_t *d, const double *u, const double
     CalcError_t err = linreg_raw(u, v, d->list_len, &slope, &intercept, &rval);
     if (err != CALC_OK) return err;
     x_summary(d, NULL, r);
+    y_summary(d, r);
+    r->two_var    = true;
     r->reg_a      = exp_a ? exp(intercept) : intercept;
     r->reg_b      = exp_b ? exp(slope) : slope;
     r->reg_r      = rval;
@@ -110,7 +131,8 @@ CalcError_t CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r)
     if (n == 0.0) return CALC_ERR_DIV_ZERO;   /* every frequency 0: x̄ is 0/0 */
 
     x_summary(d, d->list_y, r);
-    r->valid = true;
+    r->valid   = true;
+    r->two_var = false;
     return CALC_OK;
 }
 
@@ -184,57 +206,26 @@ void CalcStat_Clear(StatData_t *d)
     memset(d, 0, sizeof(*d));
 }
 
-/*---------------------------------------------------------------------------
- * Y-variable statistics — mirrors the x-stat fields in StatResults_t but
- * computed on-the-fly from the raw list_y array.
- *---------------------------------------------------------------------------*/
-
-double CalcStat_SumY(const StatData_t *d)
+bool CalcStat_Var(const StatResults_t *r, CalcStatVar_t v, double *out)
 {
-    double s = 0.0;
-    for (uint8_t i = 0; i < d->list_len; i++)
-        s += d->list_y[i];
-    return s;
-}
-
-double CalcStat_SumY2(const StatData_t *d)
-{
-    double s = 0.0;
-    for (uint8_t i = 0; i < d->list_len; i++)
-        s += d->list_y[i] * d->list_y[i];
-    return s;
-}
-
-double CalcStat_SumXY(const StatData_t *d)
-{
-    double s = 0.0;
-    for (uint8_t i = 0; i < d->list_len; i++)
-        s += d->list_x[i] * d->list_y[i];
-    return s;
-}
-
-double CalcStat_MeanY(const StatData_t *d)
-{
-    if (d->list_len == 0) return 0.0;
-    return CalcStat_SumY(d) / (double)d->list_len;
-}
-
-double CalcStat_SxY(const StatData_t *d)
-{
-    int n = (int)d->list_len;
-    if (n < 2) return 0.0;
-    double my = CalcStat_MeanY(d);
-    double v  = (CalcStat_SumY2(d) - (double)n * my * my) / (double)(n - 1);
-    return sqrt(v < 0.0 ? 0.0 : v);
-}
-
-double CalcStat_SigmaY(const StatData_t *d)
-{
-    int n = (int)d->list_len;
-    if (n < 1) return 0.0;
-    double my = CalcStat_MeanY(d);
-    double v  = (CalcStat_SumY2(d) - (double)n * my * my) / (double)n;
-    return sqrt(v < 0.0 ? 0.0 : v);
+    if (!r->valid) return false;
+    const double vals[CALC_STAT_VAR_COUNT] = {
+        r->n, r->mean_x, r->sx, r->sigma_x, r->mean_y, r->sy, r->sigma_y,
+        r->sum_x, r->sum_x2, r->sum_y, r->sum_y2, r->sum_xy,
+        r->reg_a, r->reg_b, r->reg_r};
+    switch (v) {
+    case CALC_STAT_N:
+    case CALC_STAT_MEAN_X:
+    case CALC_STAT_SX:
+    case CALC_STAT_SIGMA_X:
+    case CALC_STAT_SUM_X:
+    case CALC_STAT_SUM_X2:
+        break;
+    default:
+        if (!r->two_var || (unsigned)v >= CALC_STAT_VAR_COUNT) return false;
+    }
+    *out = vals[v];
+    return true;
 }
 
 /*---------------------------------------------------------------------------

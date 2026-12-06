@@ -230,8 +230,11 @@ typedef struct {
  */
 typedef struct {
     double  n, mean_x, sx, sigma_x, sum_x, sum_x2;
+    double  mean_y, sy, sigma_y, sum_y, sum_y2, sum_xy;   /* a regression's only */
     double  reg_a, reg_b, reg_r;
     bool    valid;
+    bool    two_var;     /* a regression: every variable has a value; 1-Var: only
+                          * n, x̄, Sx, σx, Σx, Σx² (p. 7-11) */
     uint8_t last_model;  /* 0=Lin, 1=Ln, 2=Exp, 3=Pwr */
 } StatResults_t;
 

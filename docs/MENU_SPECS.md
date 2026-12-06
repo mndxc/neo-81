@@ -259,7 +259,7 @@ DRAW
 
 ### VARS menu (VARS key) — **IMPLEMENTED** (`ui_vars.c`, hardware validation pending P31h)
 
-Five tabs: XY / Σ / LR / DIM / RNG. Tab LEFT/RIGHT; item UP/DOWN or number key; ENTER inserts the current numeric value of the selected variable at the cursor. DIM tab has 7 items (Arow–Ccol, Dim{x}); RNG tab has 10 items with scroll. ȳ/Sy/σy/Σy/Σy²/Σxy computed on-the-fly from `stat_data`; RegEQ inserts `aX+b` from `stat_results.reg_a/reg_b`; Dim{x} reads `Stat_GetData()->list_len`.
+Five tabs: XY / Σ / LR / DIM / RNG. Tab LEFT/RIGHT; item UP/DOWN or number key; ENTER on an XY, Σ or LR variable inserts its name (`Calc_StatVarName`), which the line reads when it runs: ERROR 08 if not calculated, and after 1-Var only n, x̄, Sx, σx, Σx, Σx² have values (p. 7-11). RegEQ inserts the equation with its numbers (`a+bX` and the other models' forms). DIM and RNG insert the current value (a known defect, DEVIATIONS). DIM tab has 7 items (Arow–Ccol, Dim{x}); RNG tab has 10 items with scroll.
 
 > **Font note:** x̄ (U+E000 custom PUA glyph) and ȳ (U+0233) are in the custom TTF and regenerated font files. Σ (U+03A3) is already in the font. See docs/GOTCHAS.md #14 for font regeneration commands.
 

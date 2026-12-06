@@ -96,7 +96,8 @@ const char *KeyText_Insert(Token_t t)
  * so that no sequence of single keys types it (calc_engine.h), so the line
  * always knows a symbol from letters typed one by one. test_editors checks
  * every key and menu item against this list. Symbols of one character
- * (², ⁻¹, →, π, √ ...) need no entry. */
+ * (², ⁻¹, →, π, √ ...) need no entry; the statistics variables (Sx, Σx² ...)
+ * come from the engine's list (token()). */
 static const char *const k_tokens[] = {
     /* keys (KeyText_Insert) */
     "sin ",
@@ -222,12 +223,19 @@ static const char *const k_tokens[] = {
     "Polar",
 };
 
+/* The i-th symbol: k_tokens, then the statistics variables (calc_engine.h). */
+#define K_TOKEN_COUNT (sizeof(k_tokens) / sizeof(k_tokens[0]))
+static const char *token(size_t i)
+{
+    return i < K_TOKEN_COUNT ? k_tokens[i] : Calc_StatVarName((CalcStatVar_t)(i - K_TOKEN_COUNT));
+}
+
 uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
 {
     size_t best = 0;
-    for (size_t i = 0; i < sizeof(k_tokens) / sizeof(k_tokens[0]); i++) {
-        size_t n = strlen(k_tokens[i]);
-        if (n > best && strncmp(buf + pos, k_tokens[i], n) == 0) best = n;
+    for (size_t i = 0; i < K_TOKEN_COUNT + CALC_STAT_VAR_COUNT; i++) {
+        size_t n = strlen(token(i));
+        if (n > best && strncmp(buf + pos, token(i), n) == 0) best = n;
     }
     return (uint8_t)best;
 }
@@ -235,9 +243,9 @@ uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
 uint8_t KeyText_TokenBefore(const char *buf, uint8_t pos)
 {
     size_t best = 0;
-    for (size_t i = 0; i < sizeof(k_tokens) / sizeof(k_tokens[0]); i++) {
-        size_t n = strlen(k_tokens[i]);
-        if (n > best && n <= pos && strncmp(buf + pos - n, k_tokens[i], n) == 0) best = n;
+    for (size_t i = 0; i < K_TOKEN_COUNT + CALC_STAT_VAR_COUNT; i++) {
+        size_t n = strlen(token(i));
+        if (n > best && n <= pos && strncmp(buf + pos - n, token(i), n) == 0) best = n;
     }
     return (uint8_t)best;
 }

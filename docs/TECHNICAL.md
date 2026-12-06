@@ -57,7 +57,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_prgm_mode.c              PRGM MODE sub-menu — NUMBER and GRAPH tabs; two MenuScreen_t instances with static label arrays
     menu_state.c                Shared MenuState_t navigation helpers (MoveUp/Down, PrevTab/NextTab, DigitToIndex; no LVGL/HAL)
     ui_draw.c                   DRAW menu UI and command dispatch (extracted module)
-    ui_vars.c                   VARS menu UI — 5-tab (XY/Σ/LR/DIM/RNG) value-insert menu (extracted module; MenuState_t proof-of-concept)
+    ui_vars.c                   VARS menu UI — 5-tab (XY/Σ/LR/DIM/RNG): statistics variable names, RegEQ, DIM/RNG values (extracted module; MenuState_t proof-of-concept)
     ui_yvars.c                  Y-VARS menu UI — 3-tab (Y/ON/OFF) equation-reference insert and enable/disable menu (extracted module)
     ui_param_yeq.c              Parametric Y= editor screen (X₁t/Y₁t … X₃t/Y₃t; extracted module)
     ui_brightness.c             [2nd][UP]/[2nd][DOWN] screen brightness: level 0–9, the upper-right digit, saved in persist
@@ -118,7 +118,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_palette.h                Named colour constants (COLOR_BLACK, COLOR_YELLOW, etc.)
   Fonts/
     JetBrainsMono-Regular.ttf        Source font (Apache 2.0)
-    JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄), U+E001 (⁻¹) and U+E002–E005 (E, 1, 0, ³ for EE, 10^, ³√); required for font regeneration
+    JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄), U+E001 (⁻¹) and U+E002–E00A (E, 1, 0, ³ for EE, 10^, ³√; n, a, b, r, ² for the statistics variables); required for font regeneration
     jetbrains_mono_24.c              LVGL bitmap font 24px (generated from Custom TTF)
     jetbrains_mono_20.c              LVGL bitmap font 20px (generated from Custom TTF)
   HW/                           Board drivers: a HAL wrapper plus the pure logic it uses (host-tested)
@@ -397,7 +397,7 @@ void Ui_UpdateCalculatorDisplay(void);  // call after any keypress that changes 
 
 ### Font Regeneration
 
-The LVGL bitmap font files are generated from `App/Fonts/JetBrainsMono-Regular-Custom.ttf` using `lv_font_conv`. Always use the **Custom TTF** — it adds Private Use Area code points not in the stock JetBrains Mono: **U+E000** (x̄, xbar) and **U+E001** (⁻¹, superscript negative one), drawn for them, and **U+E002–E005**, mapped to the existing glyphs of E, 1, 0 and ³. Those four draw like the plain characters but are different text, so EE's E, the 10 of 10^ and the ³ of ³√ are never mistaken for typed characters (`CALC_SYM_*` in `calc_engine.h`). They were added with fontTools by adding cmap entries to the existing glyphs.
+The LVGL bitmap font files are generated from `App/Fonts/JetBrainsMono-Regular-Custom.ttf` using `lv_font_conv`. Always use the **Custom TTF** — it adds Private Use Area code points not in the stock JetBrains Mono: **U+E000** (x̄, xbar) and **U+E001** (⁻¹, superscript negative one), drawn for them, and **U+E002–E00A**, mapped to the existing glyphs of E, 1, 0, ³, n, a, b, r and ². Those draw like the plain characters but are different text, so EE's E, the 10 of 10^, the ³ of ³√ and the statistics variables n, a, b, r and the ² of Σx²/Σy² (VARS) are never mistaken for typed characters (`CALC_SYM_*` in `calc_engine.h`). They were added with fontTools by adding cmap entries to the existing glyphs.
 
 Install: `npm i -g lv_font_conv`
 
@@ -409,7 +409,7 @@ lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
   -r 0x03A3,0x03B8,0x03C0,0x03C3 \
   -r 0x2081-0x2084 \
   -r 0x2192 -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
-  -r 0xE000-0xE005 \
+  -r 0xE000-0xE00A \
   --size 24 --format lvgl --bpp 4 -o App/Fonts/jetbrains_mono_24.c --no-compress
 
 lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
@@ -419,11 +419,11 @@ lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
   -r 0x03A3,0x03B8,0x03C0,0x03C3 \
   -r 0x2081-0x2084 \
   -r 0x2192 -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
-  -r 0xE000-0xE005 \
+  -r 0xE000-0xE00A \
   --size 20 --format lvgl --bpp 4 -o App/Fonts/jetbrains_mono_20.c --no-compress
 ```
 
-Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Greek), ₁₂₃₄ (U+2081–2084), → √ ▶ ↑↓, ≠≤≥, U+E000 x̄ / U+E001 ⁻¹ / U+E002–E005 E 1 0 ³ (PUA).
+Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Greek), ₁₂₃₄ (U+2081–2084), → √ ▶ ↑↓, ≠≤≥, U+E000 x̄ / U+E001 ⁻¹ / U+E002–E00A E 1 0 ³ n a b r ² (PUA).
 
 **Not in custom TTF** (requires further font editing before use): ᵀ U+1D40 (superscript T), ⁻ U+207B (superscript minus alone), ₜ U+209C (subscript t).
 
@@ -463,7 +463,7 @@ Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Gr
 | `MODE_STAT_RESULTS`        | STAT calculation results readout                        |
 | `MODE_DRAW_MENU`           | DRAW 7-item menu (`2nd+PRGM`): ClrDraw, Line(, PT-On/Off/Chg(, DrawF, Shade( |
 | `MODE_GRAPH_DRAW_CURSOR`   | Interactive cursor-pick for on-graph DRAW (Line(, PT-On/Off/Chg() — two ENTERs for Line(, one per point for PT ops |
-| `MODE_VARS_MENU`           | VARS 5-tab menu (XY/Σ/LR/DIM/RNG) — inserts current variable value           |
+| `MODE_VARS_MENU`           | VARS 5-tab menu (XY/Σ/LR/DIM/RNG) — inserts a variable's name (DIM/RNG: value) |
 
 Pressing 2nd or ALPHA a second time cancels the modifier (toggle). `STO→`
 inserts `→` and enters ALPHA mode for one key, so the destination variable can

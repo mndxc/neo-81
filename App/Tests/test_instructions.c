@@ -6,7 +6,8 @@
  *
  * Guidebook: STAT p. 7-2 ("the name of that instruction is copied to the
  * current cursor location"), 7-3, 7-6, 7-7, 7-8, 7-14; Y-VARS ON/OFF p. 3-19;
- * ClrDraw p. 5-4; any Home instruction in a program p. 8-4.
+ * ClrDraw p. 5-4; any Home instruction in a program p. 8-4. The VARS
+ * statistics variables, which these calculate, p. 7-10 and 7-11.
  */
 
 #include "unity.h"
@@ -20,6 +21,7 @@
 #include "calc_state.h"
 #include "expr_editor.h"
 #include "ui_error.h"
+#include "calc_store.h"
 
 #define WHITE 0xFFFFu
 
@@ -336,6 +338,36 @@ static void test_results_screens(void)
 void setUp(void) {}
 void tearDown(void) {}
 
+/* VARS copies a statistics variable's name, and a line reads it when it
+ * runs (p. 7-11): a program sees the latest results, and one not yet
+ * calculated is ERROR 08. After 1-Var, a has no value. */
+static void test_vars_statistics(void)
+{
+    setup();
+    UiTest_Press("2nd MATRX LEFT 2 ENTER CLEAR");   /* ClrStat: no results */
+    set_line_data();
+    UiTest_Press("VARS 2");
+    TEST_ASSERT_EQUAL_STRING(Calc_StatVarName(CALC_STAT_MEAN_X), ExprEditor_GetBuf());
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("ERROR 08 MEMORY", Error_GetText());
+    UiTest_Press("2");
+
+    char body[64];
+    snprintf(body, sizeof body, "LinReg\n%s" CALC_STORE_ARROW "B",
+             Calc_StatVarName(CALC_STAT_MEAN_X));
+    run_program(body);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, CalcState_Get()->vars['B' - 'A']);
+    const double x[3] = {4, 5, 6}, y[3] = {1, 2, 4};
+    set_points(3, x, y);
+    run_program(body);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 5.0, CalcState_Get()->vars['B' - 'A']);
+
+    UiTest_Press("CLEAR 2nd MATRX 1 ENTER CLEAR VARS RIGHT RIGHT 1 ENTER");
+    TEST_ASSERT_EQUAL_STRING("ERROR 08 MEMORY", Error_GetText());
+    UiTest_Press("2");
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -355,5 +387,6 @@ int main(void)
     RUN_TEST(test_stat_error_stops_a_program);
     RUN_TEST(test_regression_leaves_a_and_b);
     RUN_TEST(test_results_screens);
+    RUN_TEST(test_vars_statistics);
     return UNITY_END();
 }

@@ -27,8 +27,9 @@
  * Each symbol a key types as a group is written so that no sequence of
  * single keys types the same text: the editors step over it and delete it
  * whole (guidebook p. 1-13), and the engine never mistakes typed letters
- * for it (A, N, S is A*N*S, not Ans). U+E001-E005 are private-use glyphs in
- * the display font: ⁻¹ is drawn for it, the others look like E, 1, 0 and ³.
+ * for it (A, N, S is A*N*S, not Ans). U+E001-E00A are private-use glyphs in
+ * the display font: ⁻¹ is drawn for it, the others look like E, 1, 0, ³ and
+ * (the statistics variables' n, a, b, r and ²) n, a, b, r, ².
  *--------------------------------------------------------------------------*/
 
 #define CALC_SYM_ANS    "Ans"                         /* [2nd][ANS] */
@@ -40,6 +41,31 @@
 #define CALC_SYM_CBRT   "\xEE\x80\x85\xE2\x88\x9A"    /* ³√ MATH 4 */
 #define CALC_SYM_R_TO_P "R\xE2\x96\xB6P"              /* R▶P */
 #define CALC_SYM_P_TO_R "P\xE2\x96\xB6R"              /* P▶R */
+
+/** The statistical results variables of the VARS XY, Σ and LR menus, in
+ *  their menu order (guidebook p. 7-10). Calc_StatVarName gives each one's
+ *  symbol; a line reads its value when it runs (p. 7-11). */
+typedef enum {
+    CALC_STAT_N,
+    CALC_STAT_MEAN_X,
+    CALC_STAT_SX,
+    CALC_STAT_SIGMA_X,     /* XY */
+    CALC_STAT_MEAN_Y,
+    CALC_STAT_SY,
+    CALC_STAT_SIGMA_Y,
+    CALC_STAT_SUM_X,
+    CALC_STAT_SUM_X2,
+    CALC_STAT_SUM_Y,
+    CALC_STAT_SUM_Y2,   /* Σ */
+    CALC_STAT_SUM_XY,
+    CALC_STAT_A,
+    CALC_STAT_B,
+    CALC_STAT_R,                                 /* LR */
+    CALC_STAT_VAR_COUNT
+} CalcStatVar_t;
+
+/** The symbol of a statistics variable: n, x̄, Sx ... Σxy, a, b, r. */
+const char *Calc_StatVarName(CalcStatVar_t v);
 
 /*---------------------------------------------------------------------------
  * Constants
@@ -267,6 +293,7 @@ typedef struct {
     double (*stat_y)(int n);                 /* {y}(n), 1-based, or NULL */
     int (*stat_len)(void);
     bool (*stat_set)(bool y_list, int n, double value);  /* →{x}(n), →{y}(n); false if n is out of range */
+    bool (*stat_var)(CalcStatVar_t v, double *out);      /* false (or NULL): not calculated, ERROR 08 */
 
     /* Engine workspace, not state: kept here so an evaluation needs little stack. */
     uint8_t      y_depth;

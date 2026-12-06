@@ -31,6 +31,7 @@
 #include "ui_prgm_exec.h"
 #include "ui_prgm_mode.h"
 #include "ui_stat.h"
+#include "calc_stat.h"
 #include "ui_draw.h"
 #include "ui_vars.h"
 #include "ui_yvars.h"
@@ -605,6 +606,8 @@ static bool calc_stat_set(bool y_list, int n, double value)
     return true;
 }
 
+static bool calc_stat_var(CalcStatVar_t v, double *out) { return CalcStat_Var(Stat_GetResults(), v, out); }
+
 /*---------------------------------------------------------------------------
  * Start-up
  *---------------------------------------------------------------------------*/
@@ -646,6 +649,7 @@ void App_UiInit(void)
     ctx->stat_y        = calc_stat_get_y;
     ctx->stat_len      = calc_stat_get_len;
     ctx->stat_set      = calc_stat_set;
+    ctx->stat_var      = calc_stat_var;
     Prgm_Init();
 
     UiDisplay_Refresh();

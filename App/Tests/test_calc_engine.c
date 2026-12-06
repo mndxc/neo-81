@@ -1492,6 +1492,52 @@ static void test_list_access(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "{y}(1) unregistered → DOMAIN error");
 }
 
+/* Each statistics variable has the value i + 1; r has none. */
+static bool test_stat_var(CalcStatVar_t v, double *out)
+{
+    if (v == CALC_STAT_R) return false;
+    *out = (double)v + 1.0;
+    return true;
+}
+
+static CalcResult_t eval_name(const char *before, CalcStatVar_t v, const char *after)
+{
+    char text[64];
+    snprintf(text, sizeof text, "%s%s%s", before, Calc_StatVarName(v), after);
+    return eval_expr(text, 0, false, false);
+}
+
+/* A statistics variable is read when the line runs, by its own symbol
+ * (p. 7-11); one not calculated is ERROR 08. */
+static void test_stat_variables(void)
+{
+    CalcState_Get()->stat_var = test_stat_var;
+    for (int i = 0; i < CALC_STAT_VAR_COUNT; i++) {
+        CalcResult_t r = eval_name("", (CalcStatVar_t)i, "");
+        if (i == CALC_STAT_R) {
+            TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_UNDEFINED, r.error, "r not calculated");
+            continue;
+        }
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_OK, r.error, Calc_StatVarName((CalcStatVar_t)i));
+        TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-12, i + 1.0, r.value, Calc_StatVarName((CalcStatVar_t)i));
+    }
+    /* Σx then x² is (Σx)², not Σx² */
+    CalcResult_t r = eval_name("", CALC_STAT_SUM_X, CALC_SYM_SQUARE);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 64.0, r.value);
+    r = eval_name("2", CALC_STAT_A, "+1");                   /* 2a+1 = 2*13+1 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 27.0, r.value);
+    r = eval_name("", CALC_STAT_B, "sin 0");                 /* b sin 0, not abs */
+    TEST_ASSERT_EQUAL_INT(CALC_OK, r.error);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 0.0, r.value);
+    CalcState_Get()->vars['S' - 'A'] = 3.0;
+    r                                = eval_expr("SX", 2.0, false, false);                  /* typed S, X: S*X */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 3.0 * CalcState_Get()->vars['X' - 'A'], r.value);
+
+    CalcState_Get()->stat_var = NULL;
+    r                         = eval_name("1+", CALC_STAT_N, "");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_UNDEFINED, r.error);
+}
+
 /* =========================================================================
  * Group [5f] — ° and r angle-override postfix operators (guidebook p. 2-3/2-5)
  * ====================================================================== */
@@ -1825,7 +1871,9 @@ static void test_key_symbols(void)
         {CALC_SYM_ANS "+1", 43.0},
         {"ANS", 42.0},                           /* A·N·S */
         {"0X", 0.0},                             /* 0·X, not hexadecimal */
-        {"2" CALC_SYM_CUBE "\xE2\x88\x9A" "4", 16.0},   /* 2³·√4: a cube, then √ */
+        {"2" CALC_SYM_CUBE "\xE2\x88\x9A"
+         "4",
+         16.0},   /* 2³·√4: a cube, then √ */
         {CALC_SYM_CBRT "8", 2.0},
         {"sinh" CALC_SYM_INV " 0", 0.0},          /* MATH HYP 4 */
         {"cosh" CALC_SYM_INV " 1", 0.0},
@@ -1862,6 +1910,7 @@ int main(void)
     RUN_TEST(test_nderiv);
     RUN_TEST(test_shade_expressions);
     RUN_TEST(test_list_access);
+    RUN_TEST(test_stat_variables);
     RUN_TEST(test_math_functions);
     RUN_TEST(test_comparison_operators);
     RUN_TEST(test_probability);
