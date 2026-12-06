@@ -779,8 +779,15 @@ static void prgm_execute_line(uint16_t ln)
         }
     }
 
-    /* A DRAW instruction (p. 5-2): any Home screen command runs in a program (p. 8-4). */
-    if (s_out && s_out->draw && s_out->draw(line)) return;
+    /* A DRAW, STAT or Y-VARS ON/OFF instruction: any Home screen
+     * instruction runs in a program (p. 8-4). */
+    if (s_out && s_out->instruction) {
+        CalcError_t err;
+        if (s_out->instruction(line, &err)) {
+            if (err != CALC_OK) prgm_fail(err);
+            return;
+        }
+    }
 
     /* An expression or a store ("expr->dest", calc_store.c): evaluate, update ANS. */
     {

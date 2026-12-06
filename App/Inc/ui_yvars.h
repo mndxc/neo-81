@@ -51,4 +51,9 @@ void Yvars_UpdateDisplay(void);
 /** Token handler for MODE_YVARS_MENU.  Returns true to consume token. */
 bool Yvars_HandleKey(Token_t t);
 
+/** Run @p line if it is a Y-VARS ON/OFF instruction (All-On, Y₁-On …
+ *  X₃t-Off; p. 3-19): select or unselect those functions. Returns false if
+ *  @p line is not one. */
+bool Yvars_TryExecute(const char *line);
+
 #endif /* APP_UI_YVARS_H */

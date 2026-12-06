@@ -64,7 +64,7 @@ static void test_clrdraw(void)
 {
     setup();
     type_line();
-    UiTest_Press("CLEAR 2nd PRGM 1 GRAPH");
+    UiTest_Press("CLEAR 2nd PRGM 1 ENTER GRAPH");
     TEST_ASSERT_EQUAL_HEX16(0, at(5, 5));
 }
 
@@ -142,12 +142,12 @@ static void test_scatter(void)
     d.list_len   = 1;
     Stat_SetData(&d);
 
-    UiTest_Press("2nd MATRX RIGHT 2");
+    UiTest_Press("2nd MATRX RIGHT 2 ENTER");
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(5, -5), "the data point");
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, on_curve(-5, 1), "Y1 is plotted under it");
     UiTest_Press("CLEAR GRAPH");
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(5, -5), "still there after GRAPH");
-    UiTest_Press("CLEAR 2nd PRGM 1 GRAPH");
+    UiTest_Press("CLEAR 2nd PRGM 1 ENTER GRAPH");
     TEST_ASSERT_EQUAL_HEX16(0, at(5, -5));
 }
 
@@ -302,7 +302,7 @@ static void test_scatter_exact(void)
     setup();
     GraphProbe_SetY(0, "X^2");
     set_data();
-    UiTest_Press("2nd MATRX RIGHT 2");
+    UiTest_Press("2nd MATRX RIGHT 2 ENTER");
     GraphProbe_Begin();
     GraphProbe_ExpectFunction(0, f_sq);
     for (int i = 0; i < N_DATA; i++)
@@ -315,7 +315,7 @@ static void test_xyline_exact(void)
 {
     setup();
     set_data();
-    UiTest_Press("2nd MATRX RIGHT 3");
+    UiTest_Press("2nd MATRX RIGHT 3 ENTER");
     GraphProbe_Begin();
     for (int i = 0; i < N_DATA; i++) {
         GraphProbe_ExpectCrossPx(GraphProbe_Col(k_data_x[i]), GraphProbe_Row(k_data_y[i]), 1, WHITE);
@@ -354,7 +354,7 @@ static void test_histogram_exact(void)
     }
     d.list_len = 6;
     Stat_SetData(&d);
-    UiTest_Press("2nd MATRX RIGHT 1");
+    UiTest_Press("2nd MATRX RIGHT 1 ENTER");
     TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "no error");
 
     int    n        = (int)ceil(20 / k->xscl);
@@ -382,13 +382,13 @@ static void test_histogram_too_many_bars(void)
     setup();
     set_data();
     Graph_SetWindow(-10, 10, -10, 10, 20.0 / 37, 1, 1);
-    UiTest_Press("2nd MATRX RIGHT 1");
+    UiTest_Press("2nd MATRX RIGHT 1 ENTER");
     TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_ERROR_SCREEN, UiTest_Mode(), "37 bars: ERROR 16");
 
     setup();
     set_data();
     Graph_SetWindow(-10, 10, -10, 10, 20.0 / 36, 1, 1);
-    UiTest_Press("2nd MATRX RIGHT 1");
+    UiTest_Press("2nd MATRX RIGHT 1 ENTER");
     TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "36 bars are fine");
 }
 

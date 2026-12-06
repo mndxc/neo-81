@@ -8,8 +8,10 @@
  *          inserts an equation reference string into the expression buffer
  *          (or Y= editor if opened from there).  Scrolls when > 7 items are
  *          visible (overflow indicator ↓/↑ at row 7 / row 1).
- *   ON  —  8 items: All-On, Y₁-On … Y₄-On, X₁t-On … X₃t-On; sets enabled
- *          flags on function equations and/or parametric pairs.
+ *   ON  —  8 items: All-On, Y₁-On … Y₄-On, X₁t-On … X₃t-On.
+ *   ON and OFF copy their instruction to the cursor; Yvars_TryExecute runs
+ *   it on ENTER, from the Home screen or a program, selecting or
+ *   unselecting functions and parametric pairs (p. 3-19).
  *
  * Font notes (see docs/GOTCHAS.md #14 and MENU_SPECS.md):
  *   ₁₂₃₄ = U+2081–2084 → \xE2\x82\x81 … \xE2\x82\x84
@@ -143,7 +145,7 @@ static void yvars_do_y_insert(uint8_t idx)
 }
 
 /**
- * ON/OFF tab: set enabled state for absolute item idx.
+ * Select (on) or unselect (off) item idx's functions in the Y= list:
  *   idx 0      → All (all Y= equations + all parametric pairs)
  *   idx 1–4    → Y₁–Y₄ (function equation idx-1)
  *   idx 5–7    → X₁t–X₃t (parametric pair idx-5)
@@ -160,15 +162,31 @@ static void yvars_do_enable(uint8_t idx, bool enable)
     } else {
         Graph_SetParamEnabled((uint8_t)(idx - 5), enable);
     }
+}
 
+bool Yvars_TryExecute(const char *line)
+{
+    for (uint8_t i = 0; i < YVARS_ON_ITEMS; i++) {
+        if (strcmp(line, yvars_on_names[i] + 2) == 0) {
+            yvars_do_enable(i, true);
+            return true;
+        }
+        if (strcmp(line, yvars_off_names[i] + 2) == 0) {
+            yvars_do_enable(i, false);
+            return true;
+        }
+    }
+    return false;
+}
+
+/* ON/OFF: the item's instruction, without its "n:", is copied to the
+ * cursor; ENTER runs it (p. 3-19). */
+static void yvars_insert_instruction(const char *item)
+{
     Platform_LvglLock();
     lv_obj_add_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
-
-    Calc_SetMode(s_yvars_ms.nav.return_mode);
-    s_yvars_ms.nav.return_mode = MODE_NORMAL;
-
-    Ui_UpdateCalculatorDisplay();
+    Ui_MenuInsertText(item + 2, &s_yvars_ms.nav.return_mode);
 }
 
 /*---------------------------------------------------------------------------
@@ -178,7 +196,7 @@ static void yvars_do_enable(uint8_t idx, bool enable)
 static void yvars_off_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
-    yvars_do_enable((uint8_t)idx, false);
+    yvars_insert_instruction(yvars_off_names[idx]);
 }
 
 static void yvars_y_on_select(int idx, lv_obj_t *screen)
@@ -190,7 +208,7 @@ static void yvars_y_on_select(int idx, lv_obj_t *screen)
 static void yvars_on_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
-    yvars_do_enable((uint8_t)idx, true);
+    yvars_insert_instruction(yvars_on_names[idx]);
 }
 
 static void yvars_on_cancel(lv_obj_t *screen)

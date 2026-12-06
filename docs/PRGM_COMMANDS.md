@@ -255,13 +255,20 @@ Sets Polar (R/θ) coordinate display at the graph cursor and in TRACE readout.
 
 ---
 
-## DRAW Instructions (2nd DRAW)
+## DRAW, STAT and Y-VARS ON/OFF Instructions
 
-`ClrDraw`, `Line(`, `PT-On(`, `PT-Off(`, `PT-Chg(`, `DrawF` and `Shade(` run in a
-program as on the Home screen (guidebook p. 5-2, 8-4): each one draws on the graph
-and shows it, then the program goes on to its next line. The code is the Home
-screen's (`Draw_TryExecute`, `ui_draw.c`), reached through the executor's `draw`
-output callback.
+These run in a program as on the Home screen (guidebook p. 8-4), and the program
+goes on to its next line. The code is the Home screen's (`Calc_TryInstruction`),
+reached through the executor's `instruction` output callback. In the editor, the
+menus copy them to the cursor.
+
+- **DRAW** (`2nd DRAW`, p. 5-2): `ClrDraw`, `Line(`, `PT-On(`, `PT-Off(`, `PT-Chg(`,
+  `DrawF`, `Shade(` draw on the graph and show it.
+- **STAT** (`2nd STAT`, p. 7-2): `1-Var`, `LinReg`, `LnReg`, `ExpReg`, `PwrReg` calculate
+  and show the results; `Hist`, `Scatter`, `xyLine` plot the data (Hist with more than
+  36 bars stops the program with ERROR 16); `ClrStat`, `xSort`, `ySort` change the data.
+- **Y-VARS ON/OFF** (`2nd Y-VARS`, p. 3-19): `All-On`, `Y₁-On` … `X₃t-On`, `All-Off`,
+  `Y₁-Off` … `X₃t-Off` select or unselect functions in the Y= list.
 
 ```
 ClrDraw

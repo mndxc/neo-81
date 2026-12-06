@@ -3,7 +3,7 @@
  * @brief   DRAW menu UI (2nd+PRGM).
  *
  * Single-list menu, 7 items, no tabs:
- *   1:ClrDraw  — executes immediately (erases the drawings, re-shows the graph)
+ *   1:ClrDraw  — inserts "ClrDraw" (p. 5-4); from the graph it clears at once
  *   2:Line(    — inserts "Line(" into expression buffer
  *   3:PT-On(   — inserts "PT-On("
  *   4:PT-Off(  — inserts "PT-Off("
@@ -46,10 +46,9 @@ static const char *const draw_item_names[DRAW_ITEM_COUNT] = {
     "7:Shade(",
 };
 
-/* Text inserted into the expression buffer for items 2–7 (item 0 = ClrDraw,
- * executed immediately, so no insertion string). */
+/* Text each item inserts into the line being edited. */
 static const char *const draw_item_insert[DRAW_ITEM_COUNT] = {
-    NULL,        /* 1:ClrDraw — immediate action */
+    "ClrDraw",
     "Line(",
     "PT-On(",
     "PT-Off(",
@@ -101,8 +100,10 @@ static void draw_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
 
-    if (idx == 0) {
-        clr_draw();   /* immediate */
+    /* ClrDraw from a graph: the drawings go at once, there is no line to
+     * copy it to. Elsewhere it is copied like the others (p. 5-4). */
+    if (idx == 0 && is_graph_context(s_ms.nav.return_mode)) {
+        clr_draw();
         Ui_MenuClose(TOKEN_DRAW);
         Ui_UpdateCalculatorDisplay();
         return;

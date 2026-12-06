@@ -148,6 +148,14 @@ static void history_load_offset(uint8_t offset)
     Ui_UpdateCalculatorDisplay();
 }
 
+bool Calc_TryInstruction(const char *line, CalcError_t *err)
+{
+    *err = CALC_OK;
+    if (Draw_TryExecute(line)) return true;
+    if (Yvars_TryExecute(line)) return true;
+    return Stat_TryExecute(line, err);
+}
+
 /* Evaluate (or run) the current expression on TOKEN_ENTER.
  * Called only when expr_len > 0. */
 static void history_enter_evaluate(void)
@@ -163,7 +171,14 @@ static void history_enter_evaluate(void)
             Prgm_RunStart((uint8_t)slot);
         return;
     }
-    if (Draw_TryExecute(ebuf)) {
+    CalcError_t ierr;
+    if (Calc_TryInstruction(ebuf, &ierr)) {
+        if (ierr != CALC_OK) {
+            Error_Open(ierr, ebuf, 0, true);
+            ExprEditor_Clear();
+            CalcHistory_ResetRecallOffset();
+            return;
+        }
         CalcHistory_Commit(ebuf, "Done", false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();

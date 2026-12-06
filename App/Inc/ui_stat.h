@@ -10,6 +10,7 @@
 #include "app_common.h"
 #include "lvgl.h"
 #include "menu_state.h"
+#include "calc_engine.h"
 
 /* StatMenuState_t replaced by shared MenuState_t. */
 
@@ -86,10 +87,19 @@ bool Stat_HandleKey(Token_t t);
  *  Returns true to consume token. */
 bool Stat_HandleEditKey(Token_t t);
 
-/** Token handler for MODE_STAT_RESULTS.
- *  Consumes: TOKEN_CLEAR / TOKEN_2ND_QUIT (return to STAT menu).
- *  All other tokens return false (not consumed).
- *  Returns true to consume token. */
+/** Token handler for MODE_STAT_RESULTS: any key returns to the Home screen.
+ *  Always returns true (consumed). */
 bool Stat_HandleResultsKey(Token_t t);
+
+/**
+ * @brief Run @p line if it is a STAT instruction (1-Var, LinReg, LnReg,
+ *        ExpReg, PwrReg, Hist, Scatter, xyLine, ClrStat, xSort, ySort; p. 7-2).
+ *
+ * A calculation shows the results screen (from the Home screen it takes the
+ * keys, MODE_STAT_RESULTS); a plot draws on the graph. @p err is the error
+ * that stopped it (Hist: ERROR 16), else CALC_OK.
+ * @return false if @p line is not a STAT instruction.
+ */
+bool Stat_TryExecute(const char *line, CalcError_t *err);
 
 #endif /* APP_UI_STAT_H */

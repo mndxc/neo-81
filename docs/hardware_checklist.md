@@ -124,7 +124,7 @@ Press 2nd+Y-VARS. Verify tabs: OFF, Y, ON. Navigate between tabs. Y tab shows Y�
 RESULT:
 
 ### YV02 — Toggle equations ON/OFF
-With Y₁ defined, open Y-VARS → OFF tab, select `Y₁-Off`. Press GRAPH. Verify Y₁ is not plotted. Open Y-VARS → ON tab, select `Y₁-On`. Press GRAPH. Verify Y₁ is plotted again.
+With Y₁ defined, open Y-VARS → OFF tab, select `Y₁-Off`: verify `Y₁-Off` is copied to the Home screen; press ENTER (`Done`), then GRAPH. Verify Y₁ is not plotted. Open Y-VARS → ON tab, select `Y₁-On`, ENTER, GRAPH. Verify Y₁ is plotted again.
 RESULT:
 
 ### YV03 — Insert Y variable into expression
@@ -279,7 +279,7 @@ From graph screen, press 2nd+DRAW. Verify DRAW menu opens listing: ClrDraw, Line
 RESULT:
 
 ### DR02 — ClrDraw
-Draw something (DRAW → Line( or PT-On(). Then open DRAW → ClrDraw and press GRAPH. Verify the drawing is gone and the functions are still plotted.
+Draw something (DRAW → Line( or PT-On(). Then, from the Home screen, open DRAW → ClrDraw (copied to the line), press ENTER (`Done`) and GRAPH. Verify the drawing is gone and the functions are still plotted.
 RESULT:
 
 ### DR03 — Line(
@@ -304,16 +304,16 @@ RESULT:
 _Host test: test_stat covers 1-Var calculations._
 
 ### ST03 — LinReg
-With data entered, press STAT → CALC tab → LinReg. Press ENTER. Verify a=2, b=0 (or close) for the linear data above, and r≈1.
+With data entered, press STAT → CALC tab → LinReg (copied to the Home screen). Press ENTER. Verify a=0, b=2 (or close) for the linear data above, and r≈1.
 RESULT:
 _Host test: test_stat covers LinReg including Pearson r._
 
 ### ST04 — STAT DRAW scatter plot
-With data entered, press STAT → DRAW tab → Scatter. Verify a scatter plot of the entered data points is rendered on the graph canvas.
+With data entered, press STAT → DRAW tab → Scatter, then ENTER. Verify a scatter plot of the entered data points is rendered on the graph canvas.
 RESULT:
 
 ### ST05 — ClrStat
-Press STAT → DATA tab → ClrStat. Re-open STAT EDIT. Verify all data fields are cleared.
+Press STAT → DATA tab → ClrStat, then ENTER (`Done`). Re-open STAT EDIT. Verify all data fields are cleared.
 RESULT:
 _Host test: test_stat covers Clear._
 

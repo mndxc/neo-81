@@ -6,9 +6,13 @@
  *   MODE_STAT_MENU    — three-tab menu (CALC / DRAW / DATA)
  *   MODE_STAT_EDIT    — two-column list editor for (x,y) data pairs
  *   MODE_STAT_RESULTS — multi-line readout of last statistical computation
+ *
+ * Every menu item but Edit copies its instruction to the cursor (p. 7-2);
+ * Stat_TryExecute runs it on ENTER, from the Home screen or a program.
  */
 
 #include "ui_stat.h"
+#include "mode_dispatcher.h"
 #include "ui_error.h"
 #include "ui_menu_screen.h"
 #include "ui_shared.h"
@@ -83,92 +87,111 @@ static void stat_fmt(double v, char *buf, size_t len)
     Calc_FormatResult(CalcState_Get(), v, buf, (uint8_t)(len < 255 ? len : 255));
 }
 
-/** Run a CALC tab computation and transition to MODE_STAT_RESULTS. */
-static void stat_run_calc(uint8_t item)
+/* Show the results of the last calculation (p. 7-7, 7-8). From the Home
+ * screen the results screen takes the keys; a running program goes on. */
+static void stat_show_results(void)
 {
-    bool ok = false;
-    switch (item) {
-    case 0:
-        CalcStat_Compute1Var(&stat_data, &stat_results);
-        ok = stat_results.valid;
-        break;
-    case 1: ok = CalcStat_ComputeLinReg(&stat_data, &stat_results); break;
-    case 2: ok = CalcStat_ComputeLnReg(&stat_data, &stat_results); break;
-    case 3: ok = CalcStat_ComputeExpReg(&stat_data, &stat_results); break;
-    case 4: ok = CalcStat_ComputePwrReg(&stat_data, &stat_results); break;
-    }
-    (void)ok;
-    Calc_SetMode(MODE_STAT_RESULTS);
     Platform_LvglLock();
-    Stat_HideMenuScreen();
+    Ui_HideAllScreens();
     lv_obj_clear_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN);
     Stat_UpdateResultsDisplay();
     Platform_LvglUnlock();
+    if (Calc_GetMode() != MODE_PRGM_RUNNING) Calc_SetMode(MODE_STAT_RESULTS);
 }
 
-/** Run a DRAW tab plot operation. */
-static void stat_run_draw(uint8_t item)
+/* CALC: the instruction's statistics. A regression calculates the standard
+ * results too (p. 7-8); a model the data can't fit is not valid. */
+static void stat_run_calc(uint8_t item)
 {
-    CalcMode_t ret_mode       = s_stat_ms.nav.return_mode;
-    s_stat_ms.nav.return_mode = MODE_NORMAL;
+    CalcStat_Compute1Var(&stat_data, &stat_results);
+    bool ok = stat_results.valid;
+    switch (item) {
+    case 1: ok = ok && CalcStat_ComputeLinReg(&stat_data, &stat_results); break;
+    case 2: ok = ok && CalcStat_ComputeLnReg(&stat_data, &stat_results); break;
+    case 3: ok = ok && CalcStat_ComputeExpReg(&stat_data, &stat_results); break;
+    case 4: ok = ok && CalcStat_ComputePwrReg(&stat_data, &stat_results); break;
+    default: break;
+    }
+    stat_results.valid = ok;
+    stat_show_results();
+}
 
-    /* Plotted on the graph of the selected functions, as a drawing (p. 7-14). */
+/* DRAW: plotted on the graph of the selected functions, as a drawing (p. 7-14). */
+static CalcError_t stat_run_draw(uint8_t item)
+{
     CalcError_t err = CALC_OK;
     Platform_LvglLock();
-    Stat_HideMenuScreen();
+    Ui_HideAllScreens();
     switch (item) {
     case 0: err = Graph_DrawHistogram(&stat_data); break;
     case 1: Graph_DrawScatter(&stat_data); break;
     case 2: Graph_DrawXYLine(&stat_data); break;
     }
-    if (err != CALC_OK) Error_Open(err, "", 0, false);
     Platform_LvglUnlock();
+    return err;
+}
 
-    if (err == CALC_OK) Calc_SetMode(ret_mode);
+/* An item's instruction: its name without the "n:" (p. 7-2). */
+static const char *instr(const char *item) { return item + 2; }
+
+static bool is_instr(const char *line, const char *item) { return strcmp(line, instr(item)) == 0; }
+
+bool Stat_TryExecute(const char *line, CalcError_t *err)
+{
+    *err = CALC_OK;
+    for (uint8_t i = 0; i < 5; i++)
+        if (is_instr(line, stat_calc_names[i])) {
+            stat_run_calc(i);
+            return true;
+        }
+    for (uint8_t i = 0; i < 3; i++)
+        if (is_instr(line, stat_draw_names[i])) {
+            *err = stat_run_draw(i);
+            return true;
+        }
+    if (is_instr(line, stat_data_names[1])) {
+        CalcStat_Clear(&stat_data);
+        memset(&stat_results, 0, sizeof stat_results);   /* the results variables too (p. 7-3) */
+    } else if (is_instr(line, stat_data_names[2])) {
+        CalcStat_SortX(&stat_data);
+    } else if (is_instr(line, stat_data_names[3])) {
+        CalcStat_SortY(&stat_data);
+    } else {
+        return false;
+    }
+    return true;
 }
 
 /*---------------------------------------------------------------------------
  * MenuScreen_t descriptor and callbacks
  *---------------------------------------------------------------------------*/
 
+/* Every item but Edit copies its instruction to the cursor (p. 7-2). */
+static void stat_insert(const char *item)
+{
+    Platform_LvglLock();
+    Stat_HideMenuScreen();
+    Platform_LvglUnlock();
+    Ui_MenuInsertText(instr(item), &s_stat_ms.nav.return_mode);
+}
+
 static void stat_calc_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
-    stat_run_calc((uint8_t)idx);
+    stat_insert(stat_calc_names[idx]);
 }
 
 static void stat_draw_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
-    stat_run_draw((uint8_t)idx);
+    stat_insert(stat_draw_names[idx]);
 }
 
 static void stat_data_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
-    switch (idx) {
-    case 0:
-        Stat_EditOpen();
-        break;
-    case 1:
-        CalcStat_Clear(&stat_data);
-        Platform_LvglLock();
-        MenuScreen_UpdateDisplay(&s_stat_ms);
-        Platform_LvglUnlock();
-        break;
-    case 2:
-        CalcStat_SortX(&stat_data);
-        Platform_LvglLock();
-        MenuScreen_UpdateDisplay(&s_stat_ms);
-        Platform_LvglUnlock();
-        break;
-    case 3:
-        CalcStat_SortY(&stat_data);
-        Platform_LvglLock();
-        MenuScreen_UpdateDisplay(&s_stat_ms);
-        Platform_LvglUnlock();
-        break;
-    }
+    if (idx == 0) Stat_EditOpen();
+    else stat_insert(stat_data_names[idx]);
 }
 
 static void stat_on_cancel(lv_obj_t *screen)
@@ -299,21 +322,14 @@ bool Stat_HandleKey(Token_t t)
 
 bool Stat_HandleResultsKey(Token_t t)
 {
-    switch (t) {
-    case TOKEN_CLEAR:
-        Ui_MenuClose(TOKEN_STAT);
-        Ui_UpdateCalculatorDisplay();
-        return true;
-    default:
-        /* Any other key returns to menu */
-        Calc_SetMode(MODE_STAT_MENU);
-        Platform_LvglLock();
-        lv_obj_add_flag(ui_stat_results_screen, LV_OBJ_FLAG_HIDDEN);
-        Stat_ShowMenuScreen();
-        MenuScreen_UpdateDisplay(&s_stat_ms);
-        Platform_LvglUnlock();
-        return true;
-    }
+    /* Any key returns to the Home screen the instruction ran from. */
+    (void)t;
+    Calc_SetMode(MODE_NORMAL);
+    Platform_LvglLock();
+    Stat_HideResultsScreen();
+    Platform_LvglUnlock();
+    Ui_UpdateCalculatorDisplay();
+    return true;
 }
 
 /*---------------------------------------------------------------------------

@@ -89,5 +89,16 @@ void UiDisplay_Refresh(void);
 void UiDisplay_OutputRow(uint8_t row_1based, const char *text);
 void Calc_HandleHistoryKey(Token_t t);
 
+/**
+ * @brief Run @p line if it is an instruction a menu outside the core owns:
+ *        DRAW (p. 5-2), STAT (p. 7-2) or Y-VARS ON/OFF (p. 3-19).
+ *
+ * The Home screen runs these on ENTER, and a program for each of its lines
+ * (ui_prgm.c's output adapter, guidebook p. 8-4). @p err is the error that
+ * stopped it, else CALC_OK.
+ * @return false if @p line is none of them (the caller evaluates it).
+ */
+bool Calc_TryInstruction(const char *line, CalcError_t *err);
+
 
 #endif /* CALCULATOR_CORE_H */

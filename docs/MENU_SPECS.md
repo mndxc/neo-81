@@ -209,7 +209,7 @@ TEST
 
 ### STAT menu
 
-Three tabs (CALC / DRAW / DATA). Not yet implemented.
+Three tabs (CALC / DRAW / DATA), `ui_stat.c`. Every item but `1:Edit` copies its instruction to the cursor (Home, Y= or the program editor); ENTER runs it, from the Home screen or as a program line (p. 7-2, `Stat_TryExecute`). A calculation shows the results screen, from which any key goes back to the Home screen.
 
 **CALC tab:**
 ```
@@ -242,7 +242,7 @@ CALC DRAW DATA
 
 ### DRAW menu
 
-No tabs. Single list. Not yet implemented.
+No tabs. Single list, `ui_draw.c`. Every item copies its instruction to the cursor; ENTER runs it, from the Home screen or as a program line (p. 5-2). From a graph screen, `ClrDraw` clears at once and `Line(` / `PT-…(` pick points with the cursor (p. 5-5, 5-6).
 
 ```
 DRAW
@@ -343,6 +343,8 @@ Y ON OFF
   9:X₃t
   0:Y₃t
 ```
+
+**ON and OFF tabs:** each item copies its instruction to the cursor; ENTER runs it, from the Home screen or as a program line, selecting or unselecting the functions (p. 3-19, `Yvars_TryExecute`).
 
 **ON tab** (enable equations):
 ```
