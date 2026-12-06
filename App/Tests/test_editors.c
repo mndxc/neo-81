@@ -169,6 +169,20 @@ static void test_insert(void)
         (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", "1423"});
 }
 
+/* An insert ends with INS again or a cursor-movement key (p. 1-13, step 4):
+ * after RIGHT the 9 types over the 3. */
+static void test_an_arrow_ends_the_insert(void)
+{
+    run("1 2 3 LEFT LEFT INS 4 RIGHT 9",
+        (const char *const[EDITORS]){"1429", "1429", "1429", "1429", "1429", "1429", "1429", "1429"});
+    run("1 2 3 LEFT LEFT INS 4 INS 9",
+        (const char *const[EDITORS]){"1493", "1493", "1493", "1493", "1493", "1493", "1493", "1493"});
+    open_yeq();
+    UiTest_Press("INS DOWN");
+    TEST_ASSERT_FALSE(Calc_GetInsertMode());
+    UiTest_Press("UP");   /* Y= keeps its row: back to Y1 for the other tests */
+}
+
 /* DEL deletes the character at the cursor (p. 1-12, 1-13: "position the
  * cursor on the character ... you want to delete"). After the last
  * character there is none, so DEL does nothing. */
@@ -358,6 +372,7 @@ int main(void)
     RUN_TEST(test_typing);
     RUN_TEST(test_typing_over);
     RUN_TEST(test_insert);
+    RUN_TEST(test_an_arrow_ends_the_insert);
     RUN_TEST(test_delete);
     RUN_TEST(test_functions_are_one_symbol);
     RUN_TEST(test_typing_a_function_over);

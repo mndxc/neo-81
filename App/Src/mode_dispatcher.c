@@ -445,6 +445,9 @@ void Dispatch_Token(Token_t t)
     /* [2nd][UP]/[DOWN] work on every screen (guidebook p. 1-5); any other
      * key also hides the brightness level, then routes as usual. */
     if (Brightness_HandleKey(t)) return;
+    /* An insert ends with INS again or a cursor-movement key (p. 1-13), in
+     * every editor: before the key, so its screen draws the overwrite cursor. */
+    if (t == TOKEN_LEFT || t == TOKEN_RIGHT || t == TOKEN_UP || t == TOKEN_DOWN) Calc_SetInsertMode(false);
     route_token(t);
     /* Any key that draws the graph (GRAPH, TRACE, ZOOM, DRAW, panning...) may
      * have hit an error that stops graphing (p. 1-26): shown here, once the
