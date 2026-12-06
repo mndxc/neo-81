@@ -30,12 +30,9 @@
  * Shared state (definitions)
  *---------------------------------------------------------------------------*/
 
-/** Row 2 starts at 1 = Degree to match angle_degrees=true default. */
-static ModeScreenState_t s_mode = {
-    .row_selected = 0,
-    .cursor       = {0, 0, 1, 0, 0, 0, 0, 0},
-    .committed    = {0, 0, 1, 0, 0, 0, 0, 0},
-};
+/** Every row starts at its first option, the defaults (p. 1-28) that the
+ *  calculator state also starts with: Normal, Float, Radian, Function... */
+static ModeScreenState_t s_mode = {0};
 
 void UiMode_GetCommittedArray(uint8_t *out, uint8_t count)
 {

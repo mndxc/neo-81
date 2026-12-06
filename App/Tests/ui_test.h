@@ -16,6 +16,11 @@
 /** A fresh calculator: boots the UI on first use, then QUIT, RESET all memory, CLEAR. */
 void UiTest_Start(void);
 
+/** Boots the UI on first use and nothing more: the calculator as it starts
+ *  with no saved data (each suite is its own process, so the first call is a
+ *  true first boot). UiTest_Start() then RESETs as usual. */
+void UiTest_Boot(void);
+
 /** Press space-separated keys by name (key_names.h): "2nd x^2 1 6 ENTER". */
 void UiTest_Press(const char *keys);
 

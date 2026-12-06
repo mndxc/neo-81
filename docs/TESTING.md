@@ -35,6 +35,7 @@ infinite loop is a failure, not a hung CI job.
 | `brightness` | `[2nd][UP]`/`[2nd][DOWN]`: the level, its limits, the upper-right digit, every screen, saved and RESET |
 | `power_off` | `[2nd][OFF]` and APD: saved first, APD leaves the mode as it was, `[2nd][OFF]` goes Home, ON alone doesn't turn off |
 | `normal_mode`, `mode_topology` | Home-screen key handling, stores key by key; every mode has exactly one route |
+| `first_boot` | The calculator as it starts with no saved data, without the RESET every other suite begins with (`UiTest_Boot`): the MODE screen shows the defaults in use |
 | `menu_state`, `ui_menu_screen` | Menu navigation, and what the menu draws (rows, scroll arrows) |
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
 | `persist_roundtrip` | Saved data: CRC-32, every single-bit corruption detected, every save cut off by power loss rejected; the whole calculator's state through a save and a power cycle; RESET's defaults |

@@ -66,13 +66,18 @@ void UiTest_Repeat(void)
     after_key();
 }
 
-void UiTest_Start(void)
+void UiTest_Boot(void)
 {
     static bool booted;
     if (!booted) {
         boot();
         booted = true;
     }
+}
+
+void UiTest_Start(void)
+{
+    UiTest_Boot();
     UiTest_Press("2nd CLEAR 2nd + 2 CLEAR");   /* QUIT, RESET → 2:Reset, CLEAR */
 }
 
