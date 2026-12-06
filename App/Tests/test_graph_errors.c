@@ -155,7 +155,7 @@ static void test_dispgraph_stops_the_program(void)
     GraphProbe_SetY(0, "2+*X");
     Prgm_ClearSlot(0);
     Prgm_SetName(0, "G");
-    Prgm_SetBody(0, "DispGraph\n1->A");
+    Prgm_SetBody(0, "DispGraph\n1→A");
     CalcState_Get()->vars['A' - 'A'] = 0.0;
     UiTest_Press("PRGM 1 ENTER");
     assert_error_screen("DispGraph");

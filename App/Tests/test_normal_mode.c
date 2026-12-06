@@ -122,7 +122,7 @@ static void test_digit_key(void)
     reset_state();
     CalcState_Get()->ans = 42.0;
     Input_HandleKey(TOKEN_7);
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "7") == 0, "digit: no ANS prepend on digit");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "7") == 0, "digit: no Ans prepend on digit");
 }
 
 /* -------------------------------------------------------------------------
@@ -141,15 +141,15 @@ static void test_arithmetic_op(void)
     reset_state();
     CalcState_Get()->ans = 5.0;
     Input_HandleKey(TOKEN_ADD);
-    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "arith: ADD on empty prepends ANS");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '+', "arith: ADD inserts '+' after ANS");
+    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "Ans", 3) == 0, "arith: ADD on empty prepends Ans");
+    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '+', "arith: ADD inserts '+' after Ans");
 
     /* 2. SUB on empty expression prepends ANS */
     reset_state();
     CalcState_Get()->ans = 3.0;
     Input_HandleKey(TOKEN_SUB);
-    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "arith: SUB on empty prepends ANS");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '-', "arith: SUB inserts '-' after ANS");
+    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "Ans", 3) == 0, "arith: SUB on empty prepends Ans");
+    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '-', "arith: SUB inserts '-' after Ans");
 
     /* 3. ADD on non-empty expression appends without prepending ANS */
     reset_state();
@@ -160,7 +160,7 @@ static void test_arithmetic_op(void)
     /* 4. MULT on empty prepends ANS */
     reset_state();
     Input_HandleKey(TOKEN_MULT);
-    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "ANS", 3) == 0, "arith: MULT prepends ANS");
+    TEST_ASSERT_TRUE_MESSAGE(strncmp(ExprEditor_GetBuf(), "Ans", 3) == 0, "arith: MULT prepends Ans");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '*', "arith: MULT inserts '*'");
 
     /* 5. DIV on empty prepends ANS */
@@ -173,23 +173,23 @@ static void test_arithmetic_op(void)
     Input_HandleKey(TOKEN_POWER);
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[3] == '^', "arith: POWER inserts '^'");
 
-    /* 7. SQUARE inserts "^2" */
+    /* 7. SQUARE inserts ² */
     reset_state();
     load_expr("X");
     Input_HandleKey(TOKEN_SQUARE);
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "X^2") == 0, "arith: SQUARE appends '^2'");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "X" CALC_SYM_SQUARE) == 0, "arith: SQUARE appends ²");
 
-    /* 8. X_INV inserts "^-1" */
+    /* 8. X_INV inserts ⁻¹ */
     reset_state();
     load_expr("X");
     Input_HandleKey(TOKEN_X_INV);
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "X^-1") == 0, "arith: X_INV appends '^-1'");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "X" CALC_SYM_INV) == 0, "arith: X_INV appends ⁻¹");
 
     /* 9. L_PAR inserts '(' — no ANS prepend */
     reset_state();
     Input_HandleKey(TOKEN_L_PAR);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '(' && strncmp(ExprEditor_GetBuf(), "ANS", 3) != 0,
-                             "arith: L_PAR no ANS prepend");
+    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '(' && strncmp(ExprEditor_GetBuf(), "Ans", 3) != 0,
+                             "arith: L_PAR no Ans prepend");
 
     /* 10. R_PAR inserts ')' — no ANS prepend */
     reset_state();
@@ -200,8 +200,8 @@ static void test_arithmetic_op(void)
     /* 11. NEG inserts '-' without ANS prepend */
     reset_state();
     Input_HandleKey(TOKEN_NEG);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '-' && strncmp(ExprEditor_GetBuf(), "ANS", 3) != 0,
-                             "arith: NEG inserts '-' without ANS");
+    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '-' && strncmp(ExprEditor_GetBuf(), "Ans", 3) != 0,
+                             "arith: NEG inserts '-' without Ans");
 
     /* 12. Cursor advances correctly after operator insert */
     reset_state();
@@ -233,8 +233,8 @@ static void test_function_insert(void)
         {TOKEN_LOG, "log "},
         {TOKEN_ABS, "abs "},
         {TOKEN_E_X, "e^"},
-        {TOKEN_TEN_X, "10^"},
-        {TOKEN_ANS, "ANS"},
+        {TOKEN_TEN_X, CALC_SYM_TEN "^"},
+        {TOKEN_ANS, "Ans"},
         {TOKEN_SQRT, "\xE2\x88\x9A"},
         {TOKEN_ASIN, "sin\xEE\x80\x81 "},
     };
@@ -245,10 +245,10 @@ static void test_function_insert(void)
         TEST_ASSERT_EQUAL_INT(ExprEditor_GetLen(), ExprEditor_GetCursor());
     }
 
-    /* 11. EE inserts "*10^" */
+    /* 11. EE inserts its E */
     reset_state();
     Input_HandleKey(TOKEN_EE);
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "*10^") == 0, "func: TOKEN_EE → \"*10^\"");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), CALC_SYM_EE) == 0, "func: TOKEN_EE → E");
 
     /* 12. PI inserts the UTF-8 π character (2 bytes) */
     reset_state();
@@ -435,12 +435,12 @@ static void test_sto_key(void)
     reset_state();
     load_expr("42");
     Input_HandleKey(TOKEN_STO);
-    TEST_ASSERT_EQUAL_STRING("42->", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_STRING("42→", ExprEditor_GetBuf());
     TEST_ASSERT_EQUAL_INT(MODE_ALPHA, Calc_GetMode());
 
     reset_state();
     Input_HandleKey(TOKEN_STO);
-    TEST_ASSERT_EQUAL_STRING("ANS->", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_STRING("Ans→", ExprEditor_GetBuf());
 }
 
 /* -------------------------------------------------------------------------
@@ -569,12 +569,12 @@ static void test_expr_building(void)
     Input_HandleKey(TOKEN_ADD);   /* empty expr → ANS prepended */
     Input_HandleKey(TOKEN_5);
     Input_HandleKey(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 15.0), "build: ANS+5=15 (ANS=10)");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 15.0), "build: Ans+5=15 (Ans=10)");
 
     /* 4. STO, a letter and ENTER store the value (keys, as on the calculator) */
     reset_state();
     UiTest_Press("8 STO MATH ENTER");                     /* 8->A */
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars[0], 8.0), "build: 8->A stores 8");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->vars[0], 8.0), "build: 8→A stores 8");
 
     /* 5. ENTRY immediately after an ENTER recalls correctly */
     reset_state();
@@ -696,7 +696,7 @@ static void test_sto_matrix_yvars(void)
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
     TEST_ASSERT_EQUAL_STRING("2", UiTest_LastResult());
     UiTest_Press("2nd ENTER");
-    TEST_ASSERT_EQUAL_STRING("2->A", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_STRING("2→A", ExprEditor_GetBuf());
 
     /* One element: [A](1,2) */
     reset_state();
@@ -728,6 +728,17 @@ static void test_sto_matrix_yvars(void)
     UiTest_Press("1 + 1 STO 2nd VARS");
     TEST_ASSERT_EQUAL_INT(MODE_YVARS_MENU, UiTest_Mode());
     TEST_ASSERT_EQUAL_INT(0, ExprEditor_GetLen());
+}
+
+/* VARS types a value; one in E notation keeps its E, not the variable E. */
+static void test_vars_value_in_e_notation(void)
+{
+    reset_state();
+    UiTest_Press("RANGE CLEAR . 0 0 0 0 1 ENTER 2nd CLEAR");   /* Xmin .00001: 1E-5 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 1e-5, Graph_GetState()->x_min);
+    CalcState_Get()->vars['E' - 'A'] = 5.0;
+    UiTest_Press("VARS RIGHT RIGHT RIGHT RIGHT ENTER ENTER");   /* RNG: Xmin */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 1e-5, CalcState_Get()->ans);
 }
 
 /* -------------------------------------------------------------------------
@@ -816,7 +827,7 @@ static void test_program_errors(void)
 {
     /* An error stops the program on the ERROR screen; 1 (Goto) opens the editor */
     reset_state();
-    run_program_1("1->A\n(+)\n2->B");
+    run_program_1("1→A\n(+)\n2→B");
     TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
     TEST_ASSERT_TRUE(NEAR(CalcState_Get()->vars['B' - 'A'], 0.0));
     UiTest_Press("1");
@@ -824,7 +835,7 @@ static void test_program_errors(void)
 
     /* ON at Pause: ERROR 13; 2 (Quit) goes to the home screen */
     reset_state();
-    run_program_1("Pause\n1->A");
+    run_program_1("Pause\n1→A");
     TEST_ASSERT_EQUAL_INT(MODE_PRGM_RUNNING, UiTest_Mode());
     UiTest_Press("ON");
     TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
@@ -834,7 +845,7 @@ static void test_program_errors(void)
 
     /* CLEAR is not a break: the program goes on after ENTER */
     reset_state();
-    run_program_1("Pause\n1->A");
+    run_program_1("Pause\n1→A");
     UiTest_Press("CLEAR");
     TEST_ASSERT_EQUAL_INT(MODE_PRGM_RUNNING, UiTest_Mode());
     UiTest_Press("ENTER");
@@ -843,7 +854,7 @@ static void test_program_errors(void)
 
     /* A bad entry at Input stops the program on the ERROR screen */
     reset_state();
-    run_program_1("Input A\n1->B");
+    run_program_1("Input A\n1→B");
     UiTest_Press("( + ENTER");
     TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
     UiTest_Press("2");
@@ -930,7 +941,7 @@ static void test_last_entry_keys(void)
     UiTest_Press("CLEAR");
     TEST_ASSERT_EQUAL_STRING("", UiTest_LastResult());
     UiTest_Press("2nd ENTER");
-    TEST_ASSERT_EQUAL_STRING("ANS*3", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_STRING("Ans*3", ExprEditor_GetBuf());
 }
 
 /* -------------------------------------------------------------------------
@@ -1023,5 +1034,6 @@ int main(void)
     RUN_TEST(test_home_screen_shows_earlier_entries);
     RUN_TEST(test_mode_screen_columns);
     RUN_TEST(test_program_errors);
+    RUN_TEST(test_vars_value_in_e_notation);
     return UNITY_END();
 }

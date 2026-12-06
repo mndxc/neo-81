@@ -63,7 +63,7 @@ IS>(I,5)
 Disp "NOT DONE"   ← skipped once I exceeds 5
 ```
 
-Equivalent to: `I+1->I : If I>val : (skip next line)`.
+Equivalent to: `I+1→I : If I>val : (skip next line)`.
 
 ### `DS<(<var>,<val>)`
 
@@ -82,7 +82,7 @@ Useful for displaying a value before continuing.
 
 ```
 Disp "RESULT="
-Disp ANS
+Disp Ans
 Pause
 ClrHome
 ```
@@ -126,11 +126,11 @@ Displays a value in the history area.
 
 - **String literal** — `Disp "text"` — displays the string between the quotes.
 - **Expression** — `Disp <expr>` — evaluates the expression and displays the formatted
-  result. The result is also stored in ANS.
+  result. The result is also stored in Ans.
 
 ```
 Disp "HELLO"
-Disp 2+2          ← displays 4, ANS=4
+Disp 2+2          ← displays 4, Ans=4
 Disp A*B
 ```
 
@@ -160,8 +160,8 @@ Renders the current graph equations and switches the display to the full-screen 
 canvas. Execution continues on the next line immediately (non-blocking).
 
 ```
-1->Xmin
-10->Xmax
+1→Xmin
+10→Xmax
 DispGraph
 Pause
 DispHome
@@ -257,18 +257,18 @@ Sets Polar (R/θ) coordinate display at the graph cursor and in TRACE readout.
 
 ## Assignment
 
-### `<expr>-><var>`
+### `<expr>→<var>`
 
-Evaluates `<expr>` and stores the result, then updates ANS. The destination is
+Evaluates `<expr>` and stores the result, then updates Ans. The destination is
 a variable (A–Z, θ), a matrix (`[A]`), a matrix element (`[A](r,c)`) or a
 statistics data point (`{x}(n)`, `{y}(n)`): the same `calc_store.c` code as on the
-home screen. The `->` arrow is entered via the **STO→** key.
+home screen. The `→` arrow is entered via the **STO→** key.
 
 ```
-5->A
-A*2->B
-sin 45->X
-I*J->[A](I,J)
+5→A
+A*2→B
+sin 45→X
+I*J→[A](I,J)
 ```
 
 ---
@@ -276,12 +276,12 @@ I*J->[A](I,J)
 ## General Expression Lines
 
 Any line that does not match a keyword is treated as an expression. It is evaluated using
-the same engine as the main calculator. The result is stored in ANS but is **not** displayed
-unless followed by `Disp ANS`. An error stops the program (below).
+the same engine as the main calculator. The result is stored in Ans but is **not** displayed
+unless followed by `Disp Ans`. An error stops the program (below).
 
 ```
-A+B*C           ← result stored in ANS, not shown
-Disp ANS        ← show it
+A+B*C           ← result stored in Ans, not shown
+Disp Ans        ← show it
 ```
 
 ---

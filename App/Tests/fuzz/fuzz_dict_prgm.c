@@ -2,7 +2,7 @@
 #include <stddef.h>
 
 const char *const k_fuzz_seeds[] = {
-    "1->A\nA+1->A\nDisp A",
+    "1→A\nA+1→A\nDisp A",
     "Lbl 1\nIS>(A,5)\nDisp A\nEnd",
     "If A=0\nStop\nDisp 7",
     "prgm1",
@@ -19,7 +19,7 @@ const char *const k_fuzz_dict[] = {
     "5",
     "A",
     "B",
-    "->",
+    "→",
     "+",
     "*",
     "=",

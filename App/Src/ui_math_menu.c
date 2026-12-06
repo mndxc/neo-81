@@ -7,6 +7,7 @@
 
 #include "ui_math_menu.h"
 #include "ui_menu_screen.h"
+#include "calc_engine.h"   /* CALC_SYM_* */
 #include <stdio.h>
 #include "ui_shared.h"
 #include "calculator_core.h"
@@ -45,10 +46,10 @@ static const int         math_tab_x[MATH_TAB_COUNT]          = {4, 80, 140, 205}
 static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
     {
         /* MATH tab */
-        {"R>P(", "R>P("},
-        {"P>R(", "P>R("},
-        {"\xC2\xB3", "^3"},       /* ³  U+00B3  — display only; engine reads ^3 */
-        {"\xC2\xB3\xE2\x88\x9A(", "\xC2\xB3\xE2\x88\x9A("},   /* ³√( cube root */
+        {CALC_SYM_R_TO_P "(", CALC_SYM_R_TO_P "("},
+        {CALC_SYM_P_TO_R "(", CALC_SYM_P_TO_R "("},
+        {CALC_SYM_CUBE, CALC_SYM_CUBE},
+        {"\xC2\xB3\xE2\x88\x9A(", CALC_SYM_CBRT "("},   /* ³√( cube root */
         {"!", "!"},
         {"deg", "\xC2\xB0"},
         {"rad", "r"},
@@ -70,9 +71,9 @@ static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
         {"sinh", "sinh "},    /* prefix functions: no '(' (guidebook p. 2-7) */
         {"cosh", "cosh "},
         {"tanh", "tanh "},
-        {"sinh\xEE\x80\x81", "asinh "},   /* sinh⁻¹ — display; engine reads asinh */
-        {"cosh\xEE\x80\x81", "acosh "},
-        {"tanh\xEE\x80\x81", "atanh "},
+        {"sinh" CALC_SYM_INV, "sinh" CALC_SYM_INV " "},   /* sinh⁻¹ */
+        {"cosh" CALC_SYM_INV, "cosh" CALC_SYM_INV " "},
+        {"tanh" CALC_SYM_INV, "tanh" CALC_SYM_INV " "},
         {NULL, NULL},
         {NULL, NULL},
     },

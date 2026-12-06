@@ -1,6 +1,7 @@
 /* Seeds and dictionary for fuzz_calc. The first byte of each input picks
  * the modes (bit 0: ANS is the matrix [A]; bit 1: Degree). */
 #include <stddef.h>
+#include "calc_engine.h"   /* CALC_SYM_* */
 
 const char *const k_fuzz_seeds[] = {
     "\0"
@@ -19,7 +20,7 @@ const char *const k_fuzz_seeds[] = {
     "\0"
     "round(-23.45,1)",
     "\0"
-    "R>P(3,4)",
+    "R▶P(3,4)",
     "\0"
     "5 nCr 2",
     "\0"
@@ -27,17 +28,17 @@ const char *const k_fuzz_seeds[] = {
     "\0"
     "10^99*10",
     "\0"
-    "1E-99/1E10",
+    "1" CALC_SYM_EE "-99/1" CALC_SYM_EE "10",
     "\0"
     "((((((((((1",
     "\0"
-    "2+3->A",
+    "2+3→A",
     "\0"
-    "7->[B](2,3)",
+    "7→[B](2,3)",
     "\0"
-    "[A]->[C]",
+    "[A]→[C]",
     "\1"
-    "ANS*2->[A]",
+    "Ans*2→[A]",
     NULL,
 };
 
@@ -71,15 +72,16 @@ const char *const k_fuzz_dict[] = {
     "ln ",
     "abs ",
     "\xE2\x88\x9A",
-    "\xC2\xB3\xE2\x88\x9A",
+    CALC_SYM_CBRT,
     "e^",
-    "10^",
-    "^2",
-    "^-1",
-    "*10^",
+    CALC_SYM_TEN "^",
+    CALC_SYM_SQUARE,
+    CALC_SYM_CUBE,
+    CALC_SYM_INV,
+    CALC_SYM_EE,
     "\xCF\x80",
     "\xCE\xB8",
-    "ANS",
+    "Ans",
     "X",
     "T",
     "A",
@@ -100,8 +102,8 @@ const char *const k_fuzz_dict[] = {
     "int ",
     "sinh ",
     "asinh ",
-    "R>P(",
-    "P>R(",
+    "R▶P(",
+    "P▶R(",
     "{x}(",
     "{y}(",
     " nPr ",
@@ -109,14 +111,14 @@ const char *const k_fuzz_dict[] = {
     "rand",
     "Y\xE2\x82\x81",
     "Y\xE2\x82\x84",
-    "1E99",
-    "1E-99",
+    "1" CALC_SYM_EE "99",
+    "1" CALC_SYM_EE "-99",
     "99999999999",
-    "->",
-    "->A",
-    "->\xCE\xB8",
-    "->[A]",
-    "->[B](",
-    "->{x}(",
+    "→",
+    "→A",
+    "→\xCE\xB8",
+    "→[A]",
+    "→[B](",
+    "→{x}(",
     NULL,
 };

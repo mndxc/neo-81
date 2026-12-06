@@ -71,7 +71,7 @@ graph TD
     subgraph "Application Core (Host-Testable)"
         CE["calc_engine.c + calc_parse / calc_eval / calc_matrix / calc_format (Math Engine, stateless)"]
         CST["calc_state.c (the CalcContext_t: variables, matrices, ANS, MODE)"]
-        STO["calc_store.c (STO: value->dest, home screen and programs)"]
+        STO["calc_store.c (STO: value→dest, home screen and programs)"]
         CS["calc_stat.c (Statistical Math)"]
         CH["calc_history.c (History Ring Buffer)"]
         EU["line_edit.c + key_text.c (the one line editor: typing, INS, DEL, cursor)"]
@@ -109,7 +109,7 @@ graph TD
 
 **The core is a build boundary.** The host build compiles the core (`calc_*.c`, `expr_*.c`, `menu_state.c`, `crc32.c`, `key_text.c`, `prgm_exec.c`) as the `neo81_core` library with no LVGL on its include path, so a core file that reaches for the UI fails to compile; it may call the platform interface (`platform.h`), and each executable links one platform. The program executor reaches the UI only through its `PrgmOutput_t` callbacks (the screen, the UI mode through `running`, the MODE graph rows through `graph_mode`), keeps its own running flag for the ON interrupt (`Prgm_IsRunning`) and its own copy of the running program's lines; its tests link the core alone. The UI layer is tested on the host too: `App/Tests/ui_test.h` links every portable module with the real LVGL on a headless display ([TESTING.md](TESTING.md#the-whole-calculator-on-the-host)).
 
-**One line editor.** Every screen that edits text (Home, Y=, parametric Y=, RANGE, ZOOM FACTORS, matrix cells, the program editor and the program name) types through `line_edit.c`, part of the core. A `LineEdit_t` is a view over the screen's own storage (an equation, a cell, a program line), so the text stays where it was; `LineEdit_HandleKey` does typing, INS, DEL, CLEAR and LEFT/RIGHT, and its options say what X|T types and whether only a number or a name is accepted. The screens call it through `Calc_EditKey` (the calculator's one insert mode) and keep only their own keys: rows, ENTER, the = sign, and an after-edit hook, run when the result is `LE_EDITED`. Which groups of characters are one symbol (`sin`, `Disp`, `Y₁`) is `k_tokens[]` in `key_text.c`. `test_editors` gives every editor the same keys. STAT data is the one editor left on its own code (ROADMAP §4).
+**One line editor.** Every screen that edits text (Home, Y=, parametric Y=, RANGE, ZOOM FACTORS, matrix cells, the program editor and the program name) types through `line_edit.c`, part of the core. A `LineEdit_t` is a view over the screen's own storage (an equation, a cell, a program line), so the text stays where it was; `LineEdit_HandleKey` does typing, INS, DEL, CLEAR and LEFT/RIGHT, and its options say what X|T types and whether only a number or a name is accepted. The screens call it through `Calc_EditKey` (the calculator's one insert mode) and keep only their own keys: rows, ENTER, the = sign, and an after-edit hook, run when the result is `LE_EDITED`. Which groups of characters are one symbol (`sin`, `Disp`, `Y₁`, `Ans`) is `k_tokens[]` in `key_text.c`; each is written so no sequence of single keys types it (`CALC_SYM_*` in `calc_engine.h`: `²`, `⁻¹`, `→`, `R▶P`, and private-use characters for EE, 10^ and ³√). `test_editors` gives every editor the same keys. STAT data is the one editor left on its own code (ROADMAP §4).
 
 ---
 

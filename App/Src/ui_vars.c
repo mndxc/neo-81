@@ -208,6 +208,7 @@ static void vars_do_insert(uint8_t tab, uint8_t item)
 {
     char buf[64];
     vars_format_value(tab, item, buf, sizeof(buf));
+    Calc_NumberTextToExpr(buf, sizeof(buf));
     Platform_LvglLock();
     lv_obj_add_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();

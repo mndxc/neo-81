@@ -1,8 +1,8 @@
 /**
  * @file    calc_store.h
- * @brief   Store instructions, "value->dest": the TI-81's STO▸ (guidebook p. 1-20).
+ * @brief   Store instructions, "value→dest": the TI-81's STO▸ (guidebook p. 1-20).
  *
- * The home screen and programs run a store the same way: STO puts "->" into
+ * The home screen and programs run a store the same way: STO puts → into
  * the expression, the destination follows, and evaluating the whole line
  * stores the value. Destinations:
  *
@@ -22,7 +22,7 @@
 
 #include "calc_engine.h"
 
-#define CALC_STORE_ARROW "->"
+#define CALC_STORE_ARROW "\xE2\x86\x92"   /* → */
 
 /** Where the store arrow starts in @p text (the last one), or NULL if @p text is not a store. */
 const char *CalcStore_Find(const char *text);

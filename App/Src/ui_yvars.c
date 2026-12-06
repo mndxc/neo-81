@@ -23,6 +23,7 @@
 #include "graph.h"
 #include "ui_palette.h"
 #include <stdio.h>
+#include "calc_store.h"   /* CALC_STORE_ARROW */
 #include <string.h>
 #include "app_common.h"
 
@@ -124,7 +125,7 @@ static void yvars_do_y_insert(uint8_t idx)
         eq_buf[63] = '\0';
 
         char expr_hist[MAX_EXPR_LEN + 12];
-        snprintf(expr_hist, sizeof(expr_hist), "\"%s\"->%s", s_sto_expr, ynames[idx]);
+        snprintf(expr_hist, sizeof(expr_hist), "\"%s\"" CALC_STORE_ARROW "%s", s_sto_expr, ynames[idx]);
         CalcHistory_Commit(expr_hist, "Done", false, 0, 0, 0);
         CalcHistory_ResetRecallOffset();
 

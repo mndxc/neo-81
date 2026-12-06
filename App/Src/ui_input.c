@@ -63,7 +63,7 @@ static void handle_clear_key(void)
     Ui_UpdateCalculatorDisplay();
 }
 
-/* STO copies the arrow into the expression ("ANS->" on a blank line) and
+/* STO copies the arrow into the expression ("Ans→" on a blank line) and
  * sets the keyboard for a letter, the variable's name (guidebook p. 1-20). */
 static void handle_sto_key(void)
 {
@@ -83,7 +83,7 @@ static void handle_yvars_key(void)
 {
     const char *buf   = ExprEditor_GetBuf();
     const char *arrow = CalcStore_Find(buf);
-    if (arrow != NULL && arrow[2] == '\0' && arrow > buf) {
+    if (arrow != NULL && arrow[strlen(CALC_STORE_ARROW)] == '\0' && arrow > buf) {
         char text[MAX_EXPR_LEN];
         snprintf(text, sizeof(text), "%.*s", (int)(arrow - buf), buf);
         ExprEditor_Clear();

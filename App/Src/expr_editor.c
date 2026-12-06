@@ -13,6 +13,7 @@
 #include "expr_util.h"
 #include "expr_editor.h"
 #include "line_edit.h"
+#include "calc_engine.h"   /* CALC_SYM_ANS */
 #include "calculator_core.h"   /* Calc_EditKey */
 #include <string.h>
 
@@ -110,7 +111,7 @@ void ExprEditor_Right(void)
 
 void ExprEditor_PrependAns(void)
 {
-    if (expr.len == 0) LineEdit_Insert(&expr, "ANS");
+    if (expr.len == 0) LineEdit_Insert(&expr, CALC_SYM_ANS);
 }
 
 void ExprEditor_Reset(void)

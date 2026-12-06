@@ -1,6 +1,6 @@
 /**
  * @file    calc_store.c
- * @brief   Store instructions, "value->dest" (see calc_store.h).
+ * @brief   Store instructions, "value→dest" (see calc_store.h).
  */
 
 #include <math.h>
@@ -31,7 +31,7 @@ static CalcResult_t error_at(CalcError_t error, size_t offset)
 const char *CalcStore_Find(const char *text)
 {
     const char *last = NULL;
-    for (const char *p = text; (p = strstr(p, CALC_STORE_ARROW)) != NULL; p += 2)
+    for (const char *p = text; (p = strstr(p, CALC_STORE_ARROW)) != NULL; p += strlen(CALC_STORE_ARROW))
         last = p;
     return last;
 }
@@ -114,9 +114,9 @@ CalcResult_t CalcStore_Execute(CalcContext_t *ctx, const char *text)
     const char *arrow = CalcStore_Find(text);
     if (arrow == NULL) return Calc_Evaluate(ctx, text);
 
-    size_t dest_at = (size_t)(arrow - text) + 2;
+    size_t dest_at = (size_t)(arrow - text) + strlen(CALC_STORE_ARROW);
     Dest_t dest;
-    if (arrow == text || !parse_dest(arrow + 2, &dest))
+    if (arrow == text || !parse_dest(text + dest_at, &dest))
         return error_at(CALC_ERR_SYNTAX, (arrow == text) ? 0 : dest_at);
 
     char value_text[MAX_EXPR_LEN];

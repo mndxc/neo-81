@@ -29,49 +29,64 @@ static CalcError_t emit(TokenList_t *out, const char **p, size_t len,
     return CALC_OK;
 }
 
-/* Handle the '-' after '^' special case: fold the sign into a negative number
- * literal so shunting-yard never tries to pop '^' before its right operand is
- * ready.  e.g. 2^-3 → tokens [2, ^, -3] rather than [2, ^, NEG, 3].
- * Returns CALC_OK with *matched==true if it consumed the token, false otherwise. */
-static CalcError_t try_parse_neg_after_pow(const char **p, TokenList_t *out, bool *matched)
+/* Bytes in the number literal at s (0 if none), its value in *val: digits
+ * with at most one '.', then optionally the E of [EE], a '-' and the
+ * exponent's digits (guidebook p. 1-17). "E3" alone is 1E3. Only these
+ * characters: a letter E is the variable E, and "0X" is 0 times X. */
+static size_t scan_number(const char *s, double *val)
 {
-    *matched = false;
-    if (**p != '-') return CALC_OK;
-    if (out->count == 0) return CALC_OK;
-    if (out->tokens[out->count - 1].type != MATH_OP_POW) return CALC_OK;
-    if (!isdigit((unsigned char)(*p)[1]) && (*p)[1] != '.') return CALC_OK;
-
-    char  *end;
-    double val = strtod(*p, &end);
-    if (end == *p) return CALC_ERR_SYNTAX;
-    return emit(out, p, (size_t)(end - *p), MATH_NUMBER, val, matched);
+    size_t i = 0, digits = 0;
+    bool   dot = false;
+    for (; isdigit((unsigned char)s[i]) || (s[i] == '.' && !dot); i++) {
+        dot |= s[i] == '.';
+        digits += s[i] != '.';
+    }
+    if (digits == 0 && i != 0) return 0;   /* a lone '.' */
+    size_t mant = i, exp_at = 0, exp_len = 0;
+    size_t ee   = strlen(CALC_SYM_EE);
+    if (strncmp(s + i, CALC_SYM_EE, ee) == 0) {
+        exp_at   = i + ee;
+        size_t d = exp_at + (s[exp_at] == '-');
+        size_t k = d;
+        while (isdigit((unsigned char)s[k]))
+            k++;
+        if (k == d) return 0;   /* no exponent: not a number */
+        exp_len = k - exp_at;
+        i       = k;
+    } else if (digits == 0) {
+        return 0;
+    }
+    char text[CALC_EXPR_MAX_LEN];
+    if (mant + exp_len + 3 > sizeof(text)) return 0;   /* "1" for "E3", 'e', NUL */
+    size_t n = 0;
+    if (digits == 0) text[n++] = '1';   /* "E3" is 1E3 */
+    memcpy(text + n, s, mant);
+    n += mant;
+    if (exp_len) {
+        text[n++] = 'e';
+        memcpy(text + n, s + exp_at, exp_len);
+        n += exp_len;
+    }
+    text[n] = '\0';
+    *val    = strtod(text, NULL);
+    return i;
 }
 
-/* Parse a standard numeric literal (digit or leading '.') at *p using strtof.
- * Returns CALC_OK with *matched==true if a number was consumed, false otherwise. */
-static CalcError_t try_parse_standard_number(const char **p, TokenList_t *out, bool *matched)
-{
-    *matched = false;
-    if (!isdigit((unsigned char)**p) && **p != '.') return CALC_OK;
-
-    char  *end;
-    double val = strtod(*p, &end);
-    if (end == *p) return CALC_ERR_SYNTAX;
-    return emit(out, p, (size_t)(end - *p), MATH_NUMBER, val, matched);
-}
-
-/* Try to tokenize a numeric literal at *p.
- * Handles plain numbers (digit or '.') and the '-' after '^' special case.
- * Returns CALC_OK with *matched==true on success, CALC_OK with *matched==false
- * if *p is not a number, or an error code on overflow/syntax. */
+/* A number literal at *p: the 10 of [10^x], plain, or after '^' with its sign folded in, so
+ * shunting-yard never tries to pop '^' before its right operand is ready
+ * (2^-3 → tokens [2, ^, -3] rather than [2, ^, NEG, 3]). *matched is false
+ * if *p is not a number. */
 static CalcError_t try_tokenize_number(const char **p, TokenList_t *out, bool *matched)
 {
-    CalcError_t err;
-
-    err = try_parse_neg_after_pow(p, out, matched);
-    if (err != CALC_OK || *matched) return err;
-
-    return try_parse_standard_number(p, out, matched);
+    *matched = false;
+    if (strncmp(*p, CALC_SYM_TEN, strlen(CALC_SYM_TEN)) == 0)
+        return emit(out, p, strlen(CALC_SYM_TEN), MATH_NUMBER, 10.0, matched);
+    bool neg = **p == '-' && out->count > 0 &&
+               out->tokens[out->count - 1].type == MATH_OP_POW;
+    double val;
+    size_t n = scan_number(*p + neg, &val);
+    if (n == 0) return CALC_OK;
+    return emit(out, p, n + neg, MATH_NUMBER, neg ? -val : val, matched);
 }
 
 /* The first ',' or ')' at nesting depth 0 from @p s (or its end); counts the
@@ -152,11 +167,14 @@ static const struct {
     const char     *name;
     MathTokenType_t type;
 } k_functions[] = {
-    {"R>P", MATH_FUNC_R_TO_P},
-    {"P>R", MATH_FUNC_P_TO_R},
-    {"sin\xEE\x80\x81", MATH_FUNC_ASIN},  /* sin⁻¹ (2nd SIN); ⁻¹ is U+E001 */
-    {"cos\xEE\x80\x81", MATH_FUNC_ACOS},
-    {"tan\xEE\x80\x81", MATH_FUNC_ATAN},
+    {CALC_SYM_R_TO_P, MATH_FUNC_R_TO_P},
+    {CALC_SYM_P_TO_R, MATH_FUNC_P_TO_R},
+    {"sin" CALC_SYM_INV, MATH_FUNC_ASIN},  /* sin⁻¹ (2nd SIN), before sin */
+    {"cos" CALC_SYM_INV, MATH_FUNC_ACOS},
+    {"tan" CALC_SYM_INV, MATH_FUNC_ATAN},
+    {"sinh" CALC_SYM_INV, MATH_FUNC_ASINH},   /* before sinh */
+    {"cosh" CALC_SYM_INV, MATH_FUNC_ACOSH},
+    {"tanh" CALC_SYM_INV, MATH_FUNC_ATANH},
     {"asinh", MATH_FUNC_ASINH},
     {"acosh", MATH_FUNC_ACOSH},
     {"atanh", MATH_FUNC_ATANH},
@@ -172,7 +190,7 @@ static const struct {
     {"ln", MATH_FUNC_LN},
     {"log", MATH_FUNC_LOG},
     {"\xE2\x88\x9A", MATH_FUNC_SQRT},              /* √ */
-    {"\xC2\xB3\xE2\x88\x9A", MATH_FUNC_CBRT},      /* ³√ */
+    {CALC_SYM_CBRT, MATH_FUNC_CBRT},
     {"abs", MATH_FUNC_ABS},
     {"exp", MATH_FUNC_EXP},
     {"round", MATH_FUNC_ROUND},
@@ -195,7 +213,7 @@ static bool at_utf8(const char *p, unsigned char b0, unsigned char b1)
     return (unsigned char)p[0] == b0 && (unsigned char)p[1] == b1;
 }
 
-/* Try to tokenize a name at *p: ANS, X, T, [A]-[C], π, rand, nDeriv(, the
+/* Try to tokenize a name at *p: Ans, X, T, [A]-[C], π, rand, nDeriv(, the
  * named functions, e, the radian mark r, Y₁-Y₄, X₁t-Y₃t, A-Z and θ. The order of the
  * checks matters where one name starts another; each says why it is where
  * it is. *matched is false if *p is not a name. */
@@ -208,7 +226,7 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     const char *s = *p;
     *matched      = false;
 
-    if (strncmp(s, "ANS", 3) == 0)   /* a matrix ANS is slot 3 */
+    if (strncmp(s, CALC_SYM_ANS, 3) == 0)   /* a matrix Ans is slot 3 */
         return ctx->ans_is_matrix ? emit(out, p, 3, MATH_MATRIX_VAL, 3.0, matched)
                                   : emit(out, p, 3, MATH_NUMBER, ctx->ans, matched);
     /* X₁t-Y₃t: "X"/"Y" + U+2081..U+2083 (E2 82 81..83) + "t", before X and Y₁ */
@@ -267,8 +285,18 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
 {
     *matched = false;
 
-    /* Multi-byte UTF-8 operators first: the degree mark ° (p. 2-3) and ≠ ≥ ≤ */
+    /* Multi-byte UTF-8 operators first: the degree mark ° (p. 2-3), x² x³
+     * x⁻¹ and ≠ ≥ ≤ */
     if (at_utf8(*p, 0xC2, 0xB0)) return emit(out, p, 2, MATH_OP_DEGREE, 0.0, matched);
+    static const struct {
+        const char *sym;
+        double      power;
+    } postfix_pow[] = {{CALC_SYM_SQUARE, 2.0}, {CALC_SYM_CUBE, 3.0}, {CALC_SYM_INV, -1.0}};
+    for (size_t i = 0; i < sizeof(postfix_pow) / sizeof(postfix_pow[0]); i++) {
+        size_t n = strlen(postfix_pow[i].sym);
+        if (strncmp(*p, postfix_pow[i].sym, n) == 0)
+            return emit(out, p, n, MATH_OP_POSTFIX_POW, postfix_pow[i].power, matched);
+    }
 
     static const struct {
         const char     *seq;
@@ -394,7 +422,7 @@ static CalcError_t implicit_mul_pass(TokenList_t *list)
         bool cur_is_y       = is_equation_ref(cur);
         bool next_is_y      = is_equation_ref(next);
         bool cur_is_value   = (cur == MATH_NUMBER || cur == MATH_VAR_X ||
-                               cur == MATH_VAR_T || cur_is_y ||
+                               cur == MATH_VAR_T || cur_is_y || cur == MATH_OP_POSTFIX_POW ||
                                cur == MATH_PAREN_RIGHT || cur == MATH_MATRIX_VAL);
         bool next_is_factor = (next == MATH_NUMBER || next == MATH_VAR_X ||
                                next == MATH_VAR_T || next_is_y ||
@@ -518,6 +546,9 @@ static CalcError_t shunting_yard(const TokenList_t *in, TokenList_t *out)
             tt == MATH_OP_FACT || tt == MATH_OP_TRANSPOSE ||
             tt == MATH_OP_DEGREE || tt == MATH_OP_RADIAN) {
             err = sy_emit(out, tok);
+        } else if (tt == MATH_OP_POSTFIX_POW) {   /* x²: the power, then ^ */
+            err = sy_emit(out, (MathToken_t){MATH_NUMBER, tok.value});
+            if (err == CALC_OK) err = sy_emit(out, (MathToken_t){MATH_OP_POW, 0.0});
         } else if (is_call_function(tt) || tt == MATH_PAREN_LEFT) {
             err = sy_push(&tok, op_stack, &op_top);
         } else if (is_operator(tt) || is_prefix(tt)) {

@@ -5,6 +5,7 @@
  */
 #include "unity.h"
 #include "line_edit.h"
+#include "calc_engine.h"   /* CALC_SYM_INV */
 #include <string.h>
 
 static char       buf[96];
@@ -192,10 +193,13 @@ static void test_del_deletes_at_the_cursor(void)
     check("1", 1);
 }
 
-/* The cursor steps over a whole symbol; ANS, which keys could type letter
- * by letter, stays letters. */
+/* The cursor steps over a whole symbol, Ans included; ANS typed letter by
+ * letter stays letters. */
 static void test_symbols_typed_as_groups_are_one_step(void)
 {
+    set("Disp Ans", 8);
+    LineEdit_Left(&le);
+    TEST_ASSERT_EQUAL_UINT8(5, le.cursor);
     set("Disp ANS", 8);
     LineEdit_Left(&le);
     TEST_ASSERT_EQUAL_UINT8(7, le.cursor);
@@ -204,8 +208,8 @@ static void test_symbols_typed_as_groups_are_one_step(void)
     TEST_ASSERT_EQUAL_UINT8(0, le.cursor);
     LineEdit_Right(&le);
     TEST_ASSERT_EQUAL_UINT8(5, le.cursor);
-    set("asinh 2", 7);   /* the longest symbol: asinh, not sinh */
-    le.cursor = 6;
+    set("sinh" CALC_SYM_INV " 2", 10);   /* the longest symbol: sinh⁻¹, not sinh */
+    le.cursor = 8;
     LineEdit_Left(&le);
     TEST_ASSERT_EQUAL_UINT8(0, le.cursor);
 }

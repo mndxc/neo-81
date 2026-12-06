@@ -81,6 +81,20 @@ static void format_eng(double value, int fix_decimals, char *buf, size_t buf_len
     snprintf(buf, buf_len, "%sE%d", tmp, eng_exp);
 }
 
+void Calc_NumberTextToExpr(char *buf, size_t buf_len)
+{
+    size_t ee = strlen(CALC_SYM_EE);
+    for (char *e = strchr(buf, 'E'); e != NULL; e = strchr(e + ee, 'E')) {
+        size_t tail = strlen(e + 1) + 1;   /* with the NUL */
+        if ((size_t)(e - buf) + ee + tail > buf_len) {
+            *e = '\0';   /* no room: drop the exponent and what follows */
+            return;
+        }
+        memmove(e + ee, e + 1, tail);
+        memcpy(e, CALC_SYM_EE, ee);
+    }
+}
+
 /**
  * @brief Format a number for display, following the MODE settings
  *        (guidebook p. 1-15).

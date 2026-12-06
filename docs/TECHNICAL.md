@@ -21,7 +21,7 @@ App/                            ← Custom application code (never touched by Cu
     calc_matrix.c               Matrix arithmetic (det, inverse, row operations)
     calc_format.c               Results and error names as the TI-81 shows them
     calc_state.c                The calculator's one CalcContext_t (variables, matrices, ANS, MODE)
-    calc_store.c                Store instructions "value->dest" (STO), for the home screen and programs
+    calc_store.c                Store instructions "value→dest" (STO), for the home screen and programs
     crc32.c                     CRC-32 for saved data
     platform_h743.c             platform.h for the main board (STM32H743): FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM; saved data on the W25Q128 (App/HW/Storage)
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
@@ -40,7 +40,7 @@ App/                            ← Custom application code (never touched by Cu
     persist.c                   Calculator state save/load through platform.h (PLATFORM_STORE_STATE)
     prgm_exec.c                 Program storage (PLATFORM_STORE_PROGRAMS) and execution engine
     expr_editor.c               Home-screen line — owns the expression text and its LineEdit_t, cursor_visible, LVGL cursor objects (extracted from calculator_core.c)
-    ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c); STO inserts "->" and ALPHA
+    ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c); STO inserts "→" and ALPHA
     key_text.c                  Text each key inserts into an editor (one table for every editor), and the list of symbols typed as a group (KeyText_TokenAt/Before)
     ui_math_menu.c              MATH/NUM/HYP/PRB and TEST menu UI — state, LVGL init, display, and token handlers (extracted module)
     ui_matrix.c                 Matrix cell editor UI (extracted module)
@@ -118,7 +118,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_palette.h                Named colour constants (COLOR_BLACK, COLOR_YELLOW, etc.)
   Fonts/
     JetBrainsMono-Regular.ttf        Source font (Apache 2.0)
-    JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄) and U+E001 (⁻¹); required for font regeneration
+    JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄), U+E001 (⁻¹) and U+E002–E005 (E, 1, 0, ³ for EE, 10^, ³√); required for font regeneration
     jetbrains_mono_24.c              LVGL bitmap font 24px (generated from Custom TTF)
     jetbrains_mono_20.c              LVGL bitmap font 20px (generated from Custom TTF)
   HW/                           Board drivers: a HAL wrapper plus the pure logic it uses (host-tested)
@@ -396,7 +396,7 @@ void Ui_UpdateCalculatorDisplay(void);  // call after any keypress that changes 
 
 ### Font Regeneration
 
-The LVGL bitmap font files are generated from `App/Fonts/JetBrainsMono-Regular-Custom.ttf` using `lv_font_conv`. Always use the **Custom TTF** — it adds two Private Use Area glyphs not in the stock JetBrains Mono: **U+E000** (x̄, xbar) and **U+E001** (⁻¹, superscript negative one).
+The LVGL bitmap font files are generated from `App/Fonts/JetBrainsMono-Regular-Custom.ttf` using `lv_font_conv`. Always use the **Custom TTF** — it adds Private Use Area code points not in the stock JetBrains Mono: **U+E000** (x̄, xbar) and **U+E001** (⁻¹, superscript negative one), drawn for them, and **U+E002–E005**, mapped to the existing glyphs of E, 1, 0 and ³. Those four draw like the plain characters but are different text, so EE's E, the 10 of 10^ and the ³ of ³√ are never mistaken for typed characters (`CALC_SYM_*` in `calc_engine.h`). They were added with fontTools by adding cmap entries to the existing glyphs.
 
 Install: `npm i -g lv_font_conv`
 
@@ -407,8 +407,8 @@ lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
   -r 0x0233 \
   -r 0x03A3,0x03B8,0x03C0,0x03C3 \
   -r 0x2081-0x2084 \
-  -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
-  -r 0xE000,0xE001 \
+  -r 0x2192 -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
+  -r 0xE000-0xE005 \
   --size 24 --format lvgl --bpp 4 -o App/Fonts/jetbrains_mono_24.c --no-compress
 
 lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
@@ -417,12 +417,12 @@ lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
   -r 0x0233 \
   -r 0x03A3,0x03B8,0x03C0,0x03C3 \
   -r 0x2081-0x2084 \
-  -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
-  -r 0xE000,0xE001 \
+  -r 0x2192 -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
+  -r 0xE000-0xE005 \
   --size 20 --format lvgl --bpp 4 -o App/Fonts/jetbrains_mono_20.c --no-compress
 ```
 
-Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Greek), ₁₂₃₄ (U+2081–2084), √ ▶ ↑↓, ≠≤≥, U+E000 x̄ / U+E001 ⁻¹ (PUA glyphs).
+Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Greek), ₁₂₃₄ (U+2081–2084), → √ ▶ ↑↓, ≠≤≥, U+E000 x̄ / U+E001 ⁻¹ / U+E002–E005 E 1 0 ³ (PUA).
 
 **Not in custom TTF** (requires further font editing before use): ᵀ U+1D40 (superscript T), ⁻ U+207B (superscript minus alone), ₜ U+209C (subscript t).
 
@@ -465,7 +465,7 @@ Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Gr
 | `MODE_VARS_MENU`           | VARS 5-tab menu (XY/Σ/LR/DIM/RNG) — inserts current variable value           |
 
 Pressing 2nd or ALPHA a second time cancels the modifier (toggle). `STO→`
-inserts `->` and enters ALPHA mode for one key, so the destination variable can
+inserts `→` and enters ALPHA mode for one key, so the destination variable can
 be typed without pressing ALPHA (guidebook p. 1-20). ENTER then runs the store:
 `calc_store.c` evaluates the value and stores it (A–Z, θ, `[A]`, `[A](r,c)`,
 `{x}(n)`); programs run their store lines through the same function.
@@ -504,7 +504,7 @@ Navigation helpers (all static in `calculator_core.c`):
 
 - Pressing 2ND or ALPHA a second time cancels the mode (toggle)
 - `TOKEN_A_LOCK` (2nd+ALPHA) enters `MODE_ALPHA_LOCK` — stays active until ALPHA is pressed again
-- `TOKEN_STO` inserts `->` and enters `MODE_ALPHA`, so the next keypress uses the `key.alpha` layer
+- `TOKEN_STO` inserts `→` and enters `MODE_ALPHA`, so the next keypress uses the `key.alpha` layer
 - Mode state is shown entirely through the block cursor — no status bar:
   - Normal: blinking light-grey block, no inner character
   - 2nd: steady amber block, `^` inside
@@ -522,7 +522,7 @@ Navigation helpers (all static in `calculator_core.c`):
 
 ### Auto-ANS insertion
 
-When the expression buffer is empty and a binary operator is pressed, `expr_prepend_ans_if_empty()` prepends `"ANS"` before the operator. Triggers on: `TOKEN_ADD`, `TOKEN_SUB`, `TOKEN_MULT`, `TOKEN_DIV`, `TOKEN_POWER`, `TOKEN_SQUARE`, `TOKEN_X_INV`.
+When the expression buffer is empty and a binary operator is pressed, `expr_prepend_ans_if_empty()` prepends `Ans` before the operator. Triggers on: `TOKEN_ADD`, `TOKEN_SUB`, `TOKEN_MULT`, `TOKEN_DIV`, `TOKEN_POWER`, `TOKEN_SQUARE`, `TOKEN_X_INV`.
 
 ---
 
@@ -566,7 +566,7 @@ then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
 A prefix function is pushed like negation, so `sin 3^2` is `sin(9)`: `^` binds
 tighter. Parentheses after a prefix function only group (`sin (3)^2` is also
 `sin 9`). Functions whose `(` is part of their name and take an argument list
-(`round(`, `R>P(`, `nDeriv(`, `rowSwap(`…) are popped when their `)` closes.
+(`round(`, `R▶P(`, `nDeriv(`, `rowSwap(`…) are popped when their `)` closes.
 Unclosed parentheses close at the end (guidebook p. 1-9).
 
 | Input | Operator stack | Output |
@@ -619,7 +619,7 @@ Each new function requires four small additions:
 
 1. `keypad_map.h` — add `TOKEN_XXX` to the `Token_t` enum
 2. `keypad_map.c` — map the token to a physical key in `TI81_LookupTable`
-3. `key_text.c` — the text the key inserts (TI-81 style, no `(`: `"sin "`, `"√"`), and, if it has a lowercase letter, the same text in `k_tokens[]` so the editors treat it as one symbol (`test_editors` checks every menu item)
+3. `key_text.c` — the text the key inserts (TI-81 style, no `(`: `"sin "`, `"√"`), and, if it is more than one character, the same text in `k_tokens[]` so the editors treat it as one symbol (`test_editors` checks every key and menu item). The text must be something no sequence of single keys types: a lowercase letter, or a symbol from `CALC_SYM_*` in `calc_engine.h`
 4. `calc_parse.c` — the name in `k_functions[]`; `calc_eval.c` — the computation in `eval_unary_func()`; a test in `test_calc_engine.c` and, if the guidebook has an example, a line in `test_guidebook.c`
 
 The shunting-yard algorithm never needs to change.
@@ -645,9 +645,9 @@ X and, in parametric mode, T stay placeholders.
 
 ### Variables
 
-- **A–Z, θ** — `ctx->vars[]`, A–Z by `letter - 'A'`, θ at `CALC_VAR_THETA`. Evaluation writes R, θ (R>P) and X, Y (P>R).
+- **A–Z, θ** — `ctx->vars[]`, A–Z by `letter - 'A'`, θ at `CALC_VAR_THETA`. Evaluation writes R, θ (R▶P) and X, Y (P▶R).
 - **X** — `Calc_Evaluate` uses the stored X; `Calc_EvaluateAt` and `Calc_Eval` take it as an argument.
-- **ANS** — `ctx->ans`, or a matrix index when `ctx->ans_is_matrix` (then `ANS` tokenizes as a matrix, so `det ANS` chains after a matrix result). The engine never sets ANS: the caller decides (`CalcState_SetAnsValue` / `CalcState_SetAnsMatrix`).
+- **Ans** — `ctx->ans`, or a matrix index when `ctx->ans_is_matrix` (then `Ans` tokenizes as a matrix, so `det Ans` chains after a matrix result). The engine never sets ANS: the caller decides (`CalcState_SetAnsValue` / `CalcState_SetAnsMatrix`).
 - **Matrices** — `ctx->matrices[]`: [A] [B] [C], and [3] for the last matrix result.
 
 ### Number formatting
@@ -1069,7 +1069,7 @@ Adding a new graph field: update this table and the ownership comment block in `
 ### CalcContext_t (variables, matrices, ANS, MODE)
 
 **Defined in:** `calc_state.c`, the firmware's one instance, `CalcState_Get()`
-**Mutation rule:** all reads and writes are on `CalcCoreTask` (key handlers, the program interpreter, graph rendering, persist), so there is no concurrent access and no lock. The engine itself writes only R, θ, X, Y (R>P, P>R) and `matrices[3]`.
+**Mutation rule:** all reads and writes are on `CalcCoreTask` (key handlers, the program interpreter, graph rendering, persist), so there is no concurrent access and no lock. The engine itself writes only R, θ, X, Y (R▶P, P▶R) and `matrices[3]`.
 
 | Field | Writers | Readers |
 |---|---|---|

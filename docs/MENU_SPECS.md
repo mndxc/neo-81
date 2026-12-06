@@ -51,8 +51,8 @@ Four tabs (MATH / NUM / HYP / PRB). Tab LEFT/RIGHT; item UP/DOWN; ENTER or a num
 **MATH tab:**
 ```
 MATH NUM HYP PRB
-1:R>P(
-2:P>R(
+1:R▶P(
+2:P▶R(
 3:³           (cubed symbol)
 4:∛(          (cube root symbol)
 5: !
@@ -73,12 +73,12 @@ MATH NUM HYP PRB
 **HYP tab:**
 ```
 MATH NUM HYP PRB
-1:sinh(
-2:cosh(
-3:tanh(
-4:asinh(
-5:acosh(
-6:atanh(
+1:sinh
+2:cosh
+3:tanh
+4:sinh⁻¹
+5:cosh⁻¹
+6:tanh⁻¹
 ```
 
 **PRB tab:**

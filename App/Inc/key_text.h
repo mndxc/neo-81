@@ -23,9 +23,9 @@ const char *KeyText_Insert(Token_t t);
 
 /**
  * @brief  Bytes in the symbol that starts at buf[pos] when it is one typed
- *         as a group of characters (sin, Disp, [A], Y₁ ...), else 0. Only
- *         text no sequence of single keys could type counts (see
- *         key_text.c): ANS or ^2 stay characters.
+ *         as a group of characters (sin, Disp, [A], Y₁, Ans ...), else 0.
+ *         Each is written so no sequence of single keys types it
+ *         (CALC_SYM_* in calc_engine.h): A, N, S typed stay letters.
  */
 uint8_t KeyText_TokenAt(const char *buf, uint8_t pos);
 

@@ -26,7 +26,7 @@ infinite loop is a failure, not a hung CI job.
 | `calc_history` | The history ring: the screen-only CLEAR, and a thousand commits without emptying |
 | `calc_engine` | Tokenizer, order of evaluation, RPN evaluator, number formatting (10 digits, Sci, Eng, Fix), range and error rules, matrices, property checks (sin² + cos² = 1 over random angles) |
 | `parse_eval` | The parse-once / evaluate-many API used by graphing, against `Calc_Evaluate` |
-| `calc_store` | STO (`value->dest`): variables, θ, matrices, elements with expression subscripts, data points; the guidebook's error for each bad store |
+| `calc_store` | STO (`value→dest`): variables, θ, matrices, elements with expression subscripts, data points; the guidebook's error for each bad store |
 | `error_codes` | `ERROR nn` strings and the cursor offset of syntax errors |
 | `param`, `yvars` | Parametric equations (T) and Y₁–Y₄ references |
 | `stat` | 1-Var statistics and the four regressions |

@@ -3,13 +3,14 @@
  * @brief   The text each key inserts into an expression (see key_text.h).
  */
 #include "key_text.h"
+#include "calc_engine.h"   /* CALC_SYM_* */
 #include <stddef.h>
 #include <string.h>
 
 _Static_assert(TOKEN_9 - TOKEN_0 == 9, "digit tokens are contiguous");
 _Static_assert(TOKEN_Z - TOKEN_A == 25, "letter tokens are contiguous");
 
-#define INV "\xEE\x80\x81"   /* ⁻¹ (U+E001, a private-use glyph in the display font) */
+#define INV CALC_SYM_INV
 
 const char *KeyText_Insert(Token_t t)
 {
@@ -53,11 +54,11 @@ const char *KeyText_Insert(Token_t t)
     case TOKEN_MULT: return "*";
     case TOKEN_DIV: return "/";
     case TOKEN_POWER: return "^";
-    case TOKEN_SQUARE: return "^2";
-    case TOKEN_X_INV: return "^-1";
+    case TOKEN_SQUARE: return CALC_SYM_SQUARE;
+    case TOKEN_X_INV: return CALC_SYM_INV;
     case TOKEN_L_PAR: return "(";
     case TOKEN_R_PAR: return ")";
-    case TOKEN_EE: return "*10^";   /* see docs/DEVIATIONS.md */
+    case TOKEN_EE: return CALC_SYM_EE;
 
     case TOKEN_SIN: return "sin ";
     case TOKEN_COS: return "cos ";
@@ -67,14 +68,14 @@ const char *KeyText_Insert(Token_t t)
     case TOKEN_ATAN: return "tan" INV " ";
     case TOKEN_LOG: return "log ";
     case TOKEN_LN: return "ln ";
-    case TOKEN_TEN_X: return "10^";
+    case TOKEN_TEN_X: return CALC_SYM_TEN "^";
     case TOKEN_E_X: return "e^";
     case TOKEN_SQRT: return "\xE2\x88\x9A";   /* √ */
     case TOKEN_ABS: return "abs ";
 
     case TOKEN_PI: return "\xCF\x80";       /* π */
     case TOKEN_THETA: return "\xCE\xB8";       /* θ */
-    case TOKEN_ANS: return "ANS";
+    case TOKEN_ANS: return CALC_SYM_ANS;
     case TOKEN_MTRX_A: return "[A]";
     case TOKEN_MTRX_B: return "[B]";
     case TOKEN_MTRX_C: return "[C]";
@@ -89,13 +90,13 @@ const char *KeyText_Insert(Token_t t)
     }
 }
 
-/* Every text a key or menu types that is one symbol on the TI-81 and that
- * no sequence of single keys could type: it has a lowercase letter, or a
- * glyph no key types alone. The cursor steps over each whole, DEL deletes
- * it whole and typing replaces it whole (guidebook p. 1-13). Text made only
- * of characters keys type one by one (ANS, ^2, ^-1, *10^, 10^, ^3, ->,
- * R>P() is left as characters: the line can't tell how it was typed.
- * test_editors checks every menu item against this list. */
+/* Every text a key or menu types as a group of characters, which is one
+ * symbol on the TI-81: the cursor steps over each whole, DEL deletes it
+ * whole and typing replaces it whole (guidebook p. 1-13). Each is written
+ * so that no sequence of single keys types it (calc_engine.h), so the line
+ * always knows a symbol from letters typed one by one. test_editors checks
+ * every key and menu item against this list. Symbols of one character
+ * (², ⁻¹, →, π, √ ...) need no entry. */
 static const char *const k_tokens[] = {
     /* keys (KeyText_Insert) */
     "sin ",
@@ -113,8 +114,12 @@ static const char *const k_tokens[] = {
     "[C]",
     "{x}(",
     "{y}(",
+    CALC_SYM_ANS,
+    CALC_SYM_TEN "^",
     /* MATH: MATH, NUM, HYP, PRB */
-    "\xC2\xB3\xE2\x88\x9A(",
+    CALC_SYM_R_TO_P "(",
+    CALC_SYM_P_TO_R "(",
+    CALC_SYM_CBRT "(",
     "nDeriv(",
     "round(",
     "iPart ",
@@ -123,9 +128,9 @@ static const char *const k_tokens[] = {
     "sinh ",
     "cosh ",
     "tanh ",
-    "asinh ",
-    "acosh ",
-    "atanh ",
+    "sinh" INV " ",
+    "cosh" INV " ",
+    "tanh" INV " ",
     "rand",
     " nPr ",
     " nCr ",

@@ -215,11 +215,21 @@ static void test_typing_a_function_over(void)
     run("2 3 LEFT COS", (const char *const[EDITORS]){"2cos ", "2cos ", "2cos ", NULL, NULL, NULL, "2cos ", NULL});
 }
 
-/* Text that keys could also type one character at a time, such as ANS,
- * stays characters: the line can't tell how it was typed. */
-static void test_ans_is_characters(void)
+/* Every symbol a key types as a group of characters is one symbol too, even
+ * where keys could type the same characters one at a time (p. 1-13): Ans,
+ * x², x⁻¹, the E of EE, 10^ and the STO arrow. Letters typed one at a time
+ * stay letters. */
+static void test_every_key_symbol_is_one_symbol(void)
 {
-    run("2nd (-) LEFT DEL", (const char *const[EDITORS]){"AN", "AN", "AN", NULL, NULL, NULL, "AN", NULL});
+    static const char *const keys[] = {"2nd (-)", "x^2", "x^-1", "EE", "2nd LOG"};
+    for (size_t k = 0; k < sizeof keys / sizeof keys[0]; k++) {
+        char seq[48];
+        snprintf(seq, sizeof seq, "1 %s 2 LEFT LEFT DEL", keys[k]);
+        run(seq, (const char *const[EDITORS]){"12", "12", "12", NULL, NULL, NULL, "12", NULL});
+    }
+    run("1 STO LEFT DEL", (const char *const[EDITORS]){"1", NULL, NULL, NULL, NULL, NULL, "1", NULL});
+    run("ALPHA MATH ALPHA LOG ALPHA LN LEFT DEL",   /* A, N, S */
+        (const char *const[EDITORS]){"AN", "AN", "AN", NULL, NULL, NULL, "AN", NULL});
 }
 
 static void test_right_stops_at_the_end(void)
@@ -306,17 +316,13 @@ static void test_cursor_over_symbols(void)
 
 /* ---- Every menu item ---------------------------------------------------------- */
 
-/* Text keys couldn't type one character at a time: two characters or more,
- * one of them lowercase or a symbol no key types alone (key_text.c). */
+/* Text of two characters or more: one symbol on the TI-81 (key_text.c). */
 static bool typed_as_one_symbol(const char *t)
 {
-    bool special = false;
-    int  chars   = 0;
-    for (const char *p = t; *p; p++) {
-        if ((*p >= 'a' && *p <= 'z') || (unsigned char)*p >= 0x80) special = true;
+    int chars = 0;
+    for (const char *p = t; *p; p++)
         if (((unsigned char)*p & 0xC0) != 0x80) chars++;
-    }
-    return special && chars >= 2;
+    return chars >= 2;
 }
 
 /* Each menu item that types such text is one symbol: from the end of the
@@ -376,7 +382,7 @@ int main(void)
     RUN_TEST(test_delete);
     RUN_TEST(test_functions_are_one_symbol);
     RUN_TEST(test_typing_a_function_over);
-    RUN_TEST(test_ans_is_characters);
+    RUN_TEST(test_every_key_symbol_is_one_symbol);
     RUN_TEST(test_right_stops_at_the_end);
     RUN_TEST(test_clear);
     RUN_TEST(test_full_line);

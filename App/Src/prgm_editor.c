@@ -17,6 +17,7 @@
 #include "prgm_editor.h"
 #include "prgm_exec.h"
 #include "line_edit.h"
+#include "calc_store.h"   /* CALC_STORE_ARROW */
 #include "expr_util.h"   /* ExprUtil_Utf8ByteToGlyph */
 #include "ui_shared.h"
 #include "ui_palette.h"
@@ -153,7 +154,7 @@ static void line_changed(void)
 }
 
 /* Typing, DEL, INS, CLEAR and LEFT/RIGHT: the shared line editor. X|T
- * types X; STO types the store arrow "->", which the executor reads; a Lbl
+ * types X; STO types the store arrow →, which the executor reads; a Lbl
  * or Goto takes a one-character name. False for keys it leaves to the
  * editor: LEFT at the start, CLEAR on an empty line, keys that type nothing. */
 static bool editor_edit(Token_t t)
@@ -162,7 +163,7 @@ static bool editor_edit(Token_t t)
     if (prgm_label_full() && ((t >= TOKEN_0 && t <= TOKEN_9) || (t >= TOKEN_A && t <= TOKEN_Z)))
         return true;
     LineEdit_t       le = edit_line();
-    LineEditResult_t r  = (t == TOKEN_STO) ? (LineEdit_Insert(&le, "->") ? LE_EDITED : LE_NOCHANGE)
+    LineEditResult_t r  = (t == TOKEN_STO) ? (LineEdit_Insert(&le, CALC_STORE_ARROW) ? LE_EDITED : LE_NOCHANGE)
                                            : Calc_EditKey(&le, t, &opt);
     s_edit_col          = le.cursor;
     if (r == LE_EDITED) {

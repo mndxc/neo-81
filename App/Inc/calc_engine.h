@@ -8,7 +8,7 @@
  *   3. RPN evaluator — evaluates the postfix token stream
  *
  * Supports: basic arithmetic, parentheses, power, trig functions,
- * logarithms, sqrt, abs, and the ANS variable.
+ * logarithms, sqrt, abs, and the Ans variable.
  */
 
 #ifndef CALC_ENGINE_H
@@ -16,9 +16,30 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <stddef.h>
 
 /** π, to every digit a double holds (2π shows as 6.283185307, p. 3-16). */
 #define CALC_PI_VALUE 3.14159265358979323846
+
+/*---------------------------------------------------------------------------
+ * Symbols in expression text
+ *
+ * Each symbol a key types as a group is written so that no sequence of
+ * single keys types the same text: the editors step over it and delete it
+ * whole (guidebook p. 1-13), and the engine never mistakes typed letters
+ * for it (A, N, S is A*N*S, not Ans). U+E001-E005 are private-use glyphs in
+ * the display font: ⁻¹ is drawn for it, the others look like E, 1, 0 and ³.
+ *--------------------------------------------------------------------------*/
+
+#define CALC_SYM_ANS    "Ans"                         /* [2nd][ANS] */
+#define CALC_SYM_SQUARE "\xC2\xB2"                    /* ² [x²] */
+#define CALC_SYM_CUBE   "\xC2\xB3"                    /* ³ MATH 3 */
+#define CALC_SYM_INV    "\xEE\x80\x81"                /* ⁻¹ [x⁻¹], also in sin⁻¹ */
+#define CALC_SYM_EE     "\xEE\x80\x82"                /* E of [EE]: 1E3 */
+#define CALC_SYM_TEN    "\xEE\x80\x83\xEE\x80\x84"    /* the 10 of [10^x] */
+#define CALC_SYM_CBRT   "\xEE\x80\x85\xE2\x88\x9A"    /* ³√ MATH 4 */
+#define CALC_SYM_R_TO_P "R\xE2\x96\xB6P"              /* R▶P */
+#define CALC_SYM_P_TO_R "P\xE2\x96\xB6R"              /* P▶R */
 
 /*---------------------------------------------------------------------------
  * Constants
@@ -107,8 +128,8 @@ typedef enum {
     MATH_FUNC_IPART,        /* iPart( — integer part (truncate toward zero) */
     MATH_FUNC_FPART,        /* fPart( — fractional part */
     MATH_FUNC_INT,          /* int(   — floor (greatest integer) */
-    MATH_FUNC_R_TO_P,       /* R>P(x,y) — rect→polar; stores R,θ; returns R */
-    MATH_FUNC_P_TO_R,       /* P>R(r,θ) — polar→rect; stores X,Y; returns X */
+    MATH_FUNC_R_TO_P,       /* R▶P(x,y) — rect→polar; stores R,θ; returns R */
+    MATH_FUNC_P_TO_R,       /* P▶R(r,θ) — polar→rect; stores X,Y; returns X */
     MATH_PAREN_LEFT,
     MATH_PAREN_RIGHT,
     /* Comparison operators — return 1.0 (true) or 0.0 (false) */
@@ -155,6 +176,9 @@ typedef enum {
      * to RPN as MATH_OP_MUL; the two kinds differ only in priority. */
     MATH_OP_IMUL_TIGHT,     /* second factor a number, variable or matrix: 2π, 4B (above functions) */
     MATH_OP_IMUL_LOOSE,     /* second factor a function or '(': 3log 4, 2(1+2) (below functions) */
+    /* x², x³, x⁻¹: postfix, above ^ (p. 1-8); value holds the power. The
+     * parser emits it to RPN as the power and MATH_OP_POW. */
+    MATH_OP_POSTFIX_POW,
     /* No MATH_TOKEN_COUNT sentinel — this enum is never iterated; values appear only in
      * switch() dispatch tables. Adding a count would require updating every switch() default. */
 } MathTokenType_t;
@@ -285,6 +309,13 @@ CalcResult_t Calc_Eval(CalcContext_t *ctx, const ParsedExpr_t *parsed,
  *        leading zero dropped (.5), Sci/Eng/Fix as set (guidebook p. 1-15).
  */
 void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len);
+
+/**
+ * @brief Make formatted numbers in @p buf (@p buf_len bytes) expression text:
+ *        each exponent's E becomes CALC_SYM_EE, so it reads as part of its
+ *        number and not as the variable E. Truncates if it does not fit.
+ */
+void Calc_NumberTextToExpr(char *buf, size_t buf_len);
 
 /**
  * @brief A result as text: the error message, a matrix as rows "[1 2]\n[3 4]",
