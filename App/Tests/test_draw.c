@@ -183,7 +183,11 @@ static double f_sq(double x) { return x * x; }
 static double f_sin3(double x) { return 3 * sin(x); }
 static double f_line(double x) { return x + 1; }
 static double f_cubic(double x) { return x * x * x - 8 * x; }
-static double f_two(double x) { (void)x; return 2; }
+static double f_two(double x)
+{
+    (void)x;
+    return 2;
+}
 static double f_neg_sq(double x) { return -x * x / 4; }
 
 /* Line( from the Home screen (p. 5-5): the keys for its four arguments, and
@@ -351,13 +355,15 @@ static void test_histogram_exact(void)
     UiTest_Press("2nd MATRX RIGHT 1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "no error");
 
-    int    n      = (int)ceil(20 / k->xscl);
+    int    n        = (int)ceil(20 / k->xscl);
     double freq[40] = {0}, most = 0;
     for (int i = 0; i < 6; i++) {
         int b = (int)floor((k->x[i] + 10) / k->xscl);
-        freq[b < 0 ? 0 : b >= n ? n - 1 : b] += k->f[i];
+        freq[b < 0 ? 0 : b >= n ? n - 1
+                                : b] += k->f[i];
     }
-    for (int b = 0; b < n; b++) most = freq[b] > most ? freq[b] : most;
+    for (int b = 0; b < n; b++)
+        most = freq[b] > most ? freq[b] : most;
     GraphProbe_Begin();
     for (int b = 0; b < n; b++) {
         if (freq[b] == 0) continue;
@@ -392,10 +398,13 @@ static void test_line_from_graph(void)
     GraphProbe_SetY(0, "X");
     UiTest_Press("GRAPH 2nd PRGM 2");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_DRAW_CURSOR, UiTest_Mode());
-    for (int i = 0; i < 30; i++) UiTest_Press("LEFT");
+    for (int i = 0; i < 30; i++)
+        UiTest_Press("LEFT");
     UiTest_Press("ENTER");                         /* from dot (130, 120) */
-    for (int i = 0; i < 70; i++) UiTest_Press("RIGHT");
-    for (int i = 0; i < 50; i++) UiTest_Press("UP");   /* to dot (200, 70) */
+    for (int i = 0; i < 70; i++)
+        UiTest_Press("RIGHT");
+    for (int i = 0; i < 50; i++)
+        UiTest_Press("UP");   /* to dot (200, 70) */
 
     GraphProbe_Begin();
     GraphProbe_ExpectFunction(0, f_x);
@@ -442,10 +451,12 @@ int main(void)
     }
     RUN_TEST(test_point_off_screen);
     RUN_TEST(test_drawf_exact);
-    for (int i = 0; i < (int)(sizeof k_shades / sizeof k_shades[0]); i++) run_case(test_shade_exact, i, k_shades[i].name);
+    for (int i = 0; i < (int)(sizeof k_shades / sizeof k_shades[0]); i++)
+        run_case(test_shade_exact, i, k_shades[i].name);
     RUN_TEST(test_scatter_exact);
     RUN_TEST(test_xyline_exact);
-    for (int i = 0; i < (int)(sizeof k_hists / sizeof k_hists[0]); i++) run_case(test_histogram_exact, i, k_hists[i].name);
+    for (int i = 0; i < (int)(sizeof k_hists / sizeof k_hists[0]); i++)
+        run_case(test_histogram_exact, i, k_hists[i].name);
     RUN_TEST(test_histogram_too_many_bars);
     RUN_TEST(test_line_from_graph);
     return UNITY_END();

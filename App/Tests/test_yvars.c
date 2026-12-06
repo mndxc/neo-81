@@ -205,9 +205,9 @@ static void test_param_refs(void)
     strcpy(s_px[0], "T");
     strcpy(s_py[0], "T^3-2T+3");   /* p. 9-10 */
     strcpy(s_px[2], "2T");
-    s_py[2][0] = '\0';
+    s_py[2][0]   = '\0';
     ctx->param_x = (const char (*)[64])s_px, ctx->param_y = (const char (*)[64])s_py;
-    ctx->param_count = 3;
+    ctx->param_count     = 3;
     ctx->vars['T' - 'A'] = 2.0;
 
     CalcResult_t r = eval_expr("Y\xE2\x82\x81t", 0, false, false);
@@ -220,7 +220,7 @@ static void test_param_refs(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "empty Y3t = 0");
     /* X is the variable X, not the start of X₁t */
     ctx->vars['X' - 'A'] = 5.0;
-    r = eval_expr("X+1", 0, false, false);
+    r                    = eval_expr("X+1", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 6.0), "X+1 = 6");
 }
 

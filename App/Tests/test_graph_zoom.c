@@ -62,7 +62,8 @@ static void assert_window(const char *what, double xmin, double xmax, double xsc
 /* Press @p key @p n times. */
 static void press_n(const char *key, int n)
 {
-    for (int i = 0; i < n; i++) UiTest_Press(key);
+    for (int i = 0; i < n; i++)
+        UiTest_Press(key);
 }
 
 /* ---- Standard and Trig: the book's numbers (p. 3-16, 4-5) ---------------- */
@@ -196,7 +197,7 @@ static const ZoomCase k_zooms[] = {
 
 static void test_zoom_in_out(void)
 {
-    const ZoomCase *k = &k_zooms[s_case];
+    const ZoomCase *k  = &k_zooms[s_case];
     bool            in = k->item[0] == '2';
     setup(-10, 10, -10, 10, 1, 1, 1);
     ZoomFactors_Set(k->xf, k->yf);
@@ -292,7 +293,8 @@ int main(void)
         run_case(test_square, i, name);
     }
     RUN_TEST(test_integer);
-    for (int i = 0; i < (int)(sizeof k_zooms / sizeof k_zooms[0]); i++) run_case(test_zoom_in_out, i, k_zooms[i].name);
+    for (int i = 0; i < (int)(sizeof k_zooms / sizeof k_zooms[0]); i++)
+        run_case(test_zoom_in_out, i, k_zooms[i].name);
     RUN_TEST(test_box);
     return UNITY_END();
 }

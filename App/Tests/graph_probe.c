@@ -25,15 +25,20 @@
 #define LINE_SLACK   1.5  /* a line's dots lie within 1.5 dots of the true line */
 #define READOUT_ROWS 22   /* the coordinate readouts cover the bottom rows */
 
-#define PI         3.14159265358979323846
+#define PI 3.14159265358979323846
 
 #define MAX_LAYERS 48
 #define MAX_SEGS   20000
 #define MUST       1u
 #define MAY        2u
 
-enum { RANK_BACKGROUND = 0, RANK_GRID, RANK_AXES, RANK_TICKS, RANK_CURVES = 10,
-       RANK_DRAWINGS = 100, RANK_OVERLAYS = 1000 };
+enum { RANK_BACKGROUND = 0,
+       RANK_GRID,
+       RANK_AXES,
+       RANK_TICKS,
+       RANK_CURVES   = 10,
+       RANK_DRAWINGS = 100,
+       RANK_OVERLAYS = 1000 };
 
 typedef struct {
     char     name[48];
@@ -73,9 +78,18 @@ uint16_t GraphProbe_CurveColor(int slot)
 /* One character per colour, for the maps a failure prints. */
 static char color_char(uint16_t c)
 {
-    static const struct { uint32_t rgb; char ch; } k[] = {
-        {COLOR_BLACK, '.'}, {COLOR_CURVE_Y1, '1'}, {COLOR_CURVE_Y2, '2'}, {COLOR_CURVE_Y3, '3'},
-        {COLOR_CURVE_Y4, '4'}, {COLOR_GREY_MED, 'a'}, {COLOR_GREY_TICK, 't'}, {COLOR_GREY_DARK, 'g'},
+    static const struct {
+        uint32_t rgb;
+        char     ch;
+    } k[] = {
+        {COLOR_BLACK, '.'},
+        {COLOR_CURVE_Y1, '1'},
+        {COLOR_CURVE_Y2, '2'},
+        {COLOR_CURVE_Y3, '3'},
+        {COLOR_CURVE_Y4, '4'},
+        {COLOR_GREY_MED, 'a'},
+        {COLOR_GREY_TICK, 't'},
+        {COLOR_GREY_DARK, 'g'},
     };
     for (size_t i = 0; i < sizeof k / sizeof k[0]; i++)
         if (GraphProbe_Rgb565(k[i].rgb) == c) return k[i].ch;
@@ -110,7 +124,7 @@ int GraphProbe_Row(double y) { return nearest(GraphProbe_RowF(y)); }
  * is right). Returns how many. */
 static int candidates(double v, int out[2])
 {
-    out[0] = nearest(v);
+    out[0]      = nearest(v);
     double frac = v - floor(v);
     if (fabs(frac - 0.5) < 1e-6) {
         out[0] = (int)floor(v);
@@ -188,7 +202,7 @@ static bool clip(double *a0, double *b0, double *a1, double *b1,
 static double dist_to_segment(double x, double y, double a0, double b0, double a1, double b1)
 {
     double dx = a1 - a0, dy = b1 - b0, len2 = dx * dx + dy * dy;
-    double t  = len2 > 0.0 ? ((x - a0) * dx + (y - b0) * dy) / len2 : 0.0;
+    double t = len2 > 0.0 ? ((x - a0) * dx + (y - b0) * dy) / len2 : 0.0;
     if (t < 0.0) t = 0.0;
     if (t > 1.0) t = 1.0;
     return hypot(x - (a0 + t * dx), y - (b0 + t * dy));
@@ -266,8 +280,8 @@ void GraphProbe_Begin(void)
     Layer *bg = layer_new(GRAPH_PROBE_BLACK, RANK_BACKGROUND, "%s", "background");
     memset(bg->px, MUST | MAY, sizeof bg->px);
 
-    const GraphState_t *g = gs();
-    double eps = 1e-9;
+    const GraphState_t *g   = gs();
+    double              eps = 1e-9;
 
     if (g->grid_on && g->x_scl > 0.0 && g->y_scl > 0.0) {
         Layer *L = layer_new(GraphProbe_Rgb565(COLOR_GREY_DARK), RANK_GRID, "%s", "grid");
@@ -276,17 +290,19 @@ void GraphProbe_Begin(void)
                 dot(L, GraphProbe_ColF(i * g->x_scl), GraphProbe_RowF(j * g->y_scl));
     }
 
-    bool x_axis = g->y_min <= 0.0 && g->y_max >= 0.0;
-    bool y_axis = g->x_min <= 0.0 && g->x_max >= 0.0;
-    Layer *axes = layer_new(GraphProbe_Rgb565(COLOR_GREY_MED), RANK_AXES, "%s", "axes");
+    bool   x_axis = g->y_min <= 0.0 && g->y_max >= 0.0;
+    bool   y_axis = g->x_min <= 0.0 && g->x_max >= 0.0;
+    Layer *axes   = layer_new(GraphProbe_Rgb565(COLOR_GREY_MED), RANK_AXES, "%s", "axes");
     if (x_axis) {
         double rf = GraphProbe_RowF(0.0);
-        for (int c = 0; c < W; c++) dot(axes, c, rf);
+        for (int c = 0; c < W; c++)
+            dot(axes, c, rf);
         unbroken(axes, 0, rf, W - 1, rf);
     }
     if (y_axis) {
         double cf = GraphProbe_ColF(0.0);
-        for (int r = 0; r < H; r++) dot(axes, cf, r);
+        for (int r = 0; r < H; r++)
+            dot(axes, cf, r);
         unbroken(axes, cf, 0, cf, H - 1);
     }
 
@@ -356,7 +372,8 @@ void GraphProbe_ExpectShade(GraphProbeFn lower, GraphProbeFn upper, int res,
         if (!isfinite(lo) || !isfinite(hi) || !(lo < hi)) continue;
         int ts[2], bs[2];   /* a boundary halfway between two dots may round either way */
         int nt = candidates(GraphProbe_RowF(hi), ts), nb = candidates(GraphProbe_RowF(lo), bs);
-        for (int r = ts[0]; r <= bs[nb - 1]; r++) mark(L, c, r, r >= ts[nt - 1] && r <= bs[0] ? MUST : MAY);
+        for (int r = ts[0]; r <= bs[nb - 1]; r++)
+            mark(L, c, r, r >= ts[nt - 1] && r <= bs[0] ? MUST : MAY);
     }
 }
 
@@ -370,7 +387,7 @@ void GraphProbe_ExpectLinePx(int c1, int r1, int c2, int r2, uint16_t color)
 
 void GraphProbe_ExpectLine(double x1, double y1, double x2, double y2, uint16_t color)
 {
-    Layer *L = drawing_new(color, "Line(");
+    Layer *L  = drawing_new(color, "Line(");
     double c1 = GraphProbe_ColF(x1), r1 = GraphProbe_RowF(y1);
     double c2 = GraphProbe_ColF(x2), r2 = GraphProbe_RowF(y2);
     dot(L, c1, r1);
@@ -405,7 +422,8 @@ void GraphProbe_ExpectRectPx(int c0, int r0, int c1, int r1, uint16_t color)
 {
     Layer *L = drawing_new(color, "rectangle");
     for (int r = r0 < r1 ? r0 : r1; r <= (r0 < r1 ? r1 : r0); r++)
-        for (int c = c0 < c1 ? c0 : c1; c <= (c0 < c1 ? c1 : c0); c++) mark(L, c, r, MUST);
+        for (int c = c0 < c1 ? c0 : c1; c <= (c0 < c1 ? c1 : c0); c++)
+            mark(L, c, r, MUST);
 }
 
 static void box(Layer *L, int c0, int r0, int c1, int r1)
@@ -519,10 +537,12 @@ static void print_maps(const Source *s, int c0, int r0)
         if (r < 0 || r >= H) continue;
         printf("  ");
         for (int c = c0 - HW; c <= c0 + HW; c++)
-            putchar(c < 0 || c >= W ? ' ' : (c == c0 && r == r0) ? '@' : color_char(pixel(s, c, r)));
+            putchar(c < 0 || c >= W ? ' ' : (c == c0 && r == r0) ? '@'
+                                                                 : color_char(pixel(s, c, r)));
         printf("  ");
         for (int c = c0 - HW; c <= c0 + HW; c++)
-            putchar(c < 0 || c >= W ? ' ' : (c == c0 && r == r0) ? '@' : expected_char(s, c, r));
+            putchar(c < 0 || c >= W ? ' ' : (c == c0 && r == r0) ? '@'
+                                                                 : expected_char(s, c, r));
         printf("%s\n", r == r0 ? "  <" : "");
     }
 }
@@ -531,7 +551,7 @@ static void dump_ppm(const Source *s, const char *what)
 {
     const char *dir = getenv("GRAPH_PROBE_DUMP");
     if (dir == NULL || dir[0] == '\0') return;
-    char safe[64];
+    char   safe[64];
     size_t n = 0;
     for (const char *p = what; *p && n < sizeof safe - 1; p++)
         safe[n++] = (char)((*p >= 'a' && *p <= 'z') || (*p >= 'A' && *p <= 'Z') || (*p >= '0' && *p <= '9') ? *p : '_');
@@ -564,7 +584,7 @@ static void dump_ppm(const Source *s, const char *what)
  * dot, or one another layer explains. Returns false at the first gap. */
 static bool segment_unbroken(const Source *s, const Seg *g, int *gc, int *gr)
 {
-    const Layer *L = &s_layers[g->layer];
+    const Layer *L   = &s_layers[g->layer];
     double       len = hypot(g->c1 - g->c0, g->r1 - g->r0);
     int          n   = (int)ceil(len * 4.0) + 1;
     for (int k = 0; k <= n; k++) {
@@ -576,7 +596,7 @@ static bool segment_unbroken(const Source *s, const Seg *g, int *gc, int *gr)
                 int cc = c + dc, rr = r + dr;
                 if (cc < 0 || cc >= W || rr < 0 || rr >= H) continue;
                 uint16_t a = pixel(s, cc, rr);
-                found = a == L->color || (a != GRAPH_PROBE_BLACK && explained(s, cc, rr, a, g->layer));
+                found      = a == L->color || (a != GRAPH_PROBE_BLACK && explained(s, cc, rr, a, g->layer));
             }
         if (!found) {
             *gc = c;
@@ -597,7 +617,8 @@ static void verify(const char *what, bool screen)
         Layer *L = layer_new(0, RANK_OVERLAYS + 999, "%s", "readouts");
         L->any   = true;
         for (int r = H - READOUT_ROWS; r < H; r++)
-            for (int c = 0; c < W; c++) L->px[r][c] = MUST | MAY;
+            for (int c = 0; c < W; c++)
+                L->px[r][c] = MUST | MAY;
         band = s_nlayers - 1;
     }
 

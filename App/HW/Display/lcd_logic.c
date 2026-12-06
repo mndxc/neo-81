@@ -137,7 +137,7 @@ void lcd_rotate_copy(const uint16_t *src, lcd_rect_t l, lcd_rot_t rot, volatile 
 uint16_t lcd_pattern_px(unsigned x, unsigned y)
 {
     static const uint16_t greys[3] = {0x18C3, 0x3186, 0x4A49};
-    const unsigned        c = 24u; /* corner square */
+    const unsigned        c        = 24u; /* corner square */
     if (x == 0 || y == 0 || x == LCD_LOGICAL_W - 1u || y == LCD_LOGICAL_H - 1u) return 0xFFFF;
     bool left = x < c, right = x >= LCD_LOGICAL_W - c;
     bool top = y < c, bottom = y >= LCD_LOGICAL_H - c;

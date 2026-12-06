@@ -38,7 +38,7 @@ void setUp(void)
 {
     s_out[0] = s_keys[0] = '\0';
     s_info = s_bq = s_dfu = 0;
-    s_lcd = -1;
+    s_lcd                 = -1;
     Console_Init(&hooks);
 }
 void tearDown(void) {}
@@ -89,8 +89,11 @@ static void test_lcd_commands(void)
         const char *line;
         int         what;
     } cases[] = {
-        {"lcd\r", CONSOLE_LCD_STATUS},  {"lcd pattern\r", CONSOLE_LCD_PATTERN}, {"lcd  redraw\r", CONSOLE_LCD_REDRAW},
-        {"lcd cpu\r", CONSOLE_LCD_CPU}, {"lcd dma\r", CONSOLE_LCD_DMA},
+        {"lcd\r", CONSOLE_LCD_STATUS},
+        {"lcd pattern\r", CONSOLE_LCD_PATTERN},
+        {"lcd  redraw\r", CONSOLE_LCD_REDRAW},
+        {"lcd cpu\r", CONSOLE_LCD_CPU},
+        {"lcd dma\r", CONSOLE_LCD_DMA},
     };
     for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         setUp();

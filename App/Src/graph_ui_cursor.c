@@ -153,14 +153,16 @@ static int32_t trace_last_k(void)
 {
     const GraphState_t *gs   = Graph_GetState();
     double              span = (gs->t_max - gs->t_min) / trace_t_step();
-    return span <= 0.0 ? 0 : span > 100000.0 ? 100000 : (int32_t)floor(span + 1e-9);
+    return span <= 0.0 ? 0 : span > 100000.0 ? 100000
+                                             : (int32_t)floor(span + 1e-9);
 }
 
 static int32_t trace_k(double t)
 {
     int32_t k = (int32_t)floor((t - Graph_GetState()->t_min) / trace_t_step() + 0.5);
     int32_t n = trace_last_k();
-    return k < 0 ? 0 : k > n ? n : k;
+    return k < 0 ? 0 : k > n ? n
+                             : k;
 }
 
 double GraphCursor_TraceMiddle(void)
@@ -183,8 +185,9 @@ static void trace_step(int dir)
     bool                pan = false;
     if (gs->param_mode) {
         int32_t k = trace_k(x) + dir, n = trace_last_k();
-        k         = k < 0 ? 0 : k > n ? n : k;
-        x         = gs->t_min + (double)k * trace_t_step();
+        k = k < 0 ? 0 : k > n ? n
+                              : k;
+        x = gs->t_min + (double)k * trace_t_step();
     } else {
         int32_t xres = trace_xres();
         int32_t col  = graph_coord_math_x_to_px(gs, x) + dir * xres;
@@ -247,8 +250,10 @@ static void free_cursor_move(int32_t dc, int32_t dr)
     const GraphState_t *gs  = Graph_GetState();
     int32_t             col = graph_coord_math_x_to_px(gs, Graph_GetFreeCursorState()->x_math) + dc;
     int32_t             row = graph_coord_math_y_to_px(gs, Graph_GetFreeCursorState()->y_math) + dr;
-    col                     = col < 0 ? 0 : col > GRAPH_W - 1 ? GRAPH_W - 1 : col;
-    row                     = row < 0 ? 0 : row > GRAPH_H - 1 ? GRAPH_H - 1 : row;
+    col                     = col < 0 ? 0 : col > GRAPH_W - 1 ? GRAPH_W - 1
+                                                              : col;
+    row                     = row < 0 ? 0 : row > GRAPH_H - 1 ? GRAPH_H - 1
+                                                              : row;
     double x                = graph_coord_px_to_math_x(gs, col);
     double y                = graph_coord_px_to_math_y(gs, row);
     Graph_SetFreeCursorPos(x, y);

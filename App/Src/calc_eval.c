@@ -557,7 +557,7 @@ static int rpn_eval_push(CalcContext_t *ctx, const MathToken_t *tok,
     if (tt == MATH_VAR_T)
         return rpn_push(stack, is_matrix, top, t_val, false, res) ? 1 : -1;
     if (tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y3T) {
-        const char *text = NULL;
+        const char *text  = NULL;
         bool        param = tt >= MATH_VAR_X1T;
         if (!param) {
             uint8_t idx = (uint8_t)(tt - MATH_VAR_Y1);

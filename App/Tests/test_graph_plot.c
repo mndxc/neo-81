@@ -17,7 +17,7 @@
 #include "ui_test.h"
 #include "calc_state.h"
 
-#define PI 3.14159265358979323846
+#define PI   3.14159265358979323846
 #define SQRT "\xE2\x88\x9A"   /* √ */
 #define Y1   "Y\xE2\x82\x81"  /* Y₁ */
 #define X1T  "X\xE2\x82\x81t"  /* X₁t, as Y-VARS inserts it */
@@ -30,7 +30,11 @@ static double f_x(double x) { return x; }
 static double f_sq(double x) { return x * x; }
 static double f_cubic(double x) { return x * x * x - 8 * x; }       /* p. 5-10 */
 static double f_line(double x) { return x + 1; }
-static double f_five(double x) { (void)x; return 5; }
+static double f_five(double x)
+{
+    (void)x;
+    return 5;
+}
 static double f_sin(double x) { return sin(x); }
 static double f_cos(double x) { return cos(x); }
 static double f_tan(double x) { return tan(x); }
@@ -120,7 +124,7 @@ static void test_function(void)
 }
 
 /* Xres 1-8 (p. 3-7, 3-8): evaluated at every Xres-th dot from the left. */
-static int s_xres;
+static int  s_xres;
 static void test_xres(void)
 {
     GraphProbe_Reset();
@@ -271,8 +275,7 @@ static const ParamCase k_params[] = {
     {"circle", "10cos(T)", "10sin(T)", p_circle_x, p_circle_y, {0}, {0}, false},
     {"spiral, Tmax 25 (p. 4-7)", ".5Tcos(T)", ".5Tsin(T)", p_spiral_x, p_spiral_y, {0, 25, PI / 30}, {0}, false},
     {"rose (p. 4-8)", "11sin(4T)cos(T)", "11sin(4T)sin(T)", p_rose_x, p_rose_y, {0}, {0}, false},
-    {"ball, degrees (p. 4-6)", "40Tcos(60)", "40Tsin(60)-16T^2", p_ball_x, p_ball_y, {0, 2.5, 0.02},
-     {-5, 50, -5, 20, 5, 5}, true},
+    {"ball, degrees (p. 4-6)", "40Tcos(60)", "40Tsin(60)-16T^2", p_ball_x, p_ball_y, {0, 2.5, 0.02}, {-5, 50, -5, 20, 5, 5}, true},
     {"parabola, Tmax not a multiple of Tstep", "T", "T^2", p_t, p_sq, {-3, 3.1, 0.4}, {0}, false},
     {"X=T Y=tan T (off screen)", "T", "tan(T)", p_t, p_tan, {-6, 6, 0.05}, {0}, false},
     {"unit circle (p. 9-11)", "cos(T)", "sin(T)", p_cos, p_sin, {0, 6.28, 0.1}, {-2, 6.28, -3, 3, 1.57, 1}, false},
@@ -362,8 +365,8 @@ static char s_names[256][96];
 static int  s_nnames;
 static void run_case(void (*fn)(void), int i, bool dot, const char *name)
 {
-    s_case = i;
-    s_dot  = dot;
+    s_case  = i;
+    s_dot   = dot;
     char *n = s_names[s_nnames++ % 256];
     snprintf(n, sizeof s_names[0], "%s", name);
     UnityDefaultTestRun(fn, n, __LINE__);

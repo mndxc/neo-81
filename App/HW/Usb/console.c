@@ -87,7 +87,7 @@ static void run(char *line)
         }
     } else if (strcmp(cmd, "lcd") == 0) {
         static const char *const names[] = {"", "pattern", "redraw", "cpu", "dma"};
-        unsigned i = 0;
+        unsigned                 i       = 0;
         while (i < sizeof names / sizeof names[0] && strcmp(args, names[i]) != 0)
             i++;
         if (i < sizeof names / sizeof names[0]) s_hooks->lcd((console_lcd_t)i);

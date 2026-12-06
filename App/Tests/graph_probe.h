@@ -51,10 +51,10 @@ typedef double (*GraphProbeFn)(double);
 uint16_t GraphProbe_Rgb565(uint32_t rgb);
 /** The colour of Y= function @p slot (0 = Y1), or of parametric pair @p slot. */
 uint16_t GraphProbe_CurveColor(int slot);
-#define GRAPH_PROBE_WHITE 0xFFFFu
-#define GRAPH_PROBE_BLACK 0x0000u
-#define GRAPH_PROBE_SHADE 0x8410u   /* Shade( */
-#define GRAPH_PROBE_TRACE 0x07E0u   /* the TRACE cursor */
+#define GRAPH_PROBE_WHITE  0xFFFFu
+#define GRAPH_PROBE_BLACK  0x0000u
+#define GRAPH_PROBE_SHADE  0x8410u   /* Shade( */
+#define GRAPH_PROBE_TRACE  0x07E0u   /* the TRACE cursor */
 #define GRAPH_PROBE_YELLOW 0xFFE0u  /* ZOOM and DRAW cursors */
 
 /* ---- Geometry: the probe's own, from the guidebook ---------------------- */

@@ -19,13 +19,14 @@
 #define SQRT "\xE2\x88\x9A"
 #define ARM  5   /* the TRACE and free cursors' arms */
 
-static double var(char name) { return CalcState_Get()->vars[name - 'A']; }
-static double theta(void) { return CalcState_Get()->vars[CALC_VAR_THETA]; }
+static double              var(char name) { return CalcState_Get()->vars[name - 'A']; }
+static double              theta(void) { return CalcState_Get()->vars[CALC_VAR_THETA]; }
 static const GraphState_t *gs(void) { return Graph_GetState(); }
 
 static void press_n(const char *key, int n)
 {
-    for (int i = 0; i < n; i++) UiTest_Press(key);
+    for (int i = 0; i < n; i++)
+        UiTest_Press(key);
 }
 
 /* The plotted column nearest the middle: a multiple of Xres (p. 3-10). */

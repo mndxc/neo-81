@@ -378,10 +378,10 @@ static bool ensure_param_postfix(uint8_t p)
 /* Evaluate parametric pair p at T = t and plot it with @p pen. */
 static void plot_param_sample(uint8_t p, double t, uint16_t color, GraphPen_t *pen)
 {
-    CalcContext_t *ctx = CalcState_Get();
-    CalcResult_t   rx  = Calc_Eval(ctx, &param_postfix_x[p], ctx->vars['X' - 'A'], t);
-    CalcResult_t   ry  = Calc_Eval(ctx, &param_postfix_y[p], ctx->vars['X' - 'A'], t);
-    bool defined = rx.error == CALC_OK && ry.error == CALC_OK && isfinite(rx.value) && isfinite(ry.value);
+    CalcContext_t *ctx     = CalcState_Get();
+    CalcResult_t   rx      = Calc_Eval(ctx, &param_postfix_x[p], ctx->vars['X' - 'A'], t);
+    CalcResult_t   ry      = Calc_Eval(ctx, &param_postfix_y[p], ctx->vars['X' - 'A'], t);
+    bool           defined = rx.error == CALC_OK && ry.error == CALC_OK && isfinite(rx.value) && isfinite(ry.value);
     GraphPen_To(graph_buf, pen, defined,
                 defined ? graph_coord_math_x_to_px(&graph_state, rx.value) : 0,
                 defined ? graph_coord_math_y_to_px(&graph_state, ry.value) : 0,
@@ -673,7 +673,7 @@ static void readouts_show(double x, bool x_ok, double y, bool y_ok, bool store)
     double r     = ok ? sqrt(x * x + y * y) : 0.0;
     double theta = ok ? atan2(y, x) * (ctx->degrees ? 180.0 / CALC_PI_VALUE : 1.0) : 0.0;
     if (store && ok) {
-        ctx->vars['R' - 'A']        = r;
+        ctx->vars['R' - 'A']      = r;
         ctx->vars[CALC_VAR_THETA] = theta;
     }
     readout_value(graph_lbl_x, "R", r, ok);
@@ -687,7 +687,7 @@ static void readouts_show(double x, bool x_ok, double y, bool y_ok, bool store)
  * cursor at the point; T, X and Y updated. */
 static void graph_draw_trace_param(double t, uint8_t pair)
 {
-    CalcContext_t *ctx = CalcState_Get();
+    CalcContext_t *ctx   = CalcState_Get();
     ctx->vars['T' - 'A'] = t;
     readout_value(graph_lbl_t, "T", t, true);
     if (!ensure_param_postfix(pair)) {
@@ -740,7 +740,7 @@ void Graph_ClearTrace(void)
 const char *Graph_ReadoutText(GraphReadout_t which)
 {
     lv_obj_t *lbl = which == GRAPH_READOUT_X ? graph_lbl_x : which == GRAPH_READOUT_Y ? graph_lbl_y
-                                                                                       : graph_lbl_t;
+                                                                                      : graph_lbl_t;
     if (lbl == NULL || lv_obj_has_flag(lbl, LV_OBJ_FLAG_HIDDEN)) return "";
     return lv_label_get_text(lbl);
 }
@@ -837,25 +837,27 @@ CalcError_t Graph_DrawHistogram(const StatData_t *d)
         stat_plot_show();
         return CALC_OK;
     }
-    double  left = floor(graph_state.x_min / w) * w;
-    int32_t n    = (int32_t)ceil((graph_state.x_max - left) / w);   /* <= HIST_MAX_BARS + 1 */
+    double  left                    = floor(graph_state.x_min / w) * w;
+    int32_t n                       = (int32_t)ceil((graph_state.x_max - left) / w);   /* <= HIST_MAX_BARS + 1 */
     double  freq[HIST_MAX_BARS + 2] = {0};
     if (n < 1) n = 1;
     if (n > HIST_MAX_BARS + 2) n = HIST_MAX_BARS + 2;
     for (uint8_t i = 0; i < d->list_len; i++) {
         double  pos = floor((d->list_x[i] - left) / w);
-        int32_t bar = pos < 0.0 ? 0 : pos >= n ? n - 1 : (int32_t)pos;
+        int32_t bar = pos < 0.0 ? 0 : pos >= n ? n - 1
+                                               : (int32_t)pos;
         freq[bar] += d->list_y[i];
     }
 
     /* The tallest bar reaches Ymax: the book does not give the height. */
     double most = 0.0;
-    for (int32_t b = 0; b < n; b++) most = freq[b] > most ? freq[b] : most;
+    for (int32_t b = 0; b < n; b++)
+        most = freq[b] > most ? freq[b] : most;
     uint16_t c    = lv_color_to_u16(lv_color_hex(COLOR_CURVE_Y1));
     int32_t  base = graph_coord_math_y_to_px(&graph_state, graph_state.y_min);
     for (int32_t b = 0; b < n && most > 0.0; b++) {
         if (!(freq[b] > 0.0)) continue;
-        double x0 = left + (double)b * w;
+        double x0  = left + (double)b * w;
         double top = graph_state.y_min + freq[b] / most * (graph_state.y_max - graph_state.y_min);
         GraphRaster_Fill(graph_image, graph_coord_math_x_to_px(&graph_state, x0),
                          graph_coord_math_y_to_px(&graph_state, top),
