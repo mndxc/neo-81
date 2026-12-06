@@ -11,6 +11,7 @@
 #ifndef KEY_TEXT_H
 #define KEY_TEXT_H
 
+#include <stdint.h>
 #include "keypad_map.h"   /* Token_t */
 
 /**
@@ -19,5 +20,16 @@
  *         editor: their meaning depends on the editor.
  */
 const char *KeyText_Insert(Token_t t);
+
+/**
+ * @brief  Bytes in the symbol that starts at buf[pos] when it is one typed
+ *         as a group of characters (sin, Disp, [A], Y₁ ...), else 0. Only
+ *         text no sequence of single keys could type counts (see
+ *         key_text.c): ANS or ^2 stay characters.
+ */
+uint8_t KeyText_TokenAt(const char *buf, uint8_t pos);
+
+/** @brief Bytes in such a symbol that ends just before buf[pos], else 0. */
+uint8_t KeyText_TokenBefore(const char *buf, uint8_t pos);
 
 #endif /* KEY_TEXT_H */

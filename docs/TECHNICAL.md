@@ -25,8 +25,8 @@ App/                            ← Custom application code (never touched by Cu
     crc32.c                     CRC-32 for saved data
     platform_h743.c             platform.h for the main board (STM32H743): FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM; saved data on the W25Q128 (App/HW/Storage)
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
-    expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
-    line_edit.c                 The shared line editor: LineEdit_t (a view over the caller's text) and LineEdit_HandleKey (typing, INS, DEL, CLEAR, LEFT/RIGHT)
+    expr_util.c                 UTF-8 helpers for expression text (character size, byte → glyph)
+    line_edit.c                 The shared line editor every screen types into: LineEdit_t (a view over the caller's text) and LineEdit_HandleKey (typing, INS, DEL at the cursor, CLEAR, LEFT/RIGHT; a function name is one symbol)
     graph.c                     Graph canvas, axes, tick marks, curve renderer, STAT plot renderers, Graph_HandleKey() graph-mode key dispatcher
     graph_draw.c                DRAW: Line, points, DrawF, Shade drawn into the graph image (PLATFORM_FRAME_IMAGE); Graph_PlotFunction, the one function plotter (Y=, DrawF, Shade)
     graph_raster.c              Every dot of the graph: clipped pixel, line, + mark, box, fill, and the pen that joins a curve's samples (Connected/Dot)
@@ -41,7 +41,7 @@ App/                            ← Custom application code (never touched by Cu
     prgm_exec.c                 Program storage (PLATFORM_STORE_PROGRAMS) and execution engine
     expr_editor.c               Home-screen line — owns the expression text and its LineEdit_t, cursor_visible, LVGL cursor objects (extracted from calculator_core.c)
     ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c); STO inserts "->" and ALPHA
-    key_text.c                  Text each key inserts into an editor (one table for home, Y=, program editor)
+    key_text.c                  Text each key inserts into an editor (one table for every editor), and the list of symbols typed as a group (KeyText_TokenAt/Before)
     ui_math_menu.c              MATH/NUM/HYP/PRB and TEST menu UI — state, LVGL init, display, and token handlers (extracted module)
     ui_matrix.c                 Matrix cell editor UI (extracted module)
     ui_mode.c                   MODE settings screen — state, LVGL init, display, and token handler (extracted module)
@@ -77,7 +77,7 @@ App/                            ← Custom application code (never touched by Cu
     calc_mode_topology.h        CalcMode_t transition guard — CalcMode_IsValidTransition(from, to); header-only static inline; shared by Calc_SetMode() assert and test_mode_topology.c
     calculator_core.h           Public API for calculator_core.c (mode, expression buffer)
     calc_stat.h                 Statistical math API (no LVGL/HAL dependencies)
-    expr_util.h                 Expression buffer utility API
+    expr_util.h                 UTF-8 helper API
     graph.h                     Graphing subsystem interface (Y= renderer, trace, ZBox, stat plots)
     graph_coord.h               Graph coordinate transforms — header-only static inline (graph_coord_math_x_to_px, math_y_to_px, px_to_math_x, px_to_math_y): a point goes to its nearest dot; shared by graph.c and graph_draw.c
     graph_draw.h                DRAW API (Graph_DrawPixel / GetPixel / DrawLine, Graph_DrawLineAt / DrawPointAt / TogglePointAt, Graph_DrawF, Graph_Shade) and Graph_PlotColumn / PlotFunction
@@ -92,7 +92,7 @@ App/                            ← Custom application code (never touched by Cu
     persist.h                   Persistent storage API
     prgm_exec.h                 Program storage, persistence and execution API; PrgmOutput_t (the executor's only way to the UI), Prgm_SplitLines
     expr_editor.h               Expression editor module API (ExprEditor_HandleKey on the shared line editor, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
-    key_text.h                  KeyText_Insert(): token → inserted text
+    key_text.h                  KeyText_Insert(): token → inserted text; KeyText_TokenAt/Before(): symbols typed as a group
     line_edit.h                 Shared line editor API (LineEdit_t, LineEditOptions_t, LineEdit_HandleKey)
     ui_input.h                  Home-screen key handler (Input_HandleKey)
     ui_math_menu.h              MATH/TEST menu UI interface (screen pointers, open/close/handler protos)
@@ -165,7 +165,7 @@ App/                            ← Custom application code (never touched by Cu
   Tests/
     CMakeLists.txt              Host test build (see docs/TESTING.md for suite list and counts)
     test_calc_engine.c          Tokenizer, shunting-yard, RPN, matrix
-    test_expr_util.c            UTF-8 cursor, insert/delete, matrix atomicity
+    test_expr_util.c            UTF-8 character size and glyph index
     test_line_edit.c            The shared line editor: insert/overwrite, cursor, overflow, every key's result
     test_persist_roundtrip.c    PersistBlock_t checksum and round-trip
     test_prgm_exec.c            Active command handlers, control flow, subroutines
@@ -619,7 +619,7 @@ Each new function requires four small additions:
 
 1. `keypad_map.h` — add `TOKEN_XXX` to the `Token_t` enum
 2. `keypad_map.c` — map the token to a physical key in `TI81_LookupTable`
-3. `key_text.c` — the text the key inserts (TI-81 style, no `(`: `"sin "`, `"√"`)
+3. `key_text.c` — the text the key inserts (TI-81 style, no `(`: `"sin "`, `"√"`), and, if it has a lowercase letter, the same text in `k_tokens[]` so the editors treat it as one symbol (`test_editors` checks every menu item)
 4. `calc_parse.c` — the name in `k_functions[]`; `calc_eval.c` — the computation in `eval_unary_func()`; a test in `test_calc_engine.c` and, if the guidebook has an example, a line in `test_guidebook.c`
 
 The shunting-yard algorithm never needs to change.

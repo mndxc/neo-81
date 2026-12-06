@@ -110,7 +110,7 @@ void ExprEditor_Right(void)
 
 void ExprEditor_PrependAns(void)
 {
-    ExprUtil_PrependAns(expr.buf, &expr.len, &expr.cursor, MAX_EXPR_LEN);
+    if (expr.len == 0) LineEdit_Insert(&expr, "ANS");
 }
 
 void ExprEditor_Reset(void)

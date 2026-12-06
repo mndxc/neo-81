@@ -57,10 +57,18 @@ static void test_typing_inserts_or_overwrites(void)
     check("XB1", 2);
 }
 
-static void test_text_longer_than_a_character_is_inserted(void)
+/* Typing over replaces the character or symbol at the cursor, whatever the
+ * text typed (p. 1-12); in insert mode it goes in front. */
+static void test_text_typed_over_replaces_one_symbol(void)
 {
-    set("2", 0);
+    set("23", 1);
     LineEdit_Type(&le, "sin ", false);
+    check("2sin ", 5);
+    set("2log 3", 1);
+    LineEdit_Type(&le, "5", false);
+    check("253", 2);
+    set("2", 0);
+    LineEdit_Type(&le, "sin ", true);
     check("sin 2", 4);
 }
 
@@ -165,11 +173,41 @@ static void test_clear_on_an_empty_line_is_for_the_screen(void)
     TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_CLEAR, &k_any));
 }
 
-static void test_del_at_the_start_changes_nothing(void)
+/* DEL deletes the character or symbol at the cursor (p. 1-12, 1-13); after
+ * the last one there is none. */
+static void test_del_deletes_at_the_cursor(void)
 {
-    set("12", 0);
+    set("12", 2);
     TEST_ASSERT_EQUAL(LE_NOCHANGE, key(TOKEN_DEL, &k_any));
-    check("12", 0);
+    check("12", 2);
+    le.cursor = 0;
+    TEST_ASSERT_EQUAL(LE_EDITED, key(TOKEN_DEL, &k_any));
+    check("2", 0);
+    set("1sin\xEE\x80\x81 [A]\xE2\x88\x9A", 1);   /* 1sin⁻¹ [A]√ */
+    key(TOKEN_DEL, &k_any);
+    check("1[A]\xE2\x88\x9A", 1);
+    key(TOKEN_DEL, &k_any);
+    check("1\xE2\x88\x9A", 1);
+    key(TOKEN_DEL, &k_any);
+    check("1", 1);
+}
+
+/* The cursor steps over a whole symbol; ANS, which keys could type letter
+ * by letter, stays letters. */
+static void test_symbols_typed_as_groups_are_one_step(void)
+{
+    set("Disp ANS", 8);
+    LineEdit_Left(&le);
+    TEST_ASSERT_EQUAL_UINT8(7, le.cursor);
+    le.cursor = 5;
+    LineEdit_Left(&le);
+    TEST_ASSERT_EQUAL_UINT8(0, le.cursor);
+    LineEdit_Right(&le);
+    TEST_ASSERT_EQUAL_UINT8(5, le.cursor);
+    set("asinh 2", 7);   /* the longest symbol: asinh, not sinh */
+    le.cursor = 6;
+    LineEdit_Left(&le);
+    TEST_ASSERT_EQUAL_UINT8(0, le.cursor);
 }
 
 static void test_matrices(void)
@@ -235,7 +273,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_attach_puts_the_cursor_at_the_end);
     RUN_TEST(test_typing_inserts_or_overwrites);
-    RUN_TEST(test_text_longer_than_a_character_is_inserted);
+    RUN_TEST(test_text_typed_over_replaces_one_symbol);
     RUN_TEST(test_overwrite_replaces_a_matrix_name_whole);
     RUN_TEST(test_left_right_stop_at_the_ends);
     RUN_TEST(test_left_right_step_over_utf8_and_matrix_names);
@@ -246,7 +284,8 @@ int main(void)
     RUN_TEST(test_ins_toggles_the_mode);
     RUN_TEST(test_left_at_the_start_is_for_the_screen);
     RUN_TEST(test_clear_on_an_empty_line_is_for_the_screen);
-    RUN_TEST(test_del_at_the_start_changes_nothing);
+    RUN_TEST(test_del_deletes_at_the_cursor);
+    RUN_TEST(test_symbols_typed_as_groups_are_one_step);
     RUN_TEST(test_matrices);
     RUN_TEST(test_toggle_sign_keeps_the_cursor_on_its_character);
     RUN_TEST(test_a_number_takes_digits_and_one_point);

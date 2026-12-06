@@ -4,6 +4,7 @@
  */
 #include "key_text.h"
 #include <stddef.h>
+#include <string.h>
 
 _Static_assert(TOKEN_9 - TOKEN_0 == 9, "digit tokens are contiguous");
 _Static_assert(TOKEN_Z - TOKEN_A == 25, "letter tokens are contiguous");
@@ -86,4 +87,122 @@ const char *KeyText_Insert(Token_t t)
     case TOKEN_QSTN_M: return "?";
     default: return NULL;
     }
+}
+
+/* Every text a key or menu types that is one symbol on the TI-81 and that
+ * no sequence of single keys could type: it has a lowercase letter, or a
+ * glyph no key types alone. The cursor steps over each whole, DEL deletes
+ * it whole and typing replaces it whole (guidebook p. 1-13). Text made only
+ * of characters keys type one by one (ANS, ^2, ^-1, *10^, 10^, ^3, ->,
+ * R>P() is left as characters: the line can't tell how it was typed.
+ * test_editors checks every menu item against this list. */
+static const char *const k_tokens[] = {
+    /* keys (KeyText_Insert) */
+    "sin ",
+    "cos ",
+    "tan ",
+    "sin" INV " ",
+    "cos" INV " ",
+    "tan" INV " ",
+    "log ",
+    "ln ",
+    "e^",
+    "abs ",
+    "[A]",
+    "[B]",
+    "[C]",
+    "{x}(",
+    "{y}(",
+    /* MATH: MATH, NUM, HYP, PRB */
+    "\xC2\xB3\xE2\x88\x9A(",
+    "nDeriv(",
+    "round(",
+    "iPart ",
+    "fPart ",
+    "int ",
+    "sinh ",
+    "cosh ",
+    "tanh ",
+    "asinh ",
+    "acosh ",
+    "atanh ",
+    "rand",
+    " nPr ",
+    " nCr ",
+    /* MATRX */
+    "rowSwap(",
+    "row+(",
+    "*row(",
+    "*row+(",
+    "det ",
+    /* DRAW */
+    "Line(",
+    "PT-On(",
+    "PT-Off(",
+    "PT-Chg(",
+    "DrawF ",
+    "Shade(",
+    /* Y-VARS */
+    "Y\xE2\x82\x81",
+    "Y\xE2\x82\x82",
+    "Y\xE2\x82\x83",
+    "Y\xE2\x82\x84",
+    "X\xE2\x82\x81t",
+    "Y\xE2\x82\x81t",
+    "X\xE2\x82\x82t",
+    "Y\xE2\x82\x82t",
+    "X\xE2\x82\x83t",
+    "Y\xE2\x82\x83t",
+    /* PRGM: CTL, I/O, EXEC, MODE */
+    "Lbl ",
+    "Goto ",
+    "If ",
+    "IS>(",
+    "DS<(",
+    "Pause",
+    "End",
+    "Stop",
+    "Disp ",
+    "Input ",
+    "DispHome",
+    "DispGraph",
+    "ClrHome",
+    "prgm",
+    "Norm",
+    "Sci",
+    "Eng",
+    "Fix ",
+    "Float",
+    "Rad",
+    "Deg",
+    "Function",
+    "Param",
+    "Connected",
+    "Dot",
+    "Sequence",
+    "Simul",
+    "Grid Off",
+    "Grid On",
+    "Rect",
+    "Polar",
+};
+
+uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
+{
+    size_t best = 0;
+    for (size_t i = 0; i < sizeof(k_tokens) / sizeof(k_tokens[0]); i++) {
+        size_t n = strlen(k_tokens[i]);
+        if (n > best && strncmp(buf + pos, k_tokens[i], n) == 0) best = n;
+    }
+    return (uint8_t)best;
+}
+
+uint8_t KeyText_TokenBefore(const char *buf, uint8_t pos)
+{
+    size_t best = 0;
+    for (size_t i = 0; i < sizeof(k_tokens) / sizeof(k_tokens[0]); i++) {
+        size_t n = strlen(k_tokens[i]);
+        if (n > best && n <= pos && strncmp(buf + pos - n, k_tokens[i], n) == 0) best = n;
+    }
+    return (uint8_t)best;
 }

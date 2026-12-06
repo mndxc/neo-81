@@ -8,6 +8,7 @@
  * back after ENTER keeps the value.
  */
 #include "unity.h"
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -168,12 +169,43 @@ static void test_insert(void)
         (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", "1423"});
 }
 
-/* DEL today deletes the character before the cursor, like a backspace. */
+/* DEL deletes the character at the cursor (p. 1-12, 1-13: "position the
+ * cursor on the character ... you want to delete"). After the last
+ * character there is none, so DEL does nothing. */
 static void test_delete(void)
 {
-    run("1 2 3 LEFT DEL", (const char *const[EDITORS]){"13", "13", "13", "13", "13", "13", "13", "13"});
-    run("1 2 3 DEL", (const char *const[EDITORS]){"12", "12", "12", "12", "12", "12", "12", "12"});
-    run("1 2 LEFT LEFT DEL", (const char *const[EDITORS]){"12", "12", "12", "12", "12", "12", "12", "12"});
+    run("1 2 3 LEFT DEL", (const char *const[EDITORS]){"12", "12", "12", "12", "12", "12", "12", "12"});
+    run("1 2 3 DEL", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123"});
+    run("1 2 LEFT LEFT DEL", (const char *const[EDITORS]){"2", "2", "2", "2", "2", "2", "2", "2"});
+    run("1 2 3 LEFT LEFT DEL DEL", (const char *const[EDITORS]){"1", "1", "1", "1", "1", "1", "1", "1"});
+}
+
+/* A function's name is one symbol: the cursor steps over it, DEL deletes
+ * it whole (p. 1-13: "All the characters of a symbol that is represented
+ * by a group of characters (such as log or sin) are deleted together"),
+ * and typing over it replaces it whole. */
+static void test_functions_are_one_symbol(void)
+{
+    run("2 SIN 3 LEFT LEFT DEL",
+        (const char *const[EDITORS]){"23", "23", "23", NULL, NULL, NULL, "23", NULL});
+    run("SIN 2 LEFT LEFT 5", (const char *const[EDITORS]){"52", "52", "52", NULL, NULL, NULL, "52", NULL});
+    run("LOG 2 LEFT LEFT INS 5",
+        (const char *const[EDITORS]){"5log 2", "5log 2", "5log 2", NULL, NULL, NULL, "5log 2", NULL});
+}
+
+/* Typing a function over a character replaces it, as a digit does
+ * (p. 1-12: "Normal entry types over the character or symbol where the
+ * cursor is"). */
+static void test_typing_a_function_over(void)
+{
+    run("2 3 LEFT COS", (const char *const[EDITORS]){"2cos ", "2cos ", "2cos ", NULL, NULL, NULL, "2cos ", NULL});
+}
+
+/* Text that keys could also type one character at a time, such as ANS,
+ * stays characters: the line can't tell how it was typed. */
+static void test_ans_is_characters(void)
+{
+    run("2nd (-) LEFT DEL", (const char *const[EDITORS]){"AN", "AN", "AN", NULL, NULL, NULL, "AN", NULL});
 }
 
 static void test_right_stops_at_the_end(void)
@@ -254,8 +286,70 @@ static void test_cursor_over_symbols(void)
     UiTest_Press("2nd x^2 X|T LEFT LEFT 5");     /* √X -> 5X */
     TEST_ASSERT_EQUAL_STRING("5X", read_prgm());
     open_prgm();
-    UiTest_Press("2nd x^2 1 LEFT DEL");          /* the whole √ goes */
+    UiTest_Press("2nd x^2 1 LEFT LEFT DEL");     /* the whole √ goes */
     TEST_ASSERT_EQUAL_STRING("1", read_prgm());
+}
+
+/* ---- Every menu item ---------------------------------------------------------- */
+
+/* Text keys couldn't type one character at a time: two characters or more,
+ * one of them lowercase or a symbol no key types alone (key_text.c). */
+static bool typed_as_one_symbol(const char *t)
+{
+    bool special = false;
+    int  chars   = 0;
+    for (const char *p = t; *p; p++) {
+        if ((*p >= 'a' && *p <= 'z') || (unsigned char)*p >= 0x80) special = true;
+        if (((unsigned char)*p & 0xC0) != 0x80) chars++;
+    }
+    return special && chars >= 2;
+}
+
+/* Each menu item that types such text is one symbol: from the end of the
+ * line one LEFT reaches the start and DEL deletes it all. A menu entry
+ * missing from key_text.c's list fails here. */
+static void test_every_menu_item_is_one_symbol(void)
+{
+    static const struct {
+        int         editor;
+        const char *open;
+        int         items;
+    } menus[] = {
+        {HOME, "MATH", 8},
+        {HOME, "MATH RIGHT", 4},
+        {HOME, "MATH RIGHT RIGHT", 6},
+        {HOME, "MATH RIGHT RIGHT RIGHT", 3},
+        {HOME, "2nd MATH", 6},
+        {HOME, "MATRX", 6},
+        {HOME, "2nd PRGM", 7},
+        {HOME, "2nd VARS", 10},
+        {PRGM, "PRGM", 8},
+        {PRGM, "PRGM RIGHT", 5},
+        {PRGM, "MODE", 7},
+        {PRGM, "MODE RIGHT", 10},
+    };
+    int symbols = 0;
+    for (size_t m = 0; m < sizeof menus / sizeof menus[0]; m++) {
+        const Editor_t *e = &k_editors[menus[m].editor];
+        for (int i = 0; i < menus[m].items; i++) {
+            char keys[160];
+            snprintf(keys, sizeof keys, "%s", menus[m].open);
+            for (int k = 0; k < i; k++)
+                strcat(keys, " DOWN");
+            strcat(keys, " ENTER");
+            e->open();
+            UiTest_Press(keys);
+            char typed[64];
+            snprintf(typed, sizeof typed, "%s", e->read());
+            if (!typed_as_one_symbol(typed)) continue;
+            symbols++;
+            UiTest_Press("LEFT DEL");
+            char msg[128];
+            snprintf(msg, sizeof msg, "%s: \"%s\" is not one symbol", keys, typed);
+            TEST_ASSERT_EQUAL_STRING_MESSAGE("", e->read(), msg);
+        }
+    }
+    TEST_ASSERT_GREATER_THAN(40, symbols);   /* the menus were really reached */
 }
 
 int main(void)
@@ -265,6 +359,9 @@ int main(void)
     RUN_TEST(test_typing_over);
     RUN_TEST(test_insert);
     RUN_TEST(test_delete);
+    RUN_TEST(test_functions_are_one_symbol);
+    RUN_TEST(test_typing_a_function_over);
+    RUN_TEST(test_ans_is_characters);
     RUN_TEST(test_right_stops_at_the_end);
     RUN_TEST(test_clear);
     RUN_TEST(test_full_line);
@@ -273,5 +370,6 @@ int main(void)
     RUN_TEST(test_yeq_equal_sign);
     RUN_TEST(test_matrices_in_yeq);
     RUN_TEST(test_cursor_over_symbols);
+    RUN_TEST(test_every_menu_item_is_one_symbol);
     return UNITY_END();
 }

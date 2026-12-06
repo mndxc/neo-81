@@ -74,7 +74,7 @@ graph TD
         STO["calc_store.c (STO: value->dest, home screen and programs)"]
         CS["calc_stat.c (Statistical Math)"]
         CH["calc_history.c (History Ring Buffer)"]
-        EU["expr_util.c (Buffer Logic)"]
+        EU["line_edit.c + key_text.c (the one line editor: typing, INS, DEL, cursor)"]
         MS["menu_state.c (Menu Navigation Helpers)"]
         PE["persist.c (Serialization)"]
         PRE["prgm_exec.c (Execution + Storage)"]
@@ -95,6 +95,7 @@ graph TD
     CE -. "context passed in" .- CST
     CC --> CS
     CC --> EU
+    GUI --> EU
     CC --> PE
     CC --> PRE
     GUI --> G

@@ -449,7 +449,8 @@ static void test_sto_key(void)
 
 /* Invariants:
  *   - TOKEN_INS toggles insert_mode (false↔true); does not affect expression content.
- *   - TOKEN_DEL removes the byte immediately before cursor_pos; cursor decrements by 1.
+ *   - TOKEN_DEL removes the character at the cursor (p. 1-12); the cursor stays.
+ *     After the last character there is none: DEL does nothing.
  *   - DEL on empty expression is a no-op (expr_len stays 0, no crash).
  *   - NOT tested: DEL of a multi-byte UTF-8 character (must remove all N bytes, step to start). */
 static void test_ins_del(void)
@@ -464,13 +465,12 @@ static void test_ins_del(void)
     Input_HandleKey(TOKEN_INS);
     TEST_ASSERT_TRUE_MESSAGE(Calc_GetInsertMode() == false, "ins: second TOKEN_INS disables insert_mode");
 
-    /* 3. TOKEN_DEL removes the character before cursor */
+    /* 3. TOKEN_DEL after the last character does nothing */
     reset_state();
     load_expr("AB");
     Input_HandleKey(TOKEN_DEL);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 1, "del: DEL reduces expr_len by 1");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == 'A', "del: DEL removes last char leaving 'A'");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 1, "del: cursor_pos after DEL");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("AB", ExprEditor_GetBuf(), "del: nothing at the end of the line");
+    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 2, "del: cursor_pos after DEL");
 
     /* 4. TOKEN_DEL on empty expression is a no-op */
     reset_state();
@@ -482,9 +482,8 @@ static void test_ins_del(void)
     load_expr("ABC");
     ExprEditor_SetCursor(2);
     Input_HandleKey(TOKEN_DEL);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 2, "del: mid-cursor DEL reduces len by 1");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == 'A', "del: mid-cursor DEL: first char intact");
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[1] == 'C', "del: mid-cursor DEL: third char shifts down");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("AB", ExprEditor_GetBuf(), "del: mid-cursor DEL takes the character at the cursor");
+    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetCursor() == 2, "del: the cursor stays");
 }
 
 /* -------------------------------------------------------------------------
@@ -870,7 +869,7 @@ static void test_program_name_entry(void)
 {
     open_name_entry();
     UiTest_Press("MATH MATRX 3");                  /* "ABθ" */
-    UiTest_Press("LEFT DEL");                      /* cursor before θ; DEL takes B */
+    UiTest_Press("LEFT LEFT DEL");                 /* cursor on B; DEL takes it */
     UiTest_Press("INS ALPHA 1 .");                 /* inserted before θ: "A1.θ" */
     UiTest_Press("RIGHT ENTER");                   /* ENTER saves and opens the editor */
     TEST_ASSERT_EQUAL_INT(MODE_PRGM_EDITOR, UiTest_Mode());

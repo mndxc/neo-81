@@ -15,20 +15,49 @@ void LineEdit_Attach(LineEdit_t *le, char *buf, uint8_t cap)
     le->cursor = le->len;
 }
 
+/* Bytes in the character or symbol at pos (0 at the end). */
+static uint8_t unit_at(const LineEdit_t *le, uint8_t pos)
+{
+    if (pos >= le->len) return 0;
+    uint8_t n = KeyText_TokenAt(le->buf, pos);
+    return n ? n : ExprUtil_Utf8CharSize(&le->buf[pos]);
+}
+
+/* Bytes in the character or symbol that ends at pos (0 at the start). */
+static uint8_t unit_before(const LineEdit_t *le, uint8_t pos)
+{
+    if (pos == 0) return 0;
+    uint8_t n = KeyText_TokenBefore(le->buf, pos);
+    if (n) return n;
+    uint8_t start = (uint8_t)(pos - 1);
+    while (start > 0 && ((uint8_t)le->buf[start] & 0xC0) == 0x80)
+        start--;   /* UTF-8 */
+    return (uint8_t)(pos - start);
+}
+
+/* Replace the @p old_n bytes at the cursor with @p s; the cursor goes after
+ * it. False, and nothing changes, if the result would not fit. */
+static bool replace_at_cursor(LineEdit_t *le, uint8_t old_n, const char *s)
+{
+    size_t n = strlen(s);
+    if ((size_t)le->len - old_n + n >= le->cap) return false;
+    char *at = le->buf + le->cursor;
+    memmove(at + n, at + old_n, (size_t)(le->len - le->cursor - old_n) + 1u);   /* the NUL too */
+    memcpy(at, s, n);
+    le->len    = (uint8_t)(le->len - old_n + n);
+    le->cursor = (uint8_t)(le->cursor + n);
+    return true;
+}
+
 bool LineEdit_Type(LineEdit_t *le, const char *s, bool insert_mode)
 {
     if (s[0] == '\0') return false;
-    if (s[1] != '\0') return LineEdit_Insert(le, s);
-    uint8_t before = le->cursor;
-    ExprUtil_InsertChar(le->buf, &le->len, &le->cursor, le->cap, insert_mode, s[0]);
-    return le->cursor != before;
+    return replace_at_cursor(le, insert_mode ? 0 : unit_at(le, le->cursor), s);
 }
 
 bool LineEdit_Insert(LineEdit_t *le, const char *s)
 {
-    uint8_t before = le->cursor;
-    ExprUtil_InsertStr(le->buf, &le->len, &le->cursor, le->cap, s);
-    return le->cursor != before;
+    return replace_at_cursor(le, 0, s);
 }
 
 void LineEdit_Clear(LineEdit_t *le)
@@ -40,38 +69,38 @@ void LineEdit_Clear(LineEdit_t *le)
 
 bool LineEdit_ToggleSign(LineEdit_t *le)
 {
-    if (le->buf[0] == '-') {
-        memmove(le->buf, le->buf + 1, le->len);   /* the NUL too */
-        le->len--;
-        if (le->cursor > 0) le->cursor--;
-        return true;
+    uint8_t cursor = le->cursor;
+    bool    neg    = le->buf[0] == '-';
+    le->cursor     = 0;
+    if (!replace_at_cursor(le, neg ? 1 : 0, neg ? "" : "-")) {
+        le->cursor = cursor;
+        return false;
     }
-    if (le->len + 1 >= le->cap) return false;
-    memmove(le->buf + 1, le->buf, le->len + 1u);
-    le->buf[0] = '-';
-    le->len++;
-    le->cursor++;
+    le->cursor = neg ? (uint8_t)(cursor ? cursor - 1 : 0) : (uint8_t)(cursor + 1);
     return true;
 }
 
 bool LineEdit_Left(LineEdit_t *le)
 {
-    if (le->cursor == 0) return false;
-    ExprUtil_MoveCursorLeft(le->buf, &le->cursor);
-    return true;
+    uint8_t n  = unit_before(le, le->cursor);
+    le->cursor = (uint8_t)(le->cursor - n);
+    return n != 0;
 }
 
 bool LineEdit_Right(LineEdit_t *le)
 {
-    if (le->cursor >= le->len) return false;
-    ExprUtil_MoveCursorRight(le->buf, le->len, &le->cursor);
-    return true;
+    uint8_t n  = unit_at(le, le->cursor);
+    le->cursor = (uint8_t)(le->cursor + n);
+    return n != 0;
 }
 
 bool LineEdit_Delete(LineEdit_t *le)
 {
-    if (le->cursor == 0) return false;
-    ExprUtil_DeleteAtCursor(le->buf, &le->len, &le->cursor);
+    uint8_t n = unit_at(le, le->cursor);
+    if (n == 0) return false;
+    uint8_t cursor = le->cursor;
+    replace_at_cursor(le, n, "");
+    le->cursor = cursor;
     return true;
 }
 
