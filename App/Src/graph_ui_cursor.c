@@ -60,9 +60,14 @@ static void free_cursor_stop(void)
  * Public API
  *---------------------------------------------------------------------------*/
 
-void GraphCursor_StartBlink(void)
+void GraphCursor_Hide(bool recentre)
 {
-    UICursor_Start(&s_free_cursor, free_cursor_blink_cb, 500);
+    const GraphState_t *gs = Graph_GetState();
+    UICursor_Stop(&s_free_cursor);
+    Graph_SetFreeCursorVisible(false);
+    if (recentre) Graph_SetFreeCursorPos((gs->x_min + gs->x_max) * 0.5, (gs->y_min + gs->y_max) * 0.5);
+    Graph_ClearTrace();
+    Graph_Render();
 }
 
 void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
@@ -200,7 +205,8 @@ static void free_cursor_move(double dx, double dy)
     Graph_SetFreeCursorPos(x, y);
     Graph_SetFreeCursorVisible(true);
     Platform_LvglLock();
-    UICursor_Reset(&s_free_cursor);
+    if (s_free_cursor.timer == NULL) UICursor_Start(&s_free_cursor, free_cursor_blink_cb, 500);
+    else UICursor_Reset(&s_free_cursor);
     Graph_DrawFreeCursor(x, y);
     Platform_LvglUnlock();
 }
@@ -229,20 +235,11 @@ bool FreeCursor_HandleKey(Token_t t)
         Ui_NavTo(MODE_GRAPH_TRACE);
         return true;
     }
-    case TOKEN_GRAPH: {   /* re-render and re-centre, as on entering */
-        /* Re-render and re-centre cursor (same as entering the graph screen). */
-        double fc_x = (gs->x_min + gs->x_max) * 0.5;
-        double fc_y = (gs->y_min + gs->y_max) * 0.5;
+    case TOKEN_GRAPH:   /* the graph alone; the cursor comes back from the middle */
         Platform_LvglLock();
-        free_cursor_stop();
-        Graph_SetFreeCursorPos(fc_x, fc_y);
-        Graph_Render();
-        Graph_SetFreeCursorVisible(true);
-        Graph_DrawFreeCursor(fc_x, fc_y);
-        UICursor_Start(&s_free_cursor, free_cursor_blink_cb, 500);
+        GraphCursor_Hide(true);
         Platform_LvglUnlock();
         return true;
-    }
     case TOKEN_ENTER:
         if (s_prgm_enter_cb) {
             /* Resume program with current cursor coordinates (guidebook p. 8-13).
@@ -258,8 +255,12 @@ bool FreeCursor_HandleKey(Token_t t)
             cb(x, y);
             return true;
         }
-        /* No program waiting — fall through to normal mode exit. */
-        /* FALLTHROUGH */
+        /* No program waiting: the graph alone; the cursor comes back from
+         * where it was (p. 3-9). */
+        Platform_LvglLock();
+        GraphCursor_Hide(false);
+        Platform_LvglUnlock();
+        return true;
     case TOKEN_CLEAR:
         if (s_prgm_abort_cb) {
             /* Abort program on CLEAR during graph-input (same as CLEAR elsewhere). */

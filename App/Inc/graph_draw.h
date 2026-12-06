@@ -12,6 +12,20 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "calc_engine.h"    /* ParsedExpr_t */
+#include "graph_raster.h"   /* GraphPen_t */
+
+/**
+ * @brief Plots function @p f of X at column @p px on @p frame: evaluates it
+ *        at that column's X and plots the result with @p pen, joined in
+ *        Connected (MODE). Y= graphing, DrawF and Shade( all plot this way.
+ */
+void Graph_PlotColumn(uint16_t *frame, const ParsedExpr_t *f, int32_t px, GraphPen_t *pen,
+                      uint16_t color);
+
+/** @brief Plots @p f at every @p step-th column from @p from to @p to. */
+void Graph_PlotFunction(uint16_t *frame, const ParsedExpr_t *f, int32_t from, int32_t to,
+                        int32_t step, uint16_t color);
 
 /** Sets one pixel of the graph (PT-On, PT-Off: 0x0000 is off). */
 void Graph_DrawPixel(int32_t px, int32_t py, uint16_t color);
@@ -19,13 +33,23 @@ void Graph_DrawPixel(int32_t px, int32_t py, uint16_t color);
 /** One pixel of the graph, RGB565; 0x0000 is off (PT-Chg reads it). */
 uint16_t Graph_GetPixel(int32_t px, int32_t py);
 
-/** Draws a Bresenham line between two pixels of the graph (Line(). */
+/** Draws a line between two pixels of the graph (Line(), clipped to it. */
 void Graph_DrawLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
                     uint16_t color);
 
+/** Line( from the Home screen or a program: between two points of the
+ *  graph in math coordinates, either possibly off the screen (p. 5-5). */
+void Graph_DrawLineAt(double x1, double y1, double x2, double y2, uint16_t color);
+
+/** PT-On( and PT-Off( in math coordinates; nothing if off the screen (p. 5-6). */
+void Graph_DrawPointAt(double x, double y, uint16_t color);
+
+/** PT-Chg(: reverses the point; nothing if off the screen (p. 5-6). */
+void Graph_TogglePointAt(double x, double y, uint16_t on_color);
+
 /**
- * @brief Evaluates expr at every pixel column and draws the resulting curve
- *        onto the graph (DrawF).
+ * @brief DrawF (p. 5-7): draws expr as the graph draws a function (Xres,
+ *        Connected or Dot).
  */
 void Graph_DrawF(const char *expr, uint16_t color);
 
@@ -38,7 +62,8 @@ void Graph_DrawF(const char *expr, uint16_t color);
  * Both expressions are evaluated per pixel column. Only columns where
  * lowerfunc < upperfunc are filled. Resolution (1–8) controls fill density:
  * 1 fills every column, 2 fills every 2nd column, etc. Xbeg/Xend clip the
- * shaded region. The two boundary curves are also drawn.
+ * shaded region. The two boundary curves are also drawn there, as
+ * functions (Connected or Dot).
  *
  * @param lower_expr    Infix expression in X for the lower boundary
  * @param upper_expr    Infix expression in X for the upper boundary

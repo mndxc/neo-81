@@ -6,6 +6,7 @@
 /* Note: app_common.h is included transitively via graph.h */
 #include "graph_coord.h"
 #include "graph_draw.h"
+#include "graph_raster.h"
 #include "ui_palette.h"
 #include "calc_engine.h"
 #include "calculator_core.h"
@@ -202,103 +203,65 @@ static bool         param_postfix_valid[GRAPH_NUM_PARAM];
  *--------------------------------------------------------------------------*/
 
 
+/* The multiples of @p scl from lo to hi: first = ceil(lo/scl), last =
+ * floor(hi/scl), counted, not added up, so no rounding drifts in. A hair
+ * of slack keeps an edge that is a multiple (Xmax = 10, Xscl = 1). */
+#define SCALE_SLACK 1e-9
+static double scale_first(double lo, double scl) { return ceil(lo / scl - SCALE_SLACK); }
+static bool   scale_in(double k, double hi, double scl) { return k * scl <= hi + SCALE_SLACK * scl; }
+
 /**
  * @brief Draws the X and Y axes if they fall within the current window.
  */
 static void draw_axes(void)
 {
     uint16_t axis_px = lv_color_to_u16(lv_color_hex(COLOR_GREY_MED));
-
-    /* Y axis — vertical line at x=0 */
-    if (graph_state.x_min <= 0.0 && graph_state.x_max >= 0.0) {
+    if (graph_state.x_min <= 0.0 && graph_state.x_max >= 0.0) {   /* Y axis: X = 0 */
         int32_t px = graph_coord_math_x_to_px(&graph_state, 0.0);
-        for (int32_t y = 0; y < GRAPH_H; y++)
-            graph_buf[y * GRAPH_W + px] = axis_px;
+        GraphRaster_Line(graph_buf, px, 0, px, GRAPH_H - 1, axis_px);
     }
-
-    /* X axis — horizontal line at y=0 */
-    if (graph_state.y_min <= 0.0 && graph_state.y_max >= 0.0) {
+    if (graph_state.y_min <= 0.0 && graph_state.y_max >= 0.0) {   /* X axis: Y = 0 */
         int32_t py = graph_coord_math_y_to_px(&graph_state, 0.0);
-        for (int32_t x = 0; x < GRAPH_W; x++)
-            graph_buf[py * GRAPH_W + x] = axis_px;
+        GraphRaster_Line(graph_buf, 0, py, GRAPH_W - 1, py, axis_px);
     }
 }
 
 /**
- * @brief Draws grid dots at every (x_scl, y_scl) intersection (TI-81 style).
- *        Only drawn when graph_state.grid_on is true.
+ * @brief Draws grid dots at every (Xscl, Yscl) intersection (MODE Grid On).
  */
 static void draw_grid(void)
 {
-    uint16_t grid_px = lv_color_to_u16(lv_color_hex(COLOR_GREY_DARK));
-
-    /* Anchor at multiples of x_scl/y_scl (same as draw_ticks) so dots stay
-     * aligned with tick marks after zooming. */
-    double gx_start = ceil(graph_state.x_min / graph_state.x_scl) * graph_state.x_scl;
-    double gy_start = ceil(graph_state.y_min / graph_state.y_scl) * graph_state.y_scl;
-
-    for (double gy = gy_start; gy <= graph_state.y_max + 1e-6; gy += graph_state.y_scl) {
-        int32_t py = graph_coord_math_y_to_px(&graph_state, gy);
-        if (py < 0 || py >= GRAPH_H) continue;
-        for (double gx = gx_start; gx <= graph_state.x_max + 1e-6; gx += graph_state.x_scl) {
-            int32_t px = graph_coord_math_x_to_px(&graph_state, gx);
-            if (px < 0 || px >= GRAPH_W) continue;
-            graph_buf[py * GRAPH_W + px] = grid_px;
-        }
-    }
+    const GraphState_t *g       = &graph_state;
+    uint16_t            grid_px = lv_color_to_u16(lv_color_hex(COLOR_GREY_DARK));
+    if (!(g->x_scl > 0.0) || !(g->y_scl > 0.0)) return;
+    for (double j = scale_first(g->y_min, g->y_scl); scale_in(j, g->y_max, g->y_scl); j++)
+        for (double i = scale_first(g->x_min, g->x_scl); scale_in(i, g->x_max, g->x_scl); i++)
+            GraphRaster_Pixel(graph_buf, graph_coord_math_x_to_px(g, i * g->x_scl),
+                              graph_coord_math_y_to_px(g, j * g->y_scl), grid_px);
 }
 
 /**
- * @brief Draws tick marks along the axes at x_scl and y_scl intervals.
+ * @brief Draws tick marks on the axes at every Xscl and Yscl; a scale of 0
+ *        has none (p. 3-7).
  */
 static void draw_ticks(void)
 {
-    uint16_t      tick_px  = lv_color_to_u16(lv_color_hex(COLOR_GREY_TICK));
-    const int32_t TICK_LEN = 3;
+    const GraphState_t *g        = &graph_state;
+    uint16_t            tick_px  = lv_color_to_u16(lv_color_hex(COLOR_GREY_TICK));
+    const int32_t       TICK_LEN = 3;
 
-    /* X axis ticks */
-    if (graph_state.x_scl > 0.0 && graph_state.y_min <= 0.0 && graph_state.y_max >= 0.0) {
-        int32_t py = graph_coord_math_y_to_px(&graph_state, 0.0);
-        for (double x = 0.0; x <= graph_state.x_max; x += graph_state.x_scl) {
-            int32_t px = graph_coord_math_x_to_px(&graph_state, x);
-            if (px < 0 || px >= GRAPH_W) continue;
-            for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
-                int32_t ty = py + t;
-                if (ty >= 0 && ty < GRAPH_H)
-                    graph_buf[ty * GRAPH_W + px] = tick_px;
-            }
-        }
-        for (double x = 0.0; x >= graph_state.x_min; x -= graph_state.x_scl) {
-            int32_t px = graph_coord_math_x_to_px(&graph_state, x);
-            if (px < 0 || px >= GRAPH_W) continue;
-            for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
-                int32_t ty = py + t;
-                if (ty >= 0 && ty < GRAPH_H)
-                    graph_buf[ty * GRAPH_W + px] = tick_px;
-            }
+    if (g->x_scl > 0.0 && g->y_min <= 0.0 && g->y_max >= 0.0) {
+        int32_t py = graph_coord_math_y_to_px(g, 0.0);
+        for (double i = scale_first(g->x_min, g->x_scl); scale_in(i, g->x_max, g->x_scl); i++) {
+            int32_t px = graph_coord_math_x_to_px(g, i * g->x_scl);
+            GraphRaster_Line(graph_buf, px, py - TICK_LEN, px, py + TICK_LEN, tick_px);
         }
     }
-
-    /* Y axis ticks */
-    if (graph_state.y_scl > 0.0 && graph_state.x_min <= 0.0 && graph_state.x_max >= 0.0) {
-        int32_t px = graph_coord_math_x_to_px(&graph_state, 0.0);
-        for (double y = 0.0; y <= graph_state.y_max; y += graph_state.y_scl) {
-            int32_t py = graph_coord_math_y_to_px(&graph_state, y);
-            if (py < 0 || py >= GRAPH_H) continue;
-            for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
-                int32_t tx = px + t;
-                if (tx >= 0 && tx < GRAPH_W)
-                    graph_buf[py * GRAPH_W + tx] = tick_px;
-            }
-        }
-        for (double y = 0.0; y >= graph_state.y_min; y -= graph_state.y_scl) {
-            int32_t py = graph_coord_math_y_to_px(&graph_state, y);
-            if (py < 0 || py >= GRAPH_H) continue;
-            for (int32_t t = -TICK_LEN; t <= TICK_LEN; t++) {
-                int32_t tx = px + t;
-                if (tx >= 0 && tx < GRAPH_W)
-                    graph_buf[py * GRAPH_W + tx] = tick_px;
-            }
+    if (g->y_scl > 0.0 && g->x_min <= 0.0 && g->x_max >= 0.0) {
+        int32_t px = graph_coord_math_x_to_px(g, 0.0);
+        for (double j = scale_first(g->y_min, g->y_scl); scale_in(j, g->y_max, g->y_scl); j++) {
+            int32_t py = graph_coord_math_y_to_px(g, j * g->y_scl);
+            GraphRaster_Line(graph_buf, px - TICK_LEN, py, px + TICK_LEN, py, tick_px);
         }
     }
 }
@@ -412,109 +375,17 @@ static bool ensure_param_postfix(uint8_t p)
     return true;
 }
 
-/*
- * Interpolated left-to-right segment fill for function mode.
- * px always > prev_px (x advances monotonically), so span > 0 is guaranteed.
- */
-static void draw_connected_func(int32_t prev_px, int32_t prev_py,
-                                int32_t px, int32_t py, uint16_t color)
+/* Evaluate parametric pair p at T = t and plot it with @p pen. */
+static void plot_param_sample(uint8_t p, double t, uint16_t color, GraphPen_t *pen)
 {
-    int32_t span        = px - prev_px;
-    int32_t last_interp = prev_py;
-    for (int32_t cx = prev_px + 1; cx <= px; cx++) {
-        int32_t cur_interp = prev_py +
-                             (int32_t)((double)(cx - prev_px) / (double)span * (py - prev_py));
-        int32_t y_start    = last_interp < cur_interp ? last_interp : cur_interp;
-        int32_t y_end      = last_interp < cur_interp ? cur_interp : last_interp;
-        if (y_start < 0) y_start = 0;
-        if (y_end >= GRAPH_H) y_end = GRAPH_H - 1;
-        for (int32_t y = y_start; y <= y_end; y++)
-            graph_buf[y * GRAPH_W + cx] = color;
-        last_interp = cur_interp;
-    }
-}
-
-/*
- * Interpolated segment fill for parametric mode.
- * Handles span == 0 (vertical) and both positive and negative span directions.
- */
-static void draw_connected_param(int32_t prev_px, int32_t prev_py,
-                                 int32_t px, int32_t py, uint16_t color)
-{
-    int32_t span = px - prev_px;
-    if (span == 0) {
-        int32_t y_lo = prev_py < py ? prev_py : py;
-        int32_t y_hi = prev_py < py ? py : prev_py;
-        for (int32_t y = y_lo; y <= y_hi; y++)
-            graph_buf[y * GRAPH_W + px] = color;
-    } else {
-        int32_t dir  = span > 0 ? 1 : -1;
-        int32_t last = prev_py;
-        for (int32_t cx = prev_px + dir; cx != px + dir; cx += dir) {
-            int32_t cur  = prev_py +
-                           (int32_t)((double)(cx - prev_px) / (double)span * (double)(py - prev_py));
-            int32_t y_lo = last < cur ? last : cur;
-            int32_t y_hi = last < cur ? cur : last;
-            if (y_lo < 0) y_lo = 0;
-            if (y_hi >= GRAPH_H) y_hi = GRAPH_H - 1;
-            for (int32_t y = y_lo; y <= y_hi; y++)
-                graph_buf[y * GRAPH_W + cx] = color;
-            last = cur;
-        }
-    }
-}
-
-/* Evaluate one function sample at pixel column px and plot it. */
-static void plot_func_sample(uint8_t eq, int32_t px, double x,
-                             bool connected, uint16_t color,
-                             int32_t *prev_px, int32_t *prev_py, bool *prev_valid)
-{
-    CalcResult_t r = Calc_Eval(CalcState_Get(), &eq_postfix[eq], x, 0.0);
-    if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
-        *prev_valid = false;
-        return;
-    }
-    int32_t py = graph_coord_math_y_to_px(&graph_state, r.value);
-    if (py < 0 || py >= GRAPH_H) {
-        *prev_valid = false;
-        return;
-    }
-    if (connected && *prev_valid)
-        draw_connected_func(*prev_px, *prev_py, px, py, color);
-    else
-        graph_buf[py * GRAPH_W + px] = color;
-    *prev_px    = px;
-    *prev_py    = py;
-    *prev_valid = true;
-}
-
-/* Evaluate one parametric sample at parameter t and plot it. */
-static void plot_param_sample(uint8_t p, double t,
-                              bool connected, uint16_t color,
-                              int32_t *prev_px, int32_t *prev_py, bool *prev_valid)
-{
-    CalcResult_t rx = Calc_Eval(CalcState_Get(), &param_postfix_x[p], CalcState_Get()->vars['X' - 'A'], t);
-    CalcResult_t ry = Calc_Eval(CalcState_Get(), &param_postfix_y[p], CalcState_Get()->vars['X' - 'A'], t);
-    if (rx.error != CALC_OK || ry.error != CALC_OK ||
-        isnan(rx.value) || isinf(rx.value) ||
-        isnan(ry.value) || isinf(ry.value)) {
-        *prev_valid = false;
-        return;
-    }
-    int32_t px = graph_coord_math_x_to_px(&graph_state, rx.value);
-    int32_t py = graph_coord_math_y_to_px(&graph_state, ry.value);
-    if (px < 0 || px >= GRAPH_W || py < 0 || py >= GRAPH_H) {
-        *prev_valid = false;
-        return;
-    }
-    bool no_jump = (px - *prev_px < GRAPH_W / 2) && (*prev_px - px < GRAPH_W / 2);
-    if (connected && *prev_valid && no_jump)
-        draw_connected_param(*prev_px, *prev_py, px, py, color);
-    else
-        graph_buf[py * GRAPH_W + px] = color;
-    *prev_px    = px;
-    *prev_py    = py;
-    *prev_valid = true;
+    CalcContext_t *ctx = CalcState_Get();
+    CalcResult_t   rx  = Calc_Eval(ctx, &param_postfix_x[p], ctx->vars['X' - 'A'], t);
+    CalcResult_t   ry  = Calc_Eval(ctx, &param_postfix_y[p], ctx->vars['X' - 'A'], t);
+    bool defined = rx.error == CALC_OK && ry.error == CALC_OK && isfinite(rx.value) && isfinite(ry.value);
+    GraphPen_To(graph_buf, pen, defined,
+                defined ? graph_coord_math_x_to_px(&graph_state, rx.value) : 0,
+                defined ? graph_coord_math_y_to_px(&graph_state, ry.value) : 0,
+                graph_state.plot_connected, color);
 }
 
 /* The variables a function's text can read: a capital letter that isn't
@@ -684,53 +555,26 @@ static void plot_functions(void)
         COLOR_CURVE_Y4,   /* Y4 — magenta */
     };
 
-    int32_t step = (int32_t)graph_state.x_res;
+    int32_t step = (int32_t)graph_state.x_res;   /* every Xres-th dot (p. 3-8) */
     if (step < 1) step = 1;
 
-    if (graph_state.plot_sequential) {
-        /* Sequential: complete one curve entirely before starting the next */
-        for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
-            if (strlen(graph_state.equations[eq]) == 0 || !graph_state.enabled[eq]) continue;
-            if (!ensure_eq_postfix(eq)) continue;
+    bool       plotted[GRAPH_NUM_EQ];
+    uint16_t   colors[GRAPH_NUM_EQ];
+    GraphPen_t pens[GRAPH_NUM_EQ];
+    for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
+        plotted[eq] = graph_state.equations[eq][0] != '\0' && graph_state.enabled[eq] && ensure_eq_postfix(eq);
+        colors[eq]  = lv_color_to_u16(lv_color_hex(eq_palette[eq]));
+        pens[eq]    = GRAPH_PEN_UP;
+    }
 
-            uint16_t color   = lv_color_to_u16(lv_color_hex(eq_palette[eq]));
-            int32_t  prev_px = -1, prev_py = -1;
-            bool     prev_valid = false;
-
-            for (int32_t px = 0; px < GRAPH_W; px += step) {
-                double x = graph_state.x_min +
-                           (double)px / (double)(GRAPH_W - 1) *
-                               (graph_state.x_max - graph_state.x_min);
-                plot_func_sample(eq, px, x, graph_state.plot_connected, color, &prev_px, &prev_py, &prev_valid);
-            }
-        }
-    } else {
-        /* Simultaneous: all curves advance one pixel column at a time */
-        bool     skip[GRAPH_NUM_EQ];
-        uint16_t colors[GRAPH_NUM_EQ];
-        int32_t  prev_py[GRAPH_NUM_EQ], prev_px_s[GRAPH_NUM_EQ];
-        bool     prev_valid[GRAPH_NUM_EQ];
-
-        for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
-            skip[eq]       = true;
-            prev_py[eq]    = -1;
-            prev_px_s[eq]  = -1;
-            prev_valid[eq] = false;
-            if (strlen(graph_state.equations[eq]) == 0 || !graph_state.enabled[eq]) continue;
-            if (!ensure_eq_postfix(eq)) continue;
-            skip[eq]   = false;
-            colors[eq] = lv_color_to_u16(lv_color_hex(eq_palette[eq]));
-        }
-
-        for (int32_t px = 0; px < GRAPH_W; px += step) {
-            double x = graph_state.x_min +
-                       (double)px / (double)(GRAPH_W - 1) *
-                           (graph_state.x_max - graph_state.x_min);
-            for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
-                if (skip[eq]) continue;
-                plot_func_sample(eq, px, x, graph_state.plot_connected, colors[eq], &prev_px_s[eq], &prev_py[eq], &prev_valid[eq]);
-            }
-        }
+    if (graph_state.plot_sequential) {   /* one function after the other */
+        for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++)
+            if (plotted[eq])
+                Graph_PlotFunction(graph_buf, &eq_postfix[eq], 0, GRAPH_W - 1, step, colors[eq]);
+    } else {   /* Simul: all of them, a column at a time */
+        for (int32_t px = 0; px < GRAPH_W; px += step)
+            for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++)
+                if (plotted[eq]) Graph_PlotColumn(graph_buf, &eq_postfix[eq], px, &pens[eq], colors[eq]);
     }
 }
 
@@ -766,70 +610,36 @@ static void plot_parametric(void)
 
     double t_step = graph_state.t_step;
     if (t_step <= 0.0) t_step = 0.1309;
+    /* T = Tmin + i·Tstep up to Tmax (p. 4-4): counted, not added up, so
+     * rounding neither drifts nor adds a point past Tmax. */
+    int32_t n_steps = 0;
+    double  span    = (graph_state.t_max - graph_state.t_min) / t_step;
+    if (span >= 0.0) n_steps = span > 100000.0 ? 100000 : (int32_t)floor(span + 1e-9);
 
-    if (graph_state.plot_sequential) {
-        /* Sequential: complete one parametric pair before starting the next */
-        for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
-            if (strlen(graph_state.param_x[p]) == 0 || strlen(graph_state.param_y[p]) == 0 ||
-                !graph_state.param_enabled[p])
-                continue;
-            if (!ensure_param_postfix(p)) continue;
+    bool       plotted[GRAPH_NUM_PARAM];
+    uint16_t   colors[GRAPH_NUM_PARAM];
+    GraphPen_t pens[GRAPH_NUM_PARAM];
+    for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
+        plotted[p] = graph_state.param_x[p][0] != '\0' && graph_state.param_y[p][0] != '\0' &&
+                     graph_state.param_enabled[p] && ensure_param_postfix(p);
+        colors[p]  = lv_color_to_u16(lv_color_hex(pair_palette[p]));
+        pens[p]    = GRAPH_PEN_UP;
+    }
 
-            uint16_t color   = lv_color_to_u16(lv_color_hex(pair_palette[p]));
-            int32_t  prev_px = -1, prev_py = -1;
-            bool     prev_valid = false;
-
-            for (double t = graph_state.t_min;
-                 t <= graph_state.t_max + t_step * 0.5;
-                 t += t_step) {
-                plot_param_sample(p, t, graph_state.plot_connected, color, &prev_px, &prev_py, &prev_valid);
-            }
-        }
-    } else {
-        /* Simultaneous: all parametric pairs advance one T step at a time */
-        bool     skip[GRAPH_NUM_PARAM];
-        uint16_t colors[GRAPH_NUM_PARAM];
-        int32_t  prev_px_s[GRAPH_NUM_PARAM], prev_py_s[GRAPH_NUM_PARAM];
-        bool     prev_valid[GRAPH_NUM_PARAM];
-
-        for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
-            skip[p]       = true;
-            prev_px_s[p]  = -1;
-            prev_py_s[p]  = -1;
-            prev_valid[p] = false;
-            if (strlen(graph_state.param_x[p]) == 0 || strlen(graph_state.param_y[p]) == 0 ||
-                !graph_state.param_enabled[p]) continue;
-            if (!ensure_param_postfix(p)) continue;
-            skip[p]   = false;
-            colors[p] = lv_color_to_u16(lv_color_hex(pair_palette[p]));
-        }
-
-        for (double t = graph_state.t_min;
-             t <= graph_state.t_max + t_step * 0.5;
-             t += t_step) {
-            for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
-                if (skip[p]) continue;
-                plot_param_sample(p, t, graph_state.plot_connected, colors[p], &prev_px_s[p], &prev_py_s[p], &prev_valid[p]);
-            }
-        }
+    if (graph_state.plot_sequential) {   /* one pair after the other */
+        for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++)
+            for (int32_t i = 0; plotted[p] && i <= n_steps; i++)
+                plot_param_sample(p, graph_state.t_min + i * t_step, colors[p], &pens[p]);
+    } else {   /* Simul: all of them, a T step at a time */
+        for (int32_t i = 0; i <= n_steps; i++)
+            for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++)
+                if (plotted[p]) plot_param_sample(p, graph_state.t_min + i * t_step, colors[p], &pens[p]);
     }
 }
 
 static void draw_crosshair_px(int32_t px, int32_t py, lv_color_t c)
 {
-    uint16_t      pixel = lv_color_to_u16(c);
-    const int32_t ARM   = 5;
-    for (int32_t dx = -ARM; dx <= ARM; dx++) {
-        int32_t cx = px + dx;
-        if (cx >= 0 && cx < GRAPH_W && py >= 0 && py < GRAPH_H)
-            graph_buf[py * GRAPH_W + cx] = pixel;
-    }
-    for (int32_t dy = -ARM; dy <= ARM; dy++) {
-        int32_t cy = py + dy;
-        if (cy >= 0 && cy < GRAPH_H && px >= 0 && px < GRAPH_W)
-            graph_buf[cy * GRAPH_W + px] = pixel;
-    }
-    /* Mark canvas dirty once after all pixel writes */
+    GraphRaster_Cross(graph_buf, px, py, 5, lv_color_to_u16(c));
     lv_obj_invalidate(graph_canvas);
 }
 
@@ -965,6 +775,14 @@ void Graph_ClearTrace(void)
     if (graph_lbl_t != NULL) readout_set(graph_lbl_t, "");
 }
 
+const char *Graph_ReadoutText(GraphReadout_t which)
+{
+    lv_obj_t *lbl = which == GRAPH_READOUT_X ? graph_lbl_x : which == GRAPH_READOUT_Y ? graph_lbl_y
+                                                                                       : graph_lbl_t;
+    if (lbl == NULL || lv_obj_has_flag(lbl, LV_OBJ_FLAG_HIDDEN)) return "";
+    return lv_label_get_text(lbl);
+}
+
 void Graph_DrawFreeCursor(double x, double y)
 {
     if (graph_canvas == NULL) return;
@@ -1001,51 +819,9 @@ void Graph_DrawZBox(int32_t px, int32_t py,
 
     Graph_Render();   /* the graph without the old box and cursor */
 
-    /* Precompute RGB565 pixel values — avoids per-pixel LVGL call overhead in the loops */
-    uint16_t box_px = lv_color_to_u16(lv_color_hex(COLOR_WHITE));
-    uint16_t cur_px = lv_color_to_u16(lv_color_hex(COLOR_YELLOW));
-
-    if (corner1_set) {
-        /* Normalise corners so x0 <= x1 and y0 <= y1 */
-        int32_t x0  = px1 < px ? px1 : px;
-        int32_t x1c = px1 < px ? px : px1;
-        int32_t y0  = py1 < py ? py1 : py;
-        int32_t y1c = py1 < py ? py : py1;
-
-        /* Top and bottom edges */
-        for (int32_t x = x0; x <= x1c; x++) {
-            if (x >= 0 && x < GRAPH_W) {
-                if (y0 >= 0 && y0 < GRAPH_H)
-                    graph_buf[y0 * GRAPH_W + x] = box_px;
-                if (y1c >= 0 && y1c < GRAPH_H)
-                    graph_buf[y1c * GRAPH_W + x] = box_px;
-            }
-        }
-        /* Left and right edges */
-        for (int32_t y = y0; y <= y1c; y++) {
-            if (y >= 0 && y < GRAPH_H) {
-                if (x0 >= 0 && x0 < GRAPH_W)
-                    graph_buf[y * GRAPH_W + x0] = box_px;
-                if (x1c >= 0 && x1c < GRAPH_W)
-                    graph_buf[y * GRAPH_W + x1c] = box_px;
-            }
-        }
-    }
-
-    /* Draw crosshair at the moving cursor */
-    const int32_t ARM = 4;
-    for (int32_t dx = -ARM; dx <= ARM; dx++) {
-        int32_t cx = px + dx;
-        if (cx >= 0 && cx < GRAPH_W && py >= 0 && py < GRAPH_H)
-            graph_buf[py * GRAPH_W + cx] = cur_px;
-    }
-    for (int32_t dy = -ARM; dy <= ARM; dy++) {
-        int32_t cy = py + dy;
-        if (cy >= 0 && cy < GRAPH_H && px >= 0 && px < GRAPH_W)
-            graph_buf[cy * GRAPH_W + px] = cur_px;
-    }
-
-    /* Mark canvas dirty once after all pixel writes — replaces per-pixel invalidation */
+    if (corner1_set)
+        GraphRaster_Box(graph_buf, px1, py1, px, py, lv_color_to_u16(lv_color_hex(COLOR_WHITE)));
+    GraphRaster_Cross(graph_buf, px, py, 4, lv_color_to_u16(lv_color_hex(COLOR_YELLOW)));
     lv_obj_invalidate(graph_canvas);
 
     /* Update coordinate readout — Rect (X/Y) or Polar (R/θ) per MODE row 8 */
@@ -1085,45 +861,9 @@ void Graph_DrawLineCursor(int32_t px, int32_t py,
 
     Graph_Render();
 
-    uint16_t line_px = lv_color_to_u16(lv_color_hex(COLOR_WHITE));
-    uint16_t cur_px  = lv_color_to_u16(lv_color_hex(COLOR_YELLOW));
-
-    if (has_preview) {
-        int32_t dx = px - px1, dy = py - py1;
-        int32_t ax  = dx < 0 ? -dx : dx;
-        int32_t ay  = dy < 0 ? -dy : dy;
-        int32_t sx  = dx >= 0 ? 1 : -1;
-        int32_t sy  = dy >= 0 ? 1 : -1;
-        int32_t err = ax - ay;
-        int32_t cx = px1, cy = py1;
-        while (1) {
-            if (cx >= 0 && cx < GRAPH_W && cy >= 0 && cy < GRAPH_H)
-                graph_buf[cy * GRAPH_W + cx] = line_px;
-            if (cx == px && cy == py) break;
-            int32_t e2 = 2 * err;
-            if (e2 > -ay) {
-                err -= ay;
-                cx += sx;
-            }
-            if (e2 < ax) {
-                err += ax;
-                cy += sy;
-            }
-        }
-    }
-
-    const int32_t ARM = 4;
-    for (int32_t d = -ARM; d <= ARM; d++) {
-        int32_t cx = px + d;
-        if (cx >= 0 && cx < GRAPH_W && py >= 0 && py < GRAPH_H)
-            graph_buf[py * GRAPH_W + cx] = cur_px;
-    }
-    for (int32_t d = -ARM; d <= ARM; d++) {
-        int32_t cy = py + d;
-        if (cy >= 0 && cy < GRAPH_H && px >= 0 && px < GRAPH_W)
-            graph_buf[cy * GRAPH_W + px] = cur_px;
-    }
-
+    if (has_preview)
+        GraphRaster_Line(graph_buf, px1, py1, px, py, lv_color_to_u16(lv_color_hex(COLOR_WHITE)));
+    GraphRaster_Cross(graph_buf, px, py, 4, lv_color_to_u16(lv_color_hex(COLOR_YELLOW)));
     lv_obj_invalidate(graph_canvas);
 }
 
@@ -1135,34 +875,6 @@ void Graph_DrawLineCursor(int32_t px, int32_t py,
  * brings the graph image up to date, draws into it, then shows it.
  *---------------------------------------------------------------------------*/
 
-/** Bresenham line between two canvas pixel coordinates. */
-static void draw_line_px(int32_t x0, int32_t y0, int32_t x1, int32_t y1,
-                         lv_color_t color)
-{
-    uint16_t px_val = lv_color_to_u16(color);
-    int32_t  dx = x1 - x0, dy = y1 - y0;
-    int32_t  ax  = dx < 0 ? -dx : dx;
-    int32_t  ay  = dy < 0 ? -dy : dy;
-    int32_t  sx  = dx >= 0 ? 1 : -1;
-    int32_t  sy  = dy >= 0 ? 1 : -1;
-    int32_t  err = ax - ay;
-    int32_t  cx = x0, cy = y0;
-    while (1) {
-        if (cx >= 0 && cx < GRAPH_W && cy >= 0 && cy < GRAPH_H)
-            graph_image[cy * GRAPH_W + cx] = px_val;
-        if (cx == x1 && cy == y1) break;
-        int32_t e2 = 2 * err;
-        if (e2 > -ay) {
-            err -= ay;
-            cx += sx;
-        }
-        if (e2 < ax) {
-            err += ax;
-            cy += sy;
-        }
-    }
-}
-
 /** Show the graph image, the plot just drawn included. */
 static void stat_plot_show(void)
 {
@@ -1170,66 +882,25 @@ static void stat_plot_show(void)
     Graph_Render();
 }
 
-void Graph_DrawScatter(const StatData_t *d)
+/* Scatter and xyLine: each point a 3×3 + mark, joined in order for xyLine. */
+static void stat_points(const StatData_t *d, bool join)
 {
-    if (!graph_image_update() || d->list_len == 0) {
-        stat_plot_show();
-        return;
-    }
-
-    uint16_t c = lv_color_to_u16(lv_color_hex(COLOR_CURVE_Y1));
-    for (uint8_t i = 0; i < d->list_len; i++) {
-        int32_t px = graph_coord_math_x_to_px(&graph_state, d->list_x[i]);
-        int32_t py = graph_coord_math_y_to_px(&graph_state, d->list_y[i]);
-        /* 3×3 cross */
-        for (int32_t dx = -1; dx <= 1; dx++) {
-            int32_t ex = px + dx;
-            if (ex >= 0 && ex < GRAPH_W && py >= 0 && py < GRAPH_H)
-                graph_image[py * GRAPH_W + ex] = c;
-        }
-        for (int32_t dy = -1; dy <= 1; dy++) {
-            int32_t ey = py + dy;
-            if (px >= 0 && px < GRAPH_W && ey >= 0 && ey < GRAPH_H)
-                graph_image[ey * GRAPH_W + px] = c;
+    if (graph_image_update()) {
+        uint16_t   c   = lv_color_to_u16(lv_color_hex(COLOR_CURVE_Y1));
+        GraphPen_t pen = GRAPH_PEN_UP;
+        for (uint8_t i = 0; i < d->list_len; i++) {
+            int32_t px = graph_coord_math_x_to_px(&graph_state, d->list_x[i]);
+            int32_t py = graph_coord_math_y_to_px(&graph_state, d->list_y[i]);
+            GraphRaster_Cross(graph_image, px, py, 1, c);
+            if (join) GraphPen_To(graph_image, &pen, true, px, py, true, c);
         }
     }
     stat_plot_show();
 }
 
-void Graph_DrawXYLine(const StatData_t *d)
-{
-    if (!graph_image_update() || d->list_len == 0) {
-        stat_plot_show();
-        return;
-    }
+void Graph_DrawScatter(const StatData_t *d) { stat_points(d, false); }
 
-    lv_color_t c   = lv_color_hex(COLOR_CURVE_Y1);
-    uint16_t   c16 = lv_color_to_u16(c);
-    /* Draw scatter crosses */
-    for (uint8_t i = 0; i < d->list_len; i++) {
-        int32_t px = graph_coord_math_x_to_px(&graph_state, d->list_x[i]);
-        int32_t py = graph_coord_math_y_to_px(&graph_state, d->list_y[i]);
-        for (int32_t dx = -1; dx <= 1; dx++) {
-            int32_t ex = px + dx;
-            if (ex >= 0 && ex < GRAPH_W && py >= 0 && py < GRAPH_H)
-                graph_image[py * GRAPH_W + ex] = c16;
-        }
-        for (int32_t dy = -1; dy <= 1; dy++) {
-            int32_t ey = py + dy;
-            if (px >= 0 && px < GRAPH_W && ey >= 0 && ey < GRAPH_H)
-                graph_image[ey * GRAPH_W + px] = c16;
-        }
-    }
-    /* Connect consecutive points */
-    for (uint8_t i = 1; i < d->list_len; i++) {
-        int32_t x0 = graph_coord_math_x_to_px(&graph_state, d->list_x[i - 1]);
-        int32_t y0 = graph_coord_math_y_to_px(&graph_state, d->list_y[i - 1]);
-        int32_t x1 = graph_coord_math_x_to_px(&graph_state, d->list_x[i]);
-        int32_t y1 = graph_coord_math_y_to_px(&graph_state, d->list_y[i]);
-        draw_line_px(x0, y0, x1, y1, c);
-    }
-    stat_plot_show();
-}
+void Graph_DrawXYLine(const StatData_t *d) { stat_points(d, true); }
 
 void Graph_DrawHistogram(const StatData_t *d)
 {
@@ -1305,19 +976,7 @@ void Graph_DrawHistogram(const StatData_t *d)
         if (bar_top_py < 0) bar_top_py = 0;
         if (bar_top_py > GRAPH_H - 1) bar_top_py = GRAPH_H - 1;
 
-        int32_t y_top    = bar_top_py;
-        int32_t y_bottom = baseline_py;
-        if (y_top > y_bottom) {
-            int32_t tmp = y_top;
-            y_top       = y_bottom;
-            y_bottom    = tmp;
-        }
-
-        for (int32_t px = x_start; px <= x_end; px++) {
-            for (int32_t py = y_top; py <= y_bottom; py++) {
-                graph_image[py * GRAPH_W + px] = c;
-            }
-        }
+        GraphRaster_Fill(graph_image, x_start, bar_top_py, x_end, baseline_py, c);
     }
 #undef HIST_MAX_BINS
     stat_plot_show();

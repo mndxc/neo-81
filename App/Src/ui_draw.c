@@ -299,11 +299,7 @@ bool Draw_TryExecute(void)
         const char *p       = Calc_GetExprBuf() + 4;
         double      args[4] = {0};
         if (parse_draw_args(&p, args, 4) == 4 && Graph_BeginDrawing()) {
-            int32_t px1 = Graph_MathXToPx(args[0]);
-            int32_t py1 = Graph_MathYToPx(args[1]);
-            int32_t px2 = Graph_MathXToPx(args[2]);
-            int32_t py2 = Graph_MathYToPx(args[3]);
-            Graph_DrawLine(px1, py1, px2, py2, draw_white);
+            Graph_DrawLineAt(args[0], args[1], args[2], args[3], draw_white);
             show_graph();
         }
         return true;
@@ -314,7 +310,7 @@ bool Draw_TryExecute(void)
         const char *p       = Calc_GetExprBuf() + 5;
         double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
-            Graph_DrawPixel(Graph_MathXToPx(args[0]), Graph_MathYToPx(args[1]), draw_white);
+            Graph_DrawPointAt(args[0], args[1], draw_white);
             show_graph();
         }
         return true;
@@ -325,7 +321,7 @@ bool Draw_TryExecute(void)
         const char *p       = Calc_GetExprBuf() + 6;
         double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
-            Graph_DrawPixel(Graph_MathXToPx(args[0]), Graph_MathYToPx(args[1]), 0x0000);
+            Graph_DrawPointAt(args[0], args[1], 0x0000);
             show_graph();
         }
         return true;
@@ -336,9 +332,7 @@ bool Draw_TryExecute(void)
         const char *p       = Calc_GetExprBuf() + 6;
         double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
-            int32_t px = Graph_MathXToPx(args[0]);
-            int32_t py = Graph_MathYToPx(args[1]);
-            Graph_DrawPixel(px, py, Graph_GetPixel(px, py) ? 0x0000 : draw_white);
+            Graph_TogglePointAt(args[0], args[1], draw_white);
             show_graph();
         }
         return true;

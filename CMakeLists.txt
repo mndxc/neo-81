@@ -115,6 +115,7 @@ set(APP_SOURCES
     App/Src/expr_editor.c
     App/Src/graph.c
     App/Src/graph_draw.c
+    App/Src/graph_raster.c
     App/Src/ui_param_yeq.c
     App/Src/persist.c
     App/Src/prgm_exec.c

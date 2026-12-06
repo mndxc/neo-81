@@ -34,12 +34,14 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
                           GraphFreeCursorAbortCb_t on_abort);
 
 /**
- * @brief Start the free-cursor blink timer.
+ * @brief The graph without the free-moving cursor or its coordinates (GRAPH,
+ *        ENTER: guidebook p. 3-9). The next arrow key shows the cursor again,
+ *        from the middle of the window if @p recentre, else where it was.
  *
- * Must be called under Platform_LvglLock().  Invoked from Ui_NavTo() when entering
- * MODE_GRAPH_FREE_CURSOR so that the timer state stays inside this module.
+ * Must be called under Platform_LvglLock(). Ui_NavTo() calls it on entering
+ * MODE_GRAPH_FREE_CURSOR, so the blink timer stays inside this module.
  */
-void GraphCursor_StartBlink(void);
+void GraphCursor_Hide(bool recentre);
 
 /*---------------------------------------------------------------------------
  * Token handlers (called from Dispatch_Token dispatcher via graph_ui.h)

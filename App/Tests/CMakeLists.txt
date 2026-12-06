@@ -134,7 +134,8 @@ set(NEO81_APP_SOURCES ${APP_SOURCES}
     ${APP}/HW/Keypad/keypad_map.c ${APP}/HW/Keypad/key_names.c
     ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c
     ${PLATFORM})
-add_library(neo81_app STATIC ${NEO81_APP_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c)
+add_library(neo81_app STATIC ${NEO81_APP_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/graph_probe.c)
 target_include_directories(neo81_app PUBLIC ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(neo81_app PRIVATE ${NEO81_WARNINGS})
 target_link_libraries(neo81_app PUBLIC neo81_core lvgl_host unity m)
@@ -177,7 +178,7 @@ neo81_ui_test(power_off)
 neo81_ui_test(keypad)
 target_sources(test_keypad PRIVATE ${APP}/HW/Keypad/keypad_logic.c)
 neo81_ui_test(mode_topology)
-neo81_ui_test(graph_render)
+neo81_ui_test(graph_plot)
 neo81_ui_test(guidebook)
 neo81_ui_test(graph_keys)
 neo81_ui_test(draw)

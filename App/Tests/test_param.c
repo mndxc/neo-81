@@ -215,6 +215,18 @@ static void test_constant_expr(void)
                              "3*4=12 regardless of t_val");
 }
 
+/* tan, tanh in a parametric equation: their 't' is not the variable T. */
+static void test_functions_starting_with_t(void)
+{
+    ParsedExpr_t eq;
+    parse_param("tan(T)", 0.0, &eq);
+    CalcResult_t r = eval_param(&eq, 1.0, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, tan(1.0)), "tan(T) at T=1");
+    parse_param("tanh(T)", 0.0, &eq);
+    r = eval_param(&eq, 1.0, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, tanh(1.0)), "tanh(T) at T=1");
+}
+
 /* =========================================================================
  * Group 9 — Error propagation
  * ====================================================================== */
@@ -257,6 +269,7 @@ int main(void)
     RUN_TEST(test_x_in_param);
     RUN_TEST(test_degrees_mode);
     RUN_TEST(test_constant_expr);
+    RUN_TEST(test_functions_starting_with_t);
     RUN_TEST(test_error_propagation);
     return UNITY_END();
 }

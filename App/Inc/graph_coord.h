@@ -18,11 +18,13 @@
  * asymptote easily produces 1E16). Callers only need "off screen". */
 #define GRAPH_COORD_PX_LIMIT 1000000.0
 
+/* A point is drawn on its nearest dot: 11.95 is row 12, not 11 (truncating
+ * would shift everything up to a dot towards the top-left). */
 static inline int32_t GraphCoord_ToPx(double v)
 {
     if (!(v > -GRAPH_COORD_PX_LIMIT)) return (int32_t)-GRAPH_COORD_PX_LIMIT;  /* also NaN */
     if (v > GRAPH_COORD_PX_LIMIT) return (int32_t)GRAPH_COORD_PX_LIMIT;
-    return (int32_t)v;
+    return (int32_t)floor(v + 0.5);
 }
 
 static inline int32_t graph_coord_math_x_to_px(const GraphState_t *s, double x)

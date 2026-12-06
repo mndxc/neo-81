@@ -103,6 +103,16 @@ void Graph_DrawTrace(double x, uint8_t eq_idx);
  */
 void Graph_ClearTrace(void);
 
+/** The coordinate readouts at the bottom of the graph (p. 3-9, 3-10, 4-5). */
+typedef enum {
+    GRAPH_READOUT_X,   /* "X=…", or "R=…" in Polar */
+    GRAPH_READOUT_Y,   /* "Y=…", or "θ=…" in Polar */
+    GRAPH_READOUT_T,   /* "T=…", parametric TRACE only */
+} GraphReadout_t;
+
+/** The text a readout shows, "" when it is hidden. */
+const char *Graph_ReadoutText(GraphReadout_t which);
+
 /**
  * @brief Shows the graph (Graph_Render) and draws a free-roaming crosshair at
  *        math coordinate (x, y). Updates the X=/Y= readout labels.

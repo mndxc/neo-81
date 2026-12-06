@@ -38,9 +38,44 @@ infinite loop is a failure, not a hung CI job.
 | `menu_state`, `ui_menu_screen` | Menu navigation, and what the menu draws (rows, scroll arrows) |
 | `prgm_exec`, `prgm_cmd_table` | The program interpreter, on the whole calculator |
 | `persist_roundtrip` | Saved data: CRC-32, every single-bit corruption detected, every save cut off by power loss rejected; the whole calculator's state through a save and a power cycle; RESET's defaults |
-| `graph_render` | Function plotting on the real LVGL canvas, pixel by pixel |
+| `graph_plot` | What GRAPH draws, every pixel checked with `graph_probe.h` (below): a table of functions (trig in both angle modes, asymptotes, undefined regions, curves leaving the screen, tiny and huge windows) in Connected and Dot; Xres 1–8; axes, tick marks and grid over a table of windows; four functions and three parametric pairs in Sequential and Simul; parametric curves from the guidebook; the screen after GRAPH |
 | `graph_keys` | The graph screens' keys: the free cursor, TRACE (stepping, changing function, panning at the edge), the zoom cursors, RANGE and ZOOM FACTORS editing |
 | `draw` | DRAW and STAT DRAW read off the screen: drawings stay through GRAPH, cursors and TRACE; ClrDraw, a Y= change or a used variable's new value replot (Smart Graph), an unused one doesn't; PT-Off/PT-Chg on graph pixels; PT-On( at the cursor from the graph |
+
+### Checking the graph: `graph_probe.h`
+
+Every graph test checks pixels the same way. The test says what the picture
+should be in maths terms; the probe draws that with its own geometry, taken
+from the guidebook (the window spans the dots edge to edge, a point goes to
+its nearest dot, a function is sampled at every Xres-th column), and compares
+every pixel:
+
+```c
+GraphProbe_Reset();                       /* standard window, nothing on the graph */
+GraphProbe_SetY(0, "X^3-8X");
+UiTest_Press("GRAPH");
+GraphProbe_Begin();                       /* black, grid, axes, tick marks */
+GraphProbe_ExpectFunction(0, cubic);      /* cubic() is the oracle, in C */
+GraphProbe_Verify("Y1=X^3-8X");
+```
+
+The expected picture is layers in drawing order. Each says which pixels it
+must colour (a plotted point, an axis) and which it may (a joining line's
+dots, within 1.5 dots of the true line); lines must also be unbroken. A
+failure names the pixel and the layers there, and prints the actual and the
+expected picture around it as characters:
+
+```
+Y=X^2, Connected (graph image): 3 pixels wrong. First: column 156, row 11 (X=-0.2194, Y=9.0795) is 't'
+  layers here: background (must, .)
+  actual                     expected
+  ....a.......               ...++.......
+  .@tttttt....               .@.++++++++.   <
+```
+
+`GRAPH_PROBE_DUMP=<dir>` also writes both pictures as PPM images. Adding a
+case to a graph suite is usually one table row: an expression and the C
+function that computes it.
 
 ### Guidebook examples
 

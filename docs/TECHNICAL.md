@@ -28,7 +28,8 @@ App/                            ← Custom application code (never touched by Cu
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
     expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
     graph.c                     Graph canvas, axes, tick marks, curve renderer, STAT plot renderers, Graph_HandleKey() graph-mode key dispatcher
-    graph_draw.c                DRAW: Line, points, DrawF, Shade drawn into the graph image (PLATFORM_FRAME_IMAGE)
+    graph_draw.c                DRAW: Line, points, DrawF, Shade drawn into the graph image (PLATFORM_FRAME_IMAGE); Graph_PlotFunction, the one function plotter (Y=, DrawF, Shade)
+    graph_raster.c              Every dot of the graph: clipped pixel, line, + mark, box, fill, and the pen that joins a curve's samples (Connected/Dot)
     graph_ui.c                  Graph screen UI and handlers (Y=, TRACE, ZBox)
     graph_ui_cursor.c           Trace and free-cursor mode state machines for the graph canvas (extracted from graph_ui.c)
     graph_ui_range.c            RANGE field editor and ZOOM FACTORS editor screens (extracted from graph_ui.c)
@@ -78,8 +79,9 @@ App/                            ← Custom application code (never touched by Cu
     calc_stat.h                 Statistical math API (no LVGL/HAL dependencies)
     expr_util.h                 Expression buffer utility API
     graph.h                     Graphing subsystem interface (Y= renderer, trace, ZBox, stat plots)
-    graph_coord.h               Graph coordinate transforms — header-only static inline (graph_coord_math_x_to_px, math_y_to_px, px_to_math_x, px_to_math_y); shared by graph.c and graph_draw.c
-    graph_draw.h                DRAW API (Graph_DrawPixel / GetPixel / DrawLine, Graph_DrawF, Graph_Shade)
+    graph_coord.h               Graph coordinate transforms — header-only static inline (graph_coord_math_x_to_px, math_y_to_px, px_to_math_x, px_to_math_y): a point goes to its nearest dot; shared by graph.c and graph_draw.c
+    graph_draw.h                DRAW API (Graph_DrawPixel / GetPixel / DrawLine, Graph_DrawLineAt / DrawPointAt / TogglePointAt, Graph_DrawF, Graph_Shade) and Graph_PlotColumn / PlotFunction
+    graph_raster.h              Drawing on a graph frame, clipped (GraphRaster_*, GraphPen_To); plain C, no LVGL
     graph_ui.h                  Graph screen UI interface (Y=, TRACE, ZBox; includes graph_ui_range.h and ui_param_yeq.h)
     graph_ui_cursor.h           Trace and free-cursor mode API (extracted from graph_ui.h)
     graph_ui_range.h            RANGE and ZOOM FACTORS screen API (screen pointers, nav entry points, handlers)

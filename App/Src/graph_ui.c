@@ -395,16 +395,9 @@ void Ui_NavTo(CalcMode_t target)
         break;
 
     case MODE_GRAPH_FREE_CURSOR: {
-        const GraphState_t *gs_fc = Graph_GetState();
-        double              fc_x  = (gs_fc->x_min + gs_fc->x_max) * 0.5;
-        double              fc_y  = (gs_fc->y_min + gs_fc->y_max) * 0.5;
         Graph_SetActive(true);
         Graph_SetVisible(true);
-        Graph_Render();
-        Graph_SetFreeCursorPos(fc_x, fc_y);
-        Graph_SetFreeCursorVisible(true);
-        Graph_DrawFreeCursor(fc_x, fc_y);
-        GraphCursor_StartBlink();
+        GraphCursor_Hide(true);   /* no cursor until an arrow key (p. 3-9) */
         break;
     }
 

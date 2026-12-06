@@ -9,26 +9,21 @@
 #include "ui_test.h"
 #include "graph.h"
 #include "graph_ui_range.h"
+#include "graph_probe.h"
 
 #define STEP_X (20.0 / (GRAPH_W - 1))   /* one pixel in the standard window */
 #define STEP_Y (20.0 / (GRAPH_H - 1))
 
-/* Standard window, Y1=X and Y2=X^2 in function mode, home screen. */
+/* Standard window, Y1=X and Y3=X^2 in function mode, home screen. */
 static void setup(void)
 {
-    UiTest_Start();
-    Graph_SetParamMode(false);
-    Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
-    for (uint8_t i = 0; i < GRAPH_NUM_EQ; i++) {
-        Graph_GetEquationBuf(i)[0] = '\0';
-        Graph_SetEquationEnabled(i, false);
-    }
-    strcpy(Graph_GetEquationBuf(0), "X");
-    Graph_SetEquationEnabled(0, true);
-    strcpy(Graph_GetEquationBuf(2), "X^2");
-    Graph_SetEquationEnabled(2, true);
-    Graph_InvalidateCache();
+    GraphProbe_Reset();
+    GraphProbe_SetY(0, "X");
+    GraphProbe_SetY(2, "X^2");
 }
+
+static double f_x(double x) { return x; }
+static double f_sq(double x) { return x * x; }
 
 static double cx(void) { return Graph_GetFreeCursorState()->x_math; }
 static double cy(void) { return Graph_GetFreeCursorState()->y_math; }
@@ -56,6 +51,35 @@ static void test_free_cursor(void)
 
     UiTest_Press("CLEAR");                         /* any other key leaves the graph */
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+}
+
+/* GRAPH and ENTER show the graph without the cursor or its coordinates;
+ * the next arrow key brings the cursor back from the middle after GRAPH,
+ * from where it was after ENTER (p. 3-9). */
+static void test_free_cursor_hidden(void)
+{
+    setup();
+    UiTest_Press("GRAPH");
+    TEST_ASSERT_EQUAL_STRING("", Graph_ReadoutText(GRAPH_READOUT_X));
+    TEST_ASSERT_EQUAL_STRING("", Graph_ReadoutText(GRAPH_READOUT_Y));
+    UiTest_Press("RIGHT RIGHT");
+    GraphProbe_AssertReadout(GRAPH_READOUT_X, "X", 2 * STEP_X);
+    GraphProbe_AssertReadout(GRAPH_READOUT_Y, "Y", 0.0);
+
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_GRAPH_FREE_CURSOR, UiTest_Mode(), "ENTER stays on the graph");
+    TEST_ASSERT_EQUAL_STRING("", Graph_ReadoutText(GRAPH_READOUT_X));
+    GraphProbe_Begin();
+    GraphProbe_ExpectFunction(0, f_x);
+    GraphProbe_ExpectFunction(2, f_sq);
+    GraphProbe_VerifyScreen("after ENTER: the graph alone");
+    UiTest_Press("RIGHT");
+    TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-9, 3 * STEP_X, cx(), "after ENTER: from where it was");
+
+    UiTest_Press("GRAPH");
+    GraphProbe_VerifyScreen("after GRAPH: the graph alone");
+    UiTest_Press("RIGHT");
+    TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-9, STEP_X, cx(), "after GRAPH: from the middle");
 }
 
 /* TRACE: LEFT/RIGHT step along the function, UP/DOWN change function
@@ -207,6 +231,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_free_cursor);
+    RUN_TEST(test_free_cursor_hidden);
     RUN_TEST(test_trace);
     RUN_TEST(test_trace_readout_not_dimmed);
     RUN_TEST(test_zoom_cursors);

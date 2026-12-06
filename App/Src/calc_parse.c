@@ -216,8 +216,9 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     /* before A-Z, so [A]'s letter is not the variable A */
     if (s[0] == '[' && s[1] >= 'A' && s[1] <= 'C' && s[2] == ']')
         return tokenize_matrix_ref(ctx, p, out, matched);
-    /* in parametric mode T is the free variable, not transpose or the variable T */
-    if (param_mode && (*s == 'T' || *s == 't'))
+    /* in parametric mode T is the free variable, not transpose or the variable T;
+     * only the capital (X|T types it): a 't' starts tan and tanh */
+    if (param_mode && *s == 'T')
         return emit(out, p, 1, MATH_VAR_T, 0.0, matched);
     /* T after a matrix or ')' transposes it; otherwise it is the variable T */
     if (*s == 'T' && out->count > 0) {
