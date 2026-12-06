@@ -163,10 +163,20 @@ static void test_range_editor(void)
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, 4.5, Graph_GetState()->x_max);
     UiTest_Press("UP UP CLEAR 9 UP");              /* UP keeps it too: Xmin = 9 */
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, 9.0, Graph_GetState()->x_min);
-    UiTest_Press("DOWN DOWN CLEAR 0 ENTER");       /* Xscl 0 is refused */
+    UiTest_Press("DOWN DOWN CLEAR (-) 2 ENTER");   /* a negative Xscl is refused */
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, 1.0, Graph_GetState()->x_scl);
+    UiTest_Press("UP CLEAR 0 ENTER");              /* Xscl 0: no tick marks (p. 3-6) */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, Graph_GetState()->x_scl);
     UiTest_Press("GRAPH");                         /* Xmin 9 >= Xmax 4.5 */
     TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+
+    setup();                                       /* Yscl 0 on the graph: X ticks only */
+    UiTest_Press("RANGE DOWN DOWN DOWN DOWN DOWN CLEAR 0 GRAPH");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, Graph_GetState()->y_scl);
+    GraphProbe_Begin();
+    GraphProbe_ExpectFunction(0, f_x);
+    GraphProbe_ExpectFunction(2, f_sq);
+    GraphProbe_Verify("Yscl 0: no Y tick marks");
 
     setup();
     UiTest_Press("RANGE CLEAR CLEAR");             /* empty the field, then leave */
@@ -228,6 +238,30 @@ static void test_trace_readout_not_dimmed(void)
 void setUp(void) {}
 void tearDown(void) {}
 
+/* Entering or editing a function selects it; clearing it unselects it
+ * (p. 3-4). A parametric pair is selected when either part is edited
+ * (p. 4-3). */
+static void test_edit_selects(void)
+{
+    GraphProbe_Reset();
+    const GraphState_t *gs = Graph_GetState();
+    UiTest_Press("Y= DOWN 2 X|T");                  /* Y2=2X, entered */
+    TEST_ASSERT_TRUE_MESSAGE(gs->enabled[1], "entering Y2 selects it");
+    UiTest_Press("LEFT LEFT LEFT ENTER");             /* on the = sign: unselect */
+    TEST_ASSERT_FALSE(gs->enabled[1]);
+    UiTest_Press("RIGHT RIGHT DEL");                  /* edit: one character of 2X gone */
+    TEST_ASSERT_TRUE_MESSAGE(gs->enabled[1], "editing Y2 selects it");
+    UiTest_Press("CLEAR");
+    TEST_ASSERT_FALSE_MESSAGE(gs->enabled[1], "clearing Y2 unselects it");
+
+    GraphProbe_Reset();
+    Graph_SetParamMode(true);
+    UiTest_Press("Y= DOWN DOWN X|T");                 /* X2T=T */
+    TEST_ASSERT_TRUE_MESSAGE(gs->param_enabled[1], "editing X2T selects the pair");
+    UiTest_Press("CLEAR");
+    TEST_ASSERT_FALSE_MESSAGE(gs->param_enabled[1], "both parts empty: unselected");
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -238,5 +272,6 @@ int main(void)
     RUN_TEST(test_zoom_cursors);
     RUN_TEST(test_range_editor);
     RUN_TEST(test_zoom_factors);
+    RUN_TEST(test_edit_selects);
     return UNITY_END();
 }

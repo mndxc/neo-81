@@ -824,84 +824,45 @@ void Graph_DrawScatter(const StatData_t *d) { stat_points(d, false); }
 
 void Graph_DrawXYLine(const StatData_t *d) { stat_points(d, true); }
 
-void Graph_DrawHistogram(const StatData_t *d)
+#define HIST_MAX_BARS 36   /* (Xmax-Xmin)/Xscl, ERROR 16 beyond (p. B-6) */
+
+CalcError_t Graph_DrawHistogram(const StatData_t *d)
 {
-    if (!graph_image_update() || d->list_len == 0) {
+    /* Bars Xscl wide on multiples of Xscl; a value on an edge counts in the
+     * bar to its right; each X counts its Y times, Y being the frequency in
+     * one-variable data (p. 7-3, 7-15). */
+    double w = graph_state.x_scl;
+    if (!(w > 0.0) || (graph_state.x_max - graph_state.x_min) / w > HIST_MAX_BARS) return CALC_ERR_INVALID;
+    if (!graph_image_update()) {
         stat_plot_show();
-        return;
+        return CALC_OK;
     }
-
-    double range = graph_state.x_max - graph_state.x_min;
-    if (fabs(range) < GRAPH_COORD_MIN_RANGE) {
-        stat_plot_show();
-        return;
-    }
-
-    /* Guidebook p. 7-15: bin width is Xscl; first bin left edge aligns to a
-     * multiple of Xscl.  Boundary values go into the bar to the right. */
-    double bin_width = graph_state.x_scl;
-    if (bin_width <= 0.0) {
-        stat_plot_show();
-        return;
-    }
-
-    double first_bin_left = floor(graph_state.x_min / bin_width) * bin_width;
-
-    /* Cap bin count at GRAPH_W (one pixel wide minimum per bin) */
-    double bins_needed = ceil((graph_state.x_max - first_bin_left) / bin_width);
-    if (!(bins_needed > 0.0)) {
-        stat_plot_show();
-        return;
-    }
-    int32_t n_bins = (bins_needed > GRAPH_W) ? GRAPH_W : (int32_t)bins_needed;
-
-    /* Fixed-size stack array sized to the maximum capped bin count (320 × 4 = 1280 bytes) */
-#define HIST_MAX_BINS GRAPH_W
-    int32_t counts[HIST_MAX_BINS];
-    for (int32_t b = 0; b < n_bins; b++)
-        counts[b] = 0;
-
+    double  left = floor(graph_state.x_min / w) * w;
+    int32_t n    = (int32_t)ceil((graph_state.x_max - left) / w);   /* <= HIST_MAX_BARS + 1 */
+    double  freq[HIST_MAX_BARS + 2] = {0};
+    if (n < 1) n = 1;
+    if (n > HIST_MAX_BARS + 2) n = HIST_MAX_BARS + 2;
     for (uint8_t i = 0; i < d->list_len; i++) {
-        double x = d->list_x[i];
-        /* floorf gives left-edge open boundary: value on edge goes right (next bin) */
-        double  pos = floor((x - first_bin_left) / bin_width);
-        int32_t bin = (pos < 0.0) ? 0 : (pos >= n_bins) ? n_bins - 1
-                                                        : (int32_t)pos;
-        counts[bin]++;
+        double  pos = floor((d->list_x[i] - left) / w);
+        int32_t bar = pos < 0.0 ? 0 : pos >= n ? n - 1 : (int32_t)pos;
+        freq[bar] += d->list_y[i];
     }
 
-    /* Find max count for y scaling */
-    int32_t max_count = 1;
-    for (int32_t b = 0; b < n_bins; b++)
-        if (counts[b] > max_count) max_count = counts[b];
-
-    uint16_t c           = lv_color_to_u16(lv_color_hex(COLOR_CURVE_Y1));
-    int32_t  baseline_py = graph_coord_math_y_to_px(&graph_state, graph_state.y_min);
-    if (baseline_py < 0) baseline_py = 0;
-    if (baseline_py >= GRAPH_H) baseline_py = GRAPH_H - 1;
-
-    for (int32_t b = 0; b < n_bins; b++) {
-        if (counts[b] == 0) continue;
-
-        /* Pixel columns for this bin based on math-world bin edges */
-        double  bin_math_left  = first_bin_left + (double)b * bin_width;
-        double  bin_math_right = bin_math_left + bin_width;
-        int32_t x_start        = graph_coord_math_x_to_px(&graph_state, bin_math_left);
-        int32_t x_end          = graph_coord_math_x_to_px(&graph_state, bin_math_right) - 1;
-        if (x_start < 0) x_start = 0;
-        if (x_end >= GRAPH_W) x_end = GRAPH_W - 1;
-        if (x_start > x_end) continue;
-
-        double  bar_top_y  = graph_state.y_min +
-                             (double)counts[b] / (double)max_count * (graph_state.y_max - graph_state.y_min);
-        int32_t bar_top_py = graph_coord_math_y_to_px(&graph_state, bar_top_y);
-        if (bar_top_py < 0) bar_top_py = 0;
-        if (bar_top_py > GRAPH_H - 1) bar_top_py = GRAPH_H - 1;
-
-        GraphRaster_Fill(graph_image, x_start, bar_top_py, x_end, baseline_py, c);
+    /* The tallest bar reaches Ymax: the book does not give the height. */
+    double most = 0.0;
+    for (int32_t b = 0; b < n; b++) most = freq[b] > most ? freq[b] : most;
+    uint16_t c    = lv_color_to_u16(lv_color_hex(COLOR_CURVE_Y1));
+    int32_t  base = graph_coord_math_y_to_px(&graph_state, graph_state.y_min);
+    for (int32_t b = 0; b < n && most > 0.0; b++) {
+        if (!(freq[b] > 0.0)) continue;
+        double x0 = left + (double)b * w;
+        double top = graph_state.y_min + freq[b] / most * (graph_state.y_max - graph_state.y_min);
+        GraphRaster_Fill(graph_image, graph_coord_math_x_to_px(&graph_state, x0),
+                         graph_coord_math_y_to_px(&graph_state, top),
+                         graph_coord_math_x_to_px(&graph_state, x0 + w) - 1, base, c);
     }
-#undef HIST_MAX_BINS
     stat_plot_show();
+    return CALC_OK;
 }
 
 

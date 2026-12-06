@@ -6,6 +6,7 @@
 #define GRAPH_MODULE_H
 
 #include "app_common.h"   /* GraphState_t, StatData_t */
+#include "calc_engine.h"  /* CalcError_t */
 #include "lvgl.h"
 #include <stdbool.h>
 #include <stddef.h>
@@ -171,7 +172,9 @@ void Graph_DrawXYLine(const StatData_t *d);
  * @brief Draws a histogram of the X values (bars Xscl wide, p. 7-15), on
  *        the graph as Graph_DrawScatter; shows the graph.
  */
-void Graph_DrawHistogram(const StatData_t *d);
+CalcError_t Graph_DrawHistogram(const StatData_t *d);
+/* Returns CALC_ERR_INVALID (ERROR 16), drawing nothing, when Xscl <= 0 or
+ * (Xmax-Xmin)/Xscl > 36 (p. B-6). */
 
 /** True if the graph screen is currently visible. */
 bool Graph_IsVisible(void);

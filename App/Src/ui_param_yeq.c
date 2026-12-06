@@ -82,6 +82,24 @@ static void param_yeq_reflow_rows(void)
     }
 }
 
+/* After any change to a component: show it, and select its pair when either
+ * component has something in it ("When you edit either component or enter
+ * both components of an equation, that equation is selected
+ * automatically.", p. 4-3); a pair cleared to nothing is unselected, as a
+ * cleared function is (p. 3-4). Every edit goes through here. */
+static void param_yeq_edited(void)
+{
+    uint8_t pair = s_param_yeq.selected / 2;
+    Graph_SetParamEnabled(pair, Graph_GetParamEquationXBuf(pair)[0] != '\0' ||
+                                    Graph_GetParamEquationYBuf(pair)[0] != '\0');
+    Platform_LvglLock();
+    lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], param_eq_ptr(s_param_yeq.selected));
+    param_yeq_update_highlight();
+    param_yeq_reflow_rows();
+    ParamYeq_UpdateCursor();
+    Platform_LvglUnlock();
+}
+
 /* Delete the character immediately before the cursor in the active param equation. */
 static void param_yeq_del_at_cursor(void)
 {
@@ -94,11 +112,7 @@ static void param_yeq_del_at_cursor(void)
     } while (prev > 0 && ((uint8_t)eq[prev] & 0xC0) == 0x80);
     memmove(&eq[prev], &eq[s_param_yeq.cursor_pos], eq_len - s_param_yeq.cursor_pos + 1);
     s_param_yeq.cursor_pos = prev;
-    Platform_LvglLock();
-    lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
-    param_yeq_reflow_rows();
-    ParamYeq_UpdateCursor();
-    Platform_LvglUnlock();
+    param_yeq_edited();
 }
 
 /*---------------------------------------------------------------------------
@@ -222,11 +236,7 @@ bool ParamYeq_HandleKey(Token_t t)
     case TOKEN_CLEAR:
         eq[0]                  = '\0';
         s_param_yeq.cursor_pos = 0;
-        Platform_LvglLock();
-        lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
-        param_yeq_reflow_rows();
-        ParamYeq_UpdateCursor();
-        Platform_LvglUnlock();
+        param_yeq_edited();
         return true;
 
     case TOKEN_DEL:
@@ -318,11 +328,7 @@ bool ParamYeq_HandleKey(Token_t t)
     if (append && !s_param_yeq.on_equal) {
         ExprUtil_InsertStr(eq, &eq_len, &s_param_yeq.cursor_pos,
                            (uint8_t)(GRAPH_EQUATION_BUF_LEN - 1), append);
-        Platform_LvglLock();
-        lv_label_set_text(ui_lbl_param_eq[s_param_yeq.selected], eq);
-        param_yeq_reflow_rows();
-        ParamYeq_UpdateCursor();
-        Platform_LvglUnlock();
+        param_yeq_edited();
     }
 
     Platform_LvglLock();

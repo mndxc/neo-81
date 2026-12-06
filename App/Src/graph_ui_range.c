@@ -273,6 +273,7 @@ static void range_commit_field(void)
     double              val = strtod(s_range.buf, NULL);
     const GraphState_t *gs  = Graph_GetState();
     if (gs->param_mode) {
+        /* Xscl or Yscl 0 turns tick marks off (p. 3-6); Tstep must be > 0 */
         switch (s_range.field) {
         case 0: Graph_SetParamWindow(val, gs->t_max, gs->t_step); break;
         case 1: Graph_SetParamWindow(gs->t_min, val, gs->t_step); break;
@@ -282,12 +283,12 @@ static void range_commit_field(void)
         case 3: Graph_SetWindow(val, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 4: Graph_SetWindow(gs->x_min, val, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 5:
-            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res);
+            if (val >= 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res);
             break;
         case 6: Graph_SetWindow(gs->x_min, gs->x_max, val, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 7: Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, val, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 8:
-            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res);
+            if (val >= 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res);
             break;
         }
     } else {
@@ -295,12 +296,12 @@ static void range_commit_field(void)
         case 0: Graph_SetWindow(val, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 1: Graph_SetWindow(gs->x_min, val, gs->y_min, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 2:
-            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res);
+            if (val >= 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, val, gs->y_scl, gs->x_res);
             break;
         case 3: Graph_SetWindow(gs->x_min, gs->x_max, val, gs->y_max, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 4: Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, val, gs->x_scl, gs->y_scl, gs->x_res); break;
         case 5:
-            if (val > 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res);
+            if (val >= 0.0) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, gs->x_scl, val, gs->x_res);
             break;
         case 6: {
             int32_t iv = (int32_t)val;

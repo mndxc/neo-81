@@ -82,6 +82,7 @@ static YeqEditorState_t s_yeq = {0};
 static bool yeq_cursor_move(Token_t t);
 static bool yeq_row_switch(Token_t t);
 static void yeq_del_at_cursor(void);
+static void yeq_edited(void);
 
 /*---------------------------------------------------------------------------
  * Screen show/hide/visibility — caller must hold Platform_LvglLock()
@@ -342,10 +343,8 @@ void Yeq_Insert(const char *ins)
     }
     Platform_LvglLock();
     lv_obj_clear_flag(ui_graph_yeq_screen, LV_OBJ_FLAG_HIDDEN);
-    lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-    Yeq_ReflowRows();
-    Yeq_UpdateCursor();
     Platform_LvglUnlock();
+    yeq_edited();
 }
 
 /*---------------------------------------------------------------------------
@@ -532,6 +531,22 @@ static bool yeq_row_switch(Token_t t)
     return true;
 }
 
+/* After any change to the function being edited: show it, and select it
+ * when it has something in it, unselect it when it is empty ("When you enter
+ * or edit a function, it is selected automatically. When you clear a
+ * function, it is unselected.", p. 3-4). Every edit goes through here. */
+static void yeq_edited(void)
+{
+    const char *eq = Graph_GetEquationBuf(s_yeq.selected);
+    Graph_SetEquationEnabled(s_yeq.selected, eq[0] != '\0');
+    Platform_LvglLock();
+    lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
+    yeq_update_highlight();
+    Yeq_ReflowRows();
+    Yeq_UpdateCursor();
+    Platform_LvglUnlock();
+}
+
 /* Delete the character immediately before the cursor in the current equation. */
 static void yeq_del_at_cursor(void)
 {
@@ -550,11 +565,7 @@ static void yeq_del_at_cursor(void)
     }
     memmove(&eq[prev], &eq[s_yeq.cursor_pos], eq_len - s_yeq.cursor_pos + 1);
     s_yeq.cursor_pos = prev;
-    Platform_LvglLock();
-    lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-    Yeq_ReflowRows();
-    Yeq_UpdateCursor();
-    Platform_LvglUnlock();
+    yeq_edited();
 }
 
 static bool handle_yeq_navigation(Token_t t)
@@ -577,11 +588,7 @@ static bool handle_yeq_navigation(Token_t t)
     case TOKEN_CLEAR:
         eq[0]            = '\0';
         s_yeq.cursor_pos = 0;
-        Platform_LvglLock();
-        lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-        Yeq_ReflowRows();
-        Yeq_UpdateCursor();
-        Platform_LvglUnlock();
+        yeq_edited();
         return true;
     case TOKEN_DEL: yeq_del_at_cursor(); return true;
     default:
@@ -616,11 +623,7 @@ static bool handle_yeq_insertion(Token_t t)
         } else {
             return true;
         }
-        Platform_LvglLock();
-        lv_label_set_text(ui_lbl_yeq_eq[s_yeq.selected], eq);
-        Yeq_ReflowRows();
-        Yeq_UpdateCursor();
-        Platform_LvglUnlock();
+        yeq_edited();
     }
     return true;
 }

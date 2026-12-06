@@ -11,24 +11,17 @@
 #include "unity.h"
 #include <string.h>
 #include "ui_test.h"
+#include <math.h>
+#include <stdio.h>
 #include "graph.h"
 #include "graph_coord.h"
+#include "graph_probe.h"
 #include "ui_stat.h"
 
 #define WHITE 0xFFFFu
 
 /* Standard window, no functions, no drawings, home screen. */
-static void setup(void)
-{
-    UiTest_Start();
-    Graph_SetParamMode(false);
-    Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
-    for (uint8_t i = 0; i < GRAPH_NUM_EQ; i++) {
-        Graph_GetEquationBuf(i)[0] = '\0';
-        Graph_SetEquationEnabled(i, true);
-    }
-    UiTest_Press("2nd PRGM 1");   /* ClrDraw */
-}
+static void setup(void) { GraphProbe_Reset(); }
 
 /* The screen pixel at a point of the graph (x, y). */
 static uint16_t at(double x, double y)
@@ -182,8 +175,253 @@ static void test_drawf(void)
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, on_curve(-5, 1), "Y1 is plotted too");
 }
 
+
+/* ---- Exact pictures (graph_probe.h) ------------------------------------------ */
+
+static double f_x(double x) { return x; }
+static double f_sq(double x) { return x * x; }
+static double f_sin3(double x) { return 3 * sin(x); }
+static double f_line(double x) { return x + 1; }
+static double f_cubic(double x) { return x * x * x - 8 * x; }
+static double f_two(double x) { (void)x; return 2; }
+static double f_neg_sq(double x) { return -x * x / 4; }
+
+/* Line( from the Home screen (p. 5-5): the keys for its four arguments, and
+ * the line it should draw. Ends off the screen are clipped, not moved. */
+typedef struct {
+    const char *name;
+    const char *args;   /* keys after "Line(" */
+    double      x1, y1, x2, y2;
+} LineCase;
+
+static const LineCase k_lines[] = {
+    {"diagonal", "(-) 5 ALPHA . (-) 5 ALPHA . 5 ALPHA . 5 )", -5, -5, 5, 5},
+    {"shallow", "(-) 9 ALPHA . 1 ALPHA . 8 ALPHA . 3 )", -9, 1, 8, 3},
+    {"steep", "1 ALPHA . (-) 9 ALPHA . 2 ALPHA . 9 )", 1, -9, 2, 9},
+    {"one end off the screen", "0 ALPHA . 0 ALPHA . 2 0 ALPHA . 5 )", 0, 0, 20, 5},
+    {"both ends off the screen", "(-) 2 0 ALPHA . (-) 1 5 ALPHA . 2 0 ALPHA . 1 5 )", -20, -15, 20, 15},
+    {"horizontal, through", "(-) 3 0 ALPHA . 4 ALPHA . 3 0 ALPHA . 4 )", -30, 4, 30, 4},
+    {"vertical", "3 ALPHA . (-) 3 0 ALPHA . 3 ALPHA . 3 0 )", 3, -30, 3, 30},
+    {"all off the screen", "1 1 ALPHA . 1 1 ALPHA . 1 2 ALPHA . 1 5 )", 11, 11, 12, 15},
+};
+static int s_case;
+
+static void test_line_exact(void)
+{
+    const LineCase *k = &k_lines[s_case];
+    setup();
+    UiTest_Press("2nd PRGM 2");
+    UiTest_Press(k->args);
+    UiTest_Press("ENTER");
+    GraphProbe_Begin();
+    GraphProbe_ExpectLine(k->x1, k->y1, k->x2, k->y2, WHITE);
+    GraphProbe_Verify(k->name);
+    GraphProbe_VerifyScreen(k->name);
+}
+
+/* A point off the screen is not drawn, not moved to the edge (p. 5-6). */
+static void test_point_off_screen(void)
+{
+    setup();
+    UiTest_Press("2nd PRGM 3 1 5 ALPHA . 2 ) ENTER");    /* PT-On(15,2) */
+    UiTest_Press("CLEAR 2nd PRGM 3 3 ALPHA . 2 ) ENTER"); /* PT-On(3,2) */
+    GraphProbe_Begin();
+    GraphProbe_ExpectPoint(3, 2, WHITE);
+    GraphProbe_Verify("PT-On(15,2) draws nothing; PT-On(3,2) a dot");
+}
+
+/* DrawF draws a function as the graph draws one: Connected (p. 5-7). */
+static void test_drawf_exact(void)
+{
+    setup();
+    GraphProbe_SetY(0, "X");
+    UiTest_Press("2nd PRGM 6 3 SIN X|T ENTER");
+    GraphProbe_Begin();
+    GraphProbe_ExpectFunction(0, f_x);
+    GraphProbe_ExpectDrawF(f_sin3, WHITE);
+    GraphProbe_Verify("DrawF 3sin X over Y1=X");
+}
+
+/* Shade( (p. 5-8): the two functions, and every res-th column filled where
+ * lower < upper, between Xbeg and Xend; res defaults to Xres. */
+typedef struct {
+    const char  *name;
+    const char  *args;   /* keys after "Shade(" */
+    GraphProbeFn lower, upper;
+    int          res;
+    double       xbeg, xend;
+    int          xres;   /* RANGE Xres */
+} ShadeCase;
+
+static const ShadeCase k_shades[] = {
+    {"Shade(X+1,X^3-8X) (p. 5-10)", "X|T + 1 ALPHA . X|T ^ 3 - 8 X|T )", f_line, f_cubic, 1, -10, 10, 1},
+    {"default resolution is Xres", "X|T + 1 ALPHA . X|T ^ 3 - 8 X|T )", f_line, f_cubic, 3, -10, 10, 3},
+    {"resolution 4", "(-) X|T x^2 / 4 ALPHA . 2 ALPHA . 4 )", f_neg_sq, f_two, 4, -10, 10, 1},
+    {"from Xbeg to Xend", "(-) X|T x^2 / 4 ALPHA . 2 ALPHA . 1 ALPHA . (-) 3 ALPHA . 5 )", f_neg_sq, f_two, 1, -3, 5, 1},
+};
+
+static void test_shade_exact(void)
+{
+    const ShadeCase *k = &k_shades[s_case];
+    setup();
+    Graph_SetWindow(-10, 10, -10, 10, 1, 1, k->xres);
+    UiTest_Press("2nd PRGM 7");
+    UiTest_Press(k->args);
+    UiTest_Press("ENTER");
+    GraphProbe_Begin();
+    GraphProbe_ExpectShade(k->lower, k->upper, k->res, k->xbeg, k->xend, GRAPH_PROBE_SHADE);
+    GraphProbe_Verify(k->name);
+}
+
+/* STAT DRAW (p. 7-15). */
+static const double k_data_x[] = {-8, -5, -1, 0, 3, 3.5, 6, 15, 9};
+static const double k_data_y[] = {2, -4, 7, 0, 1, -9, 5, 3, 11};
+#define N_DATA (int)(sizeof k_data_x / sizeof k_data_x[0])
+
+static void set_data(void)
+{
+    StatData_t d = {0};
+    for (int i = 0; i < N_DATA; i++) {
+        d.list_x[i] = k_data_x[i];
+        d.list_y[i] = k_data_y[i];
+    }
+    d.list_len = N_DATA;
+    Stat_SetData(&d);
+}
+
+/* Scatter: each point a + mark, over the graph of the selected functions;
+ * a point off the screen is not drawn. */
+static void test_scatter_exact(void)
+{
+    setup();
+    GraphProbe_SetY(0, "X^2");
+    set_data();
+    UiTest_Press("2nd MATRX RIGHT 2");
+    GraphProbe_Begin();
+    GraphProbe_ExpectFunction(0, f_sq);
+    for (int i = 0; i < N_DATA; i++)
+        GraphProbe_ExpectCrossPx(GraphProbe_Col(k_data_x[i]), GraphProbe_Row(k_data_y[i]), 1, WHITE);
+    GraphProbe_Verify("Scatter over Y1=X^2");
+}
+
+/* xyLine: the points joined in their order, ends off the screen clipped. */
+static void test_xyline_exact(void)
+{
+    setup();
+    set_data();
+    UiTest_Press("2nd MATRX RIGHT 3");
+    GraphProbe_Begin();
+    for (int i = 0; i < N_DATA; i++) {
+        GraphProbe_ExpectCrossPx(GraphProbe_Col(k_data_x[i]), GraphProbe_Row(k_data_y[i]), 1, WHITE);
+        if (i > 0) GraphProbe_ExpectLine(k_data_x[i - 1], k_data_y[i - 1], k_data_x[i], k_data_y[i], WHITE);
+    }
+    GraphProbe_Verify("xyLine");
+}
+
+/* Hist (p. 7-15): bars Xscl wide on multiples of Xscl, a value on an edge
+ * counted in the bar to its right, each X counted Y times: in one-variable
+ * data Y is the frequency (p. 7-3). Where the book is silent this pins
+ * what the code does: the tallest bar reaches Ymax, and a value outside the
+ * window counts in the bar at that edge. */
+typedef struct {
+    const char *name;
+    double      xscl;
+    double      x[6], f[6];
+} HistCase;
+
+static const HistCase k_hists[] = {
+    {"Hist, Xscl 2", 2, {-8, -5, -1, 3, 3.5, 6}, {2, 1, 3, 1, 4, 2}},
+    {"Hist, values on edges go right", 2, {-8, -6, 0, 2, 4, 4}, {1, 1, 1, 1, 1, 1}},
+    {"Hist, frequency 0 is no bar", 1, {-3, 2, 5, 7, 8, 9}, {5, 0, 1, 0, 2, 1}},
+    {"Hist, outside the window", 5, {-30, -2, 1, 6, 12, 40}, {1, 1, 2, 1, 1, 3}},
+};
+
+static void test_histogram_exact(void)
+{
+    const HistCase *k = &k_hists[s_case];
+    setup();
+    Graph_SetWindow(-10, 10, -10, 10, k->xscl, 1, 1);
+    StatData_t d = {0};
+    for (int i = 0; i < 6; i++) {
+        d.list_x[i] = k->x[i];
+        d.list_y[i] = k->f[i];
+    }
+    d.list_len = 6;
+    Stat_SetData(&d);
+    UiTest_Press("2nd MATRX RIGHT 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "no error");
+
+    int    n      = (int)ceil(20 / k->xscl);
+    double freq[40] = {0}, most = 0;
+    for (int i = 0; i < 6; i++) {
+        int b = (int)floor((k->x[i] + 10) / k->xscl);
+        freq[b < 0 ? 0 : b >= n ? n - 1 : b] += k->f[i];
+    }
+    for (int b = 0; b < n; b++) most = freq[b] > most ? freq[b] : most;
+    GraphProbe_Begin();
+    for (int b = 0; b < n; b++) {
+        if (freq[b] == 0) continue;
+        double left = -10 + k->xscl * b, top = -10 + 20.0 * freq[b] / most;
+        GraphProbe_ExpectRectPx(GraphProbe_Col(left), GraphProbe_Row(top), GraphProbe_Col(left + k->xscl) - 1,
+                                GRAPH_H - 1, WHITE);
+    }
+    GraphProbe_Verify(k->name);
+}
+
+/* More than 36 bars, or Xscl 0, is ERROR 16 INVALID (p. B-6). */
+static void test_histogram_too_many_bars(void)
+{
+    setup();
+    set_data();
+    Graph_SetWindow(-10, 10, -10, 10, 20.0 / 37, 1, 1);
+    UiTest_Press("2nd MATRX RIGHT 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_ERROR_SCREEN, UiTest_Mode(), "37 bars: ERROR 16");
+
+    setup();
+    set_data();
+    Graph_SetWindow(-10, 10, -10, 10, 20.0 / 36, 1, 1);
+    UiTest_Press("2nd MATRX RIGHT 1");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "36 bars are fine");
+}
+
+/* Line( from the graph (p. 5-5): after the first ENTER the line follows the
+ * cursor; the second ENTER draws it into the graph. */
+static void test_line_from_graph(void)
+{
+    setup();
+    GraphProbe_SetY(0, "X");
+    UiTest_Press("GRAPH 2nd PRGM 2");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_DRAW_CURSOR, UiTest_Mode());
+    for (int i = 0; i < 30; i++) UiTest_Press("LEFT");
+    UiTest_Press("ENTER");                         /* from dot (130, 120) */
+    for (int i = 0; i < 70; i++) UiTest_Press("RIGHT");
+    for (int i = 0; i < 50; i++) UiTest_Press("UP");   /* to dot (200, 70) */
+
+    GraphProbe_Begin();
+    GraphProbe_ExpectFunction(0, f_x);
+    GraphProbe_ExpectOverlayLinePx(130, 120, 200, 70, WHITE);
+    GraphProbe_ExpectCursorPx(200, 70, 4, GRAPH_PROBE_YELLOW);
+    GraphProbe_VerifyScreen("Line( preview");
+
+    UiTest_Press("ENTER");
+    GraphProbe_Begin();
+    GraphProbe_ExpectFunction(0, f_x);
+    GraphProbe_ExpectLinePx(130, 120, 200, 70, WHITE);
+    GraphProbe_Verify("Line( drawn on the graph");
+}
+
 void setUp(void) {}
 void tearDown(void) {}
+
+static char s_names[32][96];
+static int  s_nnames;
+static void run_case(void (*fn)(void), int i, const char *name)
+{
+    s_case  = i;
+    char *n = s_names[s_nnames++ % 32];
+    snprintf(n, sizeof s_names[0], "%s", name);
+    UnityDefaultTestRun(fn, n, __LINE__);
+}
 
 int main(void)
 {
@@ -197,5 +435,18 @@ int main(void)
     RUN_TEST(test_scatter);
     RUN_TEST(test_shade);
     RUN_TEST(test_drawf);
+    char name[96];
+    for (int i = 0; i < (int)(sizeof k_lines / sizeof k_lines[0]); i++) {
+        snprintf(name, sizeof name, "Line( %s", k_lines[i].name);
+        run_case(test_line_exact, i, name);
+    }
+    RUN_TEST(test_point_off_screen);
+    RUN_TEST(test_drawf_exact);
+    for (int i = 0; i < (int)(sizeof k_shades / sizeof k_shades[0]); i++) run_case(test_shade_exact, i, k_shades[i].name);
+    RUN_TEST(test_scatter_exact);
+    RUN_TEST(test_xyline_exact);
+    for (int i = 0; i < (int)(sizeof k_hists / sizeof k_hists[0]); i++) run_case(test_histogram_exact, i, k_hists[i].name);
+    RUN_TEST(test_histogram_too_many_bars);
+    RUN_TEST(test_line_from_graph);
     return UNITY_END();
 }
