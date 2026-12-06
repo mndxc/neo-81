@@ -17,6 +17,8 @@
 #include "graph_coord.h"
 #include "graph_probe.h"
 #include "ui_stat.h"
+#include "prgm_exec.h"
+#include "calc_state.h"
 
 #define WHITE 0xFFFFu
 
@@ -419,6 +421,59 @@ static void test_line_from_graph(void)
     GraphProbe_Verify("Line( drawn on the graph");
 }
 
+/* ---- DRAW instructions in a program (p. 5-2, 8-4) ---------------------------- */
+
+/* Run program 1 with @p body from the Home screen; it ends by storing 1 to A,
+ * so A says whether it ran to the end without an error. */
+static void run_program(const char *body)
+{
+    char full[256];
+    snprintf(full, sizeof full, "%s\n1→A", body);
+    Prgm_ClearSlot(0);
+    Prgm_SetName(0, "D");
+    Prgm_SetBody(0, full);
+    CalcState_Get()->vars['A' - 'A'] = 0.0;
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "the program ended");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(1.0, CalcState_Get()->vars['A' - 'A'], "it ran to the end, no error");
+}
+
+/* Each DRAW instruction draws from a program as from the Home screen, and
+ * the program goes on to its next line. */
+static void test_program_draws(void)
+{
+    setup();
+    UiTest_Press("GRAPH");
+    TEST_ASSERT_NOT_EQUAL(0, at(5, 0));
+    run_program("Line(-5,-5,5,5)\nPT-On(2,-3)\nPT-Off(5,0)\nPT-Chg(-4,6)\nDrawF X²");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(-5, -5), "Line(");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(2, -3), "PT-On(");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0, at(5, 0), "PT-Off( on the axis");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(-4, 6), "PT-Chg(");
+    const GraphState_t *gs = Graph_GetState();
+    int32_t             px = graph_coord_math_x_to_px(gs, 2);
+    double              xc = graph_coord_px_to_math_x(gs, px);
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, UiTest_Pixel(px, graph_coord_math_y_to_px(gs, xc * xc)), "DrawF");
+}
+
+static void test_program_shades(void)
+{
+    setup();
+    run_program("Shade(X+1,X^3-8X)");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0x8410, at(-2, 3), "x=-2: between -1 and 8, shaded");
+    TEST_ASSERT_EQUAL_HEX16(0, at(1, -3));
+}
+
+/* ClrDraw in a program erases the drawings (p. 5-4). */
+static void test_program_clrdraw(void)
+{
+    setup();
+    type_line();
+    run_program("ClrDraw");
+    UiTest_Press("CLEAR GRAPH");
+    TEST_ASSERT_EQUAL_HEX16(0, at(5, 5));
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -444,6 +499,9 @@ int main(void)
     RUN_TEST(test_scatter);
     RUN_TEST(test_shade);
     RUN_TEST(test_drawf);
+    RUN_TEST(test_program_draws);
+    RUN_TEST(test_program_shades);
+    RUN_TEST(test_program_clrdraw);
     char name[96];
     for (int i = 0; i < (int)(sizeof k_lines / sizeof k_lines[0]); i++) {
         snprintf(name, sizeof name, "Line( %s", k_lines[i].name);

@@ -37,14 +37,14 @@ void Draw_Init(void);
 bool Draw_HandleKey(Token_t t);
 
 /**
- * @brief Try to execute a DRAW command from the current expression buffer.
+ * @brief Try to execute @p line as a DRAW command (p. 5-2).
  *
- * Called from history_enter_evaluate() in calculator_core.c on TOKEN_ENTER.
- * Returns true if the expression was a recognised DRAW command (Line(, PT-On(,
- * PT-Off(, PT-Chg(, DrawF, Shade(, ClrDraw); the caller is responsible for
- * showing "Done" and clearing the expression buffer.
- * Returns false if not a DRAW command (caller falls through to Calc_Evaluate).
+ * Called on ENTER from the Home screen (history_enter_evaluate() in
+ * calculator_core.c) and for each program line (ui_prgm.c's output adapter).
+ * Returns true if @p line was a DRAW command (Line(, PT-On(, PT-Off(, PT-Chg(,
+ * DrawF, Shade(, ClrDraw); on the Home screen the caller then shows "Done"
+ * and clears the entry. Returns false if it is not one (the caller evaluates it).
  */
-bool Draw_TryExecute(void);
+bool Draw_TryExecute(const char *line);
 
 #endif /* APP_UI_DRAW_H */

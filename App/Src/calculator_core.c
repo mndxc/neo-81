@@ -163,7 +163,7 @@ static void history_enter_evaluate(void)
             Prgm_RunStart((uint8_t)slot);
         return;
     }
-    if (Draw_TryExecute()) {
+    if (Draw_TryExecute(ebuf)) {
         CalcHistory_Commit(ebuf, "Done", false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();

@@ -255,6 +255,23 @@ Sets Polar (R/θ) coordinate display at the graph cursor and in TRACE readout.
 
 ---
 
+## DRAW Instructions (2nd DRAW)
+
+`ClrDraw`, `Line(`, `PT-On(`, `PT-Off(`, `PT-Chg(`, `DrawF` and `Shade(` run in a
+program as on the Home screen (guidebook p. 5-2, 8-4): each one draws on the graph
+and shows it, then the program goes on to its next line. The code is the Home
+screen's (`Draw_TryExecute`, `ui_draw.c`), reached through the executor's `draw`
+output callback.
+
+```
+ClrDraw
+Line(-5,-5,5,5)
+Shade(X+1,X^3-8X)
+Pause            ← look at the graph
+```
+
+---
+
 ## Assignment
 
 ### `<expr>→<var>`

@@ -779,6 +779,9 @@ static void prgm_execute_line(uint16_t ln)
         }
     }
 
+    /* A DRAW instruction (p. 5-2): any Home screen command runs in a program (p. 8-4). */
+    if (s_out && s_out->draw && s_out->draw(line)) return;
+
     /* An expression or a store ("expr->dest", calc_store.c): evaluate, update ANS. */
     {
         CalcResult_t r = CalcStore_Execute(CalcState_Get(), line);

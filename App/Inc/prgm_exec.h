@@ -126,6 +126,10 @@ typedef struct {
     void (*running)(bool on);
     /** A MODE graph command (Param, Dot, Grid On…). May be NULL. */
     void (*graph_mode)(PrgmGraphSetting_t setting, bool on);
+    /** A line no program command matches: run it if it is a DRAW
+     *  instruction (Line(, PT-On(, ClrDraw…, guidebook p. 5-2) and return
+     *  true; false and the executor evaluates it. May be NULL. */
+    bool (*draw)(const char *line);
 } PrgmOutput_t;
 
 /**

@@ -12,6 +12,7 @@
  * Remaining: hardware validation (P10). Command reference: docs/PRGM_COMMANDS.md
  */
 #include "ui_prgm.h"
+#include "ui_draw.h"
 #include "ui_error.h"
 #include "prgm_editor.h"
 #include "ui_prgm_ctl.h"
@@ -713,6 +714,7 @@ static const PrgmOutput_t k_hw_output = {
     .error       = hw_error,
     .running     = hw_running,
     .graph_mode  = hw_graph_mode,
+    .draw        = Draw_TryExecute,
 };
 
 void PrgmUi_Init(void)

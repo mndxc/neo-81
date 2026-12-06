@@ -280,23 +280,22 @@ static uint8_t parse_draw_args(const char **p, double *args, uint8_t max_args)
     return count;
 }
 
-/* Try to execute a DRAW command in the expression buffer.
- * Returns true if the expression is a recognised DRAW command (caller shows
- * "Done" and clears the expression buffer); false if not a DRAW command. */
-bool Draw_TryExecute(void)
+/* Try to execute @p line as a DRAW command: an entry on the Home screen or
+ * a program line (p. 5-2). Returns false if it is not a DRAW command. */
+bool Draw_TryExecute(const char *line)
 {
     const uint16_t draw_white = 0xFFFF;
     const uint16_t shade_grey = 0x8410; /* mid-grey 50 % */
 
     /* ClrDraw */
-    if (strcmp(Calc_GetExprBuf(), "ClrDraw") == 0) {
+    if (strcmp(line, "ClrDraw") == 0) {
         clr_draw();
         return true;
     }
 
     /* Line(x1,y1,x2,y2) */
-    if (strncmp(Calc_GetExprBuf(), "Line(", 5) == 0) {
-        const char *p       = Calc_GetExprBuf() + 4;
+    if (strncmp(line, "Line(", 5) == 0) {
+        const char *p       = line + 4;
         double      args[4] = {0};
         if (parse_draw_args(&p, args, 4) == 4 && Graph_BeginDrawing()) {
             Graph_DrawLineAt(args[0], args[1], args[2], args[3], draw_white);
@@ -306,8 +305,8 @@ bool Draw_TryExecute(void)
     }
 
     /* PT-On(x,y) */
-    if (strncmp(Calc_GetExprBuf(), "PT-On(", 6) == 0) {
-        const char *p       = Calc_GetExprBuf() + 5;
+    if (strncmp(line, "PT-On(", 6) == 0) {
+        const char *p       = line + 5;
         double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
             Graph_DrawPointAt(args[0], args[1], draw_white);
@@ -317,8 +316,8 @@ bool Draw_TryExecute(void)
     }
 
     /* PT-Off(x,y) */
-    if (strncmp(Calc_GetExprBuf(), "PT-Off(", 7) == 0) {
-        const char *p       = Calc_GetExprBuf() + 6;
+    if (strncmp(line, "PT-Off(", 7) == 0) {
+        const char *p       = line + 6;
         double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
             Graph_DrawPointAt(args[0], args[1], 0x0000);
@@ -328,8 +327,8 @@ bool Draw_TryExecute(void)
     }
 
     /* PT-Chg(x,y) */
-    if (strncmp(Calc_GetExprBuf(), "PT-Chg(", 7) == 0) {
-        const char *p       = Calc_GetExprBuf() + 6;
+    if (strncmp(line, "PT-Chg(", 7) == 0) {
+        const char *p       = line + 6;
         double      args[2] = {0};
         if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
             Graph_TogglePointAt(args[0], args[1], draw_white);
@@ -339,8 +338,8 @@ bool Draw_TryExecute(void)
     }
 
     /* DrawF <expr> */
-    if (strncmp(Calc_GetExprBuf(), "DrawF ", 6) == 0) {
-        const char *expr_part = Calc_GetExprBuf() + 6;
+    if (strncmp(line, "DrawF ", 6) == 0) {
+        const char *expr_part = line + 6;
         if (strlen(expr_part) > 0 && Graph_BeginDrawing()) {
             Graph_DrawF(expr_part, draw_white);
             show_graph();
@@ -349,8 +348,8 @@ bool Draw_TryExecute(void)
     }
 
     /* Shade(lowerfunc, upperfunc [, resolution, Xbeg, Xend]) */
-    if (strncmp(Calc_GetExprBuf(), "Shade(", 6) == 0) {
-        const char *p = Calc_GetExprBuf() + 6;   /* point past '(' */
+    if (strncmp(line, "Shade(", 6) == 0) {
+        const char *p = line + 6;   /* point past '(' */
         char        func_lo[64], func_hi[64];
         if (shade_extract_str(&p, func_lo, sizeof(func_lo)) &&
             shade_extract_str(&p, func_hi, sizeof(func_hi))) {
