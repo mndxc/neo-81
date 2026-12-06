@@ -100,21 +100,6 @@ static void param_yeq_edited(void)
     Platform_LvglUnlock();
 }
 
-/* Delete the character immediately before the cursor in the active param equation. */
-static void param_yeq_del_at_cursor(void)
-{
-    char   *eq     = param_eq_ptr(s_param_yeq.selected);
-    uint8_t eq_len = (uint8_t)strlen(eq);
-    if (s_param_yeq.cursor_pos == 0) return;
-    uint8_t prev = s_param_yeq.cursor_pos;
-    do {
-        prev--;
-    } while (prev > 0 && ((uint8_t)eq[prev] & 0xC0) == 0x80);
-    memmove(&eq[prev], &eq[s_param_yeq.cursor_pos], eq_len - s_param_yeq.cursor_pos + 1);
-    s_param_yeq.cursor_pos = prev;
-    param_yeq_edited();
-}
-
 /*---------------------------------------------------------------------------
  * Screen show/hide
  *---------------------------------------------------------------------------*/
@@ -244,52 +229,6 @@ bool ParamYeq_HandleKey(Token_t t)
         Platform_LvglUnlock();
         return true;
 
-    case TOKEN_CLEAR:
-        eq[0]                  = '\0';
-        s_param_yeq.cursor_pos = 0;
-        param_yeq_edited();
-        return true;
-
-    case TOKEN_DEL:
-        param_yeq_del_at_cursor();
-        return true;
-
-    case TOKEN_INS:
-        Calc_SetInsertMode(!Calc_GetInsertMode());
-        Platform_LvglLock();
-        ParamYeq_UpdateCursor();
-        Platform_LvglUnlock();
-        return true;
-
-    case TOKEN_LEFT:
-        if (s_param_yeq.on_equal) return true;
-        if (s_param_yeq.cursor_pos > 0) {
-            do {
-                s_param_yeq.cursor_pos--;
-            } while (s_param_yeq.cursor_pos > 0 &&
-                     ((uint8_t)eq[s_param_yeq.cursor_pos] & 0xC0) == 0x80);
-        } else {
-            s_param_yeq.on_equal = true;
-        }
-        Platform_LvglLock();
-        ParamYeq_UpdateCursor();
-        Platform_LvglUnlock();
-        return true;
-
-    case TOKEN_RIGHT:
-        if (s_param_yeq.on_equal) {
-            s_param_yeq.on_equal   = false;
-            s_param_yeq.cursor_pos = 0;
-        } else if (s_param_yeq.cursor_pos < eq_len) {
-            uint8_t step = ExprUtil_Utf8CharSize(&eq[s_param_yeq.cursor_pos]);
-            s_param_yeq.cursor_pos += step ? step : 1;
-            if (s_param_yeq.cursor_pos > eq_len) s_param_yeq.cursor_pos = eq_len;
-        }
-        Platform_LvglLock();
-        ParamYeq_UpdateCursor();
-        Platform_LvglUnlock();
-        return true;
-
     case TOKEN_UP:
         if (s_param_yeq.selected > 0) s_param_yeq.selected--;
         if (!s_param_yeq.on_equal)
@@ -326,22 +265,9 @@ bool ParamYeq_HandleKey(Token_t t)
         break;
     }
 
-    /* Character insertion. T is the parametric free variable. */
-    const char *append = (t == TOKEN_X_T) ? "T" : KeyText_Insert(t);
-    if (append == NULL) {
-        Platform_LvglLock();
-        Ui_UpdateStatusBar();
-        ParamYeq_UpdateCursor();
-        Platform_LvglUnlock();
-        return true;
-    }
-
-    if (append && !s_param_yeq.on_equal) {
-        ExprUtil_InsertStr(eq, &eq_len, &s_param_yeq.cursor_pos,
-                           (uint8_t)(GRAPH_EQUATION_BUF_LEN - 1), append);
+    /* Editing keys: the shared line editor. X|T types T (p. 4-2). */
+    if (Yeq_EditLine(eq, &s_param_yeq.cursor_pos, &s_param_yeq.on_equal, t, "T") == LE_EDITED)
         param_yeq_edited();
-    }
-
     Platform_LvglLock();
     Ui_UpdateStatusBar();
     ParamYeq_UpdateCursor();

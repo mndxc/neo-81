@@ -154,12 +154,12 @@ static void test_typing(void)
     run("1 2 3", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123"});
 }
 
-/* Typing replaces the character at the cursor (p. 1-12). The parametric
- * Y= editor, the program editor and the program name always insert. */
+/* Typing replaces the character at the cursor (p. 1-12). The program
+ * editor and the program name always insert. */
 static void test_typing_over(void)
 {
     run("1 2 3 LEFT LEFT 9",
-        (const char *const[EDITORS]){"193", "193", "1923", "193", "193", "193", "1923", "1923"});
+        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "1923", "1923"});
 }
 
 /* INS inserts in front of the cursor (p. 1-13). Today the matrix editor
@@ -227,14 +227,13 @@ static void test_yeq_equal_sign(void)
 
     open_param_yeq();
     UiTest_Press("1 2 LEFT LEFT LEFT RIGHT 3");
-    TEST_ASSERT_EQUAL_STRING("312", read_param_yeq());
+    TEST_ASSERT_EQUAL_STRING("32", read_param_yeq());
 }
 
-/* Y= refuses matrices (p. 3-3: functions are of X); the parametric
- * editor takes them today. */
+/* A function may use matrix elements (p. 3-4; parametric: the same, p. 4-2). */
 static void test_matrices_in_yeq(void)
 {
-    run("1 2nd 1", (const char *const[EDITORS]){NULL, "1", NULL, NULL, NULL, NULL, NULL, NULL});
+    run("1 2nd 1", (const char *const[EDITORS]){NULL, "1[A]", "1[A]", NULL, NULL, NULL, NULL, NULL});
 }
 
 /* The cursor steps over a whole matrix name and a multi-byte symbol. */

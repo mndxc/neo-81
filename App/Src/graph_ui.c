@@ -80,7 +80,7 @@ static YeqEditorState_t s_yeq = {0};
  *---------------------------------------------------------------------------*/
 
 static void       yeq_edited(void);
-static LineEdit_t yeq_line(void);
+static LineEdit_t eq_line(char *eq, uint8_t cursor);
 
 /*---------------------------------------------------------------------------
  * Screen show/hide/visibility — caller must hold Platform_LvglLock()
@@ -330,7 +330,7 @@ void Yeq_SyncLabels(void)
 void Yeq_Insert(const char *ins)
 {
     Calc_SetMode(MODE_GRAPH_YEQ);
-    LineEdit_t le = yeq_line();
+    LineEdit_t le = eq_line(Graph_GetEquationBuf(s_yeq.selected), s_yeq.cursor_pos);
     LineEdit_Insert(&le, ins);
     s_yeq.cursor_pos = le.cursor;
     Platform_LvglLock();
@@ -517,14 +517,35 @@ static void yeq_edited(void)
     Platform_LvglUnlock();
 }
 
-/* The function being edited, as a line for the shared editor. Y= keeps one
- * byte spare, as it always has. */
-static LineEdit_t yeq_line(void)
+/* Equation @p eq as a line for the shared editor, the cursor at @p cursor.
+ * An equation keeps one byte spare, as it always has. */
+static LineEdit_t eq_line(char *eq, uint8_t cursor)
 {
     LineEdit_t le;
-    LineEdit_Attach(&le, Graph_GetEquationBuf(s_yeq.selected), GRAPH_EQUATION_BUF_LEN - 1);
-    if (s_yeq.cursor_pos < le.len) le.cursor = s_yeq.cursor_pos;
+    LineEdit_Attach(&le, eq, GRAPH_EQUATION_BUF_LEN - 1);
+    if (cursor < le.len) le.cursor = cursor;
     return le;
+}
+
+LineEditResult_t Yeq_EditLine(char *eq, uint8_t *cursor, bool *on_equal, Token_t t, const char *x_t)
+{
+    const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = x_t, .matrices = true};
+    if (*on_equal) {
+        if (t == TOKEN_RIGHT) {
+            *on_equal = false;
+            *cursor   = 0;
+            return LE_MOVED;
+        }
+        if (t != TOKEN_INS && t != TOKEN_CLEAR) return LE_NOCHANGE;
+    }
+    LineEdit_t       le = eq_line(eq, *cursor);
+    LineEditResult_t r  = Calc_EditKey(&le, t, &opt);
+    *cursor             = le.cursor;
+    if (r == LE_IGNORED && t == TOKEN_LEFT) {
+        *on_equal = true;
+        return LE_MOVED;
+    }
+    return r;
 }
 
 /* Keys that leave Y= for another graph screen or the Home screen. */
@@ -548,25 +569,12 @@ static bool yeq_leave(Token_t t)
     }
 }
 
-/* Editing keys, through the shared line editor. On the = sign only RIGHT
- * (back to the function's start), INS and CLEAR do anything; LEFT from the
- * start goes onto it (p. 3-4). Matrices are refused: a function is of X. */
+/* Editing keys, through the shared line editor. */
 static void yeq_edit(Token_t t)
 {
-    static const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = "X", .matrices = false};
-    if (s_yeq.on_equal && t == TOKEN_RIGHT) {
-        s_yeq.on_equal   = false;
-        s_yeq.cursor_pos = 0;
-    } else if (!s_yeq.on_equal || t == TOKEN_INS || t == TOKEN_CLEAR) {
-        LineEdit_t       le = yeq_line();
-        LineEditResult_t r  = Calc_EditKey(&le, t, &opt);
-        s_yeq.cursor_pos    = le.cursor;
-        if (r == LE_EDITED) {
-            yeq_edited();
-        } else if (r == LE_IGNORED && t == TOKEN_LEFT) {
-            s_yeq.on_equal = true;
-        }
-    }
+    if (Yeq_EditLine(Graph_GetEquationBuf(s_yeq.selected), &s_yeq.cursor_pos, &s_yeq.on_equal, t, "X") ==
+        LE_EDITED)
+        yeq_edited();
     Platform_LvglLock();
     Ui_UpdateStatusBar();
     Yeq_UpdateCursor();

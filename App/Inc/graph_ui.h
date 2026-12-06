@@ -12,6 +12,7 @@
 #include "app_common.h"
 #include "ui_param_yeq.h"
 #include "graph_ui_cursor.h"
+#include "line_edit.h"
 #include "lvgl.h"
 #include <stdbool.h>
 
@@ -44,6 +45,15 @@ void Yeq_UpdateCursor(void);
  * and Ui_MenuInsertText in calculator_core.c when return_mode == MODE_GRAPH_YEQ.
  */
 void Yeq_Insert(const char *ins);
+
+/**
+ * One editing key in a Y= or parametric Y= equation: the shared line editor
+ * (Calc_EditKey) plus the = sign before the equation. LEFT from the start
+ * moves onto the = sign (*on_equal); there only RIGHT (back to the start),
+ * INS and CLEAR do anything (p. 3-4, 3-5). A function may use matrix
+ * elements (p. 3-4). @p x_t: what X|T types, "X" or "T".
+ */
+LineEditResult_t Yeq_EditLine(char *eq, uint8_t *cursor, bool *on_equal, Token_t t, const char *x_t);
 
 /** Sync all Y= equation labels from graph_state. Replaces direct ui_lbl_yeq_eq[] access. */
 void Yeq_SyncLabels(void);
