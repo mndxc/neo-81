@@ -65,6 +65,9 @@ void Stat_UpdateEditDisplay(void);
 /** Redraws the results display from stat_results. */
 void Stat_UpdateResultsDisplay(void);
 
+/** The results screen's text, one "name=value" per line (for tests). */
+const char *Stat_GetResultsText(void);
+
 /** Resets DATA editor state and transitions to MODE_STAT_EDIT. */
 void Stat_EditOpen(void);
 
@@ -97,7 +100,8 @@ bool Stat_HandleResultsKey(Token_t t);
  *
  * A calculation shows the results screen (from the Home screen it takes the
  * keys, MODE_STAT_RESULTS); a plot draws on the graph. @p err is the error
- * that stopped it (Hist: ERROR 16), else CALC_OK.
+ * that stopped it (a calculation: ERROR 18, 02 or 04, calc_stat.h; Hist:
+ * ERROR 16), else CALC_OK.
  * @return false if @p line is not a STAT instruction.
  */
 bool Stat_TryExecute(const char *line, CalcError_t *err);

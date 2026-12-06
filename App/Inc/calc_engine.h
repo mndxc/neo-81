@@ -94,6 +94,9 @@ typedef enum {
     CALC_ERR_PRGM_NESTING,
     /* TI-81 error 16 INVALID — invalid dimension, Xres, or subscript */
     CALC_ERR_INVALID,
+    /* TI-81 error 18 INVALID — a statistical analysis with fewer than two
+     * data points, or a 1-Var frequency that isn't a whole number >= 0 */
+    CALC_ERR_STAT,
 } CalcError_t;
 
 typedef enum {

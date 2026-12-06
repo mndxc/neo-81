@@ -49,7 +49,7 @@ static void test_1var_basic(void)
     double ys[5] = {1.0, 1.0, 1.0, 1.0, 1.0};
     fill_xy(&d, xs, ys, 5);
 
-    CalcStat_Compute1Var(&d, &r);
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_Compute1Var(&d, &r));
 
     TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_basic: valid");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 5.0), "1var_basic: n=5");
@@ -62,29 +62,36 @@ static void test_1var_basic(void)
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.sigma_x, 1.4142, 0.001), "1var_basic: sigma_x≈1.4142");
 }
 
+/* Fewer than two points is ERROR 18 (p. B-6), the results untouched. */
 static void test_1var_single(void)
 {
-    StatData_t    d = {0};
-    StatResults_t r = {0};
-
-    /* y[i] = 1: frequency of 1, so single-point result is valid */
-    double xs[1] = {7.0}, ys[1] = {1.0};
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[1] = {7.0}, ys[1] = {1.0};
     fill_xy(&d, xs, ys, 1);
-    CalcStat_Compute1Var(&d, &r);
-
-    TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_single: valid");
-    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 1.0), "1var_single: n=1");
-    TEST_ASSERT_TRUE_MESSAGE(r.sx == 0.0, "1var_single: sx=0");
-    TEST_ASSERT_TRUE_MESSAGE(r.sigma_x == 0.0, "1var_single: sigma_x=0");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_Compute1Var(&d, &r));
+    TEST_ASSERT_FALSE(r.valid);
 }
 
 static void test_1var_empty(void)
 {
     StatData_t    d = {0};
     StatResults_t r = {0};
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_Compute1Var(&d, &r));
+    TEST_ASSERT_FALSE(r.valid);
+}
 
-    CalcStat_Compute1Var(&d, &r);
-    TEST_ASSERT_TRUE_MESSAGE(!r.valid, "1var_empty: not valid");
+/* A frequency (Y) must be a whole number >= 0: ERROR 18 (p. B-6). */
+static void test_1var_bad_frequency(void)
+{
+    StatData_t    d       = {0};
+    StatResults_t r       = {0};
+    double        xs[2]   = {1.0, 2.0};
+    double        half[2] = {1.0, 1.5}, neg[2] = {-1.0, 2.0};
+    fill_xy(&d, xs, half, 2);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_Compute1Var(&d, &r));
+    fill_xy(&d, xs, neg, 2);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_Compute1Var(&d, &r));
 }
 
 static void test_1var_freq_weighted(void)
@@ -102,7 +109,7 @@ static void test_1var_freq_weighted(void)
     double        ys[2] = {3.0, 2.0};
     fill_xy(&d, xs, ys, 2);
 
-    CalcStat_Compute1Var(&d, &r);
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_Compute1Var(&d, &r));
 
     TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_freq: valid");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 5.0), "1var_freq: n=5");
@@ -122,7 +129,7 @@ static void test_1var_zero_freq_skipped(void)
     double        ys[2] = {0.0, 1.0};
     fill_xy(&d, xs, ys, 2);
 
-    CalcStat_Compute1Var(&d, &r);
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_Compute1Var(&d, &r));
 
     TEST_ASSERT_TRUE_MESSAGE(r.valid, "1var_zero_freq: valid");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 1.0), "1var_zero_freq: n=1 (zero-freq point skipped)");
@@ -131,16 +138,15 @@ static void test_1var_zero_freq_skipped(void)
 
 static void test_1var_all_zero_freq(void)
 {
-    /* All frequencies are zero — result must be invalid */
+    /* All frequencies are zero: x̄ is 0/0, ERROR 02 */
     StatData_t    d     = {0};
     StatResults_t r     = {0};
     double        xs[3] = {1.0, 2.0, 3.0};
     double        ys[3] = {0.0, 0.0, 0.0};
     fill_xy(&d, xs, ys, 3);
 
-    CalcStat_Compute1Var(&d, &r);
-
-    TEST_ASSERT_TRUE_MESSAGE(!r.valid, "1var_all_zero_freq: not valid");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DIV_ZERO, CalcStat_Compute1Var(&d, &r));
+    TEST_ASSERT_FALSE(r.valid);
 }
 
 static void test_linreg_perfect(void)
@@ -152,16 +158,18 @@ static void test_linreg_perfect(void)
     double        ys[3] = {3.0, 5.0, 7.0};
     fill_xy(&d, xs, ys, 3);
 
-    bool ok = CalcStat_ComputeLinReg(&d, &r);
-
-    TEST_ASSERT_TRUE_MESSAGE(ok, "linreg_perfect: ok");
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeLinReg(&d, &r));
+    TEST_ASSERT_TRUE(r.valid);
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.n, 3.0), "linreg_perfect: n=3, each point once (Y is not a frequency)");
+    TEST_ASSERT_TRUE_MESSAGE(NEAR(r.mean_x, 2.0), "linreg_perfect: mean of X");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 1.0, 0.001), "linreg_perfect: a=1 (intercept)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, 2.0, 0.001), "linreg_perfect: b=2 (slope)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.001), "linreg_perfect: r=1");
     TEST_ASSERT_TRUE_MESSAGE(r.last_model == 0, "linreg_perfect: last_model=0");
 }
 
-static void test_linreg_stores_vars(void)
+/* a and b are the VARS LR variables (p. 7-9): the user's A and B stay. */
+static void test_linreg_leaves_a_and_b(void)
 {
     StatData_t    d     = {0};
     StatResults_t r     = {0};
@@ -174,22 +182,25 @@ static void test_linreg_stores_vars(void)
         CalcState_Get()->vars[i] = 0.0;
     CalcStat_ComputeLinReg(&d, &r);
 
-    /* TI-81 p. 7-9: a → variable A (index 0) = intercept=1, b → variable B (index 1) = slope=2 */
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcState_Get()->vars[0], 1.0, 0.001), "linreg_vars: A=a=1 (intercept)");
-    TEST_ASSERT_TRUE_MESSAGE(NEARF(CalcState_Get()->vars[1], 2.0, 0.001), "linreg_vars: B=b=2 (slope)");
+    TEST_ASSERT_EQUAL_DOUBLE(0.0, CalcState_Get()->vars[0]);
+    TEST_ASSERT_EQUAL_DOUBLE(0.0, CalcState_Get()->vars[1]);
 }
 
 static void test_linreg_degenerate(void)
 {
-    /* All X same — degenerate, should return false */
+    /* A vertical line (all X the same) is ERROR 02 (p. B-4), as is a
+     * horizontal one (all Y the same). */
     StatData_t    d     = {0};
     StatResults_t r     = {0};
     double        xs[3] = {2.0, 2.0, 2.0};
     double        ys[3] = {1.0, 3.0, 5.0};
     fill_xy(&d, xs, ys, 3);
 
-    bool ok = CalcStat_ComputeLinReg(&d, &r);
-    TEST_ASSERT_TRUE_MESSAGE(!ok, "linreg_degenerate: returns false");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DIV_ZERO, CalcStat_ComputeLinReg(&d, &r));
+    double ys_flat[3] = {4.0, 4.0, 4.0}, xs_ok[3] = {1.0, 2.0, 3.0};
+    fill_xy(&d, xs_ok, ys_flat, 3);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DIV_ZERO, CalcStat_ComputeLinReg(&d, &r));
+    TEST_ASSERT_FALSE(r.valid);
 }
 
 static void test_linreg_too_few(void)
@@ -199,8 +210,10 @@ static void test_linreg_too_few(void)
     double        xs[1] = {1.0}, ys[1] = {2.0};
     fill_xy(&d, xs, ys, 1);
 
-    bool ok = CalcStat_ComputeLinReg(&d, &r);
-    TEST_ASSERT_TRUE_MESSAGE(!ok, "linreg_too_few: returns false for n=1");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_ComputeLinReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_ComputeLnReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_ComputeExpReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_STAT, CalcStat_ComputePwrReg(&d, &r));
 }
 
 static void test_lnreg(void)
@@ -217,9 +230,7 @@ static void test_lnreg(void)
         ys[i] = 1.0 + 2.0 * ln_xs[i];
     fill_xy(&d, xs, ys, 4);
 
-    bool ok = CalcStat_ComputeLnReg(&d, &r);
-
-    TEST_ASSERT_TRUE_MESSAGE(ok, "lnreg: ok");
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeLnReg(&d, &r));
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 1.0, 0.01), "lnreg: a=1 (intercept)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, 2.0, 0.01), "lnreg: b=2 (slope)");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.01), "lnreg: r=1");
@@ -240,9 +251,7 @@ static void test_expreg(void)
         ys[i] = 2.0 * exp(0.5 * xs[i]);
     fill_xy(&d, xs, ys, 4);
 
-    bool ok = CalcStat_ComputeExpReg(&d, &r);
-
-    TEST_ASSERT_TRUE_MESSAGE(ok, "expreg: ok");
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeExpReg(&d, &r));
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 2.0, 0.01), "expreg: a=2");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, exp(0.5), 0.01), "expreg: b=exp(0.5)≈1.6487");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.01), "expreg: r=1");
@@ -258,13 +267,29 @@ static void test_pwrreg_perfect(void)
     double        ys[4] = {2.0, 16.0, 54.0, 128.0};
     fill_xy(&d, xs, ys, 4);
 
-    bool ok = CalcStat_ComputePwrReg(&d, &r);
-
-    TEST_ASSERT_TRUE_MESSAGE(ok, "pwrreg_perfect: ok");
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputePwrReg(&d, &r));
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 2.0, 0.01), "pwrreg_perfect: a=2");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_b, 3.0, 0.01), "pwrreg_perfect: b=3");
     TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_r, 1.0, 0.01), "pwrreg_perfect: r=1");
     TEST_ASSERT_TRUE_MESSAGE(r.last_model == 3, "pwrreg_perfect: last_model=3");
+}
+
+/* ln of a value <= 0 is ERROR 04, as ln is on the Home screen: LnReg's X,
+ * ExpReg's Y, PwrReg's X and Y (p. 7-9). */
+static void test_log_models_need_positive_values(void)
+{
+    StatData_t    d     = {0};
+    StatResults_t r     = {0};
+    double        xs[3] = {0.0, 1.0, 2.0}, ys[3] = {1.0, 2.0, 3.0};
+    fill_xy(&d, xs, ys, 3);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DOMAIN, CalcStat_ComputeLnReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DOMAIN, CalcStat_ComputePwrReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeExpReg(&d, &r));
+    double ys_neg[3] = {1.0, -2.0, 3.0}, xs_pos[3] = {1.0, 2.0, 3.0};
+    fill_xy(&d, xs_pos, ys_neg, 3);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DOMAIN, CalcStat_ComputeExpReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DOMAIN, CalcStat_ComputePwrReg(&d, &r));
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeLnReg(&d, &r));
 }
 
 static void test_sort_x(void)
@@ -436,16 +461,18 @@ int main(void)
     RUN_TEST(test_1var_basic);
     RUN_TEST(test_1var_single);
     RUN_TEST(test_1var_empty);
+    RUN_TEST(test_1var_bad_frequency);
     RUN_TEST(test_1var_freq_weighted);
     RUN_TEST(test_1var_zero_freq_skipped);
     RUN_TEST(test_1var_all_zero_freq);
     RUN_TEST(test_linreg_perfect);
-    RUN_TEST(test_linreg_stores_vars);
+    RUN_TEST(test_linreg_leaves_a_and_b);
     RUN_TEST(test_linreg_degenerate);
     RUN_TEST(test_linreg_too_few);
     RUN_TEST(test_lnreg);
     RUN_TEST(test_expreg);
     RUN_TEST(test_pwrreg_perfect);
+    RUN_TEST(test_log_models_need_positive_values);
     RUN_TEST(test_sort_x);
     RUN_TEST(test_sort_y);
     RUN_TEST(test_ystat);

@@ -26,6 +26,9 @@ void Error_ShowScreen(void);
 void Error_HideScreen(void);
 bool Error_IsVisible(void);
 
+/** The error screen's "ERROR nn type" line (for tests). */
+const char *Error_GetText(void);
+
 void Error_Init(void);
 
 /**

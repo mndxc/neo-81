@@ -209,7 +209,7 @@ TEST
 
 ### STAT menu
 
-Three tabs (CALC / DRAW / DATA), `ui_stat.c`. Every item but `1:Edit` copies its instruction to the cursor (Home, Y= or the program editor); ENTER runs it, from the Home screen or as a program line (p. 7-2, `Stat_TryExecute`). A calculation shows the results screen, from which any key goes back to the Home screen.
+Three tabs (CALC / DRAW / DATA), `ui_stat.c`. Every item but `1:Edit` copies its instruction to the cursor (Home, Y= or the program editor); ENTER runs it, from the Home screen or as a program line (p. 7-2, `Stat_TryExecute`). A calculation shows the results screen (1-Var: x̄, Σx, Σx², Sx, σx, n; a regression: a, b, r), from which any key goes back to the Home screen; data it can't use is an ERROR instead (p. B-4 to B-6).
 
 **CALC tab:**
 ```

@@ -77,6 +77,9 @@ void Stat_WriteListY(uint8_t index, double value)
 /* LVGL objects — results screen */
 static lv_obj_t *stat_results_lbl = NULL;
 
+/* The CALC item whose results the results screen shows: 0 = 1-Var, 1–4 a regression. */
+static uint8_t s_shown_calc = 0;
+
 /*---------------------------------------------------------------------------
  * Internal helpers
  *---------------------------------------------------------------------------*/
@@ -99,21 +102,24 @@ static void stat_show_results(void)
     if (Calc_GetMode() != MODE_PRGM_RUNNING) Calc_SetMode(MODE_STAT_RESULTS);
 }
 
-/* CALC: the instruction's statistics. A regression calculates the standard
- * results too (p. 7-8); a model the data can't fit is not valid. */
-static void stat_run_calc(uint8_t item)
+/* CALC: the instruction's statistics, then its results (p. 7-7, 7-8). On
+ * an error nothing is shown and the old results stay. */
+static CalcError_t stat_run_calc(uint8_t item)
 {
-    CalcStat_Compute1Var(&stat_data, &stat_results);
-    bool ok = stat_results.valid;
+    StatResults_t r   = stat_results;
+    CalcError_t   err = CALC_OK;
     switch (item) {
-    case 1: ok = ok && CalcStat_ComputeLinReg(&stat_data, &stat_results); break;
-    case 2: ok = ok && CalcStat_ComputeLnReg(&stat_data, &stat_results); break;
-    case 3: ok = ok && CalcStat_ComputeExpReg(&stat_data, &stat_results); break;
-    case 4: ok = ok && CalcStat_ComputePwrReg(&stat_data, &stat_results); break;
-    default: break;
+    case 0: err = CalcStat_Compute1Var(&stat_data, &r); break;
+    case 1: err = CalcStat_ComputeLinReg(&stat_data, &r); break;
+    case 2: err = CalcStat_ComputeLnReg(&stat_data, &r); break;
+    case 3: err = CalcStat_ComputeExpReg(&stat_data, &r); break;
+    default: err = CalcStat_ComputePwrReg(&stat_data, &r); break;
     }
-    stat_results.valid = ok;
+    if (err != CALC_OK) return err;
+    stat_results = r;
+    s_shown_calc = item;
     stat_show_results();
+    return CALC_OK;
 }
 
 /* DRAW: plotted on the graph of the selected functions, as a drawing (p. 7-14). */
@@ -141,7 +147,7 @@ bool Stat_TryExecute(const char *line, CalcError_t *err)
     *err = CALC_OK;
     for (uint8_t i = 0; i < 5; i++)
         if (is_instr(line, stat_calc_names[i])) {
-            stat_run_calc(i);
+            *err = stat_run_calc(i);
             return true;
         }
     for (uint8_t i = 0; i < 3; i++)
@@ -274,42 +280,39 @@ void Stat_UpdateResultsDisplay(void)
     char buf[256];
     int  pos = 0;
 
-    if (!stat_results.valid) {
-        lv_label_set_text(stat_results_lbl, "ERR:no data");
-        return;
+    /* 1-Var (p. 7-7): x̄, Σx, Σx², Sx, σx, n. A regression (p. 7-8): a, b, r. */
+    const char *names[6];
+    double      vals[6];
+    int         count = 0;
+    if (s_shown_calc == 0) {
+        static const char *const k_1var[6] = {
+            "x\xCC\x84", "\xCE\xA3x", "\xCE\xA3x\xC2\xB2", "Sx", "\xCF\x83x", "n"};
+        const double v[6] = {stat_results.mean_x, stat_results.sum_x, stat_results.sum_x2,
+                             stat_results.sx, stat_results.sigma_x, stat_results.n};
+        for (int i = 0; i < 6; i++) {
+            names[i] = k_1var[i];
+            vals[i]  = v[i];
+        }
+        count = 6;
+    } else {
+        names[0] = "a";
+        vals[0]  = stat_results.reg_a;
+        names[1] = "b";
+        vals[1]  = stat_results.reg_b;
+        names[2] = "r";
+        vals[2]  = stat_results.reg_r;
+        count    = 3;
     }
-
-    /* 1-Var results are always present when valid */
-    if (stat_results.n > 0.0) {
+    buf[0] = '\0';
+    for (int i = 0; i < count && pos < (int)sizeof(buf); i++) {
         char tmp[24];
-        stat_fmt(stat_results.n, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "n=%s\n", tmp);
-        stat_fmt(stat_results.mean_x, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "x\xCC\x84=%s\n", tmp);
-        stat_fmt(stat_results.sx, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "Sx=%s\n", tmp);
-        stat_fmt(stat_results.sigma_x, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\xCF\x83x=%s\n", tmp);
-        stat_fmt(stat_results.sum_x, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\xCE\xA3x=%s\n", tmp);
-        stat_fmt(stat_results.sum_x2, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\xCE\xA3x\xC2\xB2=%s", tmp);
+        stat_fmt(vals[i], tmp, sizeof(tmp));
+        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "%s%s=%s", i ? "\n" : "", names[i], tmp);
     }
-
-    /* Regression results (reg_a non-zero = regression was run) */
-    if (stat_results.reg_a != 0.0 || stat_results.reg_b != 0.0) {
-        char tmp[24];
-        stat_fmt(stat_results.reg_a, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\na=%s", tmp);
-        stat_fmt(stat_results.reg_b, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\nb=%s", tmp);
-        stat_fmt(stat_results.reg_r, tmp, sizeof(tmp));
-        pos += snprintf(buf + pos, sizeof(buf) - (size_t)pos, "\nr=%s", tmp);
-    }
-
-    if (pos == 0) buf[0] = '\0';
     lv_label_set_text(stat_results_lbl, buf);
 }
+
+const char *Stat_GetResultsText(void) { return lv_label_get_text(stat_results_lbl); }
 
 /*---------------------------------------------------------------------------
  * Token Handlers

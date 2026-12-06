@@ -48,6 +48,8 @@ static void test_error_strings(void)
                              "CALC_ERR_PRGM_NESTING => ERROR 15 PRGM");
     TEST_ASSERT_TRUE_MESSAGE(strcmp(Calc_GetErrorString(CALC_ERR_INVALID), "ERROR 16 INVALID") == 0,
                              "CALC_ERR_INVALID => ERROR 16 INVALID");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("ERROR 18 INVALID", Calc_GetErrorString(CALC_ERR_STAT),
+                                     "CALC_ERR_STAT => ERROR 18 INVALID (p. B-6)");
 }
 
 /* =========================================================================

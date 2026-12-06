@@ -19,6 +19,7 @@
 #include "prgm_exec.h"
 #include "calc_state.h"
 #include "expr_editor.h"
+#include "ui_error.h"
 
 #define WHITE 0xFFFFu
 
@@ -241,6 +242,97 @@ static void test_program_hist_error(void)
     UiTest_Press("2");
 }
 
+/* ---- Errors and results screens (p. 7-7, 7-8, B-4 to B-6) ------------------ */
+
+static void set_points(int n, const double *x, const double *y)
+{
+    StatData_t d = {0};
+    for (int i = 0; i < n; i++) {
+        d.list_x[i] = x[i];
+        d.list_y[i] = y[i];
+    }
+    d.list_len = (uint8_t)n;
+    Stat_SetData(&d);
+}
+
+/* Each instruction and data it can't use: the error screen with its ERROR. */
+static void test_stat_errors_on_home(void)
+{
+    static const struct {
+        const char *why;
+        const char *keys;
+        int         n;
+        double      x[3], y[3];
+        const char *error;
+    } k[] = {
+        {"LinReg, one point", "2nd MATRX 2", 1, {1}, {2}, "ERROR 18 INVALID"},
+        {"1-Var, one point", "2nd MATRX 1", 1, {1}, {2}, "ERROR 18 INVALID"},
+        {"1-Var, frequency 1.5", "2nd MATRX 1", 2, {1, 2}, {1, 1.5}, "ERROR 18 INVALID"},
+        {"1-Var, frequency -1", "2nd MATRX 1", 2, {1, 2}, {-1, 2}, "ERROR 18 INVALID"},
+        {"LinReg, vertical", "2nd MATRX 2", 3, {2, 2, 2}, {1, 2, 3}, "ERROR 02 MATH"},
+        {"LinReg, horizontal", "2nd MATRX 2", 3, {1, 2, 3}, {4, 4, 4}, "ERROR 02 MATH"},
+        {"LnReg, X = 0", "2nd MATRX 3", 3, {0, 1, 2}, {1, 2, 3}, "ERROR 04 MATH"},
+        {"ExpReg, Y < 0", "2nd MATRX 4", 3, {1, 2, 3}, {1, -2, 3}, "ERROR 04 MATH"},
+        {"PwrReg, X < 0", "2nd MATRX 5", 3, {-1, 2, 3}, {1, 2, 3}, "ERROR 04 MATH"},
+    };
+    for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {
+        setup();
+        set_points(k[i].n, k[i].x, k[i].y);
+        UiTest_Press(k[i].keys);
+        UiTest_Press("ENTER");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_ERROR_SCREEN, UiTest_Mode(), k[i].why);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE(k[i].error, Error_GetText(), k[i].why);
+        UiTest_Press("2");
+    }
+}
+
+/* An error stops the program (p. 8-7), and the results stay as they were. */
+static void test_stat_error_stops_a_program(void)
+{
+    setup();
+    UiTest_Press("2nd MATRX 2 ENTER CLEAR");   /* good results: a=1, b=2 */
+    const double x[3] = {2, 2, 2}, y[3] = {1, 2, 3};
+    set_points(3, x, y);
+    Prgm_ClearSlot(0);
+    Prgm_SetName(0, "S");
+    Prgm_SetBody(0, "LinReg\n1→A");
+    CalcState_Get()->vars['A' - 'A'] = 0.0;
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("ERROR 02 MATH", Error_GetText());
+    UiTest_Press("2");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(0.0, CalcState_Get()->vars['A' - 'A'], "1→A never ran");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2.0, Stat_GetResults()->reg_b);
+}
+
+/* a and b are the VARS LR variables (p. 7-9): A and B, which a program may
+ * be using, stay as they were. */
+static void test_regression_leaves_a_and_b(void)
+{
+    setup();
+    CalcState_Get()->vars['A' - 'A'] = 11.0;
+    CalcState_Get()->vars['B' - 'A'] = 12.0;
+    UiTest_Press("2nd MATRX 2 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(11.0, CalcState_Get()->vars['A' - 'A']);
+    TEST_ASSERT_EQUAL_DOUBLE(12.0, CalcState_Get()->vars['B' - 'A']);
+}
+
+/* 1-Var shows x̄, Σx, Σx², Sx, σx, n (p. 7-7); a regression a, b, r (p. 7-8). */
+static void test_results_screens(void)
+{
+    setup();
+    const double x[2] = {2, 5}, f[2] = {3, 2};   /* 2 2 2 5 5 */
+    set_points(2, x, f);
+    UiTest_Press("2nd MATRX 1 ENTER");
+    TEST_ASSERT_EQUAL_STRING("x\xCC\x84=3.2\n\xCE\xA3x=16\n\xCE\xA3x\xC2\xB2=62\n"
+                             "Sx=1.643167673\n\xCF\x83x=1.469693846\nn=5",
+                             Stat_GetResultsText());
+    UiTest_Press("CLEAR");
+    set_line_data();
+    UiTest_Press("2nd MATRX 2 ENTER");
+    TEST_ASSERT_EQUAL_STRING("a=1\nb=2\nr=1", Stat_GetResultsText());
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -259,5 +351,9 @@ int main(void)
     RUN_TEST(test_program_stat);
     RUN_TEST(test_program_on_off);
     RUN_TEST(test_program_hist_error);
+    RUN_TEST(test_stat_errors_on_home);
+    RUN_TEST(test_stat_error_stops_a_program);
+    RUN_TEST(test_regression_leaves_a_and_b);
+    RUN_TEST(test_results_screens);
     return UNITY_END();
 }

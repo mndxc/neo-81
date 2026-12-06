@@ -203,6 +203,7 @@ const char *Calc_GetErrorString(CalcError_t err)
     case CALC_ERR_PRGM_NO_LABEL: return "ERROR 14 PRGM";
     case CALC_ERR_PRGM_NESTING: return "ERROR 15 PRGM";
     case CALC_ERR_INVALID: return "ERROR 16 INVALID";
+    case CALC_ERR_STAT: return "ERROR 18 INVALID";
     default: return "ERROR";
     }
 }

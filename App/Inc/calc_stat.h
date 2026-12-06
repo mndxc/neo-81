@@ -10,48 +10,31 @@
 #define CALC_STAT_H
 
 #include "app_common.h"
+#include "calc_engine.h"
 
 /**
- * @brief Compute 1-Variable statistics for the data list.
+ * @brief 1-Var (p. 7-7): n, x̄, Σx, Σx², Sx, σx, each X counted Y times.
  *
- * Sets r->n, r->mean_x, r->sx (sample stdev), r->sigma_x (population stdev),
- * r->sum_x, r->sum_x2. Sets r->valid = true on success, false if list empty.
- * Regression fields (reg_a, reg_b, reg_r) are not modified.
+ * ERROR 18 (CALC_ERR_STAT) for fewer than two points or a Y that isn't a
+ * whole number >= 0; ERROR 02 if every Y is 0 (p. B-4, B-6). Sets r->valid
+ * on success; on an error @p r is unchanged. Regression fields untouched.
  */
-void CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r);
+CalcError_t CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r);
 
 /**
- * @brief Compute linear regression y = a*x + b.
+ * @brief The regressions (p. 7-8, 7-9): LinReg Y = a + bX, LnReg
+ *        Y = a + b ln X, ExpReg Y = a b^X, PwrReg Y = a X^b.
  *
- * Writes a and b to calc_variables['A'-'A'] and calc_variables['B'-'A'] per
- * TI-81 convention. Sets r->reg_a, r->reg_b, r->reg_r (Pearson r).
- * Returns false if n < 2 or all X values are equal (degenerate).
+ * Each also sets the standard results with every point counted once, and
+ * r->reg_a, reg_b, reg_r (Pearson r of the transformed data), last_model.
+ * Errors (p. B-4 to B-6): fewer than two points ERROR 18; a vertical or
+ * horizontal line ERROR 02; ln of an X or Y <= 0 (LnReg X, ExpReg Y,
+ * PwrReg both) ERROR 04. On an error @p r is unchanged.
  */
-bool CalcStat_ComputeLinReg(const StatData_t *d, StatResults_t *r);
-
-/**
- * @brief Compute logarithmic regression y = a + b*ln(x).
- *
- * Linearises by substituting u = ln(x) then applies linear regression.
- * Returns false if any x <= 0 or degenerate.
- */
-bool CalcStat_ComputeLnReg(const StatData_t *d, StatResults_t *r);
-
-/**
- * @brief Compute exponential regression y = a * e^(b*x).
- *
- * Linearises by substituting v = ln(y) then applies linear regression.
- * Returns false if any y <= 0 or degenerate.
- */
-bool CalcStat_ComputeExpReg(const StatData_t *d, StatResults_t *r);
-
-/**
- * @brief Compute power regression y = a * x^b.
- *
- * Linearises by taking ln(x) and ln(y) then applies linear regression.
- * Returns false if any x <= 0 or y <= 0, or degenerate.
- */
-bool CalcStat_ComputePwrReg(const StatData_t *d, StatResults_t *r);
+CalcError_t CalcStat_ComputeLinReg(const StatData_t *d, StatResults_t *r);
+CalcError_t CalcStat_ComputeLnReg(const StatData_t *d, StatResults_t *r);
+CalcError_t CalcStat_ComputeExpReg(const StatData_t *d, StatResults_t *r);
+CalcError_t CalcStat_ComputePwrReg(const StatData_t *d, StatResults_t *r);
 
 /**
  * @brief Sort data pairs by x ascending (y follows x).

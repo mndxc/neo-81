@@ -95,6 +95,8 @@ void Error_OpenGoto(CalcError_t err, void (*go)(void))
     s_goto_fn = go;
 }
 
+const char *Error_GetText(void) { return lv_label_get_text(s_lbl_title); }
+
 void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_goto)
 {
     s_in_program   = false;

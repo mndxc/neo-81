@@ -304,7 +304,7 @@ RESULT:
 _Host test: test_stat covers 1-Var calculations._
 
 ### ST03 — LinReg
-With data entered, press STAT → CALC tab → LinReg (copied to the Home screen). Press ENTER. Verify a=0, b=2 (or close) for the linear data above, and r≈1.
+With data entered, press STAT → CALC tab → LinReg (copied to the Home screen). Press ENTER. Verify the screen shows a=0, b=2, r=1 for the linear data above, and that variables A and B are unchanged. Then set every x to the same value and run LinReg again: ERROR 02 MATH.
 RESULT:
 _Host test: test_stat covers LinReg including Pearson r._
 

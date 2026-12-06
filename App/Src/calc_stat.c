@@ -3,30 +3,28 @@
  * @brief   Pure statistical math layer — 1-Var, regressions, sort, clear.
  *
  * No LVGL, HAL, or RTOS dependencies. Operates only on StatData_t /
- * StatResults_t; writes regression coefficients to CalcState_Get()->vars per TI-81
- * convention (a → CalcState_Get()->vars[0], b → CalcState_Get()->vars[1]).
+ * StatResults_t: a regression's a and b are the VARS LR variables
+ * (p. 7-9), not the user's A and B. Errors are the guidebook's (p. B-4 to
+ * B-6); on an error the results are left as they were.
  */
 
 #include "calc_stat.h"
-#include "calc_engine.h"   /* CalcState_Get()->vars */
-#include "calc_state.h"
+#include "calc_engine.h"   /* CalcError_t */
 #include <math.h>
 #include <string.h>
 
 /*---------------------------------------------------------------------------
- * Internal helper — linear regression on transformed arrays
+ * Internal helpers
  *---------------------------------------------------------------------------*/
 
 /**
- * @brief Least-squares linear regression on raw arrays u[] and v[].
- *        Writes slope to *slope, intercept to *intercept, Pearson r to *r_out.
- *        Returns false if degenerate (n < 2 or all u equal).
+ * @brief Least-squares line v = intercept + slope*u, and Pearson r.
+ *        A vertical or horizontal line is ERROR 02 (p. B-4): there is no
+ *        slope, or r divides by zero.
  */
-static bool linreg_raw(const double *u, const double *v, uint8_t n,
-                       double *slope, double *intercept, double *r_out)
+static CalcError_t linreg_raw(const double *u, const double *v, uint8_t n,
+                              double *slope, double *intercept, double *r_out)
 {
-    if (n < 2) return false;
-
     double sum_u = 0.0, sum_v = 0.0, sum_uu = 0.0, sum_uv = 0.0, sum_vv = 0.0;
     for (uint8_t i = 0; i < n; i++) {
         sum_u += u[i];
@@ -36,163 +34,118 @@ static bool linreg_raw(const double *u, const double *v, uint8_t n,
         sum_vv += v[i] * v[i];
     }
 
-    double fn    = (double)n;
-    double denom = fn * sum_uu - sum_u * sum_u;
-    if (fabs(denom) < 1e-12) return false;
-
-    *slope     = (fn * sum_uv - sum_u * sum_v) / denom;
-    *intercept = (sum_v - *slope * sum_u) / fn;
-
-    /* Pearson r */
+    double fn   = (double)n;
     double ss_u = fn * sum_uu - sum_u * sum_u;
     double ss_v = fn * sum_vv - sum_v * sum_v;
-    if (ss_u <= 0.0 || ss_v <= 0.0) {
-        *r_out = 0.0;
-    } else {
-        *r_out = (fn * sum_uv - sum_u * sum_v) / sqrt(ss_u * ss_v);
-    }
+    if (!(ss_u > 1e-12 * fn * sum_uu) || !(ss_v > 1e-12 * fn * sum_vv)) return CALC_ERR_DIV_ZERO;
 
-    return true;
+    *slope     = (fn * sum_uv - sum_u * sum_v) / ss_u;
+    *intercept = (sum_v - *slope * sum_u) / fn;
+    *r_out     = (fn * sum_uv - sum_u * sum_v) / sqrt(ss_u * ss_v);
+    return CALC_OK;
+}
+
+/* n, Σx, Σx², x̄, Sx and σx, each point counted @p freq[i] times (NULL: once). */
+static void x_summary(const StatData_t *d, const double *freq, StatResults_t *r)
+{
+    double n = 0.0, sx = 0.0, sx2 = 0.0;
+    for (uint8_t i = 0; i < d->list_len; i++) {
+        double f = freq ? freq[i] : 1.0;
+        n += f;
+        sx += d->list_x[i] * f;
+        sx2 += d->list_x[i] * d->list_x[i] * f;
+    }
+    r->n      = n;
+    r->sum_x  = sx;
+    r->sum_x2 = sx2;
+    r->mean_x = sx / n;
+    double ss = sx2 - sx * sx / n;   /* Σf·(x - x̄)² */
+    if (ss < 0.0) ss = 0.0;
+    r->sx      = (n > 1.0) ? sqrt(ss / (n - 1.0)) : 0.0;
+    r->sigma_x = sqrt(ss / n);
+}
+
+/* A regression (p. 7-8): the line through (u, v), the standard results with
+ * each point counted once, and the model's a and b: e^ of the fitted
+ * intercept or slope when @p exp_a / @p exp_b. */
+static CalcError_t regression(const StatData_t *d, const double *u, const double *v,
+                              StatResults_t *r, uint8_t model, bool exp_a, bool exp_b)
+{
+    double      slope, intercept, rval;
+    CalcError_t err = linreg_raw(u, v, d->list_len, &slope, &intercept, &rval);
+    if (err != CALC_OK) return err;
+    x_summary(d, NULL, r);
+    r->reg_a      = exp_a ? exp(intercept) : intercept;
+    r->reg_b      = exp_b ? exp(slope) : slope;
+    r->reg_r      = rval;
+    r->last_model = model;
+    r->valid      = true;
+    return CALC_OK;
+}
+
+/* ln of each value; one <= 0 is ERROR 04, as ln is on the Home screen. */
+static CalcError_t ln_all(const double *in, double *out, uint8_t n)
+{
+    for (uint8_t i = 0; i < n; i++) {
+        if (!(in[i] > 0.0)) return CALC_ERR_DOMAIN;
+        out[i] = log(in[i]);
+    }
+    return CALC_OK;
 }
 
 /*---------------------------------------------------------------------------
  * Public API
  *---------------------------------------------------------------------------*/
 
-void CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r)
+CalcError_t CalcStat_Compute1Var(const StatData_t *d, StatResults_t *r)
 {
-    r->valid = false;
-    if (d->list_len == 0) return;
+    /* p. B-6: at least two points, and each Y (the frequency of its X,
+     * p. 7-3) a whole number >= 0. */
+    if (d->list_len < 2) return CALC_ERR_STAT;
+    for (uint8_t i = 0; i < d->list_len; i++)
+        if (!(d->list_y[i] >= 0.0) || d->list_y[i] != floor(d->list_y[i])) return CALC_ERR_STAT;
+    double n = 0.0;
+    for (uint8_t i = 0; i < d->list_len; i++)
+        n += d->list_y[i];
+    if (n == 0.0) return CALC_ERR_DIV_ZERO;   /* every frequency 0: x̄ is 0/0 */
 
-    /* Guidebook p. 7-3, 7-7: list_y[i] is the frequency (repeat count) of
-     * list_x[i].  Zero or negative frequencies are skipped.  Effective n is
-     * Σy[i]; Σx = Σ(x[i]·y[i]); Σx² = Σ(x[i]²·y[i]). */
-    double n = 0.0, sx = 0.0, sx2 = 0.0;
-    for (uint8_t i = 0; i < d->list_len; i++) {
-        double freq = d->list_y[i];
-        if (freq <= 0.0) continue;   /* skip zero or negative frequencies */
-        n += freq;
-        sx += d->list_x[i] * freq;
-        sx2 += d->list_x[i] * d->list_x[i] * freq;
-    }
-
-    if (n == 0.0) return;   /* all frequencies were zero/negative */
-
-    r->n      = n;
-    r->sum_x  = sx;
-    r->sum_x2 = sx2;
-    r->mean_x = sx / n;
-
-    /* Sample stdev Sx = sqrt(Σfreq·(xi-x̄)² / (n-1)) */
-    if (n >= 2.0) {
-        double var_s = (sx2 - sx * sx / n) / (n - 1.0);
-        r->sx        = (var_s > 0.0) ? sqrt(var_s) : 0.0;
-    } else {
-        r->sx = 0.0;
-    }
-
-    /* Population stdev σx = sqrt(Σfreq·(xi-x̄)² / n) */
-    {
-        double var_p = (sx2 - sx * sx / n) / n;
-        r->sigma_x   = (var_p > 0.0) ? sqrt(var_p) : 0.0;
-    }
-
+    x_summary(d, d->list_y, r);
     r->valid = true;
+    return CALC_OK;
 }
 
-bool CalcStat_ComputeLinReg(const StatData_t *d, StatResults_t *r)
+CalcError_t CalcStat_ComputeLinReg(const StatData_t *d, StatResults_t *r)
 {
-    double slope, intercept, rval;
-    if (!linreg_raw(d->list_x, d->list_y, d->list_len, &slope, &intercept, &rval))
-        return false;
-
-    /* Guidebook p. 7-9: y = a + bX, a = intercept, b = slope */
-    r->reg_a      = intercept;
-    r->reg_b      = slope;
-    r->reg_r      = rval;
-    r->last_model = 0;
-
-    /* TI-81 convention: store a in variable A (index 0), b in variable B (index 1) */
-    CalcState_Get()->vars[0] = intercept;
-    CalcState_Get()->vars[1] = slope;
-
-    return true;
+    if (d->list_len < 2) return CALC_ERR_STAT;
+    return regression(d, d->list_x, d->list_y, r, 0, false, false);   /* Y = a + bX */
 }
 
-bool CalcStat_ComputeLnReg(const StatData_t *d, StatResults_t *r)
+CalcError_t CalcStat_ComputeLnReg(const StatData_t *d, StatResults_t *r)
 {
-    if (d->list_len < 2) return false;
-
-    /* Transform: u = ln(x), v = y */
-    double u[STAT_MAX_POINTS];
-    for (uint8_t i = 0; i < d->list_len; i++) {
-        if (d->list_x[i] <= 0.0) return false;
-        u[i] = log(d->list_x[i]);
-    }
-
-    double slope, intercept, rval;
-    if (!linreg_raw(u, d->list_y, d->list_len, &slope, &intercept, &rval))
-        return false;
-
-    /* Guidebook p. 7-9: y = a + b*ln(X), a = intercept, b = slope */
-    r->reg_a                 = intercept;
-    r->reg_b                 = slope;
-    r->reg_r                 = rval;
-    r->last_model            = 1;
-    CalcState_Get()->vars[0] = intercept;
-    CalcState_Get()->vars[1] = slope;
-    return true;
+    if (d->list_len < 2) return CALC_ERR_STAT;
+    double      u[STAT_MAX_POINTS];
+    CalcError_t err = ln_all(d->list_x, u, d->list_len);
+    if (err != CALC_OK) return err;
+    return regression(d, u, d->list_y, r, 1, false, false);   /* Y = a + b ln X */
 }
 
-bool CalcStat_ComputeExpReg(const StatData_t *d, StatResults_t *r)
+CalcError_t CalcStat_ComputeExpReg(const StatData_t *d, StatResults_t *r)
 {
-    if (d->list_len < 2) return false;
-
-    /* Transform: u = x, v = ln(y) */
-    double v[STAT_MAX_POINTS];
-    for (uint8_t i = 0; i < d->list_len; i++) {
-        if (d->list_y[i] <= 0.0) return false;
-        v[i] = log(d->list_y[i]);
-    }
-
-    double slope, intercept, rval;
-    if (!linreg_raw(d->list_x, v, d->list_len, &slope, &intercept, &rval))
-        return false;
-
-    /* Guidebook p. 7-9: y = a*b^X, a = e^intercept, b = e^slope */
-    r->reg_a                 = exp(intercept);
-    r->reg_b                 = exp(slope);
-    r->reg_r                 = rval;
-    r->last_model            = 2;
-    CalcState_Get()->vars[0] = r->reg_a;
-    CalcState_Get()->vars[1] = r->reg_b;
-    return true;
+    if (d->list_len < 2) return CALC_ERR_STAT;
+    double      v[STAT_MAX_POINTS];
+    CalcError_t err = ln_all(d->list_y, v, d->list_len);
+    if (err != CALC_OK) return err;
+    return regression(d, d->list_x, v, r, 2, true, true);   /* Y = a b^X */
 }
 
-bool CalcStat_ComputePwrReg(const StatData_t *d, StatResults_t *r)
+CalcError_t CalcStat_ComputePwrReg(const StatData_t *d, StatResults_t *r)
 {
-    if (d->list_len < 2) return false;
-
-    /* Transform: u = ln(x), v = ln(y) */
-    double u[STAT_MAX_POINTS], v[STAT_MAX_POINTS];
-    for (uint8_t i = 0; i < d->list_len; i++) {
-        if (d->list_x[i] <= 0.0 || d->list_y[i] <= 0.0) return false;
-        u[i] = log(d->list_x[i]);
-        v[i] = log(d->list_y[i]);
-    }
-
-    double slope, intercept, rval;
-    if (!linreg_raw(u, v, d->list_len, &slope, &intercept, &rval))
-        return false;
-
-    /* y = e^intercept * x^slope  →  a = e^intercept, b = slope */
-    r->reg_a                 = exp(intercept);
-    r->reg_b                 = slope;
-    r->reg_r                 = rval;
-    r->last_model            = 3;
-    CalcState_Get()->vars[0] = r->reg_a;
-    CalcState_Get()->vars[1] = slope;
-    return true;
+    if (d->list_len < 2) return CALC_ERR_STAT;
+    double      u[STAT_MAX_POINTS], v[STAT_MAX_POINTS];
+    CalcError_t err = ln_all(d->list_x, u, d->list_len);
+    if (err == CALC_OK) err = ln_all(d->list_y, v, d->list_len);
+    if (err != CALC_OK) return err;
+    return regression(d, u, v, r, 3, true, false);   /* Y = a X^b */
 }
 
 void CalcStat_SortX(StatData_t *d)

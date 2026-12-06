@@ -265,7 +265,9 @@ menus copy them to the cursor.
 - **DRAW** (`2nd DRAW`, p. 5-2): `ClrDraw`, `Line(`, `PT-On(`, `PT-Off(`, `PT-Chg(`,
   `DrawF`, `Shade(` draw on the graph and show it.
 - **STAT** (`2nd STAT`, p. 7-2): `1-Var`, `LinReg`, `LnReg`, `ExpReg`, `PwrReg` calculate
-  and show the results; `Hist`, `Scatter`, `xyLine` plot the data (Hist with more than
+  and show the results (data they can't use stops the program: ERROR 18 INVALID for fewer
+  than two points or a 1-Var frequency that isn't a whole number ≥ 0, ERROR 02 MATH for a
+  vertical or horizontal line, ERROR 04 MATH for ln of a value ≤ 0); `Hist`, `Scatter`, `xyLine` plot the data (Hist with more than
   36 bars stops the program with ERROR 16); `ClrStat`, `xSort`, `ySort` change the data.
 - **Y-VARS ON/OFF** (`2nd Y-VARS`, p. 3-19): `All-On`, `Y₁-On` … `X₃t-On`, `All-Off`,
   `Y₁-Off` … `X₃t-Off` select or unselect functions in the Y= list.
