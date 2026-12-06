@@ -416,11 +416,10 @@ void Ui_NavTo(CalcMode_t target)
                     break;
                 }
             }
-            trace_x = (gs_tr->t_min + gs_tr->t_max) * 0.5;
         } else {
-            eq_idx  = find_first_active_eq();
-            trace_x = (gs_tr->x_min + gs_tr->x_max) * 0.5;
+            eq_idx = find_first_active_eq();
         }
+        trace_x = GraphCursor_TraceMiddle();
         Graph_SetTraceEqIdx(eq_idx);
         Graph_SetTraceX(trace_x);
         Graph_SetVisible(true);

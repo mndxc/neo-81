@@ -43,6 +43,12 @@ void Graph_StartPrgmInput(GraphFreeCursorEnterCb_t on_enter,
  */
 void GraphCursor_Hide(bool recentre);
 
+/**
+ * @brief Where TRACE begins (p. 3-10, 4-5): the plotted point nearest the
+ *        middle X of the screen, or the T point nearest the middle T.
+ */
+double GraphCursor_TraceMiddle(void);
+
 /*---------------------------------------------------------------------------
  * Token handlers (called from Dispatch_Token dispatcher via graph_ui.h)
  *---------------------------------------------------------------------------*/

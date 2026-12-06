@@ -11,8 +11,9 @@
 #include "graph_ui_range.h"
 #include "graph_probe.h"
 
-#define STEP_X (20.0 / (GRAPH_W - 1))   /* one pixel in the standard window */
-#define STEP_Y (20.0 / (GRAPH_H - 1))
+#define STEP_X (20.0 / (GRAPH_W - 1))   /* one dot in the standard window */
+#define MID_C  (GRAPH_W / 2)             /* the middle dot */
+#define MID_R  (GRAPH_H / 2)
 
 /* Standard window, Y1=X and Y3=X^2 in function mode, home screen. */
 static void setup(void)
@@ -36,13 +37,13 @@ static void test_free_cursor(void)
     setup();
     UiTest_Press("GRAPH");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, cx());
-    UiTest_Press("RIGHT RIGHT UP");
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 2 * STEP_X, cx());
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, STEP_Y, cy());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, GraphProbe_X(MID_C), cx());   /* the middle dot */
+    UiTest_Press("RIGHT RIGHT UP");                                /* dot to dot */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, GraphProbe_X(MID_C + 2), cx());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, GraphProbe_Y(MID_R - 1), cy());
     UiTest_Press("LEFT DOWN DOWN");
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, STEP_X, cx());
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -STEP_Y, cy());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, GraphProbe_X(MID_C + 1), cx());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, GraphProbe_Y(MID_R + 1), cy());
 
     Graph_SetFreeCursorPos(10.0, 10.0);           /* at the top-right corner */
     UiTest_Press("RIGHT UP");
@@ -63,8 +64,8 @@ static void test_free_cursor_hidden(void)
     TEST_ASSERT_EQUAL_STRING("", Graph_ReadoutText(GRAPH_READOUT_X));
     TEST_ASSERT_EQUAL_STRING("", Graph_ReadoutText(GRAPH_READOUT_Y));
     UiTest_Press("RIGHT RIGHT");
-    GraphProbe_AssertReadout(GRAPH_READOUT_X, "X", 2 * STEP_X);
-    GraphProbe_AssertReadout(GRAPH_READOUT_Y, "Y", 0.0);
+    GraphProbe_AssertReadout(GRAPH_READOUT_X, "X", GraphProbe_X(MID_C + 2));
+    GraphProbe_AssertReadout(GRAPH_READOUT_Y, "Y", GraphProbe_Y(MID_R));
 
     UiTest_Press("ENTER");
     TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_GRAPH_FREE_CURSOR, UiTest_Mode(), "ENTER stays on the graph");
@@ -74,17 +75,17 @@ static void test_free_cursor_hidden(void)
     GraphProbe_ExpectFunction(2, f_sq);
     GraphProbe_VerifyScreen("after ENTER: the graph alone");
     UiTest_Press("RIGHT");
-    TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-9, 3 * STEP_X, cx(), "after ENTER: from where it was");
+    TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-9, GraphProbe_X(MID_C + 3), cx(), "after ENTER: from where it was");
 
     UiTest_Press("GRAPH");
     GraphProbe_VerifyScreen("after GRAPH: the graph alone");
     UiTest_Press("RIGHT");
-    TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-9, STEP_X, cx(), "after GRAPH: from the middle");
+    TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-9, GraphProbe_X(MID_C + 1), cx(), "after GRAPH: from the middle");
 }
 
 /* TRACE: LEFT/RIGHT step along the function, UP/DOWN change function
  * (skipping empty ones, wrapping), past the edge the window pans by half
- * its width (p. 3-10). */
+ * the screen, 160 dots (p. 3-10). test_graph_explore checks the points. */
 static void test_trace(void)
 {
     setup();
@@ -104,19 +105,19 @@ static void test_trace(void)
 
     Graph_SetTraceX(10.0);                         /* at the right edge */
     UiTest_Press("RIGHT");
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, Graph_GetState()->x_min);
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 20.0, Graph_GetState()->x_max);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -10.0 + 160 * STEP_X, Graph_GetState()->x_min);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 10.0 + 160 * STEP_X, Graph_GetState()->x_max);
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, 10.0 + STEP_X, tx());
-    Graph_SetTraceX(0.0);                          /* at the left edge */
+    Graph_SetTraceX(Graph_GetState()->x_min);      /* at the left edge */
     UiTest_Press("LEFT");
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, -10.0, Graph_GetState()->x_min);
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -STEP_X, tx());
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, -10.0 + 159 * STEP_X, tx());
 
-    UiTest_Press("TRACE");                         /* back to the centre */
-    TEST_ASSERT_DOUBLE_WITHIN(1e-9, 0.0, tx());
+    UiTest_Press("TRACE");                         /* back to the middle point */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-9, GraphProbe_X(MID_C), tx());
     UiTest_Press("GRAPH");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
-    UiTest_Press("TRACE");                         /* GRAPH -> TRACE snaps to Y1 at X */
+    UiTest_Press("TRACE");                         /* GRAPH -> TRACE: Y1, the middle (p. 3-10) */
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_TRACE, UiTest_Mode());
     TEST_ASSERT_EQUAL_INT(0, Graph_GetTraceState()->eq_idx);
     UiTest_Press("RANGE");

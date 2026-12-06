@@ -637,122 +637,84 @@ static void plot_parametric(void)
     }
 }
 
-static void draw_crosshair_px(int32_t px, int32_t py, lv_color_t c)
+/* A cursor centred on the point's dot; none when the dot is off the screen
+ * (TRACE above or below the window, p. 3-10). */
+static void draw_cursor(int32_t px, int32_t py, int32_t arm, uint32_t rgb)
 {
-    GraphRaster_Cross(graph_buf, px, py, 5, lv_color_to_u16(c));
+    if (px >= 0 && px < GRAPH_W && py >= 0 && py < GRAPH_H)
+        GraphRaster_Cross(graph_buf, px, py, arm, lv_color_to_u16(lv_color_hex(rgb)));
     lv_obj_invalidate(graph_canvas);
 }
 
-/* Parametric trace helper — draws T=/X=/Y= readouts and crosshair for one
- * T value on the given pair index.  Called only from Graph_DrawTrace(). */
-static void graph_draw_trace_param(double t, uint8_t pair)
+/* One readout: "<name>=<value>", or "<name>=" when the value is blank. */
+static void readout_value(lv_obj_t *lbl, const char *name, double v, bool defined)
 {
-    bool angle_degrees = CalcState_Get()->degrees;
-    char t_buf[16], xv_buf[16], yv_buf[16], label_buf[20];
-    format_graph_coord(t, t_buf, sizeof(t_buf));
-    snprintf(label_buf, sizeof(label_buf), "T=%s", t_buf);
-    readout_set(graph_lbl_t, label_buf);
-
-    const char *xstr = graph_state.param_x[pair];
-    const char *ystr = graph_state.param_y[pair];
-
-    if (strlen(xstr) == 0 || strlen(ystr) == 0 || !param_postfix_valid[pair]) {
-        readout_set(graph_lbl_x, "");
-        readout_set(graph_lbl_y, "");
-        return;
-    }
-
-    CalcResult_t rx = Calc_Eval(CalcState_Get(), &param_postfix_x[pair], CalcState_Get()->vars['X' - 'A'], t);
-    CalcResult_t ry = Calc_Eval(CalcState_Get(), &param_postfix_y[pair], CalcState_Get()->vars['X' - 'A'], t);
-
-    if (rx.error != CALC_OK || isnan(rx.value) || isinf(rx.value)) {
-        readout_set(graph_lbl_x, "X=undef");
-        readout_set(graph_lbl_y, "");
-        return;
-    }
-    if (ry.error != CALC_OK || isnan(ry.value) || isinf(ry.value)) {
-        format_graph_coord(rx.value, xv_buf, sizeof(xv_buf));
-        snprintf(label_buf, sizeof(label_buf), "X=%s", xv_buf);
-        readout_set(graph_lbl_x, label_buf);
-        readout_set(graph_lbl_y, "Y=undef");
-        return;
-    }
-
-    if (graph_state.polar_display) {
-        double R     = sqrt(rx.value * rx.value + ry.value * ry.value);
-        double theta = atan2(ry.value, rx.value);
-        if (angle_degrees) theta *= (180.0 / CALC_PI_VALUE);
-        CalcState_Get()->vars['R' - 'A'] = R;
-        CalcState_Get()->vars[26]        = theta;
-        char r_buf[16], th_buf[16];
-        format_graph_coord(R, r_buf, sizeof(r_buf));
-        format_graph_coord(theta, th_buf, sizeof(th_buf));
-        snprintf(label_buf, sizeof(label_buf), "R=%s", r_buf);
-        readout_set(graph_lbl_x, label_buf);
-        snprintf(label_buf, sizeof(label_buf), "\xCE\xB8=%s", th_buf);
-        readout_set(graph_lbl_y, label_buf);
-    } else {
-        format_graph_coord(rx.value, xv_buf, sizeof(xv_buf));
-        snprintf(label_buf, sizeof(label_buf), "X=%s", xv_buf);
-        readout_set(graph_lbl_x, label_buf);
-        format_graph_coord(ry.value, yv_buf, sizeof(yv_buf));
-        snprintf(label_buf, sizeof(label_buf), "Y=%s", yv_buf);
-        readout_set(graph_lbl_y, label_buf);
-    }
-
-    int32_t px = graph_coord_math_x_to_px(&graph_state, rx.value);
-    int32_t py = graph_coord_math_y_to_px(&graph_state, ry.value);
-
-    draw_crosshair_px(px, py, lv_color_hex(0x00FF00));
+    char num[16] = "", text[24];
+    if (defined) format_graph_coord(v, num, sizeof num);
+    snprintf(text, sizeof text, "%s=%s", name, num);
+    readout_set(lbl, text);
 }
 
-/* Function-mode trace helper — draws X=/Y= readouts and crosshair at x on
- * the given equation index.  Called only from Graph_DrawTrace(). */
+/* The coordinate readouts for the point (x, y), p. 3-9, 3-10, 4-5: X= and
+ * Y=, or R= and θ= in Polar (θ in the angle mode). A value not defined is
+ * blank. With @p store, the cursor's variables follow it: X and Y, and R
+ * and θ in Polar. */
+static void readouts_show(double x, bool x_ok, double y, bool y_ok, bool store)
+{
+    CalcContext_t *ctx = CalcState_Get();
+    if (store && x_ok) ctx->vars['X' - 'A'] = x;
+    if (store && y_ok) ctx->vars['Y' - 'A'] = y;
+    if (!graph_state.polar_display) {
+        readout_value(graph_lbl_x, "X", x, x_ok);
+        readout_value(graph_lbl_y, "Y", y, y_ok);
+        return;
+    }
+    bool   ok    = x_ok && y_ok;
+    double r     = ok ? sqrt(x * x + y * y) : 0.0;
+    double theta = ok ? atan2(y, x) * (ctx->degrees ? 180.0 / CALC_PI_VALUE : 1.0) : 0.0;
+    if (store && ok) {
+        ctx->vars['R' - 'A']        = r;
+        ctx->vars[CALC_VAR_THETA] = theta;
+    }
+    readout_value(graph_lbl_x, "R", r, ok);
+    readout_value(graph_lbl_y, "\xCE\xB8", theta, ok);   /* θ */
+}
+
+#define TRACE_RGB 0x00FF00   /* the TRACE cursor: green */
+#define TRACE_ARM 5
+
+/* TRACE on parametric pair @p pair at T = t (p. 4-5): T=, X=, Y= and the
+ * cursor at the point; T, X and Y updated. */
+static void graph_draw_trace_param(double t, uint8_t pair)
+{
+    CalcContext_t *ctx = CalcState_Get();
+    ctx->vars['T' - 'A'] = t;
+    readout_value(graph_lbl_t, "T", t, true);
+    if (!ensure_param_postfix(pair)) {
+        readouts_show(0.0, false, 0.0, false, true);
+        return;
+    }
+    CalcResult_t rx   = Calc_Eval(ctx, &param_postfix_x[pair], ctx->vars['X' - 'A'], t);
+    CalcResult_t ry   = Calc_Eval(ctx, &param_postfix_y[pair], ctx->vars['X' - 'A'], t);
+    bool         x_ok = rx.error == CALC_OK && isfinite(rx.value);
+    bool         y_ok = ry.error == CALC_OK && isfinite(ry.value);
+    readouts_show(rx.value, x_ok, ry.value, y_ok, true);
+    if (x_ok && y_ok)
+        draw_cursor(graph_coord_math_x_to_px(&graph_state, rx.value),
+                    graph_coord_math_y_to_px(&graph_state, ry.value), TRACE_ARM, TRACE_RGB);
+}
+
+/* TRACE on Y= function @p eq_idx at x (p. 3-10): X=, Y= (blank where the
+ * function is undefined) and the cursor at the point; X and Y updated. */
 static void graph_draw_trace_func(double x, uint8_t eq_idx)
 {
-    bool        angle_degrees = CalcState_Get()->degrees;
-    const char *eqstr         = graph_state.equations[eq_idx];
-    char        x_buf[16], y_buf[16], label_buf[20];
-
-    format_graph_coord(x, x_buf, sizeof(x_buf));
-    snprintf(label_buf, sizeof(label_buf), "X=%s", x_buf);
-    readout_set(graph_lbl_x, label_buf);
     readout_set(graph_lbl_t, "");
-
-    if (strlen(eqstr) == 0) {
-        readout_set(graph_lbl_y, "");
-        return;
-    }
-
-    CalcResult_t r = Calc_EvaluateAt(CalcState_Get(), eqstr, x);
-
-    if (r.error != CALC_OK || isnan(r.value) || isinf(r.value)) {
-        readout_set(graph_lbl_y, "Y=undef");
-        return;
-    }
-
-    if (graph_state.polar_display) {
-        double R     = sqrt(x * x + r.value * r.value);
-        double theta = atan2(r.value, x);
-        if (angle_degrees) theta *= (180.0 / CALC_PI_VALUE);
-        CalcState_Get()->vars['R' - 'A'] = R;
-        CalcState_Get()->vars[26]        = theta;
-        char r_buf[16], th_buf[16];
-        format_graph_coord(R, r_buf, sizeof(r_buf));
-        format_graph_coord(theta, th_buf, sizeof(th_buf));
-        snprintf(label_buf, sizeof(label_buf), "R=%s", r_buf);
-        readout_set(graph_lbl_x, label_buf);
-        snprintf(label_buf, sizeof(label_buf), "\xCE\xB8=%s", th_buf);
-        readout_set(graph_lbl_y, label_buf);
-    } else {
-        format_graph_coord(r.value, y_buf, sizeof(y_buf));
-        snprintf(label_buf, sizeof(label_buf), "Y=%s", y_buf);
-        readout_set(graph_lbl_y, label_buf);
-    }
-
-    int32_t px = graph_coord_math_x_to_px(&graph_state, x);
-    int32_t py = graph_coord_math_y_to_px(&graph_state, r.value);
-    draw_crosshair_px(px, py, lv_color_hex(0x00FF00));
+    CalcResult_t r    = Calc_EvaluateAt(CalcState_Get(), graph_state.equations[eq_idx], x);
+    bool         y_ok = graph_state.equations[eq_idx][0] != '\0' && r.error == CALC_OK && isfinite(r.value);
+    readouts_show(x, true, r.value, y_ok, true);
+    if (y_ok)
+        draw_cursor(graph_coord_math_x_to_px(&graph_state, x),
+                    graph_coord_math_y_to_px(&graph_state, r.value), TRACE_ARM, TRACE_RGB);
 }
 
 void Graph_DrawTrace(double x, uint8_t eq_idx)
@@ -765,7 +727,7 @@ void Graph_DrawTrace(double x, uint8_t eq_idx)
     if (graph_state.param_mode)
         graph_draw_trace_param(x, eq_idx < GRAPH_NUM_PARAM ? eq_idx : 0);
     else
-        graph_draw_trace_func(x, eq_idx);
+        graph_draw_trace_func(x, eq_idx < GRAPH_NUM_EQ ? eq_idx : 0);
 }
 
 void Graph_ClearTrace(void)
@@ -786,21 +748,11 @@ const char *Graph_ReadoutText(GraphReadout_t which)
 void Graph_DrawFreeCursor(double x, double y)
 {
     if (graph_canvas == NULL) return;
-
     Graph_Render();
-
-    char coord_buf[16], lbl_buf[20];
-    format_graph_coord(x, coord_buf, sizeof(coord_buf));
-    snprintf(lbl_buf, sizeof(lbl_buf), "X=%s", coord_buf);
-    readout_set(graph_lbl_x, lbl_buf);
     readout_set(graph_lbl_t, "");
-    format_graph_coord(y, coord_buf, sizeof(coord_buf));
-    snprintf(lbl_buf, sizeof(lbl_buf), "Y=%s", coord_buf);
-    readout_set(graph_lbl_y, lbl_buf);
-
-    int32_t px = graph_coord_math_x_to_px(&graph_state, x);
-    int32_t py = graph_coord_math_y_to_px(&graph_state, y);
-    draw_crosshair_px(px, py, lv_color_hex(COLOR_WHITE));
+    readouts_show(x, true, y, true, true);
+    draw_cursor(graph_coord_math_x_to_px(&graph_state, x), graph_coord_math_y_to_px(&graph_state, y),
+                5, COLOR_WHITE);
 }
 
 void Graph_EraseFreeCursor(void)
@@ -815,43 +767,13 @@ void Graph_DrawZBox(int32_t px, int32_t py,
                     bool corner1_set)
 {
     if (graph_canvas == NULL) return;
-    bool angle_degrees = CalcState_Get()->degrees;
-
     Graph_Render();   /* the graph without the old box and cursor */
-
     if (corner1_set)
         GraphRaster_Box(graph_buf, px1, py1, px, py, lv_color_to_u16(lv_color_hex(COLOR_WHITE)));
-    GraphRaster_Cross(graph_buf, px, py, 4, lv_color_to_u16(lv_color_hex(COLOR_YELLOW)));
-    lv_obj_invalidate(graph_canvas);
-
-    /* Update coordinate readout — Rect (X/Y) or Polar (R/θ) per MODE row 8 */
-    double mx = graph_coord_px_to_math_x(&graph_state, px);
-    double my = graph_coord_px_to_math_y(&graph_state, py);
-    char   x_buf[16], y_buf[16], label_buf[22];
-
-    if (graph_state.polar_display) {
-        double r     = sqrt(mx * mx + my * my);
-        double theta = atan2(my, mx);
-        if (angle_degrees) theta *= (180.0 / CALC_PI_VALUE);
-        CalcState_Get()->vars['X' - 'A'] = mx;
-        CalcState_Get()->vars['Y' - 'A'] = my;
-        CalcState_Get()->vars['R' - 'A'] = r;
-        CalcState_Get()->vars[26]        = theta;
-        char r_buf[16], th_buf[16];
-        format_graph_coord(r, r_buf, sizeof(r_buf));
-        format_graph_coord(theta, th_buf, sizeof(th_buf));
-        snprintf(label_buf, sizeof(label_buf), "R=%s", r_buf);
-        readout_set(graph_lbl_x, label_buf);
-        snprintf(label_buf, sizeof(label_buf), "\xCE\xB8=%s", th_buf);  /* θ= */
-        readout_set(graph_lbl_y, label_buf);
-    } else {
-        format_graph_coord(mx, x_buf, sizeof(x_buf));
-        format_graph_coord(my, y_buf, sizeof(y_buf));
-        snprintf(label_buf, sizeof(label_buf), "X=%s", x_buf);
-        readout_set(graph_lbl_x, label_buf);
-        snprintf(label_buf, sizeof(label_buf), "Y=%s", y_buf);
-        readout_set(graph_lbl_y, label_buf);
-    }
+    draw_cursor(px, py, 4, COLOR_YELLOW);
+    /* the zoom cursors show where they are, without moving X and Y */
+    readouts_show(graph_coord_px_to_math_x(&graph_state, px), true,
+                  graph_coord_px_to_math_y(&graph_state, py), true, false);
 }
 
 void Graph_DrawLineCursor(int32_t px, int32_t py,

@@ -667,7 +667,9 @@ void GraphProbe_AssertReadout(GraphReadout_t which, const char *name, double val
     TEST_ASSERT_TRUE_MESSAGE(strncmp(t, name, n) == 0 && t[n] == '=', msg);
     double got = GraphProbe_ReadoutValue(which);
     double a   = fabs(value);
-    double tol = a == 0.0 ? 0.0 : (a >= 0.001 && a < 1000.0) ? 5.01e-5 : 5.01e-4 * a;
+    /* the readout's rounding, and 1e-10 for a value that is 0 in exact maths
+     * but a hair off in floating point (sin π) */
+    double tol = ((a >= 0.001 && a < 1000.0) ? 5.01e-5 : 5.01e-4 * a) + 1e-10;
     TEST_ASSERT_TRUE_MESSAGE(isfinite(got) && fabs(got - value) <= tol, msg);
 }
 

@@ -17,6 +17,8 @@
 #include "ui_cursor.h"
 #include "graph.h"
 #include "graph_draw.h"
+#include "graph_coord.h"
+#include <math.h>
 #include "ui_graph_zoom.h"
 #include "calc_engine.h"
 #include "calculator_core.h"
@@ -65,7 +67,8 @@ void GraphCursor_Hide(bool recentre)
     const GraphState_t *gs = Graph_GetState();
     UICursor_Stop(&s_free_cursor);
     Graph_SetFreeCursorVisible(false);
-    if (recentre) Graph_SetFreeCursorPos((gs->x_min + gs->x_max) * 0.5, (gs->y_min + gs->y_max) * 0.5);
+    if (recentre)   /* the middle dot */
+        Graph_SetFreeCursorPos(graph_coord_px_to_math_x(gs, GRAPH_W / 2), graph_coord_px_to_math_y(gs, GRAPH_H / 2));
     Graph_ClearTrace();
     Graph_Render();
 }
@@ -131,23 +134,70 @@ static uint8_t trace_next_eq(int dir)
     return (uint8_t)cur;
 }
 
-/* Move the trace cursor one step in direction @p dir. In function mode,
- * past the edge of the window it pans by half the window (p. 3-10). */
-static void trace_step(int dir, double step)
+/* The points TRACE stops on (p. 3-10, 4-5). A function's are its plotted
+ * points: every Xres-th column from column 0. A parametric pair's are
+ * T = Tmin + k·Tstep for k = 0..trace_last_k(). */
+static int32_t trace_xres(void)
+{
+    int32_t xres = (int32_t)Graph_GetState()->x_res;
+    return xres < 1 ? 1 : xres;
+}
+
+static double trace_t_step(void)
+{
+    double step = Graph_GetState()->t_step;
+    return step > 0.0 ? step : 0.1309;
+}
+
+static int32_t trace_last_k(void)
+{
+    const GraphState_t *gs   = Graph_GetState();
+    double              span = (gs->t_max - gs->t_min) / trace_t_step();
+    return span <= 0.0 ? 0 : span > 100000.0 ? 100000 : (int32_t)floor(span + 1e-9);
+}
+
+static int32_t trace_k(double t)
+{
+    int32_t k = (int32_t)floor((t - Graph_GetState()->t_min) / trace_t_step() + 0.5);
+    int32_t n = trace_last_k();
+    return k < 0 ? 0 : k > n ? n : k;
+}
+
+double GraphCursor_TraceMiddle(void)
+{
+    const GraphState_t *gs = Graph_GetState();
+    if (gs->param_mode) return gs->t_min + (double)trace_k((gs->t_min + gs->t_max) * 0.5) * trace_t_step();
+    int32_t xres = trace_xres();
+    int32_t col  = (int32_t)floor((GRAPH_W - 1) / 2.0 / xres + 0.5) * xres;
+    return graph_coord_px_to_math_x(gs, col);
+}
+
+/* Move the trace cursor to the next point in direction @p dir. A function's
+ * trace past the edge of the screen pans the window when Xres is 1 (p.
+ * 3-10), by a whole number of dots so the plotted points stay put; with
+ * another Xres, and in parametric mode, it stops at the last point. */
+static void trace_step(int dir)
 {
     const GraphState_t *gs  = Graph_GetState();
     double              x   = Graph_GetTraceState()->x;
     bool                pan = false;
     if (gs->param_mode) {
-        if (dir < 0 ? x > gs->t_min : x < gs->t_max) x += dir * step;
+        int32_t k = trace_k(x) + dir, n = trace_last_k();
+        k         = k < 0 ? 0 : k > n ? n : k;
+        x         = gs->t_min + (double)k * trace_t_step();
     } else {
-        pan = dir < 0 ? !(x > gs->x_min) : !(x < gs->x_max);
-        x += dir * step;
-        if (pan) {
-            double shift = dir * (gs->x_max - gs->x_min) * 0.5;
-            Graph_SetWindow(gs->x_min + shift, gs->x_max + shift, gs->y_min, gs->y_max,
+        int32_t xres = trace_xres();
+        int32_t col  = graph_coord_math_x_to_px(gs, x) + dir * xres;
+        if (col < 0 || col > GRAPH_W - 1) {
+            if (xres != 1) return;
+            int32_t shift = dir * (GRAPH_W / 2);   /* dots */
+            double  dw    = (gs->x_max - gs->x_min) / (GRAPH_W - 1);
+            Graph_SetWindow(gs->x_min + shift * dw, gs->x_max + shift * dw, gs->y_min, gs->y_max,
                             gs->x_scl, gs->y_scl, gs->x_res);
+            col -= shift;
+            pan = true;
         }
+        x = graph_coord_px_to_math_x(gs, col);
     }
     Graph_SetTraceX(x);
     Platform_LvglLock();
@@ -167,18 +217,13 @@ static void trace_draw(double x, uint8_t eq_idx)
 
 bool Trace_HandleKey(Token_t t)
 {
-    const GraphState_t *gs   = Graph_GetState();
-    double              step = gs->param_mode ? gs->t_step : (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
-    if (step <= 0.0) step = 0.1309;
-
     switch (t) {
-    case TOKEN_LEFT: trace_step(-1, step); return true;
-    case TOKEN_RIGHT: trace_step(+1, step); return true;
+    case TOKEN_LEFT: trace_step(-1); return true;
+    case TOKEN_RIGHT: trace_step(+1); return true;
     case TOKEN_UP: trace_draw(Graph_GetTraceState()->x, trace_next_eq(-1)); return true;
     case TOKEN_DOWN: trace_draw(Graph_GetTraceState()->x, trace_next_eq(+1)); return true;
-    case TOKEN_TRACE: /* back to the centre; TRACE does not leave trace */
-        trace_draw(gs->param_mode ? (gs->t_min + gs->t_max) * 0.5 : (gs->x_min + gs->x_max) * 0.5,
-                   Graph_GetTraceState()->eq_idx);
+    case TOKEN_TRACE: /* back to the middle; TRACE does not leave trace */
+        trace_draw(GraphCursor_TraceMiddle(), Graph_GetTraceState()->eq_idx);
         return true;
     default:
         if (graph_nav_key(t, trace_stop)) return true;
@@ -194,14 +239,18 @@ bool Trace_HandleKey(Token_t t)
  * FreeCursor_HandleKey
  *---------------------------------------------------------------------------*/
 
-/* Move the free cursor by (dx, dy), staying inside the window (p. 3-8). */
-static void free_cursor_move(double dx, double dy)
+/* Move the free cursor @p dc columns and @p dr rows, from dot to dot,
+ * staying on the screen (p. 3-9): it is always on a dot, and shows that
+ * dot's coordinates. */
+static void free_cursor_move(int32_t dc, int32_t dr)
 {
-    const GraphState_t *gs = Graph_GetState();
-    double              x  = Graph_GetFreeCursorState()->x_math;
-    double              y  = Graph_GetFreeCursorState()->y_math;
-    if ((dx < 0 && x > gs->x_min) || (dx > 0 && x < gs->x_max)) x += dx;
-    if ((dy < 0 && y > gs->y_min) || (dy > 0 && y < gs->y_max)) y += dy;
+    const GraphState_t *gs  = Graph_GetState();
+    int32_t             col = graph_coord_math_x_to_px(gs, Graph_GetFreeCursorState()->x_math) + dc;
+    int32_t             row = graph_coord_math_y_to_px(gs, Graph_GetFreeCursorState()->y_math) + dr;
+    col                     = col < 0 ? 0 : col > GRAPH_W - 1 ? GRAPH_W - 1 : col;
+    row                     = row < 0 ? 0 : row > GRAPH_H - 1 ? GRAPH_H - 1 : row;
+    double x                = graph_coord_px_to_math_x(gs, col);
+    double y                = graph_coord_px_to_math_y(gs, row);
     Graph_SetFreeCursorPos(x, y);
     Graph_SetFreeCursorVisible(true);
     Platform_LvglLock();
@@ -213,28 +262,17 @@ static void free_cursor_move(double dx, double dy)
 
 bool FreeCursor_HandleKey(Token_t t)
 {
-    const GraphState_t *gs    = Graph_GetState();
-    double              xstep = (gs->x_max - gs->x_min) / (double)(GRAPH_W - 1);
-    double              ystep = (gs->y_max - gs->y_min) / (double)(GRAPH_H - 1);
-
     switch (t) {
-    case TOKEN_LEFT: free_cursor_move(-xstep, 0); return true;
-    case TOKEN_RIGHT: free_cursor_move(+xstep, 0); return true;
-    case TOKEN_UP: free_cursor_move(0, +ystep); return true;
-    case TOKEN_DOWN: free_cursor_move(0, -ystep); return true;
-    case TOKEN_TRACE: {
-        /* Snap crosshair to first active equation at the current X position. */
-        double snap_x = gs->param_mode
-                            ? (gs->t_min + gs->t_max) * 0.5
-                            : Graph_GetFreeCursorState()->x_math;
+    case TOKEN_LEFT: free_cursor_move(-1, 0); return true;
+    case TOKEN_RIGHT: free_cursor_move(+1, 0); return true;
+    case TOKEN_UP: free_cursor_move(0, -1); return true;
+    case TOKEN_DOWN: free_cursor_move(0, +1); return true;
+    case TOKEN_TRACE:   /* TRACE begins at the middle of the first function (p. 3-10) */
         Platform_LvglLock();
         free_cursor_stop();
         Platform_LvglUnlock();
-        Graph_SetTraceX(snap_x);
-        Graph_SetTraceEqIdx(0);
         Ui_NavTo(MODE_GRAPH_TRACE);
         return true;
-    }
     case TOKEN_GRAPH:   /* the graph alone; the cursor comes back from the middle */
         Platform_LvglLock();
         GraphCursor_Hide(true);
