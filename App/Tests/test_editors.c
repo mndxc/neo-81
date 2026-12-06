@@ -162,13 +162,12 @@ static void test_typing_over(void)
         (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "1923", "1923"});
 }
 
-/* INS inserts in front of the cursor (p. 1-13). Today the matrix editor
- * ignores INS and types over, and INS leaves program name entry (as any key
- * it doesn't know does), so no name is kept. */
+/* INS inserts in front of the cursor (p. 1-13). Today INS leaves program
+ * name entry (as any key it doesn't know does), so no name is kept. */
 static void test_insert(void)
 {
     run("1 2 3 LEFT LEFT INS 4",
-        (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "143", "1423", ""});
+        (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", ""});
 }
 
 /* DEL today deletes the character before the cursor, like a backspace. */

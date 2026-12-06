@@ -8,6 +8,7 @@
  */
 
 #include "ui_matrix.h"
+#include "line_edit.h"
 #include "ui_menu_screen.h"
 #include "ui_palette.h"
 #include "ui_shared.h"
@@ -92,7 +93,7 @@ void Matrix_UpdateEditCursor(void)
         uint32_t char_pos = MATRIX_CELL_VALUE_COL_BASE + (uint32_t)matrix_edit_val_cursor;
         Ui_RenderCursor(matrix_edit_cursor_box, matrix_edit_cursor_inner,
                         matrix_list_labels[vis_idx], char_pos,
-                        Calc_GetCursorVisible(), Calc_GetMode(), false);
+                        Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
     }
 }
 
@@ -322,6 +323,8 @@ bool Matrix_HandleKey(Token_t t)
     return MenuScreen_HandleToken(&s_matrix_ms, t);
 }
 
+static const LineEditOptions_t k_cell_opt = {.text = LE_TEXT_NUMBER};
+
 void Matrix_HandleEditKey(Token_t t)
 {
     CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
@@ -402,68 +405,22 @@ void Matrix_HandleEditKey(Token_t t)
         }
     }
 
+    /* The value: typing a number, (-), DEL, INS, CLEAR and LEFT/RIGHT go to
+     * the shared line editor. */
+    LineEdit_t       le    = {matrix_edit_buf, sizeof(matrix_edit_buf), matrix_edit_len, matrix_edit_val_cursor};
+    LineEditResult_t r     = (t == TOKEN_NEG) ? (LineEdit_ToggleSign(&le) ? LE_EDITED : LE_NOCHANGE)
+                                              : Calc_EditKey(&le, t, &k_cell_opt);
+    matrix_edit_len        = le.len;
+    matrix_edit_val_cursor = le.cursor;
+    if (r != LE_IGNORED) {
+        Platform_LvglLock();
+        if (r == LE_EDITED) Matrix_UpdateEditDisplay();
+        else Matrix_UpdateEditCursor();
+        Platform_LvglUnlock();
+        return;
+    }
+
     switch (t) {
-    case TOKEN_0 ... TOKEN_9: {
-        char ch = (char)((t - TOKEN_0) + '0');
-        if (!Calc_GetInsertMode() && matrix_edit_val_cursor < matrix_edit_len) {
-            matrix_edit_buf[matrix_edit_val_cursor++] = ch;
-        } else if (matrix_edit_len < (uint8_t)(sizeof(matrix_edit_buf) - 1)) {
-            memmove(&matrix_edit_buf[matrix_edit_val_cursor + 1],
-                    &matrix_edit_buf[matrix_edit_val_cursor],
-                    matrix_edit_len - matrix_edit_val_cursor + 1);
-            matrix_edit_buf[matrix_edit_val_cursor++] = ch;
-            matrix_edit_len++;
-        }
-        Platform_LvglLock();
-        Matrix_UpdateEditDisplay();
-        Platform_LvglUnlock();
-        return;
-    }
-    case TOKEN_DECIMAL: {
-        if (strchr(matrix_edit_buf, '.') == NULL) {
-            char ch = '.';
-            if (!Calc_GetInsertMode() && matrix_edit_val_cursor < matrix_edit_len) {
-                matrix_edit_buf[matrix_edit_val_cursor++] = ch;
-            } else if (matrix_edit_len < (uint8_t)(sizeof(matrix_edit_buf) - 1)) {
-                memmove(&matrix_edit_buf[matrix_edit_val_cursor + 1],
-                        &matrix_edit_buf[matrix_edit_val_cursor],
-                        matrix_edit_len - matrix_edit_val_cursor + 1);
-                matrix_edit_buf[matrix_edit_val_cursor++] = ch;
-                matrix_edit_len++;
-            }
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-        }
-        return;
-    }
-    case TOKEN_NEG:
-        if (matrix_edit_len > 0 && matrix_edit_buf[0] == '-') {
-            memmove(matrix_edit_buf, matrix_edit_buf + 1, matrix_edit_len);
-            matrix_edit_len--;
-            if (matrix_edit_val_cursor > 0) matrix_edit_val_cursor--;
-        } else if (matrix_edit_len < (uint8_t)(sizeof(matrix_edit_buf) - 1)) {
-            memmove(matrix_edit_buf + 1, matrix_edit_buf, matrix_edit_len + 1);
-            matrix_edit_buf[0] = '-';
-            matrix_edit_len++;
-            matrix_edit_val_cursor++;
-        }
-        Platform_LvglLock();
-        Matrix_UpdateEditDisplay();
-        Platform_LvglUnlock();
-        return;
-    case TOKEN_DEL:
-        if (matrix_edit_val_cursor > 0) {
-            memmove(&matrix_edit_buf[matrix_edit_val_cursor - 1],
-                    &matrix_edit_buf[matrix_edit_val_cursor],
-                    matrix_edit_len - matrix_edit_val_cursor + 1);
-            matrix_edit_len--;
-            matrix_edit_val_cursor--;
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-        }
-        return;
     case TOKEN_ENTER:
     case TOKEN_DOWN: {
         MXEDIT_COMMIT();
@@ -495,36 +452,13 @@ void Matrix_HandleEditKey(Token_t t)
         Platform_LvglUnlock();
         return;
     }
-    case TOKEN_RIGHT:
-        if (matrix_edit_val_cursor < matrix_edit_len)
-            matrix_edit_val_cursor++;
+    case TOKEN_CLEAR:   /* on an empty value: back to the menu */
+        Calc_SetMode(MODE_MATRIX_MENU);
         Platform_LvglLock();
-        Matrix_UpdateEditCursor();
+        lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
+        Matrix_UpdateDisplay();
         Platform_LvglUnlock();
-        return;
-    case TOKEN_LEFT:
-        if (matrix_edit_val_cursor > 0)
-            matrix_edit_val_cursor--;
-        Platform_LvglLock();
-        Matrix_UpdateEditCursor();
-        Platform_LvglUnlock();
-        return;
-    case TOKEN_CLEAR:
-        if (matrix_edit_len > 0) {
-            matrix_edit_len        = 0;
-            matrix_edit_val_cursor = 0;
-            matrix_edit_buf[0]     = '\0';
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-        } else {
-            Calc_SetMode(MODE_MATRIX_MENU);
-            Platform_LvglLock();
-            lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
-            Matrix_UpdateDisplay();
-            Platform_LvglUnlock();
-        }
         return;
     case TOKEN_MATRX:
         MXEDIT_COMMIT();
