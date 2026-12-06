@@ -111,7 +111,7 @@ set(APP_SOURCES
     App/Src/crc32.c
     App/Src/platform_h743.c
     App/Src/expr_util.c
-    App/Src/expr_buffer.c
+    App/Src/line_edit.c
     App/Src/expr_editor.c
     App/Src/graph.c
     App/Src/graph_draw.c

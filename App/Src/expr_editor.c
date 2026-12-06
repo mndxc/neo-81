@@ -12,16 +12,19 @@
 #include "ui_shared.h"   /* Ui_RenderCursor, Ui_CreateCursorBox, Platform_LvglLock/unlock */
 #include "expr_util.h"
 #include "expr_editor.h"
+#include "line_edit.h"
+#include "calculator_core.h"   /* Calc_GetInsertMode */
 #include <string.h>
 
 /*---------------------------------------------------------------------------
  * State
  *---------------------------------------------------------------------------*/
 
-static ExprBuffer_t expr           = {{0}, 0, 0};
-static bool         cursor_visible = true;
-static lv_obj_t    *cursor_box     = NULL;
-static lv_obj_t    *cursor_inner   = NULL;
+static char       expr_buf[MAX_EXPR_LEN];
+static LineEdit_t expr           = {expr_buf, MAX_EXPR_LEN, 0, 0};
+static bool       cursor_visible = true;
+static lv_obj_t  *cursor_box     = NULL;
+static lv_obj_t  *cursor_inner   = NULL;
 
 /*---------------------------------------------------------------------------
  * Lifecycle
@@ -75,34 +78,37 @@ void ExprEditor_CursorHide(void)
  * Expression buffer mutations
  *---------------------------------------------------------------------------*/
 
-void ExprEditor_Insert(const char *s)
+LineEditResult_t ExprEditor_HandleKey(Token_t t, const LineEditOptions_t *opt)
 {
-    ExprUtil_InsertStr(expr.buf, &expr.len, &expr.cursor, MAX_EXPR_LEN, s);
+    bool             ins = Calc_GetInsertMode();
+    LineEditResult_t r   = LineEdit_HandleKey(&expr, t, opt, &ins);
+    if (ins != Calc_GetInsertMode()) Calc_SetInsertMode(ins);
+    return r;
 }
 
-void ExprEditor_InsertChar(char c, bool insert_mode)
+void ExprEditor_Insert(const char *s)
 {
-    ExprUtil_InsertChar(expr.buf, &expr.len, &expr.cursor, MAX_EXPR_LEN, insert_mode, c);
+    LineEdit_Insert(&expr, s);
 }
 
 void ExprEditor_Delete(void)
 {
-    ExprBuffer_Delete(&expr);
+    LineEdit_Delete(&expr);
 }
 
 void ExprEditor_Clear(void)
 {
-    ExprBuffer_Clear(&expr);
+    LineEdit_Clear(&expr);
 }
 
 void ExprEditor_Left(void)
 {
-    ExprBuffer_Left(&expr);
+    LineEdit_Left(&expr);
 }
 
 void ExprEditor_Right(void)
 {
-    ExprBuffer_Right(&expr);
+    LineEdit_Right(&expr);
 }
 
 void ExprEditor_PrependAns(void)
@@ -112,15 +118,14 @@ void ExprEditor_PrependAns(void)
 
 void ExprEditor_Reset(void)
 {
-    ExprBuffer_Clear(&expr);
+    LineEdit_Clear(&expr);
 }
 
 void ExprEditor_LoadStr(const char *s)
 {
     size_t len = strlen(s);
     if (len >= MAX_EXPR_LEN) len = MAX_EXPR_LEN - 1;
-    memcpy(expr.buf, s, len);
-    expr.buf[len] = '\0';
-    expr.len      = (uint8_t)len;
-    expr.cursor   = (uint8_t)len;
+    memcpy(expr_buf, s, len);
+    expr_buf[len] = '\0';
+    LineEdit_Attach(&expr, expr_buf, MAX_EXPR_LEN);
 }

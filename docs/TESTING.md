@@ -30,7 +30,7 @@ infinite loop is a failure, not a hung CI job.
 | `error_codes` | `ERROR nn` strings and the cursor offset of syntax errors |
 | `param`, `yvars` | Parametric equations (T) and Y₁–Y₄ references |
 | `stat` | 1-Var statistics and the four regressions |
-| `expr_util`, `expr_buffer` | The expression buffer: UTF-8 cursor movement, insert and overwrite, overflow |
+| `expr_util`, `line_edit` | The shared line editor: UTF-8 cursor movement, insert and overwrite, overflow, what each key does |
 | `keypad` | The board's key scan logic (debounce, matrix → key ID map, ghosts, repeat timing) and what a held key repeats, on the whole calculator |
 | `brightness` | `[2nd][UP]`/`[2nd][DOWN]`: the level, its limits, the upper-right digit, every screen, saved and RESET |
 | `power_off` | `[2nd][OFF]` and APD: saved first, APD leaves the mode as it was, `[2nd][OFF]` goes Home, ON alone doesn't turn off |

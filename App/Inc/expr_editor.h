@@ -18,7 +18,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 #include "app_common.h"  /* CalcMode_t */
-#include "expr_util.h"   /* ExprBuffer_t, MAX_EXPR_LEN */
+#include "line_edit.h"   /* LineEditOptions_t, LineEditResult_t */
 
 #include "lvgl.h"
 
@@ -66,18 +66,16 @@ void ExprEditor_CursorUpdate(lv_obj_t *row_label, uint32_t char_pos,
 void ExprEditor_CursorHide(void);
 
 /*---------------------------------------------------------------------------
- * Expression buffer mutations — each updates the internal ExprBuffer_t only;
+ * Expression buffer mutations — each updates the internal LineEdit_t only;
  * callers are responsible for calling Ui_UpdateCalculatorDisplay() afterwards.
  *---------------------------------------------------------------------------*/
 
+/** One editing key on the Home screen line (line_edit.h), with the
+ *  calculator's insert mode. */
+LineEditResult_t ExprEditor_HandleKey(Token_t t, const LineEditOptions_t *opt);
+
 /** Insert @p s at the cursor, advancing the cursor by its length. */
 void ExprEditor_Insert(const char *s);
-
-/**
- * Insert or overwrite a single character at cursor.
- * @p insert_mode: true = insert (shift right); false = overwrite (replace at cursor).
- */
-void ExprEditor_InsertChar(char c, bool insert_mode);
 
 /** Delete the character immediately before the cursor (UTF-8-aware backspace). */
 void ExprEditor_Delete(void);

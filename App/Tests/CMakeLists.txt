@@ -108,7 +108,7 @@ endfunction()
 # the platform interface (platform.h); each executable links one platform.
 set(ENGINE      ${SRC}/calc_engine.c ${SRC}/calc_parse.c ${SRC}/calc_eval.c ${SRC}/calc_matrix.c ${SRC}/calc_format.c ${SRC}/calc_state.c ${SRC}/calc_store.c)
 set(CORE_SOURCES ${ENGINE} ${SRC}/calc_stat.c ${SRC}/calc_history.c ${SRC}/expr_util.c
-    ${SRC}/expr_buffer.c ${SRC}/menu_state.c ${SRC}/crc32.c ${SRC}/key_text.c ${SRC}/prgm_exec.c)
+    ${SRC}/line_edit.c ${SRC}/menu_state.c ${SRC}/crc32.c ${SRC}/key_text.c ${SRC}/prgm_exec.c)
 add_library(neo81_core STATIC ${CORE_SOURCES})
 target_include_directories(neo81_core PUBLIC ${APP}/Inc ${APP}/HW/Keypad)
 target_compile_options(neo81_core PRIVATE ${NEO81_WARNINGS})
@@ -161,7 +161,7 @@ neo81_test(stat           CORE)
 
 # --- Expression buffer ------------------------------------------------------
 neo81_test(expr_util      CORE)
-neo81_test(expr_buffer    CORE)
+neo81_test(line_edit      CORE)
 neo81_test(calc_history   CORE)
 
 # --- Persistence and programs -----------------------------------------------

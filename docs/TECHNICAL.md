@@ -26,7 +26,7 @@ App/                            ← Custom application code (never touched by Cu
     platform_h743.c             platform.h for the main board (STM32H743): FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM; saved data on the W25Q128 (App/HW/Storage)
     calc_history.c              History ring buffer — s_history[], CalcHistory_Commit/ClearScreen/RecallUp/Down/Get* (no LVGL; CalcHistory_UpdateDisplay defined in calculator_core.c)
     expr_util.c                 Pure expression-buffer helpers (UTF-8, insert, delete, cursor)
-    expr_buffer.c               ExprBuffer_t stateful wrapper (Insert/Delete/Left/Right/Clear)
+    line_edit.c                 The shared line editor: LineEdit_t (a view over the caller's text) and LineEdit_HandleKey (typing, INS, DEL, CLEAR, LEFT/RIGHT)
     graph.c                     Graph canvas, axes, tick marks, curve renderer, STAT plot renderers, Graph_HandleKey() graph-mode key dispatcher
     graph_draw.c                DRAW: Line, points, DrawF, Shade drawn into the graph image (PLATFORM_FRAME_IMAGE); Graph_PlotFunction, the one function plotter (Y=, DrawF, Shade)
     graph_raster.c              Every dot of the graph: clipped pixel, line, + mark, box, fill, and the pen that joins a curve's samples (Connected/Dot)
@@ -39,7 +39,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_cursor.c                 UICursor_t — shared blink-timer cursor lifecycle for UI modules
     persist.c                   Calculator state save/load through platform.h (PLATFORM_STORE_STATE)
     prgm_exec.c                 Program storage (PLATFORM_STORE_PROGRAMS) and execution engine
-    expr_editor.c               Expression editor module — owns ExprBuffer_t expr, cursor_visible, LVGL cursor objects (extracted from calculator_core.c)
+    expr_editor.c               Home-screen line — owns the expression text and its LineEdit_t, cursor_visible, LVGL cursor objects (extracted from calculator_core.c)
     ui_input.c                  Normal-mode expression input handlers (extracted from calculator_core.c); STO inserts "->" and ALPHA
     key_text.c                  Text each key inserts into an editor (one table for home, Y=, program editor)
     ui_math_menu.c              MATH/NUM/HYP/PRB and TEST menu UI — state, LVGL init, display, and token handlers (extracted module)
@@ -91,8 +91,9 @@ App/                            ← Custom application code (never touched by Cu
     ui_cursor.h                 UICursor_t blink-timer cursor API
     persist.h                   Persistent storage API
     prgm_exec.h                 Program storage, persistence and execution API; PrgmOutput_t (the executor's only way to the UI), Prgm_SplitLines
-    expr_editor.h               Expression editor module API (ExprBuffer_t ownership, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
+    expr_editor.h               Expression editor module API (ExprEditor_HandleKey on the shared line editor, cursor_visible, ExprEditor_Insert/Delete/Clear/Left/Right/PrependAns/LoadStr/SetCursor, ExprEditor_CursorUpdate with STO synthesis)
     key_text.h                  KeyText_Insert(): token → inserted text
+    line_edit.h                 Shared line editor API (LineEdit_t, LineEditOptions_t, LineEdit_HandleKey)
     ui_input.h                  Home-screen key handler (Input_HandleKey)
     ui_math_menu.h              MATH/TEST menu UI interface (screen pointers, open/close/handler protos)
     ui_matrix.h                 Matrix editor UI interface
@@ -165,7 +166,7 @@ App/                            ← Custom application code (never touched by Cu
     CMakeLists.txt              Host test build (see docs/TESTING.md for suite list and counts)
     test_calc_engine.c          Tokenizer, shunting-yard, RPN, matrix
     test_expr_util.c            UTF-8 cursor, insert/delete, matrix atomicity
-    test_expr_buffer.c          ExprBuffer_t wrapper (Clear, Insert, Delete, Left/Right, overflow)
+    test_line_edit.c            The shared line editor: insert/overwrite, cursor, overflow, every key's result
     test_persist_roundtrip.c    PersistBlock_t checksum and round-trip
     test_prgm_exec.c            Active command handlers, control flow, subroutines
     test_normal_mode.c          Input_HandleKey dispatch, all 8 sub-handlers
