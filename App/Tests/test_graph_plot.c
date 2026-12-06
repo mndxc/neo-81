@@ -20,6 +20,9 @@
 #define PI 3.14159265358979323846
 #define SQRT "\xE2\x88\x9A"   /* √ */
 #define Y1   "Y\xE2\x82\x81"  /* Y₁ */
+#define X1T  "X\xE2\x82\x81t"  /* X₁t, as Y-VARS inserts it */
+#define Y1T  "Y\xE2\x82\x81t"  /* Y₁t */
+#define GTE  "\xE2\x89\xA5"     /* ≥ */
 
 /* ---- Oracles: the functions, computed in C -------------------------------- */
 
@@ -45,6 +48,11 @@ static double f_steep(double x) { return 50 * x; }
 static double f_tiny(double x) { return 1e-7 * x; }
 static double f_big(double x) { return 1e6 * x * x; }
 static double f_3x(double x) { return 3 * x; }
+static double f_piecewise(double x) { return x < 0 ? x * x : x + 1; }
+static double f_rational(double x)   /* p. 9-5; undefined at X = 2 */
+{
+    return x == 2 ? (double)NAN : (x * x * x - 10 * x * x + x + 50) / (x - 2);
+}
 
 /* ---- Function graphs ----------------------------------------------------------- */
 
@@ -74,6 +82,8 @@ static const FunctionCase k_functions[] = {
     {"Y=e^X", "exp(X)", f_exp, {0}, false},
     {"Y=ln X", "ln(X)", f_ln, {0}, false},
     {"Y=50X (steep, off screen)", "50X", f_steep, {0}, false},
+    {"piecewise, relational operators (p. 9-4)", "(X<0)X^2+(X" GTE "0)(X+1)", f_piecewise, {0}, false},
+    {"rational end behaviour (p. 9-5)", "(X^3-10X^2+X+50)/(X-2)", f_rational, {0}, false},
     {"open box (p. 9-7)", "(11-2X)(8.5-2X)X", f_box, {0, 4.25, 0, 100, 1, 10}, false},
     {"Y=X+1, axes off screen", "X+1", f_line, {2, 12, 2, 12, 1, 1}, false},
     {"Y=X, window far from origin", "X", f_x, {1000, 1010, 1000, 1010, 1, 1}, false},
@@ -244,6 +254,9 @@ static double p_ball_y(double t) { return 40 * t * sin(60 * PI / 180) - 16 * t *
 static double p_t(double t) { return t; }
 static double p_sq(double t) { return t * t; }
 static double p_tan(double t) { return tan(t); }
+static double p_cos(double t) { return cos(t); }
+static double p_sin(double t) { return sin(t); }
+static double p_cubic(double t) { return t * t * t - 2 * t + 3; }   /* p. 9-10 */
 
 typedef struct {
     const char  *name;
@@ -262,6 +275,7 @@ static const ParamCase k_params[] = {
      {-5, 50, -5, 20, 5, 5}, true},
     {"parabola, Tmax not a multiple of Tstep", "T", "T^2", p_t, p_sq, {-3, 3.1, 0.4}, {0}, false},
     {"X=T Y=tan T (off screen)", "T", "tan(T)", p_t, p_tan, {-6, 6, 0.05}, {0}, false},
+    {"unit circle (p. 9-11)", "cos(T)", "sin(T)", p_cos, p_sin, {0, 6.28, 0.1}, {-2, 6.28, -3, 3, 1.57, 1}, false},
     {"goes far off screen and back", "T^2", "T", p_sq, p_t, {-8, 8, 0.25}, {0}, false},
 };
 #define N_PARAMS (int)(sizeof k_params / sizeof k_params[0])
@@ -302,6 +316,26 @@ static void   test_three_pairs(void)
     GraphProbe_ExpectParametric(1, p_small_x, p_small_y);
     GraphProbe_ExpectParametric(2, p_t, p_line_y);
     GraphProbe_Verify(s_dot ? "three pairs, Simul" : "three pairs, Sequential");
+}
+
+/* The inverse of a relation (p. 9-10): X₂t=Y₁t, Y₂t=X₁t use pair 1 by name,
+ * at the same T, and X₃t=T, Y₃t=T is the line of symmetry. */
+static void test_inverse(void)
+{
+    GraphProbe_Reset();
+    Graph_SetParamMode(true);
+    Graph_SetSequentialMode(false);
+    Graph_SetParamWindow(-10, 10, 0.1);
+    set_window((const double[6]){-15, 15, -10, 10, 1, 1});
+    GraphProbe_SetParam(0, "T", "T^3-2T+3");
+    GraphProbe_SetParam(1, Y1T, X1T);
+    GraphProbe_SetParam(2, "T", "T");
+    UiTest_Press("GRAPH");
+    GraphProbe_Begin();
+    GraphProbe_ExpectParametric(0, p_t, p_cubic);
+    GraphProbe_ExpectParametric(1, p_cubic, p_t);
+    GraphProbe_ExpectParametric(2, p_t, p_t);
+    GraphProbe_Verify("inverse of a relation (p. 9-10)");
 }
 
 /* ---- The screen --------------------------------------------------------------------- */
@@ -365,6 +399,7 @@ int main(void)
         }
     run_case(test_three_pairs, 0, false, "three pairs, Sequential");
     run_case(test_three_pairs, 0, true, "three pairs, Simul");
+    RUN_TEST(test_inverse);
     RUN_TEST(test_screen_shows_graph);
     return UNITY_END();
 }

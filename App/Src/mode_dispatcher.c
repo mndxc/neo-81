@@ -627,6 +627,9 @@ void App_UiInit(void)
     CalcContext_t *ctx = CalcState_Get();
     ctx->y_equations   = Graph_GetState()->equations;
     ctx->y_count       = GRAPH_NUM_EQ;
+    ctx->param_x       = Graph_GetState()->param_x;
+    ctx->param_y       = Graph_GetState()->param_y;
+    ctx->param_count   = GRAPH_NUM_PARAM;
     ctx->stat_x        = calc_stat_get_x;
     ctx->stat_y        = calc_stat_get_y;
     ctx->stat_len      = calc_stat_get_len;

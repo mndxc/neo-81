@@ -66,5 +66,7 @@ CalcResult_t Calc_EvaluateAt(CalcContext_t *ctx, const char *expr, double x_val)
         if (err != CALC_ERR_SYNTAX && err != CALC_ERR_OVERFLOW) res.error_offset = 0;
         return res;
     }
-    return Calc_Eval(ctx, parsed, x_val, 0.0);
+    /* T is only the free variable inside a parametric equation; X₁t on the
+     * Home screen evaluates it at the stored T */
+    return Calc_Eval(ctx, parsed, x_val, ctx->vars['T' - 'A']);
 }

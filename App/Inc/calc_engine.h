@@ -130,6 +130,14 @@ typedef enum {
     MATH_VAR_Y2,   /* Y₂ */
     MATH_VAR_Y3,   /* Y₃ */
     MATH_VAR_Y4,   /* Y₄ */
+    /* Parametric equation references (p. 9-10) — evaluated at t_val, in the
+     * order X₁t Y₁t X₂t Y₂t X₃t Y₃t */
+    MATH_VAR_X1T,
+    MATH_VAR_Y1T,
+    MATH_VAR_X2T,
+    MATH_VAR_Y2T,
+    MATH_VAR_X3T,
+    MATH_VAR_Y3T,
     /* Matrix value reference — value field holds matrix index (0=A, 1=B, 2=C, 3=ANS) */
     MATH_MATRIX_VAL,
     /* Matrix operations */
@@ -223,6 +231,9 @@ typedef struct {
 
     const char (*y_equations)[64];               /* Y₁..Y₄ text for Y references, or NULL */
     uint8_t y_count;
+    const char (*param_x)[64];                   /* X₁t..X₃t text for references, or NULL */
+    const char (*param_y)[64];                   /* Y₁t..Y₃t */
+    uint8_t param_count;
     double (*stat_x)(int n);                 /* {x}(n), 1-based, or NULL */
     double (*stat_y)(int n);                 /* {y}(n), 1-based, or NULL */
     int (*stat_len)(void);

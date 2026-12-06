@@ -1065,7 +1065,7 @@ Adding a new graph field: update this table and the ownership comment block in `
 | `matrices[]` | `ui_matrix.c` (editor), engine (`[3]`), `persist.c` | engine, `ui_matrix.c`, `persist.c` |
 | `ans`, `ans_is_matrix` | `ui_main_display.c`, `prgm_exec.c`, `persist.c` | engine |
 | `degrees`, `decimal_mode`, `notation` | `ui_mode.c` (MODE), `prgm_exec.c` (mode commands), `persist.c` | engine, display |
-| `y_equations`, `stat_*` | `mode_dispatcher.c` at start-up | engine (Y₁–Y₄, {x}(n), {y}(n)) |
+| `y_equations`, `param_x`, `param_y`, `stat_*` | `mode_dispatcher.c` at start-up | engine (Y₁–Y₄, X₁t–Y₃t, {x}(n), {y}(n)) |
 
 ### stat_data (`StatData_t`)
 

@@ -517,6 +517,33 @@ static bool eval_binary_op(MathTokenType_t type,
  * Stage 3 — RPN evaluator helpers
  *--------------------------------------------------------------------------*/
 
+/* The value of the equation a Y₁-Y₄ or X₁t-Y₃t reference names, at the same
+ * X and T; an empty or missing one is 0. An equation may not refer to
+ * another reference (guidebook ERROR 17), so one level is enough and one
+ * workspace serves it: a nested reference is 0. False on an error, in *res. */
+static bool eval_equation_ref(CalcContext_t *ctx, const char *text, bool param,
+                              double x_val, double t_val, double *value, CalcResult_t *res)
+{
+    *value = 0.0;
+    if (text == NULL || text[0] == '\0' || ctx->y_depth != 0) return true;
+    ctx->y_depth++;
+    CalcResult_t r;
+    CalcError_t  perr = Calc_Parse(ctx, text, param, &ctx->work[1]);
+    if (perr == CALC_OK) {
+        r = Calc_Eval(ctx, &ctx->work[1], x_val, t_val);
+    } else {
+        r = (CalcResult_t){0.0, CALC_OK, "", false, 0, 0};
+        CalcEval_SetError(&r, perr, "Syntax error");
+    }
+    ctx->y_depth--;
+    if (r.error != CALC_OK) {
+        *res = r;
+        return false;
+    }
+    *value = r.value;
+    return true;
+}
+
 /* 1=pushed (caller should continue), 0=not a push operand (fall through to dispatch), -1=error. */
 static int rpn_eval_push(CalcContext_t *ctx, const MathToken_t *tok,
                          double x_val, double t_val,
@@ -529,30 +556,19 @@ static int rpn_eval_push(CalcContext_t *ctx, const MathToken_t *tok,
         return rpn_push(stack, is_matrix, top, x_val, false, res) ? 1 : -1;
     if (tt == MATH_VAR_T)
         return rpn_push(stack, is_matrix, top, t_val, false, res) ? 1 : -1;
-    if (tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y4) {
-        uint8_t idx   = (uint8_t)(tt - MATH_VAR_Y1);
-        double  y_val = 0.0;
-        if (ctx->y_equations != NULL && idx < ctx->y_count &&
-            ctx->y_equations[idx][0] != '\0' && ctx->y_depth == 0) {
-            /* A Y= function is evaluated at the same X; it may not refer to
-             * another Y= function (guidebook ERROR 17), so one level is enough
-             * and one workspace serves it. */
-            ctx->y_depth++;
-            CalcResult_t yr;
-            CalcError_t  perr = Calc_Parse(ctx, ctx->y_equations[idx], false, &ctx->work[1]);
-            if (perr == CALC_OK) {
-                yr = Calc_Eval(ctx, &ctx->work[1], x_val, 0.0);
-            } else {
-                yr = (CalcResult_t){0.0, CALC_OK, "", false, 0, 0};
-                CalcEval_SetError(&yr, perr, "Syntax error");
-            }
-            ctx->y_depth--;
-            if (yr.error != CALC_OK) {
-                *res = yr;
-                return -1;
-            }
-            y_val = yr.value;
+    if (tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y3T) {
+        const char *text = NULL;
+        bool        param = tt >= MATH_VAR_X1T;
+        if (!param) {
+            uint8_t idx = (uint8_t)(tt - MATH_VAR_Y1);
+            if (ctx->y_equations != NULL && idx < ctx->y_count) text = ctx->y_equations[idx];
+        } else {
+            uint8_t idx = (uint8_t)(tt - MATH_VAR_X1T), pair = (uint8_t)(idx / 2);
+            const char (*side)[64] = (idx % 2) ? ctx->param_y : ctx->param_x;
+            if (side != NULL && pair < ctx->param_count) text = side[pair];
         }
+        double y_val = 0.0;
+        if (!eval_equation_ref(ctx, text, param, x_val, t_val, &y_val, res)) return -1;
         return rpn_push(stack, is_matrix, top, y_val, false, res) ? 1 : -1;
     }
     if (tt == MATH_MATRIX_VAL)

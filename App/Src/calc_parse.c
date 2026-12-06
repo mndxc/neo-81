@@ -196,7 +196,7 @@ static bool at_utf8(const char *p, unsigned char b0, unsigned char b1)
 }
 
 /* Try to tokenize a name at *p: ANS, X, T, [A]-[C], π, rand, nDeriv(, the
- * named functions, e, the radian mark r, Y₁-Y₄, A-Z and θ. The order of the
+ * named functions, e, the radian mark r, Y₁-Y₄, X₁t-Y₃t, A-Z and θ. The order of the
  * checks matters where one name starts another; each says why it is where
  * it is. *matched is false if *p is not a name. */
 static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
@@ -211,6 +211,12 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     if (strncmp(s, "ANS", 3) == 0)   /* a matrix ANS is slot 3 */
         return ctx->ans_is_matrix ? emit(out, p, 3, MATH_MATRIX_VAL, 3.0, matched)
                                   : emit(out, p, 3, MATH_NUMBER, ctx->ans, matched);
+    /* X₁t-Y₃t: "X"/"Y" + U+2081..U+2083 (E2 82 81..83) + "t", before X and Y₁ */
+    if ((s[0] == 'X' || s[0] == 'Y') && at_utf8(s + 1, 0xE2, 0x82) &&
+        (unsigned char)s[3] >= 0x81u && (unsigned char)s[3] <= 0x83u && s[4] == 't') {
+        int idx = 2 * ((unsigned char)s[3] - 0x81) + (s[0] == 'Y');
+        return emit(out, p, 5, (MathTokenType_t)(MATH_VAR_X1T + idx), (double)idx, matched);
+    }
     if (*s == 'x' || *s == 'X')      /* its value comes at evaluation */
         return emit(out, p, 1, MATH_VAR_X, 0.0, matched);
     /* before A-Z, so [A]'s letter is not the variable A */
@@ -373,14 +379,20 @@ static CalcError_t tokenize(const CalcContext_t *ctx, const char *expr,
  *       right token is NUMBER, '(', or any function.
  *---------------------------------------------------------------------------*/
 
+/* Y₁-Y₄ and X₁t-Y₃t: a value, like a variable */
+static bool is_equation_ref(MathTokenType_t tt)
+{
+    return tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y3T;
+}
+
 static CalcError_t implicit_mul_pass(TokenList_t *list)
 {
     for (int i = 0; i < (int)list->count - 1; i++) {
         MathTokenType_t cur  = list->tokens[i].type;
         MathTokenType_t next = list->tokens[i + 1].type;
 
-        bool cur_is_y       = (cur >= MATH_VAR_Y1 && cur <= MATH_VAR_Y4);
-        bool next_is_y      = (next >= MATH_VAR_Y1 && next <= MATH_VAR_Y4);
+        bool cur_is_y       = is_equation_ref(cur);
+        bool next_is_y      = is_equation_ref(next);
         bool cur_is_value   = (cur == MATH_NUMBER || cur == MATH_VAR_X ||
                                cur == MATH_VAR_T || cur_is_y ||
                                cur == MATH_PAREN_RIGHT || cur == MATH_MATRIX_VAL);
@@ -501,7 +513,7 @@ static CalcError_t shunting_yard(const TokenList_t *in, TokenList_t *out)
         CalcError_t     err = CALC_OK;
 
         if (tt == MATH_NUMBER || tt == MATH_VAR_X || tt == MATH_VAR_T ||
-            tt == MATH_MATRIX_VAL || (tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y4) ||
+            tt == MATH_MATRIX_VAL || is_equation_ref(tt) ||
             /* postfix operators apply at once to the value just output */
             tt == MATH_OP_FACT || tt == MATH_OP_TRANSPOSE ||
             tt == MATH_OP_DEGREE || tt == MATH_OP_RADIAN) {

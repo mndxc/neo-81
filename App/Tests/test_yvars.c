@@ -10,6 +10,7 @@
  *   5. Reentrancy guard — Y₁ equation that itself references Y₁ returns 0
  *      for the inner reference rather than infinite-looping
  *   6. Y₁ in Calc_EvaluateAt — correct x_val propagated
+ *   8. X₁t–Y₃t evaluate the parametric equations at the stored T
  *
  * Build and run (no ARM toolchain required):
  *   cmake -S App/Tests -B build-tests
@@ -194,6 +195,36 @@ static void test_trig_equation(void)
 }
 
 /* =========================================================================
+ * Group 8 — X₁t-Y₃t on the Home screen: the pair's equation at the stored T
+ * ====================================================================== */
+static char s_px[3][64], s_py[3][64];
+
+static void test_param_refs(void)
+{
+    CalcContext_t *ctx = CalcState_Get();
+    strcpy(s_px[0], "T");
+    strcpy(s_py[0], "T^3-2T+3");   /* p. 9-10 */
+    strcpy(s_px[2], "2T");
+    s_py[2][0] = '\0';
+    ctx->param_x = (const char (*)[64])s_px, ctx->param_y = (const char (*)[64])s_py;
+    ctx->param_count = 3;
+    ctx->vars['T' - 'A'] = 2.0;
+
+    CalcResult_t r = eval_expr("Y\xE2\x82\x81t", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 7.0), "Y1t at T=2 = 7");
+    r = eval_expr("X\xE2\x82\x81t+1", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0), "X1t+1 = 3");
+    r = eval_expr("2X\xE2\x82\x83t", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 8.0), "2X3t = 8 (implicit multiply)");
+    r = eval_expr("Y\xE2\x82\x83t", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "empty Y3t = 0");
+    /* X is the variable X, not the start of X₁t */
+    ctx->vars['X' - 'A'] = 5.0;
+    r = eval_expr("X+1", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 6.0), "X+1 = 6");
+}
+
+/* =========================================================================
  * main
  * ====================================================================== */
 void setUp(void)
@@ -213,5 +244,6 @@ int main(void)
     RUN_TEST(test_empty_slot);
     RUN_TEST(test_reentrancy_guard);
     RUN_TEST(test_trig_equation);
+    RUN_TEST(test_param_refs);
     return UNITY_END();
 }
