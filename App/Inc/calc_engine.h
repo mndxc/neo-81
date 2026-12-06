@@ -198,8 +198,10 @@ typedef struct {
  * first argument. Its count is 0 when the expression contains no nDeriv().
  */
 typedef struct {
-    GraphEquation_t postfix;   /* shunting-yard output */
-    GraphEquation_t nested;    /* nDeriv inner expression, if any */
+    GraphEquation_t postfix;        /* shunting-yard output */
+    GraphEquation_t nested;         /* nDeriv inner expression, if any */
+    uint16_t        error_offset;   /* when Calc_Parse fails: the byte where it stopped
+                                     * (SYNTAX and OVERFLOW; 0 for other errors) */
 } ParsedExpr_t;
 
 /*---------------------------------------------------------------------------

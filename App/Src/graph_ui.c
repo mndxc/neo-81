@@ -13,6 +13,7 @@
 #include "ui_param_yeq.h"
 #include "ui_graph_zoom.h"
 #include "ui_draw.h"
+#include "ui_error.h"
 #include "ui_shared.h"
 #include "calculator_core.h"
 #include "app_common.h"
@@ -345,6 +346,40 @@ void Yeq_Insert(const char *ins)
     lv_obj_clear_flag(ui_graph_yeq_screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
     yeq_edited();
+}
+
+void Yeq_OpenAt(uint8_t row, uint16_t offset)
+{
+    s_yeq.selected = row;
+    Ui_NavTo(MODE_GRAPH_YEQ);   /* the cursor at the end */
+    size_t len       = strlen(Graph_GetEquationBuf(row));
+    s_yeq.cursor_pos = (uint8_t)(offset < len ? offset : len);
+    Platform_LvglLock();
+    Yeq_UpdateCursor();
+    Platform_LvglUnlock();
+}
+
+/*---------------------------------------------------------------------------
+ * Errors that stop graphing
+ *---------------------------------------------------------------------------*/
+
+static GraphPlotError_t s_plot_error;
+
+/* Goto Error: the function in error, in the Y= editor graphing uses. */
+static void plot_error_goto(void)
+{
+    if (Graph_GetState()->param_mode) ParamYeq_OpenAt((uint8_t)s_plot_error.row, s_plot_error.offset);
+    else Yeq_OpenAt((uint8_t)s_plot_error.row, s_plot_error.offset);
+}
+
+void Graph_ShowPlotError(void)
+{
+    if (!Graph_TakePlotError(&s_plot_error)) return;
+    Platform_LvglLock();
+    Ui_HideAllScreens();
+    Graph_SetActive(false);
+    Platform_LvglUnlock();
+    Error_OpenGoto(s_plot_error.err, s_plot_error.row >= 0 ? plot_error_goto : NULL);
 }
 
 /*---------------------------------------------------------------------------

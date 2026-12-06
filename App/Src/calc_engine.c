@@ -34,7 +34,11 @@ CalcError_t Calc_Parse(const CalcContext_t *ctx, const char *expr, bool param_mo
 {
     if (ctx == NULL || out == NULL) return CALC_ERR_SYNTAX;
     out->nested.count = 0;
-    return CalcParse_ToPostfix(ctx, expr, param_mode, &out->postfix, &out->nested, NULL);
+    out->error_offset = 0;
+    CalcError_t err   = CalcParse_ToPostfix(ctx, expr, param_mode, &out->postfix, &out->nested,
+                                            &out->error_offset);
+    if (err != CALC_ERR_SYNTAX && err != CALC_ERR_OVERFLOW) out->error_offset = 0;
+    return err;
 }
 
 CalcResult_t Calc_Eval(CalcContext_t *ctx, const ParsedExpr_t *parsed,

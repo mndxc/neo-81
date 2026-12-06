@@ -74,7 +74,8 @@ static void test_error(CalcError_t err, uint8_t slot, uint16_t line)
     s_error.count++;
 }
 
-static void test_none(void) {}
+static void        test_none(void) {}
+static CalcError_t test_graph(void) { return CALC_OK; }
 
 /* The MODE graph settings the program sent, -1 = never sent. */
 static int s_graph[PRGM_GRAPH_POLAR + 1];
@@ -85,10 +86,10 @@ static const PrgmOutput_t k_test_output = {
     .disp_text   = test_disp_text,
     .prog_done   = test_none,
     .clr_home    = test_clr_home,
-    .disp_graph  = test_none,
+    .disp_graph  = test_graph,
     .show_home   = test_none,
     .input_ready = test_none,
-    .input_graph = test_none,
+    .input_graph = test_graph,
     .error       = test_error,
     .graph_mode  = test_graph_mode,
 };

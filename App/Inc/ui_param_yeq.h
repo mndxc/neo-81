@@ -36,6 +36,10 @@ void ParamYeq_Enter(void);
  *  Called by cursor_timer_cb (lock already held) and from handler logic. */
 void ParamYeq_UpdateCursor(void);
 
+/** Open the parametric Y= editor on @p row (0 = X1t, 1 = Y1t, 2 = X2t...),
+ *  the cursor at byte @p offset of its text: Goto Error. */
+void ParamYeq_OpenAt(uint8_t row, uint16_t offset);
+
 /** Token handler for MODE_GRAPH_PARAM_YEQ. */
 bool ParamYeq_HandleKey(Token_t t);
 

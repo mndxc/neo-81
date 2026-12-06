@@ -186,17 +186,19 @@ static void readout_set(lv_obj_t *lbl, const char *text)
     else lv_obj_clear_flag(lbl, LV_OBJ_FLAG_HIDDEN);
 }
 
-/* Per-equation postfix cache — avoids re-parsing on every pixel column */
-static ParsedExpr_t eq_postfix[GRAPH_NUM_EQ];
-static char         eq_postfix_str[GRAPH_NUM_EQ][64];
-static bool         eq_postfix_valid[GRAPH_NUM_EQ];
+/* A function's text parsed once, for evaluating at every column or T step. */
+typedef struct {
+    ParsedExpr_t parsed;
+    char         text[64];   /* what was parsed */
+    bool         valid;
+} ParseCache_t;
 
-/* Per-pair parametric postfix caches */
-static ParsedExpr_t param_postfix_x[GRAPH_NUM_PARAM];
-static ParsedExpr_t param_postfix_y[GRAPH_NUM_PARAM];
-static char         param_postfix_x_str[GRAPH_NUM_PARAM][64];
-static char         param_postfix_y_str[GRAPH_NUM_PARAM][64];
-static bool         param_postfix_valid[GRAPH_NUM_PARAM];
+static ParseCache_t eq_cache[GRAPH_NUM_EQ];
+static ParseCache_t param_cache_x[GRAPH_NUM_PARAM];
+static ParseCache_t param_cache_y[GRAPH_NUM_PARAM];
+
+/* Why the graph wasn't drawn (Graph_TakePlotError); err CALC_OK: it was. */
+static GraphPlotError_t s_plot_error;
 
 /*---------------------------------------------------------------------------
  * Private helpers
@@ -329,48 +331,80 @@ static void graph_render_setup(void)
  * Render helpers (static — used only by plot_functions / plot_parametric)
  *--------------------------------------------------------------------------*/
 
-/* Validate or rebuild the postfix cache for a Y= equation. */
+/* Parse @p text into @p c unless it already holds that text parsed. CALC_OK,
+ * or the parse error (c->parsed.error_offset says where). */
+static CalcError_t parse_cached(ParseCache_t *c, const char *text, bool param_mode)
+{
+    if (c->valid && strncmp(text, c->text, sizeof(c->text)) == 0) return CALC_OK;
+    CalcError_t err = Calc_Parse(CalcState_Get(), text, param_mode, &c->parsed);
+    c->valid        = err == CALC_OK;
+    if (c->valid) snprintf(c->text, sizeof(c->text), "%s", text);
+    return err;
+}
+
 static bool ensure_eq_postfix(uint8_t eq)
 {
-    const char *eqstr = graph_state.equations[eq];
-    if (eq_postfix_valid[eq] &&
-        strncmp(eqstr, eq_postfix_str[eq], sizeof(eq_postfix_str[eq])) == 0)
-        return true;
-    if (Calc_Parse(CalcState_Get(), eqstr, false, &eq_postfix[eq]) == CALC_OK) {
-        strncpy(eq_postfix_str[eq], eqstr, sizeof(eq_postfix_str[eq]) - 1);
-        eq_postfix_str[eq][sizeof(eq_postfix_str[eq]) - 1] = '\0';
-        eq_postfix_valid[eq]                               = true;
-        return true;
-    }
-    eq_postfix_valid[eq] = false;
+    return parse_cached(&eq_cache[eq], graph_state.equations[eq], false) == CALC_OK;
+}
+
+static bool ensure_param_postfix(uint8_t p)
+{
+    return parse_cached(&param_cache_x[p], graph_state.param_x[p], true) == CALC_OK &&
+           parse_cached(&param_cache_y[p], graph_state.param_y[p], true) == CALC_OK;
+}
+
+/* Stop graphing with @p err (p. 1-26); Goto Error opens @p row of the Y=
+ * editor at @p offset, or there is no Goto when row is -1. */
+static bool plot_fail(CalcError_t err, int8_t row, uint16_t offset)
+{
+    s_plot_error = (GraphPlotError_t){.err = err, .row = row, .offset = offset};
     return false;
 }
 
-/* Validate or rebuild the postfix cache for a parametric X/Y pair. */
-static bool ensure_param_postfix(uint8_t p)
+/* Errors 01-04 only leave a point undefined (p. B-4); any other stops graphing. */
+static bool stops_graphing(CalcError_t err)
 {
-    const char *xstr = graph_state.param_x[p];
-    const char *ystr = graph_state.param_y[p];
-    if (!param_postfix_valid[p] ||
-        strncmp(xstr, param_postfix_x_str[p], sizeof(param_postfix_x_str[p])) != 0) {
-        if (Calc_Parse(CalcState_Get(), xstr, true, &param_postfix_x[p]) == CALC_OK) {
-            strncpy(param_postfix_x_str[p], xstr, sizeof(param_postfix_x_str[p]) - 1);
-            param_postfix_x_str[p][sizeof(param_postfix_x_str[p]) - 1] = '\0';
-        } else {
-            param_postfix_valid[p] = false;
-            return false;
+    return err != CALC_OK && err != CALC_ERR_RESULT_OVERFLOW && err != CALC_ERR_DIV_ZERO &&
+           err != CALC_ERR_IMAGINARY && err != CALC_ERR_DOMAIN;
+}
+
+/* Parse @p text into @p c, then evaluate it once, at Xmin (Tmin): some syntax
+ * errors (2+*X) only show when evaluated, and errors 05-08 don't depend on X.
+ * CALC_OK, or the error that stops graphing and its byte in @p offset. */
+static CalcError_t check_function(ParseCache_t *c, const char *text, bool param_mode,
+                                  uint16_t *offset)
+{
+    CalcError_t err = parse_cached(c, text, param_mode);
+    *offset         = err == CALC_OK ? 0 : c->parsed.error_offset;
+    if (err != CALC_OK) return err;
+    CalcResult_t r = Calc_Eval(CalcState_Get(), &c->parsed, graph_state.x_min, graph_state.t_min);
+    *offset        = r.error_offset;
+    return stops_graphing(r.error) ? r.error : CALC_OK;
+}
+
+/* Check every selected function, first to last; the first in error stops
+ * graphing (p. 1-26). In Param, each pair's X then Y, rows of the parametric
+ * Y= editor: X1t, Y1t, X2t... */
+static bool check_selected(void)
+{
+    uint16_t    offset;
+    CalcError_t err;
+    if (!graph_state.param_mode) {
+        for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++) {
+            if (graph_state.equations[eq][0] == '\0' || !graph_state.enabled[eq]) continue;
+            err = check_function(&eq_cache[eq], graph_state.equations[eq], false, &offset);
+            if (err != CALC_OK) return plot_fail(err, (int8_t)eq, offset);
         }
+        return true;
     }
-    if (!param_postfix_valid[p] ||
-        strncmp(ystr, param_postfix_y_str[p], sizeof(param_postfix_y_str[p])) != 0) {
-        if (Calc_Parse(CalcState_Get(), ystr, true, &param_postfix_y[p]) == CALC_OK) {
-            strncpy(param_postfix_y_str[p], ystr, sizeof(param_postfix_y_str[p]) - 1);
-            param_postfix_y_str[p][sizeof(param_postfix_y_str[p]) - 1] = '\0';
-            param_postfix_valid[p]                                     = true;
-        } else {
-            param_postfix_valid[p] = false;
-            return false;
-        }
+    for (uint8_t p = 0; p < GRAPH_NUM_PARAM; p++) {
+        if (graph_state.param_x[p][0] == '\0' || graph_state.param_y[p][0] == '\0' ||
+            !graph_state.param_enabled[p])
+            continue;
+        err = check_function(&param_cache_x[p], graph_state.param_x[p], true, &offset);
+        if (err != CALC_OK) return plot_fail(err, (int8_t)(2 * p), offset);
+        err = check_function(&param_cache_y[p], graph_state.param_y[p], true, &offset);
+        if (err != CALC_OK) return plot_fail(err, (int8_t)(2 * p + 1), offset);
     }
     return true;
 }
@@ -379,8 +413,8 @@ static bool ensure_param_postfix(uint8_t p)
 static void plot_param_sample(uint8_t p, double t, uint16_t color, GraphPen_t *pen)
 {
     CalcContext_t *ctx     = CalcState_Get();
-    CalcResult_t   rx      = Calc_Eval(ctx, &param_postfix_x[p], ctx->vars['X' - 'A'], t);
-    CalcResult_t   ry      = Calc_Eval(ctx, &param_postfix_y[p], ctx->vars['X' - 'A'], t);
+    CalcResult_t   rx      = Calc_Eval(ctx, &param_cache_x[p].parsed, ctx->vars['X' - 'A'], t);
+    CalcResult_t   ry      = Calc_Eval(ctx, &param_cache_y[p].parsed, ctx->vars['X' - 'A'], t);
     bool           defined = rx.error == CALC_OK && ry.error == CALC_OK && isfinite(rx.value) && isfinite(ry.value);
     GraphPen_To(graph_buf, pen, defined,
                 defined ? graph_coord_math_x_to_px(&graph_state, rx.value) : 0,
@@ -457,17 +491,20 @@ static void plot_functions(void);
 static void plot_parametric(void);
 
 /* Bring the graph image up to date: replot if Smart Graph says so. False
- * when there is nothing to show (no canvas yet, or an impossible RANGE). */
+ * when there is nothing to show: no canvas yet, or an error that stops
+ * graphing (an impossible RANGE, a function that doesn't parse), which
+ * Graph_TakePlotError then gives. */
 static bool graph_image_update(void)
 {
     if (graph_canvas == NULL) return false;
     /* Guidebook p. 5-3: Xmin < Xmax and Ymin < Ymax must hold or ERROR 11 RANGE. */
     if (graph_state.x_min >= graph_state.x_max || graph_state.y_min >= graph_state.y_max)
-        return false;
+        return plot_fail(CALC_ERR_RANGE, -1, 0);
     plot_inputs_capture(&s_now);
     if (s_image_valid && plot_inputs_equal(&s_now, &s_plotted)) return true;
 
     Graph_InvalidateCache();   /* parsing reads the variables' values */
+    if (!check_selected()) return false;
     if (graph_state.param_mode) plot_parametric();
     else plot_functions();
     memcpy(graph_image, graph_buf, FRAME_BYTES);
@@ -540,6 +577,14 @@ void Graph_Render(void)
 
 bool Graph_BeginDrawing(void) { return graph_image_update(); }
 
+bool Graph_TakePlotError(GraphPlotError_t *out)
+{
+    if (s_plot_error.err == CALC_OK) return false;
+    *out         = s_plot_error;
+    s_plot_error = (GraphPlotError_t){0};
+    return true;
+}
+
 void Graph_ClearDrawings(void) { s_image_valid = false; }
 
 /* Plot the selected Y= functions on the canvas. */
@@ -570,11 +615,11 @@ static void plot_functions(void)
     if (graph_state.plot_sequential) {   /* one function after the other */
         for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++)
             if (plotted[eq])
-                Graph_PlotFunction(graph_buf, &eq_postfix[eq], 0, GRAPH_W - 1, step, colors[eq]);
+                Graph_PlotFunction(graph_buf, &eq_cache[eq].parsed, 0, GRAPH_W - 1, step, colors[eq]);
     } else {   /* Simul: all of them, a column at a time */
         for (int32_t px = 0; px < GRAPH_W; px += step)
             for (uint8_t eq = 0; eq < GRAPH_NUM_EQ; eq++)
-                if (plotted[eq]) Graph_PlotColumn(graph_buf, &eq_postfix[eq], px, &pens[eq], colors[eq]);
+                if (plotted[eq]) Graph_PlotColumn(graph_buf, &eq_cache[eq].parsed, px, &pens[eq], colors[eq]);
     }
 }
 
@@ -592,9 +637,9 @@ void Graph_SetVisible(bool visible)
 void Graph_InvalidateCache(void)
 {
     for (int i = 0; i < GRAPH_NUM_EQ; i++)
-        eq_postfix_valid[i] = false;
+        eq_cache[i].valid = false;
     for (int i = 0; i < GRAPH_NUM_PARAM; i++)
-        param_postfix_valid[i] = false;
+        param_cache_x[i].valid = param_cache_y[i].valid = false;
 }
 
 /* Plot the selected parametric pairs on the canvas. */
@@ -694,8 +739,8 @@ static void graph_draw_trace_param(double t, uint8_t pair)
         readouts_show(0.0, false, 0.0, false, true);
         return;
     }
-    CalcResult_t rx   = Calc_Eval(ctx, &param_postfix_x[pair], ctx->vars['X' - 'A'], t);
-    CalcResult_t ry   = Calc_Eval(ctx, &param_postfix_y[pair], ctx->vars['X' - 'A'], t);
+    CalcResult_t rx   = Calc_Eval(ctx, &param_cache_x[pair].parsed, ctx->vars['X' - 'A'], t);
+    CalcResult_t ry   = Calc_Eval(ctx, &param_cache_y[pair].parsed, ctx->vars['X' - 'A'], t);
     bool         x_ok = rx.error == CALC_OK && isfinite(rx.value);
     bool         y_ok = ry.error == CALC_OK && isfinite(ry.value);
     readouts_show(rx.value, x_ok, ry.value, y_ok, true);

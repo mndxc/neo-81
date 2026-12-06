@@ -20,7 +20,6 @@
 #include "ui_graph_zoom.h"  /* Zoom_Reset(), Zoom_ShowScreen(), Zoom_UpdateDisplay() */
 #include "ui_palette.h"
 #include "lvgl.h"
-#include "ui_error.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -594,19 +593,10 @@ bool Range_HandleKey(Token_t t)
         Platform_LvglUnlock();
         return true;
 
-    case TOKEN_GRAPH: {
+    case TOKEN_GRAPH:   /* Xmin >= Xmax is ERROR 11, as from any key that graphs */
         range_commit_field();
-        const GraphState_t *gs = Graph_GetState();
-        if (gs->x_min >= gs->x_max || gs->y_min >= gs->y_max) {   /* ERROR 11 RANGE */
-            Platform_LvglLock();
-            Ui_HideAllScreens();
-            Error_Open(CALC_ERR_RANGE, "", 0, false);
-            Platform_LvglUnlock();
-            return true;
-        }
         Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
         return true;
-    }
     case TOKEN_RANGE:
     case TOKEN_CLEAR:                   /* CLEAR on an empty field: leave */
         Calc_SetMode(MODE_NORMAL);

@@ -194,21 +194,21 @@ static void test_four_functions(void)
     GraphProbe_Verify(s_dot ? "Y1-Y4, Simul" : "Y1-Y4, Sequential");
 }
 
-/* Only selected functions are graphed (p. 3-6); an empty or unusable one is
- * skipped and the rest still drawn. */
+/* Only selected functions are graphed (p. 3-6); an empty one is skipped.
+ * (A selected one in error stops graphing: test_graph_errors.) */
 static void test_selection(void)
 {
     GraphProbe_Reset();
     GraphProbe_SetY(0, "X^2");
     GraphProbe_SetY(1, "X");
     Graph_SetEquationEnabled(1, false);
-    GraphProbe_SetY(2, "2+*");   /* a syntax error */
+    GraphProbe_SetY(2, "");
     GraphProbe_SetY(3, "5");
     UiTest_Press("GRAPH");
     GraphProbe_Begin();
     GraphProbe_ExpectFunction(0, f_sq);
     GraphProbe_ExpectFunction(3, f_five);
-    GraphProbe_Verify("Y2 unselected, Y3 bad");
+    GraphProbe_Verify("Y2 unselected, Y3 empty");
 }
 
 /* The circle of p. 3-20: Y2 = -Y1 uses Y1 by name. */

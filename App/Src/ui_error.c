@@ -36,6 +36,7 @@ static char     s_saved_expr[MAX_EXPR_LEN];
 static uint16_t s_saved_offset;
 static bool     s_can_goto;
 static bool     s_in_program;     /* Goto opens the program editor, not the home line */
+static void (*s_goto_fn)(void);   /* Goto runs this instead (Error_OpenGoto) */
 static uint8_t  s_prgm_slot;
 static uint16_t s_prgm_line;
 
@@ -88,9 +89,16 @@ void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line)
     s_prgm_line  = line;
 }
 
+void Error_OpenGoto(CalcError_t err, void (*go)(void))
+{
+    Error_Open(err, "", 0, go != NULL);
+    s_goto_fn = go;
+}
+
 void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_goto)
 {
     s_in_program   = false;
+    s_goto_fn      = NULL;
     s_saved_offset = offset;
     s_can_goto     = can_goto;
     strncpy(s_saved_expr, expr ? expr : "", MAX_EXPR_LEN - 1);
@@ -113,6 +121,14 @@ void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_got
 
 static void error_goto(void)
 {
+    if (s_goto_fn != NULL) {
+        Calc_SetReturnMode(MODE_NORMAL);
+        Platform_LvglLock();
+        Error_HideScreen();
+        Platform_LvglUnlock();
+        s_goto_fn();
+        return;
+    }
     if (s_in_program) {
         Calc_SetReturnMode(MODE_NORMAL);
         Platform_LvglLock();

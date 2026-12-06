@@ -46,6 +46,13 @@ void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_got
  */
 void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line);
 
+/**
+ * @brief Opens the error overlay for an error found outside the Home screen's
+ *        entry line: "1:Goto Error" hides the overlay and calls @p go, which
+ *        opens the screen where the error is. NULL: no Goto.
+ */
+void Error_OpenGoto(CalcError_t err, void (*go)(void));
+
 /** Token handler for MODE_ERROR_SCREEN.  Returns true to consume the token. */
 bool Error_HandleKey(Token_t t);
 

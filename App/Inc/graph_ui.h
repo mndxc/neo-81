@@ -48,6 +48,16 @@ void Yeq_Insert(const char *ins);
 /** Sync all Y= equation labels from graph_state. Replaces direct ui_lbl_yeq_eq[] access. */
 void Yeq_SyncLabels(void);
 
+/** Open the Y= editor on function @p row (0 = Y1), the cursor at byte
+ *  @p offset of its text (at its end if past it): Goto Error. */
+void Yeq_OpenAt(uint8_t row, uint16_t offset);
+
+/** If graphing stopped on an error since the last call (Graph_TakePlotError),
+ *  show it: the error screen, whose Goto opens the function in error, or none
+ *  for RANGE. Called by the dispatcher after every key, as whichever key drew
+ *  the graph may have set its own screen first. */
+void Graph_ShowPlotError(void);
+
 /*---------------------------------------------------------------------------
  * ZBox and zoom cursor-pick entry — defined in graph_ui.c; called from ui_graph_zoom.c
  *---------------------------------------------------------------------------*/

@@ -176,6 +176,20 @@ CalcError_t Graph_DrawHistogram(const StatData_t *d);
 /* Returns CALC_ERR_INVALID (ERROR 16), drawing nothing, when Xscl <= 0 or
  * (Xmax-Xmin)/Xscl > 36 (p. B-6). */
 
+/** An error that stopped graphing. Errors 01-04 never do: they only leave a
+ *  point undefined (p. B-4); any other shows the error screen (p. 1-26). */
+typedef struct {
+    CalcError_t err;      /**< CALC_OK: none */
+    int8_t      row;      /**< Goto Error's row: Y= (0-3, Y1-Y4) or, in Param,
+                               the parametric Y= (0-5: X1t, Y1t, X2t...); -1: no Goto */
+    uint16_t    offset;   /**< byte in that row's text where the error is */
+} GraphPlotError_t;
+
+/** The error that last stopped graphing, once: true and @p out filled if
+ *  there was one since the last call. Graph_Render and Graph_BeginDrawing
+ *  draw nothing when one happens; the dispatcher shows it after the key. */
+bool Graph_TakePlotError(GraphPlotError_t *out);
+
 /** True if the graph screen is currently visible. */
 bool Graph_IsVisible(void);
 

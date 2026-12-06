@@ -194,6 +194,17 @@ void ParamYeq_Enter(void)
     ParamYeq_UpdateCursor();
 }
 
+void ParamYeq_OpenAt(uint8_t row, uint16_t offset)
+{
+    s_param_yeq.selected = row;
+    Ui_NavTo(MODE_GRAPH_PARAM_YEQ);   /* the cursor at the end */
+    size_t len             = strlen(param_eq_ptr(row));
+    s_param_yeq.cursor_pos = (uint8_t)(offset < len ? offset : len);
+    Platform_LvglLock();
+    ParamYeq_UpdateCursor();
+    Platform_LvglUnlock();
+}
+
 void ParamYeq_UpdateCursor(void)
 {
     if (param_cursor_box == NULL) return;

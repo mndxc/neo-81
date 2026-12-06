@@ -676,7 +676,15 @@ static void hw_clr_home(void)
     Platform_LvglUnlock();
 }
 
-static void hw_disp_graph(void)
+/* The error that stopped graphing, if any: the program's to report, at its
+ * line, so the dispatcher mustn't show it too. */
+static CalcError_t take_plot_error(void)
+{
+    GraphPlotError_t e;
+    return Graph_TakePlotError(&e) ? e.err : CALC_OK;
+}
+
+static CalcError_t hw_disp_graph(void)
 {
     Platform_LvglLock();
     Ui_HideAllScreens();
@@ -684,6 +692,7 @@ static void hw_disp_graph(void)
     Platform_LvglUnlock();
     Platform_Delay(20);   /* let the render loop show the graph screen */
     Graph_Render();
+    return take_plot_error();
 }
 
 static void hw_show_home(void)
@@ -748,9 +757,10 @@ static void prgm_graph_abort(void)
     Platform_LvglUnlock();
 }
 
-static void hw_input_graph(void)
+static CalcError_t hw_input_graph(void)
 {
     Graph_StartPrgmInput(prgm_graph_resume, prgm_graph_abort);
+    return take_plot_error();
 }
 static void hw_error(CalcError_t err, uint8_t slot, uint16_t line)
 {

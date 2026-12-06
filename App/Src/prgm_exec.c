@@ -467,7 +467,8 @@ static void cmd_dispgraph(const char *line, uint16_t ln)
 {
     (void)line;
     (void)ln;
-    if (s_out) s_out->disp_graph();
+    CalcError_t err = s_out ? s_out->disp_graph() : CALC_OK;
+    if (err != CALC_OK) prgm_fail(err);
 }
 
 
@@ -520,7 +521,8 @@ static void cmd_input(const char *line, uint16_t ln)
     if (var == 0) {
         /* No-argument form: graph-exploration mode */
         prgm_waiting_input = true;
-        if (s_out && s_out->input_graph) s_out->input_graph();
+        CalcError_t err    = (s_out && s_out->input_graph) ? s_out->input_graph() : CALC_OK;
+        if (err != CALC_OK) prgm_fail(err);
         return;
     }
     /* Variable-argument form: text input */

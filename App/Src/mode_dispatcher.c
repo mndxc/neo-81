@@ -431,16 +431,25 @@ static const ModeRegistration_t k_route_table[] = {
  * @brief Processes a single calculator token from the keypad queue.
  * @param t  Token to execute.
  */
-void Dispatch_Token(Token_t t)
+static void route_token(Token_t t)
 {
-    /* [2nd][UP]/[DOWN] work on every screen (guidebook p. 1-5); any other
-     * key also hides the brightness level, then routes as usual. */
-    if (Brightness_HandleKey(t)) return;
     for (size_t i = 0; i < ARRAY_SIZE(k_route_table); i++) {
         const ModeRegistration_t *e     = &k_route_table[i];
         bool                      fires = e->pred ? e->pred(t) : (Calc_GetMode() == e->mode);
         if (fires && e->handler(t)) return;
     }
+}
+
+void Dispatch_Token(Token_t t)
+{
+    /* [2nd][UP]/[DOWN] work on every screen (guidebook p. 1-5); any other
+     * key also hides the brightness level, then routes as usual. */
+    if (Brightness_HandleKey(t)) return;
+    route_token(t);
+    /* Any key that draws the graph (GRAPH, TRACE, ZOOM, DRAW, panning...) may
+     * have hit an error that stops graphing (p. 1-26): shown here, once the
+     * key's own screen changes are done. */
+    Graph_ShowPlotError();
 }
 
 /*---------------------------------------------------------------------------

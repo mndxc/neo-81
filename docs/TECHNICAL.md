@@ -773,6 +773,17 @@ of a variable a function's text uses) or after ClrDraw
 (`Graph_ClearDrawings`); then it copies the image to the canvas. The inputs
 are captured in a `PlotInputs_t` at each plot and compared on each call.
 
+Errors that stop graphing (p. 1-26, B-4): before a replot, each selected
+function is parsed and evaluated once at Xmin (Tmin). Errors 01–04 only
+leave points undefined; any other, or Xmin ≥ Xmax / Ymin ≥ Ymax (ERROR 11),
+leaves the graph undrawn and is recorded with the Y= row and byte where it
+is (`GraphPlotError_t`). About twenty places draw the graph and most set
+their own screen afterwards, so none of them reports it: `Dispatch_Token()`
+calls `Graph_ShowPlotError()` after every key, which opens the error screen
+(`Error_OpenGoto`, whose Goto opens Y= or parametric Y= there). DispGraph
+and `Input` in a program take the error themselves (`Graph_TakePlotError`),
+so it stops the program at its line instead.
+
 Drawings go into the image, so they stay until ClrDraw or a replot (p. 5-3):
 the DRAW instructions (`ui_draw.c`, and at a cursor on the graph,
 `graph_ui.c`) and the STAT DRAW plots (`Graph_DrawScatter` / `XYLine` /

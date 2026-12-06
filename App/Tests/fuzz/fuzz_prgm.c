@@ -18,16 +18,17 @@ static void on_text(const char *line, const char *result)
     (void)line;
     (void)result;
 }
-static void on_none(void) {}
+static void        on_none(void) {}
+static CalcError_t on_graph(void) { return CALC_OK; }
 
 static const PrgmOutput_t k_out = {
     .disp_text   = on_text,
     .prog_done   = on_none,
     .clr_home    = on_none,
-    .disp_graph  = on_none,
+    .disp_graph  = on_graph,
     .show_home   = on_none,
     .input_ready = on_none,
-    .input_graph = on_none,
+    .input_graph = on_graph,
 };
 
 int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)

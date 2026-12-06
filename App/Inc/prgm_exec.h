@@ -106,15 +106,17 @@ typedef struct {
     void (*prog_done)(void);
     /** ClrHome, after CalcHistory_ClearScreen(): refresh the home screen. */
     void (*clr_home)(void);
-    /** DispGraph: show the graph screen and draw it. */
-    void (*disp_graph)(void);
+    /** DispGraph: show the graph screen and draw it. Returns the error
+     *  that stopped graphing (stopping the program), or CALC_OK. */
+    CalcError_t (*disp_graph)(void);
     /** DispHome and the program's start: show the home screen. */
     void (*show_home)(void);
     /** Input <var>, after the "?" prompt: clear the entry line and show it. */
     void (*input_ready)(void);
     /** Input with no argument: the graph's free cursor; ENTER stores X and
-     *  Y and resumes the program (guidebook p. 8-13). May be NULL. */
-    void (*input_graph)(void);
+     *  Y and resumes the program (guidebook p. 8-13). Returns the error that
+     *  stopped graphing (stopping the program), or CALC_OK. May be NULL. */
+    CalcError_t (*input_graph)(void);
     /** The program stopped with an error (or ON: ERROR 13) at @p line of
      *  program @p slot: the error screen, whose Goto opens the editor
      *  there (guidebook p. 8-7). May be NULL. */
