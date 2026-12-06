@@ -81,14 +81,15 @@ static const char *const mode_options[MODE_ROW_COUNT][MODE_MAX_COLS] = {
 
 static const uint8_t mode_option_count[MODE_ROW_COUNT] = {3, 11, 2, 2, 2, 2, 2, 2};
 
-/* x-pixel start position for each option within its row */
+/* x-pixel start position for each option within its row: the two-choice rows
+ * share one second column, right of the longest first choice ("Sequential"). */
 static const int16_t mode_option_x[MODE_ROW_COUNT][MODE_MAX_COLS] = {
     {4, 112, 215, 0, 0, 0, 0, 0, 0, 0, 0},
     {4, 80, 104, 128, 152, 176, 200, 224, 248, 272, 296},
     {4, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {4, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {4, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-    {4, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {4, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {4, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     {4, 165, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 };

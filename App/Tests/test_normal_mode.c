@@ -51,6 +51,12 @@ static void reset_state(void)
     CalcState_Get()->degrees = true;
 }
 
+/** The newest history entry. */
+static const HistoryEntry_t *newest_entry(void)
+{
+    return CalcHistory_GetEntry((uint8_t)((CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT));
+}
+
 /** Put @p text in the expression buffer with the cursor at its end. */
 static void load_expr(const char *text)
 {
@@ -287,9 +293,10 @@ static void test_history_nav(void)
     /* 1. ENTER on non-empty expression evaluates it and commits to history */
     reset_state();
     load_expr("2+3");
+    uint8_t before = CalcHistory_GetCount();
     Input_HandleKey(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1, "nav: ENTER increments history_count");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "2+3") == 0, "nav: ENTER stores expression");
+    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() != before, "nav: ENTER commits an entry");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(newest_entry()->expression, "2+3") == 0, "nav: ENTER stores expression");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 5.0), "nav: ENTER evaluates 2+3=5");
     TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetLen() == 0, "nav: ENTER clears expression");
     TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetRecallOffset() == 0, "nav: ENTER resets recall offset");
@@ -299,7 +306,7 @@ static void test_history_nav(void)
     load_expr("4*4");
     Input_HandleKey(TOKEN_ENTER);
     Input_HandleKey(TOKEN_ENTER);   /* empty expr, re-evaluate "4*4" */
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry((uint8_t)((CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT))->expression, "4*4") == 0,
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(newest_entry()->expression, "4*4") == 0,
                              "nav: ENTER empty re-eval commits 4*4 again");
     TEST_ASSERT_TRUE_MESSAGE(NEAR(CalcState_Get()->ans, 16.0), "nav: ENTER empty re-eval result correct");
 
@@ -378,7 +385,7 @@ static void test_history_nav(void)
     reset_state();
     load_expr("1+1");
     Input_HandleKey(TOKEN_ENTER);
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "1+1") == 0, "nav: history expression stored verbatim");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(newest_entry()->expression, "1+1") == 0, "nav: history expression stored verbatim");
 }
 
 /* -------------------------------------------------------------------------
@@ -410,9 +417,10 @@ static void test_clear_key(void)
     load_expr("5");
     Input_HandleKey(TOKEN_ENTER);
     load_expr("99");
+    uint8_t before = CalcHistory_GetCount();
     Input_HandleKey(TOKEN_CLEAR);
-    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1, "clear: history unchanged after CLEAR");
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(CalcHistory_GetEntry(0)->expression, "5") == 0, "clear: history entry intact");
+    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == before, "clear: history unchanged after CLEAR");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(newest_entry()->expression, "5") == 0, "clear: history entry intact");
 }
 
 /* -------------------------------------------------------------------------
@@ -608,8 +616,9 @@ static void test_edge_cases(void)
     /* 4. Evaluating an error expression does not crash */
     reset_state();
     load_expr("1/0");
+    uint8_t before = CalcHistory_GetCount();
     Input_HandleKey(TOKEN_ENTER);  /* division by zero — expect no crash */
-    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == 1, "edge: 1/0 completes without crash");
+    TEST_ASSERT_TRUE_MESSAGE(CalcHistory_GetCount() == before, "edge: 1/0 opens the error screen and commits nothing");
 
     /* 5. TOKEN_Y_EQUALS navigates to MODE_GRAPH_YEQ */
     reset_state();
@@ -925,6 +934,69 @@ static void test_last_entry_keys(void)
     TEST_ASSERT_EQUAL_STRING("ANS*3", ExprEditor_GetBuf());
 }
 
+/* -------------------------------------------------------------------------
+ * The home screen keeps earlier entries (guidebook p. 1-6, "The Display")
+ * ---------------------------------------------------------------------- */
+
+static void test_home_screen_shows_earlier_entries(void)
+{
+    /* Each entry stays on screen; the next one goes below it. */
+    reset_state();
+    UiTest_Press("1 + 1 ENTER 2 * 3 ENTER 7 - 4 ENTER");
+    TEST_ASSERT_EQUAL_STRING("1+1", UiTest_ScreenRow(0));
+    TEST_ASSERT_EQUAL_STRING("2", UiTest_ScreenRow(1));
+    TEST_ASSERT_EQUAL_STRING("2*3", UiTest_ScreenRow(2));
+    TEST_ASSERT_EQUAL_STRING("6", UiTest_ScreenRow(3));
+    TEST_ASSERT_EQUAL_STRING("7-4", UiTest_ScreenRow(4));
+    TEST_ASSERT_EQUAL_STRING("3", UiTest_ScreenRow(5));
+    TEST_ASSERT_EQUAL_STRING("", UiTest_ScreenRow(6));   /* the entry line */
+
+    /* When all eight lines are filled, text scrolls off the top. */
+    UiTest_Press("8 ENTER 9 ENTER");
+    TEST_ASSERT_EQUAL_STRING("6", UiTest_ScreenRow(0));
+    TEST_ASSERT_EQUAL_STRING("7-4", UiTest_ScreenRow(1));
+    TEST_ASSERT_EQUAL_STRING("9", UiTest_ScreenRow(5));
+    TEST_ASSERT_EQUAL_STRING("9", UiTest_ScreenRow(6));
+    TEST_ASSERT_EQUAL_STRING("", UiTest_ScreenRow(7));
+
+    /* Recall still reaches only the last entry (p. 1-23). */
+    UiTest_Press("UP UP");
+    TEST_ASSERT_EQUAL_STRING("9", ExprEditor_GetBuf());
+
+    /* CLEAR blanks every line. */
+    UiTest_Press("CLEAR CLEAR");
+    for (int row = 0; row < 8; row++)
+        TEST_ASSERT_EQUAL_STRING("", UiTest_ScreenRow(row));
+}
+
+/* -------------------------------------------------------------------------
+ * The MODE screen's second column lines up
+ * ---------------------------------------------------------------------- */
+
+/* Leftmost lit pixel of MODE row @p row right of x = 150 (its second option). */
+static int mode_second_option_x(int row)
+{
+    for (int x = 150; x < 320; x++)
+        for (int y = row * 30; y < row * 30 + 28; y++)
+            if (UiTest_Pixel(x, y) != 0) return x;
+    return -1;
+}
+
+static void test_mode_screen_columns(void)
+{
+    /* Radian/Degree to Rect/Pol: the second choices start in one column. */
+    reset_state();
+    UiTest_Press("MODE");
+    int col = mode_second_option_x(2);   /* Degree */
+    TEST_ASSERT_TRUE(col > 0);
+    for (int row = 3; row < 8; row++) {
+        char msg[32];
+        snprintf(msg, sizeof(msg), "MODE row %d", row);
+        TEST_ASSERT_INT_WITHIN_MESSAGE(3, col, mode_second_option_x(row), msg);
+    }
+    UiTest_Press("2nd CLEAR");
+}
+
 void setUp(void)
 {
 }
@@ -949,6 +1021,8 @@ int main(void)
     RUN_TEST(test_menu_return_chain);
     RUN_TEST(test_program_name_entry);
     RUN_TEST(test_last_entry_keys);
+    RUN_TEST(test_home_screen_shows_earlier_entries);
+    RUN_TEST(test_mode_screen_columns);
     RUN_TEST(test_program_errors);
     return UNITY_END();
 }

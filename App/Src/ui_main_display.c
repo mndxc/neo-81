@@ -110,6 +110,12 @@ const CalcMatrix_t *UiDisplay_GetHistoryMatrix(const HistoryEntry_t *e)
     return &matrix_ring[slot];
 }
 
+const char *UiDisplay_GetRowText(uint8_t row)
+{
+    if (row >= DISP_ROW_COUNT || disp_rows[row] == NULL) return "";
+    return lv_label_get_text(disp_rows[row]);
+}
+
 /*---------------------------------------------------------------------------
  * UI initialisation
  *---------------------------------------------------------------------------*/

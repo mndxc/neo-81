@@ -19,9 +19,17 @@
 #include <stddef.h>       /* size_t */
 
 /* ---- Constants ----------------------------------------------------------- */
-#define HISTORY_LINE_COUNT 1   /* Expression+result pairs stored (TI-81 spec: 1 entry) */
-#define MAX_RESULT_LEN     96   /* 32 chars for scalars; up to ~80 for 3x3 matrix rows  */
-#define MATRIX_RING_COUNT  1   /* Ring-buffer slots for matrix history results          */
+/* Entries kept for the home screen. Every entry takes at least one of the
+ * screen's 8 lines (DISP_ROW_COUNT), so 8 always fill it; older ones have
+ * scrolled off the top (guidebook p. 1-6). */
+#define HISTORY_LINE_COUNT   8
+/* How far back ENTRY and UP reach: the TI-81 keeps only the last entry (p. 1-23). */
+#define HISTORY_RECALL_DEPTH 1
+#define MAX_RESULT_LEN       96   /* 32 chars for scalars; up to ~80 for 3x3 matrix rows  */
+/* Matrix results kept as matrices, so they still scroll sideways. A matrix
+ * entry takes at least 2 lines, so 4 cover a full screen; an older one
+ * draws from its result text. */
+#define MATRIX_RING_COUNT    4
 
 /* ---- Types --------------------------------------------------------------- */
 typedef struct {

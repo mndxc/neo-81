@@ -46,6 +46,12 @@ uint8_t UiDisplay_GetExprCharsPerRow(void);
 const CalcMatrix_t *UiDisplay_GetHistoryMatrix(const HistoryEntry_t *e);
 
 /*
+ * The text on home-screen line @p row (0 = top), as last drawn; "" when the
+ * row is out of range or the screen is not built yet.
+ */
+const char *UiDisplay_GetRowText(uint8_t row);
+
+/*
  * Perform the full main-screen UI initialisation sequence.
  * Creates display rows, registers the history display callback, and starts
  * the cursor blink timer.

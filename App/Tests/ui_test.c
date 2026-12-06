@@ -10,6 +10,7 @@
 #include "key_names.h"
 #include "calc_history.h"
 #include "calculator_core.h"
+#include "ui_main_display.h"
 #include "mode_dispatcher.h"
 #include "platform_test.h"
 
@@ -81,5 +82,7 @@ const char *UiTest_LastResult(void)
     uint8_t newest = (uint8_t)((CalcHistory_GetCount() - 1u) % HISTORY_LINE_COUNT);
     return CalcHistory_GetEntry(newest)->result;
 }
+
+const char *UiTest_ScreenRow(int row) { return UiDisplay_GetRowText((uint8_t)row); }
 
 CalcMode_t UiTest_Mode(void) { return Calc_GetMode(); }

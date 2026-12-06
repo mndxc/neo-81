@@ -26,6 +26,9 @@ void UiTest_Repeat(void);
 /** The result line of the newest entry on the home screen ("" when the screen is clear). */
 const char *UiTest_LastResult(void);
 
+/** The text of home-screen line @p row (0 = top), as last drawn. */
+const char *UiTest_ScreenRow(int row);
+
 /** The mode the calculator is in (which screen or menu has the keys). */
 CalcMode_t UiTest_Mode(void);
 

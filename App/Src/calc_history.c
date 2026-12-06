@@ -82,7 +82,7 @@ void CalcHistory_ClearScreen(void)
 void CalcHistory_RecallUp(void)
 {
     if (s_history_recall_offset < (int8_t)s_history_count &&
-        s_history_recall_offset < (int8_t)HISTORY_LINE_COUNT)
+        s_history_recall_offset < (int8_t)HISTORY_RECALL_DEPTH)
         s_history_recall_offset++;
 }
 

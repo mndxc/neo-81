@@ -129,7 +129,7 @@ static void commit_history_entry(const char *expr_buf, const char *result_str,
  * output) are not entries: ENTER and ENTRY never replay them. */
 static const char *entry_at(uint8_t offset)
 {
-    if (offset == 0 || offset > CalcHistory_GetCount() || offset > HISTORY_LINE_COUNT) return NULL;
+    if (offset == 0 || offset > CalcHistory_GetCount() || offset > HISTORY_RECALL_DEPTH) return NULL;
     uint8_t     idx = (uint8_t)((CalcHistory_GetCount() - offset) % HISTORY_LINE_COUNT);
     const char *e   = CalcHistory_GetEntry(idx)->expression;
     return (e[0] != '\0') ? e : NULL;
@@ -180,6 +180,7 @@ static void history_enter_evaluate(void)
     commit_history_entry(ebuf, result_str, &result);
     ExprEditor_Clear();
     CalcHistory_ResetRecallOffset();
+    Ui_UpdateCalculatorDisplay();   /* the entry line is blank now, not the old expression */
 }
 
 void Calc_HandleHistoryKey(Token_t t)
