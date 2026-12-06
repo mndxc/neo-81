@@ -81,8 +81,21 @@ static const char *key_text(const LineEdit_t *le, Token_t t, const LineEditOptio
     const char *s = (t == TOKEN_X_T) ? opt->x_t : KeyText_Insert(t);
     if (s == NULL || opt->text == LE_TEXT_ANY) return s;
     if (s[0] >= '0' && s[0] <= '9' && s[1] == '\0') return s;
+    if (opt->text == LE_TEXT_NAME) {
+        bool letter = s[0] >= 'A' && s[0] <= 'Z' && s[1] == '\0';
+        return (letter || strcmp(s, ".") == 0 || t == TOKEN_THETA) ? s : NULL;
+    }
     if (s[0] == '.' && s[1] == '\0') return strchr(le->buf, '.') ? "" : s;   /* one '.' */
     return NULL;
+}
+
+/* True if typing at the cursor would add a character to a line already
+ * holding opt->max_chars (typing over one doesn't). */
+static bool line_full(const LineEdit_t *le, const LineEditOptions_t *opt, bool insert_mode)
+{
+    if (opt->max_chars == 0) return false;
+    if (!insert_mode && le->cursor < le->len) return false;
+    return ExprUtil_Utf8ByteToGlyph(le->buf, le->len) >= opt->max_chars;
 }
 
 LineEditResult_t LineEdit_HandleKey(LineEdit_t *le, Token_t t,
@@ -103,5 +116,6 @@ LineEditResult_t LineEdit_HandleKey(LineEdit_t *le, Token_t t,
     }
     const char *s = key_text(le, t, opt);
     if (s == NULL) return LE_IGNORED;
+    if (line_full(le, opt, *insert_mode)) return LE_NOCHANGE;
     return LineEdit_Type(le, s, *insert_mode) ? LE_EDITED : LE_NOCHANGE;
 }

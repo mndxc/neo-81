@@ -30,11 +30,13 @@ typedef struct {
 typedef enum {
     LE_TEXT_ANY,      /**< anything a key's text is (key_text.h) */
     LE_TEXT_NUMBER,   /**< digits and one '.' */
+    LE_TEXT_NAME,     /**< letters, digits, '.' and θ (a program's name, p. 8-4) */
 } LineEditText_t;
 
 typedef struct {
     LineEditText_t text;
     const char    *x_t;        /**< what X|T types ("X" or "T"); NULL: not handled */
+    uint8_t        max_chars;  /**< the most characters (not bytes) the line holds; 0: cap only */
 } LineEditOptions_t;
 
 /** What a key did. */

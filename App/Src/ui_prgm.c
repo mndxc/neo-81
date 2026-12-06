@@ -24,6 +24,7 @@
 #include "expr_editor.h"
 #include "calc_history.h"
 #include "expr_util.h"
+#include "line_edit.h"
 #include "ui_input.h"
 #include "prgm_exec.h"
 #include "calc_engine.h"
@@ -252,30 +253,14 @@ void PrgmUi_UpdateDisplay(void)
  * New-name screen cursor/display
  *===========================================================================*/
 
-/* Count UTF-8 glyphs in the first byte_len bytes of s. */
-static uint32_t prgm_name_glyph_count(const char *s, uint8_t byte_len)
-{
-    uint32_t count = 0;
-    uint8_t  i     = 0;
-    while (i < byte_len) {
-        uint8_t c = (uint8_t)s[i];
-        if (c < 0x80) i += 1;
-        else if (c < 0xE0) i += 2;
-        else if (c < 0xF0) i += 3;
-        else i += 4;
-        count++;
-    }
-    return count;
-}
-
 /* Must NOT acquire Platform_LvglLock() — called from LVGL timer; lock already held. */
 void PrgmUi_UpdateNameCursor(void)
 {
     if (prgm_new_cursor_box == NULL || prgm_new_title_lbl == NULL) return;
-    uint32_t glyph_idx = 6u + prgm_name_glyph_count(prgm_new_name, prgm_new_name_cursor);
+    uint32_t glyph_idx = 6u + ExprUtil_Utf8ByteToGlyph(prgm_new_name, prgm_new_name_cursor);
     Ui_RenderCursor(prgm_new_cursor_box, prgm_new_cursor_inner,
                     prgm_new_title_lbl, glyph_idx,
-                    Calc_GetCursorVisible(), Calc_GetMode(), false);
+                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
 /* Updates the new-program name-entry label and cursor.  Caller must hold Platform_LvglLock(). */
@@ -288,10 +273,10 @@ void PrgmUi_UpdateNameDisplay(void)
     char buf[4 + 2 + 1 + PRGM_NAME_BYTE_LEN + 1]; /* "Prgm" + id(≤2) + ":" + name + NUL */
     snprintf(buf, sizeof(buf), "Prgm%s:%s", id, prgm_new_name);
     lv_label_set_text(prgm_new_title_lbl, buf);
-    uint32_t glyph_idx = 6u + prgm_name_glyph_count(prgm_new_name, prgm_new_name_cursor);
+    uint32_t glyph_idx = 6u + ExprUtil_Utf8ByteToGlyph(prgm_new_name, prgm_new_name_cursor);
     Ui_RenderCursor(prgm_new_cursor_box, prgm_new_cursor_inner,
                     prgm_new_title_lbl, glyph_idx,
-                    Calc_GetCursorVisible(), Calc_GetMode(), false);
+                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
 /*===========================================================================
@@ -473,42 +458,6 @@ bool PrgmUi_HandleMenuKey(Token_t t)
     return MenuScreen_HandleToken(&s_prgm_ms, t);
 }
 
-/* Insert one glyph (1 or 2 UTF-8 bytes) at the name cursor, up to
- * PRGM_NAME_LEN glyphs. */
-static void name_insert(const char *glyph)
-{
-    size_t n = strlen(glyph);
-    if (prgm_name_glyph_count(prgm_new_name, prgm_new_name_len) >= PRGM_NAME_LEN) return;
-    memmove(prgm_new_name + prgm_new_name_cursor + n,
-            prgm_new_name + prgm_new_name_cursor,
-            prgm_new_name_len - prgm_new_name_cursor + 1u);
-    memcpy(prgm_new_name + prgm_new_name_cursor, glyph, n);
-    prgm_new_name_cursor += (uint8_t)n;
-    prgm_new_name_len += (uint8_t)n;
-    Platform_LvglLock();
-    PrgmUi_UpdateNameDisplay();
-    Platform_LvglUnlock();
-}
-
-/* Start of the glyph before the cursor (skips UTF-8 continuation bytes). */
-static uint8_t name_prev_glyph(void)
-{
-    uint8_t i = prgm_new_name_cursor;
-    if (i > 0) i--;
-    while (i > 0 && ((uint8_t)prgm_new_name[i] & 0xC0u) == 0x80u)
-        i--;
-    return i;
-}
-
-/* Byte after the glyph at the cursor. */
-static uint8_t name_next_glyph(void)
-{
-    uint8_t c = (uint8_t)prgm_new_name[prgm_new_name_cursor];
-    return (uint8_t)(prgm_new_name_cursor + (c < 0x80u ? 1 : c < 0xE0u ? 2
-                                                         : c < 0xF0u   ? 3
-                                                                       : 4));
-}
-
 /* ENTER or DOWN: keep the name (it is optional) and edit the body. */
 static void name_done(void)
 {
@@ -521,41 +470,23 @@ static void name_done(void)
 }
 
 /* Naming a new program (p. 8-4): letters and θ in alpha-lock, digits and
- * '.' after ALPHA turns it off; the name is up to 8 characters. */
+ * '.' after ALPHA turns it off; the name is up to 8 characters. Typing,
+ * DEL, INS and LEFT/RIGHT: the shared line editor. */
 bool PrgmUi_HandleNameKey(Token_t t)
 {
-    char glyph[2] = {0};
+    static const LineEditOptions_t opt = {.text = LE_TEXT_NAME, .max_chars = PRGM_NAME_LEN};
+    LineEdit_t                     le  = {prgm_new_name, sizeof(prgm_new_name), prgm_new_name_len, prgm_new_name_cursor};
+    LineEditResult_t               r   = (t == TOKEN_CLEAR) ? LE_IGNORED : Calc_EditKey(&le, t, &opt);
+    prgm_new_name_len                  = le.len;
+    prgm_new_name_cursor               = le.cursor;
+    if (r != LE_IGNORED || t == TOKEN_LEFT) {   /* LEFT at the start: nothing */
+        Platform_LvglLock();
+        if (r == LE_EDITED) PrgmUi_UpdateNameDisplay();
+        else PrgmUi_UpdateNameCursor();
+        Platform_LvglUnlock();
+        return true;
+    }
     switch (t) {
-    case TOKEN_A ... TOKEN_Z:
-        glyph[0] = (char)('A' + (t - TOKEN_A));
-        name_insert(glyph);
-        return true;
-    case TOKEN_0 ... TOKEN_9:
-        glyph[0] = (char)('0' + (t - TOKEN_0));
-        name_insert(glyph);
-        return true;
-    case TOKEN_DECIMAL: name_insert("."); return true;
-    case TOKEN_THETA: name_insert("\xCE\xB8"); return true;   /* θ, U+03B8 */
-    case TOKEN_DEL:
-        if (prgm_new_name_cursor > 0) {
-            uint8_t from = name_prev_glyph(), to = prgm_new_name_cursor;
-            memmove(prgm_new_name + from, prgm_new_name + to, prgm_new_name_len - to + 1u);
-            prgm_new_name_len -= (uint8_t)(to - from);
-            prgm_new_name_cursor = from;
-            Platform_LvglLock();
-            PrgmUi_UpdateNameDisplay();
-            Platform_LvglUnlock();
-        }
-        return true;
-    case TOKEN_LEFT:
-    case TOKEN_RIGHT:
-        if (t == TOKEN_LEFT ? prgm_new_name_cursor > 0 : prgm_new_name_cursor < prgm_new_name_len) {
-            prgm_new_name_cursor = (t == TOKEN_LEFT) ? name_prev_glyph() : name_next_glyph();
-            Platform_LvglLock();
-            PrgmUi_UpdateNameCursor();
-            Platform_LvglUnlock();
-        }
-        return true;
     case TOKEN_DOWN:
     case TOKEN_ENTER:
         name_done();

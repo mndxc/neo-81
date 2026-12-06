@@ -11,9 +11,10 @@ static char       buf[96];
 static LineEdit_t le;
 static bool       ins;
 
-static const LineEditOptions_t k_any    = {LE_TEXT_ANY, "X"};
-static const LineEditOptions_t k_number = {LE_TEXT_NUMBER, NULL};
-static const LineEditOptions_t k_param  = {LE_TEXT_ANY, "T"};
+static const LineEditOptions_t k_any    = {LE_TEXT_ANY, "X", 0};
+static const LineEditOptions_t k_number = {LE_TEXT_NUMBER, NULL, 0};
+static const LineEditOptions_t k_param  = {LE_TEXT_ANY, "T", 0};
+static const LineEditOptions_t k_name   = {LE_TEXT_NAME, NULL, 3};
 
 void setUp(void)
 {
@@ -204,6 +205,24 @@ static void test_a_number_takes_digits_and_one_point(void)
     check("1.5", 3);
 }
 
+/* A name: letters, digits, '.' and θ, at most max_chars characters
+ * (θ is two bytes but one character); typing over one doesn't add any. */
+static void test_a_name_takes_letters_digits_point_theta(void)
+{
+    key(TOKEN_A, &k_name);
+    key(TOKEN_THETA, &k_name);
+    TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_SIN, &k_name));
+    TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_X_T, &k_name));
+    key(TOKEN_DECIMAL, &k_name);
+    check("A\xCE\xB8.", 4);
+    TEST_ASSERT_EQUAL(LE_NOCHANGE, key(TOKEN_1, &k_name));
+    le.cursor = 0;
+    TEST_ASSERT_EQUAL(LE_EDITED, key(TOKEN_1, &k_name));
+    check("1\xCE\xB8.", 1);
+    ins = true;
+    TEST_ASSERT_EQUAL(LE_NOCHANGE, key(TOKEN_2, &k_name));
+}
+
 static void test_keys_that_type_nothing_are_ignored(void)
 {
     TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_ENTER, &k_any));
@@ -231,6 +250,7 @@ int main(void)
     RUN_TEST(test_matrices);
     RUN_TEST(test_toggle_sign_keeps_the_cursor_on_its_character);
     RUN_TEST(test_a_number_takes_digits_and_one_point);
+    RUN_TEST(test_a_name_takes_letters_digits_point_theta);
     RUN_TEST(test_keys_that_type_nothing_are_ignored);
     return UNITY_END();
 }

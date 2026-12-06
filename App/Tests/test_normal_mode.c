@@ -871,7 +871,7 @@ static void test_program_name_entry(void)
     open_name_entry();
     UiTest_Press("MATH MATRX 3");                  /* "ABθ" */
     UiTest_Press("LEFT DEL");                      /* cursor before θ; DEL takes B */
-    UiTest_Press("ALPHA 1 .");                     /* "A1.θ" */
+    UiTest_Press("INS ALPHA 1 .");                 /* inserted before θ: "A1.θ" */
     UiTest_Press("RIGHT ENTER");                   /* ENTER saves and opens the editor */
     TEST_ASSERT_EQUAL_INT(MODE_PRGM_EDITOR, UiTest_Mode());
     TEST_ASSERT_EQUAL_STRING("A1.\xCE\xB8", Prgm_GetName(0));

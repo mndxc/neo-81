@@ -154,20 +154,18 @@ static void test_typing(void)
     run("1 2 3", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123"});
 }
 
-/* Typing replaces the character at the cursor (p. 1-12). The program
- * name always inserts. */
+/* Typing replaces the character at the cursor (p. 1-12). */
 static void test_typing_over(void)
 {
     run("1 2 3 LEFT LEFT 9",
-        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "193", "1923"});
+        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "193", "193"});
 }
 
-/* INS inserts in front of the cursor (p. 1-13). Today INS leaves program
- * name entry (as any key it doesn't know does), so no name is kept. */
+/* INS inserts in front of the cursor (p. 1-13). */
 static void test_insert(void)
 {
     run("1 2 3 LEFT LEFT INS 4",
-        (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", ""});
+        (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", "1423"});
 }
 
 /* DEL today deletes the character before the cursor, like a backspace. */
