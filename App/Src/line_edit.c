@@ -38,6 +38,22 @@ void LineEdit_Clear(LineEdit_t *le)
     le->cursor = 0;
 }
 
+bool LineEdit_ToggleSign(LineEdit_t *le)
+{
+    if (le->buf[0] == '-') {
+        memmove(le->buf, le->buf + 1, le->len);   /* the NUL too */
+        le->len--;
+        if (le->cursor > 0) le->cursor--;
+        return true;
+    }
+    if (le->len + 1 >= le->cap) return false;
+    memmove(le->buf + 1, le->buf, le->len + 1u);
+    le->buf[0] = '-';
+    le->len++;
+    le->cursor++;
+    return true;
+}
+
 bool LineEdit_Left(LineEdit_t *le)
 {
     if (le->cursor == 0) return false;
@@ -83,12 +99,6 @@ LineEditResult_t LineEdit_HandleKey(LineEdit_t *le, Token_t t,
         if (le->len == 0) return LE_IGNORED;
         LineEdit_Clear(le);
         return LE_EDITED;
-    case TOKEN_MATRX:
-    case TOKEN_MTRX_A:
-    case TOKEN_MTRX_B:
-    case TOKEN_MTRX_C:
-        if (!opt->matrices) return LE_NOCHANGE;   /* refused */
-        break;
     default: break;
     }
     const char *s = key_text(le, t, opt);

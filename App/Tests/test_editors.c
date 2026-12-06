@@ -214,6 +214,14 @@ static void test_x_t(void)
     run("X|T", (const char *const[EDITORS]){"X", "X", "T", NULL, NULL, NULL, "X", NULL});
 }
 
+/* (-) in a number toggles its sign. RANGE then puts the cursor at the end;
+ * the matrix editor leaves it on the same digit. */
+static void test_negative_number(void)
+{
+    run("1 2 LEFT (-) 3", (const char *const[EDITORS]){NULL, NULL, NULL, "-123", NULL, "-13", NULL, NULL});
+    run("1 (-) (-)", (const char *const[EDITORS]){NULL, NULL, NULL, "1", NULL, "1", NULL, NULL});
+}
+
 /* Y=: LEFT from the start goes to the = sign, which ENTER turns on and off;
  * RIGHT comes back to the start of the function (p. 3-4). */
 static void test_yeq_equal_sign(void)
@@ -258,6 +266,7 @@ int main(void)
     RUN_TEST(test_clear);
     RUN_TEST(test_full_line);
     RUN_TEST(test_x_t);
+    RUN_TEST(test_negative_number);
     RUN_TEST(test_yeq_equal_sign);
     RUN_TEST(test_matrices_in_yeq);
     RUN_TEST(test_cursor_over_symbols);

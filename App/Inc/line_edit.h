@@ -35,7 +35,6 @@ typedef enum {
 typedef struct {
     LineEditText_t text;
     const char    *x_t;        /**< what X|T types ("X" or "T"); NULL: not handled */
-    bool           matrices;   /**< [A]-[C] may be typed; when false they are refused */
 } LineEditOptions_t;
 
 /** What a key did. */
@@ -62,6 +61,10 @@ bool LineEdit_Type(LineEdit_t *le, const char *s, bool insert_mode);
 /** Insert @p s at the cursor whatever the mode (menus, STO).
  *  False if it did not fit. */
 bool LineEdit_Insert(LineEdit_t *le, const char *s);
+
+/** (-) in a number: remove the leading '-', or put one in front. The cursor
+ *  stays on the same character. False if the line is full. */
+bool LineEdit_ToggleSign(LineEdit_t *le);
 
 /** Empty the line. */
 void LineEdit_Clear(LineEdit_t *le);

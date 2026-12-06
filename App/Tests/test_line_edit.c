@@ -11,9 +11,9 @@ static char       buf[96];
 static LineEdit_t le;
 static bool       ins;
 
-static const LineEditOptions_t k_any    = {LE_TEXT_ANY, "X", true};
-static const LineEditOptions_t k_number = {LE_TEXT_NUMBER, NULL, false};
-static const LineEditOptions_t k_no_mat = {LE_TEXT_ANY, "T", false};
+static const LineEditOptions_t k_any    = {LE_TEXT_ANY, "X"};
+static const LineEditOptions_t k_number = {LE_TEXT_NUMBER, NULL};
+static const LineEditOptions_t k_param  = {LE_TEXT_ANY, "T"};
 
 void setUp(void)
 {
@@ -134,7 +134,7 @@ static void test_keys_type_their_text(void)
 
 static void test_x_t_types_what_the_editor_says(void)
 {
-    key(TOKEN_X_T, &k_no_mat);
+    key(TOKEN_X_T, &k_param);
     check("T", 1);
     TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_X_T, &k_number));
 }
@@ -171,14 +171,26 @@ static void test_del_at_the_start_changes_nothing(void)
     check("12", 0);
 }
 
-static void test_matrices_are_refused_where_not_allowed(void)
+static void test_matrices(void)
 {
-    TEST_ASSERT_EQUAL(LE_NOCHANGE, key(TOKEN_MTRX_A, &k_no_mat));
-    TEST_ASSERT_EQUAL(LE_NOCHANGE, key(TOKEN_MATRX, &k_no_mat));
-    check("", 0);
     TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_MATRX, &k_any));   /* the screen opens the menu */
     TEST_ASSERT_EQUAL(LE_EDITED, key(TOKEN_MTRX_A, &k_any));
     check("[A]", 3);
+    TEST_ASSERT_EQUAL(LE_IGNORED, key(TOKEN_MTRX_B, &k_number));
+    check("[A]", 3);
+}
+
+static void test_toggle_sign_keeps_the_cursor_on_its_character(void)
+{
+    set("12", 1);
+    TEST_ASSERT_TRUE(LineEdit_ToggleSign(&le));
+    check("-12", 2);
+    TEST_ASSERT_TRUE(LineEdit_ToggleSign(&le));
+    check("12", 1);
+    char small[3] = "12";
+    LineEdit_Attach(&le, small, sizeof(small));
+    TEST_ASSERT_FALSE(LineEdit_ToggleSign(&le));
+    TEST_ASSERT_EQUAL_STRING("12", small);
 }
 
 static void test_a_number_takes_digits_and_one_point(void)
@@ -216,7 +228,8 @@ int main(void)
     RUN_TEST(test_left_at_the_start_is_for_the_screen);
     RUN_TEST(test_clear_on_an_empty_line_is_for_the_screen);
     RUN_TEST(test_del_at_the_start_changes_nothing);
-    RUN_TEST(test_matrices_are_refused_where_not_allowed);
+    RUN_TEST(test_matrices);
+    RUN_TEST(test_toggle_sign_keeps_the_cursor_on_its_character);
     RUN_TEST(test_a_number_takes_digits_and_one_point);
     RUN_TEST(test_keys_that_type_nothing_are_ignored);
     return UNITY_END();

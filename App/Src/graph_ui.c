@@ -529,7 +529,7 @@ static LineEdit_t eq_line(char *eq, uint8_t cursor)
 
 LineEditResult_t Yeq_EditLine(char *eq, uint8_t *cursor, bool *on_equal, Token_t t, const char *x_t)
 {
-    const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = x_t, .matrices = true};
+    const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = x_t};
     if (*on_equal) {
         if (t == TOKEN_RIGHT) {
             *on_equal = false;

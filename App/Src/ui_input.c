@@ -144,9 +144,8 @@ void Input_HandleKey(Token_t t)
     /* Typing, DEL and INS: the shared line editor. X|T types T in
      * parametric mode (p. 1-21). */
     const LineEditOptions_t opt = {
-        .text     = LE_TEXT_ANY,
-        .x_t      = Graph_GetState()->param_mode ? "T" : "X",
-        .matrices = true,
+        .text = LE_TEXT_ANY,
+        .x_t  = Graph_GetState()->param_mode ? "T" : "X",
     };
     if (needs_left_operand(t)) ExprEditor_PrependAns();
     if (ExprEditor_HandleKey(t, &opt) != LE_IGNORED) Ui_UpdateCalculatorDisplay();

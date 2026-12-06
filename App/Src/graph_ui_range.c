@@ -3,10 +3,9 @@
  * @brief   RANGE field editor and ZOOM FACTORS editor screens.
  *
  * Part of the calculator UI super-module.
- * Zero behavioral changes — purely a file organisation refactor.
  *
- * Both editors share the generic FieldEditor_t / field_editor_handle()
- * infrastructure defined here.
+ * Both editors share FieldEditor_t / field_editor_handle(), which types
+ * through the shared line editor (line_edit.h).
  *
  * All LVGL calls must be made under Platform_LvglLock()/Platform_LvglUnlock() except from
  * cursor_timer_cb (which runs inside lv_task_handler — mutex already held).
@@ -17,6 +16,7 @@
 #include "calculator_core.h"
 #include "calc_engine.h"
 #include "graph.h"
+#include "line_edit.h"
 #include "ui_graph_zoom.h"  /* Zoom_Reset(), Zoom_ShowScreen(), Zoom_UpdateDisplay() */
 #include "ui_palette.h"
 #include "lvgl.h"
@@ -473,52 +473,15 @@ void ZoomFactors_Set(double x_fact, double y_fact)
  * Used by Range_HandleKey and ZoomFactors_HandleKey.
  *---------------------------------------------------------------------------*/
 
-/* Handle character-editing tokens common to all numeric field editors:
- * TOKEN_0-9, TOKEN_DECIMAL, TOKEN_DEL, TOKEN_LEFT, TOKEN_RIGHT, TOKEN_INS.
- * Acquires Platform_LvglLock() internally when state changes.
- * Returns true if the token was consumed, false for any other token. */
+/* Keys common to both field editors: UP, DOWN and ENTER keep the value and
+ * move to another field; typing a number, DEL, INS, CLEAR and LEFT/RIGHT go
+ * to the shared line editor. Acquires Platform_LvglLock() when the screen
+ * changes. False for any other key, and for CLEAR on an empty field (the
+ * screen leaves). */
 static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
 {
-    char    *buf           = fe->buf;
-    uint8_t *len           = fe->len;
-    uint8_t *cursor        = fe->cursor;
-    bool     display_dirty = true;
-    char     ch            = 0;
-
-    switch (t) {
-    case TOKEN_0 ... TOKEN_9: ch = (char)('0' + (t - TOKEN_0)); break;
-    case TOKEN_DECIMAL:
-        if (strchr(buf, '.') == NULL) ch = '.';
-        break;
-    case TOKEN_DEL:
-        if (*cursor == 0) return true;
-        memmove(&buf[*cursor - 1], &buf[*cursor], *len - *cursor + 1u);
-        (*len)--;
-        (*cursor)--;
-        break;
-    case TOKEN_LEFT:
-        if (*cursor == 0) return true;
-        (*cursor)--;
-        display_dirty = false;
-        break;
-    case TOKEN_RIGHT:
-        if (*cursor >= *len) return true;
-        (*cursor)++;
-        display_dirty = false;
-        break;
-    case TOKEN_INS:
-        Calc_SetInsertMode(!Calc_GetInsertMode());
-        display_dirty = false;
-        break;
-    case TOKEN_CLEAR:                   /* empties the field; on an empty field the screen decides */
-        if (*len == 0) return false;
-        *len    = 0;
-        *cursor = 0;
-        buf[0]  = '\0';
-        break;
-    case TOKEN_UP:
-    case TOKEN_DOWN:
-    case TOKEN_ENTER:                   /* keep the value, move to the next field */
+    static const LineEditOptions_t opt = {.text = LE_TEXT_NUMBER};
+    if (t == TOKEN_UP || t == TOKEN_DOWN || t == TOKEN_ENTER) {
         fe->commit();
         if (t == TOKEN_UP ? *fe->field > 0 : *fe->field < fe->last_field())
             *fe->field = (uint8_t)(*fe->field + (t == TOKEN_UP ? -1 : 1));
@@ -529,24 +492,14 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
         fe->cursor_fn();
         Platform_LvglUnlock();
         return true;
-    default:
-        return false;
     }
-
-    if (ch != 0) {                      /* overwrite, or insert in INS mode / at the end */
-        if (!Calc_GetInsertMode() && *cursor < *len) {
-            buf[(*cursor)++] = ch;
-        } else if (*len < fe->cap - 1) {
-            memmove(&buf[*cursor + 1], &buf[*cursor], *len - *cursor + 1u);
-            buf[(*cursor)++] = ch;
-            (*len)++;
-        }
-    } else if (t == TOKEN_DECIMAL) {
-        return true;                    /* a second '.' is ignored */
-    }
-
+    LineEdit_t       le = {fe->buf, fe->cap, *fe->len, *fe->cursor};
+    LineEditResult_t r  = Calc_EditKey(&le, t, &opt);
+    *fe->len            = le.len;
+    *fe->cursor         = le.cursor;
+    if (r == LE_IGNORED) return t == TOKEN_LEFT;   /* LEFT at the start: nothing */
     Platform_LvglLock();
-    if (display_dirty) fe->update();
+    if (r == LE_EDITED) fe->update();
     fe->cursor_fn();
     Platform_LvglUnlock();
     return true;
@@ -577,21 +530,17 @@ bool Range_HandleKey(Token_t t)
     if (field_editor_handle(t, &k_range_editor)) return true;
 
     switch (t) {
-    case TOKEN_NEG:                     /* (-) toggles the sign */
-        if (s_range.len > 0 && s_range.buf[0] == '-') {
-            memmove(s_range.buf, s_range.buf + 1, s_range.len);
-            s_range.len--;
-        } else if (s_range.len < sizeof(s_range.buf) - 1) {
-            memmove(s_range.buf + 1, s_range.buf, s_range.len + 1u);
-            s_range.buf[0] = '-';
-            s_range.len++;
-        }
-        s_range.cursor = s_range.len;
+    case TOKEN_NEG: {                   /* (-) toggles the sign; the cursor goes to the end */
+        LineEdit_t le = {s_range.buf, sizeof(s_range.buf), s_range.len, s_range.cursor};
+        LineEdit_ToggleSign(&le);
+        s_range.len    = le.len;
+        s_range.cursor = le.len;
         Platform_LvglLock();
         Range_UpdateDisplay();
         Range_UpdateCursor();
         Platform_LvglUnlock();
         return true;
+    }
 
     case TOKEN_GRAPH:   /* Xmin >= Xmax is ERROR 11, as from any key that graphs */
         range_commit_field();
