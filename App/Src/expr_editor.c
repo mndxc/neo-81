@@ -13,7 +13,7 @@
 #include "expr_util.h"
 #include "expr_editor.h"
 #include "line_edit.h"
-#include "calculator_core.h"   /* Calc_GetInsertMode */
+#include "calculator_core.h"   /* Calc_EditKey */
 #include <string.h>
 
 /*---------------------------------------------------------------------------
@@ -80,10 +80,7 @@ void ExprEditor_CursorHide(void)
 
 LineEditResult_t ExprEditor_HandleKey(Token_t t, const LineEditOptions_t *opt)
 {
-    bool             ins = Calc_GetInsertMode();
-    LineEditResult_t r   = LineEdit_HandleKey(&expr, t, opt, &ins);
-    if (ins != Calc_GetInsertMode()) Calc_SetInsertMode(ins);
-    return r;
+    return Calc_EditKey(&expr, t, opt);
 }
 
 void ExprEditor_Insert(const char *s)

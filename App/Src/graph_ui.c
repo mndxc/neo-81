@@ -9,7 +9,6 @@
 #include "graph_ui.h"
 #include "graph_ui_cursor.h"
 #include "graph_ui_range.h"
-#include "key_text.h"
 #include "ui_param_yeq.h"
 #include "ui_graph_zoom.h"
 #include "ui_draw.h"
@@ -80,10 +79,8 @@ static YeqEditorState_t s_yeq = {0};
  * Forward declarations for static helpers
  *---------------------------------------------------------------------------*/
 
-static bool yeq_cursor_move(Token_t t);
-static bool yeq_row_switch(Token_t t);
-static void yeq_del_at_cursor(void);
-static void yeq_edited(void);
+static void       yeq_edited(void);
+static LineEdit_t yeq_line(void);
 
 /*---------------------------------------------------------------------------
  * Screen show/hide/visibility — caller must hold Platform_LvglLock()
@@ -333,15 +330,9 @@ void Yeq_SyncLabels(void)
 void Yeq_Insert(const char *ins)
 {
     Calc_SetMode(MODE_GRAPH_YEQ);
-    char  *eq      = Graph_GetEquationBuf(s_yeq.selected);
-    size_t ins_len = strlen(ins);
-    size_t eq_len  = strlen(eq);
-    if (eq_len + ins_len < 63) {
-        memmove(&eq[s_yeq.cursor_pos + ins_len], &eq[s_yeq.cursor_pos],
-                eq_len - s_yeq.cursor_pos + 1);
-        memcpy(&eq[s_yeq.cursor_pos], ins, ins_len);
-        s_yeq.cursor_pos += (uint8_t)ins_len;
-    }
+    LineEdit_t le = yeq_line();
+    LineEdit_Insert(&le, ins);
+    s_yeq.cursor_pos = le.cursor;
     Platform_LvglLock();
     lv_obj_clear_flag(ui_graph_yeq_screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
@@ -476,62 +467,6 @@ void Ui_NavTo(CalcMode_t target)
  * Per-mode token handlers
  *---------------------------------------------------------------------------*/
 
-/**
- * @brief Handles cursor navigation tokens within the Y= editor.
- *
- * Covers: LEFT, RIGHT, UP, DOWN, DEL, CLEAR, ENTER, INS, and graph
- * navigation keys (RANGE, ZOOM, TRACE, GRAPH, Y_EQUALS).
- *
- * @return true if the token was consumed, false otherwise.
- */
-/* Cursor movement within the current equation: LEFT, RIGHT, INS. */
-static bool yeq_cursor_move(Token_t t)
-{
-    char   *eq     = Graph_GetEquationBuf(s_yeq.selected);
-    uint8_t eq_len = (uint8_t)strlen(eq);
-    switch (t) {
-    case TOKEN_LEFT:
-        if (s_yeq.on_equal) return true;
-        if (s_yeq.cursor_pos > 0) {
-            if (ExprUtil_MatrixTokenSizeBefore(eq, s_yeq.cursor_pos) == 3) {
-                s_yeq.cursor_pos -= 3;
-            } else {
-                do {
-                    s_yeq.cursor_pos--;
-                } while (s_yeq.cursor_pos > 0 &&
-                         ((uint8_t)eq[s_yeq.cursor_pos] & 0xC0) == 0x80);
-            }
-        } else {
-            s_yeq.on_equal = true;
-        }
-        break;
-    case TOKEN_RIGHT:
-        if (s_yeq.on_equal) {
-            s_yeq.on_equal   = false;
-            s_yeq.cursor_pos = 0;
-        } else if (s_yeq.cursor_pos < eq_len) {
-            uint8_t mat = ExprUtil_MatrixTokenSizeAt(eq, s_yeq.cursor_pos, eq_len);
-            if (mat) {
-                s_yeq.cursor_pos += mat;
-            } else {
-                uint8_t step = ExprUtil_Utf8CharSize(&eq[s_yeq.cursor_pos]);
-                s_yeq.cursor_pos += step ? step : 1;
-            }
-            if (s_yeq.cursor_pos > eq_len) s_yeq.cursor_pos = eq_len;
-        }
-        break;
-    case TOKEN_INS:
-        Calc_SetInsertMode(!Calc_GetInsertMode());
-        break;
-    default:
-        return false;
-    }
-    Platform_LvglLock();
-    Yeq_UpdateCursor();
-    Platform_LvglUnlock();
-    return true;
-}
-
 /* Row switching between Y1–Y4 equations: UP, DOWN, ENTER. */
 static bool yeq_row_switch(Token_t t)
 {
@@ -582,30 +517,19 @@ static void yeq_edited(void)
     Platform_LvglUnlock();
 }
 
-/* Delete the character immediately before the cursor in the current equation. */
-static void yeq_del_at_cursor(void)
+/* The function being edited, as a line for the shared editor. Y= keeps one
+ * byte spare, as it always has. */
+static LineEdit_t yeq_line(void)
 {
-    char   *eq     = Graph_GetEquationBuf(s_yeq.selected);
-    uint8_t eq_len = (uint8_t)strlen(eq);
-    if (s_yeq.cursor_pos == 0) return;
-    uint8_t prev;
-    uint8_t mat = ExprUtil_MatrixTokenSizeBefore(eq, s_yeq.cursor_pos);
-    if (mat) {
-        prev = s_yeq.cursor_pos - mat;
-    } else {
-        prev = s_yeq.cursor_pos;
-        do {
-            prev--;
-        } while (prev > 0 && ((uint8_t)eq[prev] & 0xC0) == 0x80);
-    }
-    memmove(&eq[prev], &eq[s_yeq.cursor_pos], eq_len - s_yeq.cursor_pos + 1);
-    s_yeq.cursor_pos = prev;
-    yeq_edited();
+    LineEdit_t le;
+    LineEdit_Attach(&le, Graph_GetEquationBuf(s_yeq.selected), GRAPH_EQUATION_BUF_LEN - 1);
+    if (s_yeq.cursor_pos < le.len) le.cursor = s_yeq.cursor_pos;
+    return le;
 }
 
-static bool handle_yeq_navigation(Token_t t)
+/* Keys that leave Y= for another graph screen or the Home screen. */
+static bool yeq_leave(Token_t t)
 {
-    char *eq = Graph_GetEquationBuf(s_yeq.selected);
     switch (t) {
     case TOKEN_GRAPH: Ui_NavTo(MODE_GRAPH_FREE_CURSOR); return true;
     case TOKEN_RANGE: Ui_NavTo(MODE_GRAPH_RANGE); return true;
@@ -620,55 +544,38 @@ static bool handle_yeq_navigation(Token_t t)
         Ui_HideAllScreens();
         Platform_LvglUnlock();
         return true;
-    case TOKEN_CLEAR:
-        eq[0]            = '\0';
-        s_yeq.cursor_pos = 0;
-        yeq_edited();
-        return true;
-    case TOKEN_DEL: yeq_del_at_cursor(); return true;
-    default:
-        return yeq_cursor_move(t) || yeq_row_switch(t);
+    default: return false;
     }
 }
 
-/**
- * @brief Handles character and token insertion tokens within the Y= editor.
- *
- * Covers: digit keys, operator keys, function keys (sin/cos/etc.), letter
- * keys (ALPHA layer), and other tokens that append text to the equation.
- *
- * @return true if the token was consumed, false otherwise.
- */
-static bool handle_yeq_insertion(Token_t t)
+/* Editing keys, through the shared line editor. On the = sign only RIGHT
+ * (back to the function's start), INS and CLEAR do anything; LEFT from the
+ * start goes onto it (p. 3-4). Matrices are refused: a function is of X. */
+static void yeq_edit(Token_t t)
 {
-    char   *eq     = Graph_GetEquationBuf(s_yeq.selected);
-    uint8_t eq_len = (uint8_t)strlen(eq);
-    if (t == TOKEN_MATRX || t == TOKEN_MTRX_A || t == TOKEN_MTRX_B || t == TOKEN_MTRX_C)
-        return true;   /* matrices are not allowed in Y= */
-    const char *append = (t == TOKEN_X_T) ? "X" : KeyText_Insert(t);
-    if (append == NULL) return false;
-
-    if (append != NULL && !s_yeq.on_equal) {
-        size_t  slen      = strlen(append);
-        uint8_t eq_len_u8 = (uint8_t)eq_len;
-        if (slen == 1) {
-            ExprUtil_InsertChar(eq, &eq_len_u8, &s_yeq.cursor_pos, 63, Calc_GetInsertMode(), append[0]);
-        } else if (eq_len_u8 + (uint8_t)slen < 63) {
-            ExprUtil_InsertStr(eq, &eq_len_u8, &s_yeq.cursor_pos, 63, append);
-        } else {
-            return true;
+    static const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = "X", .matrices = false};
+    if (s_yeq.on_equal && t == TOKEN_RIGHT) {
+        s_yeq.on_equal   = false;
+        s_yeq.cursor_pos = 0;
+    } else if (!s_yeq.on_equal || t == TOKEN_INS || t == TOKEN_CLEAR) {
+        LineEdit_t       le = yeq_line();
+        LineEditResult_t r  = Calc_EditKey(&le, t, &opt);
+        s_yeq.cursor_pos    = le.cursor;
+        if (r == LE_EDITED) {
+            yeq_edited();
+        } else if (r == LE_IGNORED && t == TOKEN_LEFT) {
+            s_yeq.on_equal = true;
         }
-        yeq_edited();
     }
-    return true;
+    Platform_LvglLock();
+    Ui_UpdateStatusBar();
+    Yeq_UpdateCursor();
+    Platform_LvglUnlock();
 }
 
 bool Yeq_HandleKey(Token_t t)
 {
-    if (s_yeq.cursor_pos > (uint8_t)strlen(Graph_GetState()->equations[s_yeq.selected]))
-        s_yeq.cursor_pos = (uint8_t)strlen(Graph_GetState()->equations[s_yeq.selected]);
-
-    if (handle_yeq_navigation(t)) {
+    if (yeq_leave(t) || yeq_row_switch(t)) {
         Platform_LvglLock();
         Ui_UpdateStatusBar();
         Platform_LvglUnlock();
@@ -693,18 +600,7 @@ bool Yeq_HandleKey(Token_t t)
         return true;
     }
 
-    if (handle_yeq_insertion(t)) {
-        Platform_LvglLock();
-        Ui_UpdateStatusBar();
-        Yeq_UpdateCursor();
-        Platform_LvglUnlock();
-        return true;
-    }
-
-    Platform_LvglLock();
-    Ui_UpdateStatusBar();
-    Yeq_UpdateCursor();
-    Platform_LvglUnlock();
+    yeq_edit(t);
     return true;
 }
 

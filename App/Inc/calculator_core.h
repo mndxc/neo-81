@@ -15,6 +15,7 @@
 #include <stdint.h>
 #include "app_common.h"  /* CalcMode_t */
 #include "calc_engine.h" /* CalcResult_t — needed for UiDisplay_FormatResult */
+#include "line_edit.h"   /* LineEdit_t */
 
 /* ANS, the angle mode and the other MODE settings live in the calculator's
  * CalcContext_t: see calc_state.h. */
@@ -69,6 +70,10 @@ bool Calc_GetInsertMode(void);
 void Calc_SetInsertMode(bool v);
 bool Calc_GetCursorVisible(void);
 void Calc_SetCursorVisible(bool v);
+
+/** One key in any editor's line (line_edit.h), with the calculator's one
+ *  insert mode: INS in one editor holds in all of them. */
+LineEditResult_t Calc_EditKey(LineEdit_t *le, Token_t t, const LineEditOptions_t *opt);
 
 /*
  * Format a CalcResult_t into a display string and update ANS as a side-effect.

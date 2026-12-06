@@ -89,6 +89,11 @@ void        Calc_ResetInputState(void) { ExprEditor_Reset(); }
 
 bool Calc_GetInsertMode(void) { return insert_mode; }
 void Calc_SetInsertMode(bool v) { insert_mode = v; }
+
+LineEditResult_t Calc_EditKey(LineEdit_t *le, Token_t t, const LineEditOptions_t *opt)
+{
+    return LineEdit_HandleKey(le, t, opt, &insert_mode);
+}
 bool Calc_GetCursorVisible(void) { return ExprEditor_GetCursorVisible(); }
 void Calc_SetCursorVisible(bool v) { ExprEditor_SetCursorVisible(v); }
 
