@@ -155,11 +155,11 @@ static void test_typing(void)
 }
 
 /* Typing replaces the character at the cursor (p. 1-12). The program
- * editor and the program name always insert. */
+ * name always inserts. */
 static void test_typing_over(void)
 {
     run("1 2 3 LEFT LEFT 9",
-        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "1923", "1923"});
+        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "193", "1923"});
 }
 
 /* INS inserts in front of the cursor (p. 1-13). Today INS leaves program
@@ -252,6 +252,12 @@ static void test_cursor_over_symbols(void)
     open_yeq();
     UiTest_Press("2nd x^2 X|T LEFT LEFT 5");     /* √X -> 5X */
     TEST_ASSERT_EQUAL_STRING("5X", read_yeq());
+    open_prgm();
+    UiTest_Press("2nd x^2 X|T LEFT LEFT 5");     /* √X -> 5X */
+    TEST_ASSERT_EQUAL_STRING("5X", read_prgm());
+    open_prgm();
+    UiTest_Press("2nd x^2 1 LEFT DEL");          /* the whole √ goes */
+    TEST_ASSERT_EQUAL_STRING("1", read_prgm());
 }
 
 int main(void)

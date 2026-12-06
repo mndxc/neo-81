@@ -16,7 +16,8 @@
  */
 #include "prgm_editor.h"
 #include "prgm_exec.h"
-#include "key_text.h"
+#include "line_edit.h"
+#include "expr_util.h"   /* ExprUtil_Utf8ByteToGlyph */
 #include "ui_shared.h"
 #include "ui_palette.h"
 #include "calculator_core.h"
@@ -130,26 +131,48 @@ static void update_display_locked(void)
     else
         lv_obj_add_flag(s_scroll_down, LV_OBJ_FLAG_HIDDEN);
 
-    /* Inline cursor update (s_cursor_box != NULL guaranteed after init) */
-    int vis = (int)s_edit_line - (int)s_edit_scroll;
-    if (vis < 0 || vis >= PRGM_EDITOR_VISIBLE) {
-        lv_obj_add_flag(s_cursor_box, LV_OBJ_FLAG_HIDDEN);
-        return;
-    }
-    lv_obj_t *lbl = s_line_labels[vis];
-    /* +1 for the ":" prefix rendered in the label */
-    Ui_RenderCursor(s_cursor_box, s_cursor_inner, lbl,
-                    (uint32_t)(s_edit_col + 1),
-                    Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
+    PrgmEditor_CursorUpdate();
 }
 
-/* Text a key inserts into a program line. STO and X,T differ from the
- * home screen: the executor parses "->" as store, and X is the variable. */
-static const char *prgm_token_to_str(Token_t t)
+/* The line being edited, as a view for the shared line editor. */
+static LineEdit_t edit_line(void)
 {
-    if (t == TOKEN_STO) return "->";
-    if (t == TOKEN_X_T) return "X";
-    return KeyText_Insert(t);
+    LineEdit_t le;
+    LineEdit_Attach(&le, s_edit_lines[s_edit_line], PRGM_MAX_LINE_LEN);
+    if (s_edit_col < le.len) le.cursor = s_edit_col;
+    return le;
+}
+
+/* After the line's text changed: save the program, redraw. */
+static void line_changed(void)
+{
+    flatten_to_store_internal();
+    Platform_LvglLock();
+    update_display_locked();
+    Platform_LvglUnlock();
+}
+
+/* Typing, DEL, INS, CLEAR and LEFT/RIGHT: the shared line editor. X|T
+ * types X; STO types the store arrow "->", which the executor reads; a Lbl
+ * or Goto takes a one-character name. False for keys it leaves to the
+ * editor: LEFT at the start, CLEAR on an empty line, keys that type nothing. */
+static bool editor_edit(Token_t t)
+{
+    static const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = "X"};
+    if (prgm_label_full() && ((t >= TOKEN_0 && t <= TOKEN_9) || (t >= TOKEN_A && t <= TOKEN_Z)))
+        return true;
+    LineEdit_t       le = edit_line();
+    LineEditResult_t r  = (t == TOKEN_STO) ? (LineEdit_Insert(&le, "->") ? LE_EDITED : LE_NOCHANGE)
+                                           : Calc_EditKey(&le, t, &opt);
+    s_edit_col          = le.cursor;
+    if (r == LE_EDITED) {
+        line_changed();
+    } else if (r != LE_IGNORED) {
+        Platform_LvglLock();
+        PrgmEditor_CursorUpdate();
+        Platform_LvglUnlock();
+    }
+    return r != LE_IGNORED;
 }
 
 /*===========================================================================
@@ -195,113 +218,35 @@ static void editor_handle_nav(Token_t t)
         update_display_locked();
         Platform_LvglUnlock();
         break;
-    case TOKEN_LEFT:
-        if (s_edit_col > 0) {
-            s_edit_col--;
-            Platform_LvglLock();
-            PrgmEditor_CursorUpdate();
-            Platform_LvglUnlock();
-        }
-        break;
-    case TOKEN_RIGHT: {
-        uint8_t len = (uint8_t)strlen(s_edit_lines[s_edit_line]);
-        if (s_edit_col < len) {
-            s_edit_col++;
-            Platform_LvglLock();
-            PrgmEditor_CursorUpdate();
-            Platform_LvglUnlock();
-        }
-        break;
-    }
     default: break;
     }
 }
 
-static void editor_handle_del_clear(Token_t t)
+/* DEL on an empty line removes the line (when it isn't the only one). */
+static bool editor_delete_line(void)
 {
-    char *line = s_edit_lines[s_edit_line];
-    switch (t) {
-    case TOKEN_DEL: {
-        uint8_t len = (uint8_t)strlen(line);
-        if (s_edit_col > 0) {
-            memmove(line + s_edit_col - 1,
-                    line + s_edit_col,
-                    len - s_edit_col + 1);
-            s_edit_col--;
-            flatten_to_store_internal();
-            Platform_LvglLock();
-            update_display_locked();
-            Platform_LvglUnlock();
-        } else if (len == 0 && s_edit_num_lines > 1) {
-            for (int i = (int)s_edit_line; i < (int)s_edit_num_lines - 1; i++)
-                memcpy(s_edit_lines[i], s_edit_lines[i + 1], PRGM_MAX_LINE_LEN);
-            s_edit_num_lines--;
-            if (s_edit_line > 0) s_edit_line--;
-            s_edit_col = (uint8_t)strlen(s_edit_lines[s_edit_line]);
-            scroll_to_line();
-            flatten_to_store_internal();
-            Platform_LvglLock();
-            update_display_locked();
-            Platform_LvglUnlock();
-        }
-        break;
-    }
-    case TOKEN_CLEAR:
-        if (strlen(line) > 0) {
-            line[0]    = '\0';
-            s_edit_col = 0;
-            flatten_to_store_internal();
-            Platform_LvglLock();
-            update_display_locked();
-            Platform_LvglUnlock();
-        } else if (s_edit_num_lines == 1) {
-            Calc_SetMode(MODE_PRGM_MENU);
-            Platform_LvglLock();
-            lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
-            Platform_LvglUnlock();
-            if (s_return_to_menu_cb) s_return_to_menu_cb();
-        }
-        break;
-    default: break;
-    }
+    if (s_edit_lines[s_edit_line][0] != '\0' || s_edit_num_lines <= 1) return false;
+    for (int i = (int)s_edit_line; i < (int)s_edit_num_lines - 1; i++)
+        memcpy(s_edit_lines[i], s_edit_lines[i + 1], PRGM_MAX_LINE_LEN);
+    s_edit_num_lines--;
+    if (s_edit_line > 0) s_edit_line--;
+    s_edit_col = (uint8_t)strlen(s_edit_lines[s_edit_line]);
+    scroll_to_line();
+    line_changed();
+    return true;
 }
 
-static void editor_handle_insert(Token_t t)
+/* CLEAR on an empty line: back to the PRGM menu when it is the only line. */
+static void editor_clear_empty_line(void)
 {
-    switch (t) {
-    case TOKEN_0 ... TOKEN_9: {
-        if (prgm_label_full()) return;
-        char c[2] = {(char)('0' + (t - TOKEN_0)), '\0'};
-        PrgmEditor_InsertStr(c);
-        flatten_to_store_internal();
-        Platform_LvglLock();
-        update_display_locked();
-        Platform_LvglUnlock();
-        break;
-    }
-    case TOKEN_A ... TOKEN_Z: {
-        if (prgm_label_full()) return;
-        char c[2] = {(char)('A' + (t - TOKEN_A)), '\0'};
-        PrgmEditor_InsertStr(c);
-        flatten_to_store_internal();
-        Platform_LvglLock();
-        update_display_locked();
-        Platform_LvglUnlock();
-        break;
-    }
-    default: {
-        const char *s = prgm_token_to_str(t);
-        if (s) {
-            PrgmEditor_InsertStr(s);
-            flatten_to_store_internal();
-            Platform_LvglLock();
-            update_display_locked();
-            Platform_LvglUnlock();
-        }
-        break;
-    }
-    }
+    if (s_edit_num_lines != 1) return;
+    Calc_SetMode(MODE_PRGM_MENU);
+    Platform_LvglLock();
+    lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
+    Platform_LvglUnlock();
+    if (s_return_to_menu_cb) s_return_to_menu_cb();
 }
+
 
 /*===========================================================================
  * Public API
@@ -379,23 +324,16 @@ void PrgmEditor_Open(uint8_t slot, bool from_new)
 
 bool PrgmEditor_HandleToken(Token_t t)
 {
+    if (t == TOKEN_DEL && editor_delete_line()) return true;
+    if (editor_edit(t)) return true;
     switch (t) {
     case TOKEN_UP:
     case TOKEN_DOWN:
     case TOKEN_ENTER:
-    case TOKEN_LEFT:
-    case TOKEN_RIGHT:
         editor_handle_nav(t);
         return true;
-    case TOKEN_DEL:
     case TOKEN_CLEAR:
-        editor_handle_del_clear(t);
-        return true;
-    case TOKEN_INS:
-        Calc_SetInsertMode(!Calc_GetInsertMode());
-        Platform_LvglLock();
-        PrgmEditor_CursorUpdate();
-        Platform_LvglUnlock();
+        editor_clear_empty_line();
         return true;
     case TOKEN_TEST:
         Ui_MenuOpen(TOKEN_TEST, MODE_PRGM_EDITOR);
@@ -433,7 +371,6 @@ bool PrgmEditor_HandleToken(Token_t t)
         Ui_MenuOpen(TOKEN_DRAW, MODE_PRGM_EDITOR);
         return true;
     default:
-        editor_handle_insert(t);
         return true;
     }
 }
@@ -441,15 +378,9 @@ bool PrgmEditor_HandleToken(Token_t t)
 void PrgmEditor_InsertStr(const char *s)
 {
     if (!s || !*s) return;
-    char   *line = s_edit_lines[s_edit_line];
-    uint8_t len  = (uint8_t)strlen(line);
-    uint8_t slen = (uint8_t)strlen(s);
-    if ((int)len + (int)slen >= PRGM_MAX_LINE_LEN) return;
-    memmove(line + s_edit_col + slen,
-            line + s_edit_col,
-            len - s_edit_col + 1);
-    memcpy(line + s_edit_col, s, slen);
-    s_edit_col = (uint8_t)(s_edit_col + slen);
+    LineEdit_t le = edit_line();
+    LineEdit_Insert(&le, s);
+    s_edit_col = le.cursor;
 }
 
 void PrgmEditor_FlattenToStore(void)
@@ -472,9 +403,9 @@ void PrgmEditor_CursorUpdate(void)
         lv_obj_add_flag(s_cursor_box, LV_OBJ_FLAG_HIDDEN);
         return;
     }
-    lv_obj_t *lbl = s_line_labels[vis];
-    Ui_RenderCursor(s_cursor_box, s_cursor_inner, lbl,
-                    (uint32_t)(s_edit_col + 1),
+    /* the cursor's glyph, +1 for the ":" the label starts with */
+    uint32_t glyph = ExprUtil_Utf8ByteToGlyph(s_edit_lines[s_edit_line], s_edit_col) + 1;
+    Ui_RenderCursor(s_cursor_box, s_cursor_inner, s_line_labels[vis], glyph,
                     Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
 }
 
