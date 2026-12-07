@@ -180,6 +180,10 @@ static bool editor_edit(Token_t t)
     LineEdit_t       le = edit_line();
     LineEditResult_t r  = (t == TOKEN_STO) ? (LineEdit_Insert(&le, CALC_STORE_ARROW) ? LE_EDITED : LE_NOCHANGE)
                                            : Calc_EditKey(&le, t, &opt);
+    if (t == TOKEN_STO && r == LE_EDITED) {   /* a variable's letter follows: alpha (p. 1-20) */
+        Calc_SetReturnMode(MODE_PRGM_EDITOR);
+        Calc_SetMode(MODE_ALPHA);
+    }
     if (r == LE_EDITED && !body_fits()) {   /* the program is full */
         memcpy(s_edit_lines[s_edit_line], before, sizeof before);
         return true;
@@ -198,6 +202,8 @@ static bool editor_edit(Token_t t)
 /*===========================================================================
  * Navigation, deletion, insertion sub-handlers
  *===========================================================================*/
+
+static void editor_insert_line(void);
 
 static void editor_handle_nav(Token_t t)
 {
@@ -224,6 +230,10 @@ static void editor_handle_nav(Token_t t)
         break;
     case TOKEN_DOWN:
     case TOKEN_ENTER:
+        if (t == TOKEN_ENTER && Calc_GetInsertMode()) {
+            editor_insert_line();
+            return;
+        }
         if (s_edit_line + 1 < s_edit_num_lines) {
             s_edit_line++;
         } else if (s_edit_num_lines < PRGM_MAX_LINES && body_len() + 1u < PRGM_BODY_LEN) {
@@ -240,6 +250,39 @@ static void editor_handle_nav(Token_t t)
         break;
     default: break;
     }
+}
+
+/* INS ENTER (p. 8-6): a blank command below this one, from its end, or
+ * above it, from its start; the cursor goes to the blank line. */
+static void editor_insert_line(void)
+{
+    if (s_edit_num_lines >= PRGM_MAX_LINES || body_len() + 1u >= PRGM_BODY_LEN) return;
+    uint8_t at = (s_edit_col == 0) ? s_edit_line : (uint8_t)(s_edit_line + 1u);
+    for (int i = (int)s_edit_num_lines; i > (int)at; i--)
+        memcpy(s_edit_lines[i], s_edit_lines[i - 1], PRGM_MAX_LINE_LEN);
+    s_edit_lines[at][0] = '\0';
+    s_edit_num_lines++;
+    s_edit_line = at;
+    s_edit_col  = 0;
+    scroll_to_line();
+    line_changed();
+}
+
+/* 2nd ENTRY (p. 8-5): the Home screen's last entry becomes this command,
+ * as it becomes the Home line. */
+static void editor_entry(void)
+{
+    const char *last = Calc_LastEntry();
+    if (last == NULL || strlen(last) >= PRGM_MAX_LINE_LEN) return;
+    char before[PRGM_MAX_LINE_LEN];
+    memcpy(before, s_edit_lines[s_edit_line], sizeof before);
+    snprintf(s_edit_lines[s_edit_line], PRGM_MAX_LINE_LEN, "%s", last);
+    if (!body_fits()) {   /* the program is full */
+        memcpy(s_edit_lines[s_edit_line], before, sizeof before);
+        return;
+    }
+    s_edit_col = (uint8_t)strlen(s_edit_lines[s_edit_line]);
+    line_changed();
 }
 
 /* DEL on an empty line removes the line (when it isn't the only one). */
@@ -355,6 +398,20 @@ bool PrgmEditor_HandleToken(Token_t t)
     case TOKEN_CLEAR:
         editor_clear_empty_line();
         return true;
+    case TOKEN_ENTRY:
+        editor_entry();
+        return true;
+    case TOKEN_Y_EQUALS:   /* another screen's key leaves the editor (p. 8-5) */
+    case TOKEN_RANGE:
+    case TOKEN_ZOOM:
+    case TOKEN_TRACE:
+    case TOKEN_GRAPH:
+        flatten_to_store_internal();
+        Calc_SetMode(MODE_NORMAL);
+        Platform_LvglLock();
+        lv_obj_add_flag(s_editor_screen, LV_OBJ_FLAG_HIDDEN);
+        Platform_LvglUnlock();
+        return false;   /* the key goes on to the Home screen's handler */
     case TOKEN_TEST:
         Ui_MenuOpen(TOKEN_TEST, MODE_PRGM_EDITOR);
         return true;

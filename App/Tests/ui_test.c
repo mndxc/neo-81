@@ -13,6 +13,8 @@
 #include "ui_main_display.h"
 #include "mode_dispatcher.h"
 #include "platform_test.h"
+#include "keypad_map.h"
+#include <string.h>
 
 static uint32_t s_now_ms;
 static uint32_t now_ms(void) { return s_now_ms; }
@@ -79,6 +81,49 @@ void UiTest_Start(void)
 {
     UiTest_Boot();
     UiTest_Press("2nd CLEAR 2nd + 2 CLEAR");   /* QUIT, RESET → 2:Reset, CLEAR */
+}
+
+void UiTest_PressAlphaKeys(const char *text)
+{
+    for (const char *p = text; *p != '\0'; p++) {
+        Token_t want;
+        if (*p >= 'A' && *p <= 'Z') want = (Token_t)(TOKEN_A + (*p - 'A'));
+        else if (*p == ' ') want = TOKEN_SPACE;
+        else if (*p == '"') want = TOKEN_QUOTES;
+        else if ((unsigned char)p[0] == 0xCE && (unsigned char)p[1] == 0xB8) want = TOKEN_THETA, p++;
+        else TEST_FAIL_MESSAGE("UiTest_PressAlphaKeys: no alpha key for that character");
+        uint32_t id = 1;
+        while (id < TI81_LookupTable_Size && TI81_LookupTable[id].alpha != (uint8_t)want)
+            id++;
+        TEST_ASSERT_TRUE_MESSAGE(id < TI81_LookupTable_Size, "UiTest_PressAlphaKeys: key not found");
+        Dispatch_HardwareKey((uint8_t)id);
+        after_key();
+    }
+}
+
+static char   s_text[4096];
+static size_t s_text_len;
+
+static void collect_labels(lv_obj_t *obj)
+{
+    if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) return;
+    if (lv_obj_check_type(obj, &lv_label_class)) {
+        const char *t = lv_label_get_text(obj);
+        if (t != NULL && t[0] != '\0') {
+            int n = snprintf(s_text + s_text_len, sizeof s_text - s_text_len, "%s\n", t);
+            if (n > 0 && (size_t)n < sizeof s_text - s_text_len) s_text_len += (size_t)n;
+        }
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++)
+        collect_labels(lv_obj_get_child(obj, (int32_t)i));
+}
+
+const char *UiTest_ScreenText(void)
+{
+    s_text_len = 0;
+    s_text[0]  = '\0';
+    collect_labels(lv_screen_active());
+    return s_text;
 }
 
 const char *UiTest_LastResult(void)

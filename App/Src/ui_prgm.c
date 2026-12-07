@@ -293,7 +293,9 @@ void PrgmUi_FlattenToStore(void)
  * PRGM slot browser — menu token handlers
  *===========================================================================*/
 
-/* Handle keys while the ERASE confirmation dialog is active. */
+/* Keys while the ERASE screen is up (p. 8-8): 1 keeps the program, 2
+ * erases it, ENTER does the highlighted one; each returns to the Home
+ * screen. CLEAR goes back to the ERASE list. */
 static bool handle_erase_confirm(Token_t t)
 {
     switch (t) {
@@ -305,27 +307,11 @@ static bool handle_erase_confirm(Token_t t)
         Platform_LvglUnlock();
         return true;
     case TOKEN_1:
-        /* Immediately cancel (A4) */
-        prgm_erase_confirm = false;
-        Platform_LvglLock();
-        PrgmUi_UpdateDisplay();
-        Platform_LvglUnlock();
-        return true;
     case TOKEN_2:
-        /* Immediately erase (A4) */
-        Prgm_ClearSlot(prgm_erase_confirm_slot);
-        prgm_erase_confirm = false;
-        Platform_LvglLock();
-        PrgmUi_UpdateDisplay();
-        Platform_LvglUnlock();
-        return true;
     case TOKEN_ENTER:
-        if (prgm_erase_confirm_choice == 1)
+        if (t == TOKEN_2 || (t == TOKEN_ENTER && prgm_erase_confirm_choice == 1))
             Prgm_ClearSlot(prgm_erase_confirm_slot);
-        prgm_erase_confirm = false;
-        Platform_LvglLock();
-        PrgmUi_UpdateDisplay();
-        Platform_LvglUnlock();
+        prgm_on_cancel(NULL);
         return true;
     case TOKEN_CLEAR:
         prgm_erase_confirm = false;

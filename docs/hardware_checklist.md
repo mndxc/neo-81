@@ -428,7 +428,7 @@ In editor, press ENTER 6+ times. Press DOWN past the last visible line. Verify a
 RESULT: PASS
 
 ### T16 — Erase a program
-PRGM → ERASE tab → navigate to any slot → ENTER. Verify confirmation shows `1:Do not erase` / `2:Erase`. Press `2` — slot erased immediately, no extra ENTER. Press `1` on another — cancels immediately. Verify erased slot reverts to bare `N:PrgmN`.
+PRGM → ERASE tab → navigate to any slot → ENTER. Verify confirmation shows `1:Do not erase` / `2:Erase`. Press `2` — slot erased immediately, no extra ENTER, and the Home screen returns (p. 8-8). Press `1` on another — cancels immediately, to the Home screen. Verify erased slot reverts to bare `N:PrgmN`.
 Also verify: pressing a digit shortcut on the ERASE tab acts identically to navigating to that slot and pressing ENTER.
 RESULT:
 

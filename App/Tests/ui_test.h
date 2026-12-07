@@ -28,6 +28,16 @@ void UiTest_Press(const char *keys);
  *  auto-repeat, Dispatch_RepeatKey), then the refresh as for a press. */
 void UiTest_Repeat(void);
 
+/** Press, for each character of @p text, the key that types it in alpha:
+ *  A–Z, space, '"' and θ (UTF-8). No ALPHA is pressed: in alpha-lock each
+ *  key types its letter; otherwise press ALPHA before each yourself. */
+void UiTest_PressAlphaKeys(const char *text);
+
+/** Every visible label on the screen, top to bottom as created, one per
+ *  line: what the screen shows, for menus and editors without their own
+ *  reader. */
+const char *UiTest_ScreenText(void);
+
 /** The result line of the newest entry on the home screen ("" when the screen is clear). */
 const char *UiTest_LastResult(void);
 

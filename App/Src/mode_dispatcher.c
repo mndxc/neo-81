@@ -339,7 +339,10 @@ static bool route_normal_mode(Token_t t)
 
 static bool pred_token_on(Token_t t) { return t == TOKEN_ON; }
 static bool pred_token_quit(Token_t t) { return t == TOKEN_QUIT; }
-static bool pred_token_mode(Token_t t) { return t == TOKEN_MODE; }
+static bool pred_prgm_editor(Token_t t);
+/* MODE opens the MODE screen, except in the program editor, which has its
+ * own MODE menus (p. 8-18). */
+static bool pred_token_mode(Token_t t) { return t == TOKEN_MODE && !pred_prgm_editor(t); }
 static bool pred_token_reset(Token_t t) { return t == TOKEN_RESET; }
 
 static bool pred_prgm_new_name(Token_t t)

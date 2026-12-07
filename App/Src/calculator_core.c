@@ -140,6 +140,8 @@ static const char *entry_at(uint8_t offset)
     return (e[0] != '\0') ? e : NULL;
 }
 
+const char *Calc_LastEntry(void) { return entry_at(1); }
+
 /* Load a history entry at the given scroll offset into the expression buffer. */
 static void history_load_offset(uint8_t offset)
 {

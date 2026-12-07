@@ -89,6 +89,10 @@ void UiDisplay_Refresh(void);
 void UiDisplay_OutputRow(uint8_t row_1based, const char *text);
 void Calc_HandleHistoryKey(Token_t t);
 
+/** The Home screen's last entry (what 2nd ENTRY recalls, p. 1-23), or NULL
+ *  if there is none. */
+const char *Calc_LastEntry(void);
+
 /**
  * @brief Run @p line if it is an instruction a menu outside the core owns:
  *        DRAW (p. 5-2), STAT (p. 7-2) or Y-VARS ON/OFF (p. 3-19).

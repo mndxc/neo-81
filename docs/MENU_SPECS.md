@@ -376,6 +376,8 @@ Y ON OFF
 
 ### PRGM editor sub-menus
 
+In the program editor, MODE opens the program's own MODE menus instead of the MODE screen: NUMBER (Norm … Deg) and GRAPH (Function … Polar), each item copying the mode's name (p. 8-18, `ui_prgm_mode.c`).
+
 Accessible only while editing a program (PRGM → EDIT → select a slot). A three-tab bar (CTL / I/O / EXEC) replaces the standard calculator interface. Tab LEFT/RIGHT switches tabs; UP/DOWN highlights items; ENTER or a number key inserts the selected token at the cursor in the program editor. Overflow indicator (↓/↑) overwrites the `:` prefix glyph, same as MATH and ZOOM menus.
 
 **CTL tab:**
