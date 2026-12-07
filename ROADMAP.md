@@ -201,3 +201,5 @@ From a 2026-12-07 comparison with well-run GitHub projects (ripgrep, curl, NumWo
 4. [x] **Docs site** (2026-12-07): MkDocs Material from `docs/`, strict build, links outside `docs/` rewritten to GitHub (`scripts/mkdocs_hooks.py`).
 5. [ ] **Hardware CI** (KiBot): ERC, DRC, gerbers, BOM and renders on every push to `hardware/`. Rev 1 is frozen, so this starts with rev 2 (run it on rev 1 once, read-only, to get a baseline).
 6. [x] **Dependabot** for the GitHub Actions and a **README FAQ** (2026-12-07).
+7. [x] **Repository hygiene** (2026-12-07, from a second comparison, with 20 projects including Zephyr, QMK, LVGL, FreeRTOS and Glasgow): `.gitattributes` (LF text, binary CAD, vendored code kept byte for byte and out of the language statistics), actions pinned to commit SHAs with a read-only token, `check_sync.sh` in CI and in a pre-commit hook (`scripts/git-hooks/`), `SHA256SUMS` and a provenance attestation on each release.
+8. [ ] **CodeQL** for C, beside cppcheck (as Zephyr, curl and raylib run it): free on a public repo; needs a CodeQL build of the firmware with the ARM toolchain, or of the host tests.
