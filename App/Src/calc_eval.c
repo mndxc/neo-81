@@ -189,13 +189,24 @@ static bool eval_mat_row_op(CalcMatrix_t *mats, MathTokenType_t type, double *st
     return mat_result(mats, &out, stack, is_matrix, base, res);
 }
 
+/* @p x rounded to @p decimals places; NaN decimals (Round( with one
+ * argument) is ten significant digits (p. 2-6). */
+static double round_to(double x, double decimals)
+{
+    if (isnan(decimals)) {
+        if (x == 0.0 || !isfinite(x)) return x;
+        decimals = 9.0 - floor(log10(fabs(x)));
+    }
+    double factor = pow(10.0, decimals);
+    return round(x * factor) / factor;
+}
+
 static bool eval_mat_round(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
 {
     if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     double decimals = stack[(*top)--];
-    double factor   = pow(10.0, decimals);
     if (!is_matrix[*top]) {
-        stack[*top] = round(stack[*top] * factor) / factor;
+        stack[*top] = round_to(stack[*top], decimals);
         return true;
     }
     int idx = round_to_int(stack[*top]);
@@ -203,7 +214,7 @@ static bool eval_mat_round(CalcMatrix_t *mats, double *stack, bool *is_matrix, i
     CalcMatrix_t out = mats[idx];
     for (int r = 0; r < out.rows; r++)
         for (int c = 0; c < out.cols; c++)
-            out.data[r][c] = round(out.data[r][c] * factor) / factor;
+            out.data[r][c] = round_to(out.data[r][c], decimals);
     return mat_result(mats, &out, stack, is_matrix, *top, res);
 }
 
@@ -543,12 +554,18 @@ static int rpn_eval_push(CalcContext_t *ctx, const MathToken_t *tok,
 }
 
 /* 1=handled (caller should continue), 0=not a special op (fall through), -1=error.
- * Covers R>P / P>R (coordinate conversion with variable side-effects) and nDeriv. */
-static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok,
+ * Covers R>P / P>R (coordinate conversion with variable side-effects) and nDeriv;
+ * gives Round( with one argument its missing one. */
+static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok, double x_val,
                             double *stack, bool *is_matrix, int *top,
                             const GraphEquation_t *nderiv_eq, CalcResult_t *res)
 {
     MathTokenType_t tt = tok.type;
+    if (tt == MATH_FUNC_ROUND && tok.value == 1.0) {
+        /* Round(x): no places given; eval_mat_round reads NaN as ten digits */
+        if (!rpn_push(stack, is_matrix, top, (double)NAN, false, res)) return -1;
+        return 0;   /* then Round( itself, as eval_operator does it */
+    }
     if (tt == MATH_FUNC_R_TO_P || tt == MATH_FUNC_P_TO_R) {
         if (*top < 1) {
             CalcEval_SetError(res, CALC_ERR_SYNTAX, "Syntax error");
@@ -565,8 +582,11 @@ static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok,
             stack[*top]          = r;
         } else {
             double theta_rad     = ctx->degrees ? b * (CALC_PI_VALUE / 180.0) : b;
-            double x             = a * cos(theta_rad);
-            double y             = a * sin(theta_rad);
+            double c, s;   /* exact at multiples of 90°: P▶R(1,π) is (-1,0) (p. 2-4) */
+            eval_trig(MATH_FUNC_COS, theta_rad, &c);
+            eval_trig(MATH_FUNC_SIN, theta_rad, &s);
+            double x             = a * c;
+            double y             = a * s;
             ctx->vars['X' - 'A'] = x;
             ctx->vars['Y' - 'A'] = y;
             stack[*top]          = x;
@@ -575,23 +595,36 @@ static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok,
         return 1;
     }
     if (tt == MATH_FUNC_NDERIV) {
-        /* Stack on entry (3-arg form): [X_ref, val] (top = val).
-         * Stack on entry (4-arg form): [X_ref, val, eps] (top = eps).
-         * tok.value == 1.0 signals the optional 4th ΔX argument was supplied;
-         * tok.value == 0.0 means no ΔX — fall back to the default 1e-3. */
+        /* tok.value 2: NDeriv(expr,ΔX), the guidebook's (p. 2-4): stack [ΔX],
+         * at the current X. The old nDeriv(expr,X,val[,dx]): 0, stack
+         * [X_ref, val], ΔX 1E-3; 1, stack [X_ref, val, dx]. */
+        bool guidebook   = (tok.value == 2.0);
         bool has_eps_arg = (tok.value != 0.0);
-        int  min_stack   = has_eps_arg ? 2 : 1;
+        int  min_stack   = guidebook ? 0 : has_eps_arg ? 2 : 1;
         if (*top < min_stack) {
             CalcEval_SetError(res, CALC_ERR_SYNTAX, "Syntax error");
             return -1;
         }
         double eps = 1e-3;
-        if (has_eps_arg) {
+        double val = x_val;
+        if (guidebook) {
+            if (is_matrix[*top]) {
+                CalcEval_SetError(res, CALC_ERR_MATRIX_OP, "Matrix error");
+                return -1;
+            }
             eps = stack[(*top)--];
-            if (eps <= 0.0 || !isfinite(eps)) eps = 1e-3;
+            if (eps == 0.0) {
+                CalcEval_SetError(res, CALC_ERR_DIV_ZERO, "Divide by 0");
+                return -1;
+            }
+        } else {
+            if (has_eps_arg) {
+                eps = stack[(*top)--];
+                if (eps <= 0.0 || !isfinite(eps)) eps = 1e-3;
+            }
+            val = stack[(*top)--];
+            (*top)--; /* discard X_ref */
         }
-        double val = stack[(*top)--];
-        (*top)--; /* discard X_ref */
         const TokenList_t *f  = (const TokenList_t *)nderiv_eq;
         CalcResult_t       fp = CalcEval_Rpn(ctx, f, val + eps, 0.0, NULL);
         if (fp.error != CALC_OK) {
@@ -665,7 +698,7 @@ CalcResult_t CalcEval_Rpn(CalcContext_t *ctx, const TokenList_t *rpn,
         int r = rpn_eval_push(ctx, &tok, x_val, t_val, stack, is_matrix, &top, &res);
         if (r < 0) return res;
         if (r == 0) {
-            r = rpn_eval_special(ctx, tok, stack, is_matrix, &top, nderiv_eq, &res);
+            r = rpn_eval_special(ctx, tok, x_val, stack, is_matrix, &top, nderiv_eq, &res);
             if (r < 0) return res;
         }
         if (r == 0 && !eval_operator(ctx, tt, stack, is_matrix, &top, deg_factor, &res)) return res;

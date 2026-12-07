@@ -1368,7 +1368,44 @@ static void test_nderiv(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR_D(r.value, 6.0), "nDeriv(X^2,X,3,0) fallback=6");
 }
 
+/* NDeriv(expr,ΔX), the guidebook's (p. 2-4): at the current X. Two
+ * arguments only; ΔX 0 divides by zero. */
+static void test_nderiv_guidebook_form(void)
+{
+    CalcResult_t r = eval_at("NDeriv(X^2,.001)", 3.0, 0, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR_D(r.value, 6.0), "NDeriv(X^2,.001) at 3");
+    r = eval_at("2NDeriv(sin X,.001)+1", 0.0, 0, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR_D(r.value, 3.0), "inside an expression");
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_DIV_ZERO, eval_at("NDeriv(X^2,0)", 3.0, 0, false).error);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_SYNTAX, eval_at("NDeriv(X^2,X,3)", 3.0, 0, false).error);
+}
+
 #undef NEAR_D
+
+/* The NUM and PRB names as the guidebook spells them (p. 2-6, 2-8), and
+ * the lower-case ones of programs saved before 2026-12-07. Round( with one
+ * argument rounds to ten significant digits. */
+static void test_num_names_and_round(void)
+{
+    static const struct {
+        const char *expr;
+        double      value;
+    } cases[] = {
+        {"IPart -2.5", -2.0}, {"iPart -2.5", -2.0}, {"FPart -2.5", -0.5}, {"fPart -2.5", -0.5},
+        {"Int -2.5", -3.0},   {"int -2.5", -3.0},   {"Round(2.25,1)", 2.3}, {"Round(1/3)", 0.3333333333},
+        {"Round(123456.7890123)", 123456.789},     {"Round(0)", 0.0},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        CalcResult_t r = eval_expr(cases[i].expr, 0, false, false);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_OK, r.error, cases[i].expr);
+        TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-12, cases[i].value, r.value, cases[i].expr);
+    }
+    static const char *const rands[] = {"Rand", "rand"};
+    for (int i = 0; i < 2; i++) {
+        CalcResult_t r = eval_expr(rands[i], 0, false, false);
+        TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value > 0.0 && r.value < 1.0, rands[i]);
+    }
+}
 
 /* =========================================================================
  * Group 5e — Shade( expression pre-compilation (PrepareGraphEquation)
@@ -1962,6 +1999,8 @@ int main(void)
     RUN_TEST(test_angle_postfix);
     RUN_TEST(test_hyp_functions);
     RUN_TEST(test_nderiv);
+    RUN_TEST(test_nderiv_guidebook_form);
+    RUN_TEST(test_num_names_and_round);
     RUN_TEST(test_shade_expressions);
     RUN_TEST(test_list_access);
     RUN_TEST(test_stat_variables);

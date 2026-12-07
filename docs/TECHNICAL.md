@@ -175,6 +175,7 @@ App/                            ← Custom application code (never touched by Cu
     test_instructions.c         STAT, Y-VARS ON/OFF and ClrDraw: the menus copy them, ENTER runs them, in programs too
     test_stat_screens.c         Guidebook chapter 7 key by key: DATA editor, both examples, {x}( store, plots
     test_matrix_screens.c       Guidebook chapter 6 key by key: MATRX edit screen, math, row operations, Ans, example
+    test_math_screens.c         Guidebook chapter 2 key by key: MATH, NUM, HYP, PRB and TEST menus, every example, Rand's seed
     test_vars_screens.c         VARS and Y-VARS key by key: RNG and DIM names and stores, statistics results, RegEQ, "expr"→Yn
     test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
     test_guidebook.c            The guidebook's worked examples, key by key, on the whole calculator
@@ -570,7 +571,7 @@ then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
 A prefix function is pushed like negation, so `sin 3^2` is `sin(9)`: `^` binds
 tighter. Parentheses after a prefix function only group (`sin (3)^2` is also
 `sin 9`). Functions whose `(` is part of their name and take an argument list
-(`Round(`, `R▶P(`, `nDeriv(`, `RowSwap(`…) are popped when their `)` closes.
+(`Round(`, `R▶P(`, `NDeriv(`, `RowSwap(`…) are popped when their `)` closes.
 Unclosed parentheses close at the end (guidebook p. 1-9).
 
 | Input | Operator stack | Output |
@@ -598,7 +599,9 @@ ERROR 04), and a root of a negative number is ERROR 03.
 | Trig          | `sin` `cos` `tan` `sin⁻¹` `cos⁻¹` `tan⁻¹`                            |
 | Hyperbolic    | `sinh` `cosh` `tanh` `asinh` `acosh` `atanh`                          |
 | Logarithmic   | `ln` `log`                                                             |
-| NUM tab       | `Round(` `iPart` `fPart` `int(`                                        |
+| MATH tab      | `R▶P(` `P▶R(` `³` `³√(` `!` `°` `r` `NDeriv(expr,ΔX)` (at the current X) |
+| NUM tab       | `Round(` (second argument optional: ten digits) `IPart` `FPart` `Int`  |
+| PRB tab       | `Rand` (`n→Rand` seeds it) `nPr` `nCr`                                 |
 | Other         | `√(` `abs(`                                                            |
 | Constants     | `ANS`, `π`, `e`                                                        |
 | Variables     | `A`–`Z` (stored via STO→), `X` (graph variable)                       |

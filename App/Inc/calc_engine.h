@@ -228,7 +228,7 @@ typedef enum {
     MATH_FUNC_ROWPLUS,      /* row+( — 3 args: matrix, r1, r2 → matrix (row[r1]+=row[r2]) */
     MATH_FUNC_MROW,         /* *row( — 3 args: k, matrix, r → matrix (row[r]*=k) */
     MATH_FUNC_MROWPLUS,     /* *row+( — 4 args: k, matrix, r1, r2 → matrix (row[r1]+=k*row[r2]) */
-    MATH_FUNC_NDERIV,       /* nDeriv( — 3 args: expr (pre-compiled), var, val → numeric derivative */
+    MATH_FUNC_NDERIV,       /* NDeriv(expr,ΔX) at X, value 2; old nDeriv(expr,X,val[,dx]), 0/1 (calc_parse.c) */
     MATH_FUNC_LIST_X,       /* {x}(n) — nth stat x data point (1-based) */
     MATH_FUNC_LIST_Y,       /* {y}(n) — nth stat y data point (1-based) */
     MATH_COMMA,             /* , — argument separator (consumed by shunting_yard, never in RPN) */

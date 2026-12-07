@@ -26,7 +26,7 @@ The originals are now over 30 years old and their displays are failing. Rather t
 
 ## What it does
 
-- **Calculator:** the TI-81's full expression syntax, including implied multiplication, trig and hyperbolic functions, `nDeriv(`, `Ans` and entry recall
+- **Calculator:** the TI-81's full expression syntax, including implied multiplication, trig and hyperbolic functions, `NDeriv(`, `Ans` and entry recall
 - **Graphing:** function, parametric and polar readout; TRACE, a free cursor, ZOOM (box, in/out, square, standard, trig, integer), DRAW and `Shade(`
 - **Matrices** up to 6 × 6: determinant, inverse, transpose, row operations
 - **Statistics:** one- and two-variable, four regressions, list editing

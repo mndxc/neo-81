@@ -65,9 +65,9 @@ MATH NUM HYP PRB
 ```
 MATH NUM HYP PRB
 1:Round(
-2:iPart
-3:fPart
-4:int(
+2:IPart       (inserts "IPart ", a prefix function, p. 2-6)
+3:FPart
+4:Int         (the guidebook's list says int; its example and notes say Int)
 ```
 
 **HYP tab:**
@@ -84,7 +84,7 @@ MATH NUM HYP PRB
 **PRB tab:**
 ```
 MATH NUM HYP PRB
-1:rand
+1:Rand        (0 STO▶ ALPHA MATH LEFT 1 stores a seed; 0 = the factory seed, p. 2-8)
 2: nPr        (spaces before and after are inserted into the expression)
 3: nCr        (spaces before and after are inserted into the expression)
 ```

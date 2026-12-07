@@ -493,6 +493,14 @@ void Dispatch_HardwareKey(uint8_t key_id)
         token_to_send = key.alpha;
         Calc_SetMode(Calc_GetReturnMode());
         Calc_SetReturnMode(MODE_NORMAL);
+        if (key.normal == TOKEN_ALPHA) {
+            /* ALPHA again cancels alpha (p. 1-3), also the alpha STO turns
+             * on: 0 STO ALPHA MATH stores to Rand (p. 2-8) */
+            Platform_LvglLock();
+            Ui_UpdateStatusBar();
+            Platform_LvglUnlock();
+            return;
+        }
         if (token_to_send == TOKEN_NONE) {
             /* no letter on this key: its normal function (ENTER, DEL, CLEAR...) */
             token_to_send = key.normal;

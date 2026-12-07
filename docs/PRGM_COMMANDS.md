@@ -121,7 +121,10 @@ runs the program and shows `Done`.
 **Removed in 2026-12-06 firmware: `prgm<title>`.** Programs saved before then
 call by title or ID in lower case (`prgmAREA`, `prgm1`); those lines still run,
 the title looked up as before. Likewise the lower-case `rowSwap(`, `row+(`,
-`*row(`, `*row+(` and `round(` still evaluate (now `RowSwap(` … `Round(`).
+`*row(`, `*row+(` and `round(` still evaluate (now `RowSwap(` … `Round(`), and
+since 2026-12-07 `iPart`, `fPart`, `int`, `rand` (now `IPart`, `FPart`, `Int`,
+`Rand`) and `nDeriv(expr,X,value[,ΔX])`, which the guidebook's
+`NDeriv(expr,ΔX)`, at the current X, replaced.
 
 ---
 

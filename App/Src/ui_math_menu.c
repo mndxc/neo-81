@@ -51,16 +51,16 @@ static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
         {CALC_SYM_CUBE, CALC_SYM_CUBE},
         {"\xC2\xB3\xE2\x88\x9A(", CALC_SYM_CBRT "("},   /* ³√( cube root */
         {"!", "!"},
-        {"deg", "\xC2\xB0"},
-        {"rad", "r"},
-        {"nDeriv(", "nDeriv("},
+        {"\xC2\xB0", "\xC2\xB0"},   /* ° */
+        {"r", "r"},
+        {"NDeriv(", "NDeriv("},   /* NDeriv(expr,ΔX) at the current X (p. 2-4) */
     },
     {
         /* NUM tab */
         {"Round(", "Round("},   /* takes an argument list: Round(x,digits) */
-        {"IPart", "iPart "},   /* prefix functions: no '(' (guidebook p. 2-6) */
-        {"FPart", "fPart "},
-        {"Int", "int "},
+        {"IPart", "IPart "},   /* prefix functions: no '(' (guidebook p. 2-6) */
+        {"FPart", "FPart "},
+        {"Int", "Int "},       /* as the example and notes spell it; the menu list says int */
         {NULL, NULL},
         {NULL, NULL},
         {NULL, NULL},
@@ -79,7 +79,7 @@ static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
     },
     {
         /* PRB tab */
-        {"Rand", "rand"},
+        {"Rand", "Rand"},
         {"nPr", " nPr "},
         {"nCr", " nCr "},
         {NULL, NULL},

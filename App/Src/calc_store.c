@@ -4,6 +4,7 @@
  */
 
 #include <math.h>
+#include <stdlib.h>   /* srand */
 #include <string.h>
 #include "calc_store.h"
 #include "app_common.h"   /* MAX_EXPR_LEN */
@@ -12,7 +13,8 @@ typedef enum { DEST_VAR,
                DEST_MATRIX,
                DEST_ELEMENT,
                DEST_LIST,
-               DEST_SYS } DestKind_t;
+               DEST_SYS,
+               DEST_RAND } DestKind_t;
 
 typedef struct {
     DestKind_t  kind;
@@ -70,6 +72,10 @@ static bool parse_dest(const char *d, Dest_t *out)
             out->index = (uint8_t)i;
             return true;
         }
+    if (strcmp(d, "Rand") == 0) {   /* the seed (p. 2-8) */
+        out->kind = DEST_RAND;
+        return true;
+    }
     if (d[0] == '{' && (d[1] == 'x' || d[1] == 'y') && d[2] == '}' && d[3] == '(') {
         out->kind      = DEST_LIST;
         out->index     = (d[1] == 'y') ? 1u : 0u;
@@ -195,6 +201,12 @@ CalcResult_t CalcStore_Execute(CalcContext_t *ctx, const char *text)
         if (e != CALC_OK) return error_at(e, 0);
         break;
     }
+
+    case DEST_RAND:
+        /* the seed's integer part; 0 is the factory seed, as RESET sets it
+         * (p. 2-8, ui_reset.c) */
+        srand((unsigned)fmod(fabs(trunc(value.value)), 4294967296.0));
+        break;
     }
     return value;
 }

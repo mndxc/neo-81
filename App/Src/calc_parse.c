@@ -129,10 +129,12 @@ static CalcError_t tokenize_matrix_ref(const CalcContext_t *ctx, int slot, const
     return emit(out, p, 3, MATH_MATRIX_VAL, (double)slot, matched);
 }
 
-/* nDeriv(expr,X,val[,dx]): the expression is compiled on its own into
- * @p nderiv_out, to be evaluated at val±dx later; the token stream gets
- * MATH_FUNC_NDERIV and '(' and continues at X, so the shunting-yard sees
- * X and val (and dx) as its operands. Its value is 1 when dx is given. */
+/* NDeriv(expr,ΔX) (p. 2-4): the expression is compiled on its own into
+ * @p nderiv_out, to be evaluated at X±ΔX later, X its current value; the
+ * token stream gets MATH_FUNC_NDERIV (value 2) and '(' and continues at ΔX.
+ * nDeriv(expr,X,val[,dx]), in programs saved before 2026-12-07, continues at
+ * X instead, so the shunting-yard sees X and val (and dx) as its operands;
+ * its value is 1 when dx is given, 0 when not. */
 static CalcError_t tokenize_nderiv(const CalcContext_t *ctx, const char **p,
                                    TokenList_t *out, GraphEquation_t *nderiv_out,
                                    bool *matched)
@@ -154,7 +156,12 @@ static CalcError_t tokenize_nderiv(const CalcContext_t *ctx, const char **p,
     scan_top_level(comma + 1, false, &commas);
     if (out->count + 2 > CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
     const char *rest = comma + 1;
-    emit(out, p, 0, MATH_FUNC_NDERIV, commas >= 2 ? 1.0 : 0.0, matched);
+    double      form = commas >= 2 ? 1.0 : 0.0;
+    if (**p == 'N') {
+        if (commas != 0) return CALC_ERR_SYNTAX;   /* two arguments */
+        form = 2.0;
+    }
+    emit(out, p, 0, MATH_FUNC_NDERIV, form, matched);
     emit(out, p, 0, MATH_PAREN_LEFT, 0.0, matched);
     *p = rest;
     return CALC_OK;
@@ -195,7 +202,10 @@ static const struct {
     {"exp", MATH_FUNC_EXP},
     {"Round", MATH_FUNC_ROUND},
     {"round", MATH_FUNC_ROUND},   /* lower-case names: saved before 2026-12-06 */
-    {"iPart", MATH_FUNC_IPART},
+    {"IPart", MATH_FUNC_IPART},
+    {"FPart", MATH_FUNC_FPART},
+    {"Int", MATH_FUNC_INT},
+    {"iPart", MATH_FUNC_IPART},   /* lower-case names: saved before 2026-12-07 */
     {"fPart", MATH_FUNC_FPART},
     {"int", MATH_FUNC_INT},
     {"nPr", MATH_OP_NPR},
@@ -350,14 +360,22 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     }
     if (strncmp(s, "pi", 2) == 0 || at_utf8(s, 0xCF, 0x80))   /* "pi" or π: 2 bytes */
         return emit(out, p, 2, MATH_NUMBER, CALC_PI_VALUE, matched);
-    if (strncmp(s, "rand", 4) == 0)  /* a number in [0, 1), drawn now */
-        return emit(out, p, 4, MATH_NUMBER, (double)rand() / ((double)RAND_MAX + 1.0), matched);
-    if (strncmp(s, "nDeriv(", 7) == 0)
+    /* Rand (p. 2-8), rand saved before 2026-12-07: a number between 0 and 1,
+     * neither included, drawn now */
+    if (strncmp(s, "Rand", 4) == 0 || strncmp(s, "rand", 4) == 0)
+        return emit(out, p, 4, MATH_NUMBER, ((double)rand() + 1.0) / ((double)RAND_MAX + 2.0), matched);
+    if (strncmp(s, "NDeriv(", 7) == 0 || strncmp(s, "nDeriv(", 7) == 0)
         return tokenize_nderiv(ctx, p, out, nderiv_out, matched);
     for (size_t i = 0; i < sizeof(k_functions) / sizeof(k_functions[0]); i++) {
         size_t len = strlen(k_functions[i].name);
-        if (strncmp(s, k_functions[i].name, len) == 0)
-            return emit(out, p, len, k_functions[i].type, 0.0, matched);
+        if (strncmp(s, k_functions[i].name, len) != 0) continue;
+        double nargs = 0.0;   /* Round('s second argument is optional (p. 2-6) */
+        if (k_functions[i].type == MATH_FUNC_ROUND && s[len] == '(') {
+            int commas = 0;
+            scan_top_level(s + len + 1, false, &commas);
+            nargs = commas + 1;
+        }
+        return emit(out, p, len, k_functions[i].type, nargs, matched);
     }
     /* after the functions, so "exp", "rand" and "round" are taken first */
     if (*s == 'e') return emit(out, p, 1, MATH_NUMBER, 2.71828182845905, matched);
