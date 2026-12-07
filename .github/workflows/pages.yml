@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: mymindstorm/setup-emsdk@v16
         with: { version: "${{ env.EMSDK_VERSION }}" }
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
