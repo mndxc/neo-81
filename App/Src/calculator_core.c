@@ -153,7 +153,7 @@ static void history_load_offset(uint8_t offset)
 bool Calc_TryInstruction(const char *line, CalcError_t *err)
 {
     *err = CALC_OK;
-    if (Draw_TryExecute(line)) return true;
+    if (Draw_TryExecute(line, err)) return true;
     if (Yvars_TryExecute(line, err)) return true;
     return Stat_TryExecute(line, err);
 }

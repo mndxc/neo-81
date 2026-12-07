@@ -77,22 +77,25 @@ void Graph_PlotFunction(uint16_t *frame, const ParsedExpr_t *f, int32_t from, in
         Graph_PlotColumn(frame, f, px, &pen, color);
 }
 
-void Graph_DrawF(const char *expr, uint16_t color)
+CalcError_t Graph_DrawF(const char *expr, uint16_t color)
 {
     static ParsedExpr_t f;   /* static: 2 KB */
-    if (Calc_Parse(CalcState_Get(), expr, false, &f) != CALC_OK) return;
+    CalcError_t         err = Graph_ParseFunction(expr, &f);
+    if (err != CALC_OK) return err;
     int32_t step = (int32_t)Graph_GetState()->x_res;
     Graph_PlotFunction(image, &f, 0, GRAPH_W - 1, step < 1 ? 1 : step, color);
+    return CALC_OK;
 }
 
-void Graph_Shade(const char *lower_expr, const char *upper_expr,
-                 int resolution, double x_beg, double x_end,
-                 uint16_t fill_color)
+CalcError_t Graph_Shade(const char *lower_expr, const char *upper_expr,
+                        int resolution, double x_beg, double x_end,
+                        uint16_t fill_color)
 {
     CalcContext_t      *ctx = CalcState_Get();
     static ParsedExpr_t lower_eq, upper_eq;   /* static: 2 KB each */
-    if (Calc_Parse(ctx, lower_expr, false, &lower_eq) != CALC_OK) return;
-    if (Calc_Parse(ctx, upper_expr, false, &upper_eq) != CALC_OK) return;
+    CalcError_t         err = Graph_ParseFunction(lower_expr, &lower_eq);
+    if (err == CALC_OK) err = Graph_ParseFunction(upper_expr, &upper_eq);
+    if (err != CALC_OK) return err;
 
     const GraphState_t *gs = Graph_GetState();
     if (x_beg > x_end) {
@@ -120,4 +123,5 @@ void Graph_Shade(const char *lower_expr, const char *upper_expr,
         GraphRaster_Fill(image, px, graph_coord_math_y_to_px(gs, r_hi.value),
                          px, graph_coord_math_y_to_px(gs, r_lo.value), fill_color);
     }
+    return CALC_OK;
 }

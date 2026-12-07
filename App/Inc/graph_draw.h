@@ -49,9 +49,9 @@ void Graph_TogglePointAt(double x, double y, uint16_t on_color);
 
 /**
  * @brief DrawF (p. 5-7): draws expr as the graph draws a function (Xres,
- *        Connected or Dot).
+ *        Connected or Dot). Returns the error parsing expr, drawing nothing.
  */
-void Graph_DrawF(const char *expr, uint16_t color);
+CalcError_t Graph_DrawF(const char *expr, uint16_t color);
 
 /**
  * @brief Shades the area between two X-expressions on the graph.
@@ -71,9 +71,10 @@ void Graph_DrawF(const char *expr, uint16_t color);
  * @param x_beg         Left math-world X boundary
  * @param x_end         Right math-world X boundary
  * @param fill_color    RGB565 colour for both fill and boundary curves
+ * @return the error parsing either expression (nothing drawn), else CALC_OK
  */
-void Graph_Shade(const char *lower_expr, const char *upper_expr,
-                 int resolution, double x_beg, double x_end,
-                 uint16_t fill_color);
+CalcError_t Graph_Shade(const char *lower_expr, const char *upper_expr,
+                        int resolution, double x_beg, double x_end,
+                        uint16_t fill_color);
 
 #endif /* GRAPH_DRAW_H */

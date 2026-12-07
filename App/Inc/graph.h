@@ -82,6 +82,14 @@ void Graph_Render(void);
 bool Graph_BeginDrawing(void);
 
 /**
+ * @brief Parses a function of X to draw (DrawF, Shade(), checked as a
+ *        selected Y= function is: the error that would stop graphing it
+ *        (ERROR 06 SYNTAX, even one that only shows when evaluated, as in
+ *        "X+"), or CALC_OK with @p out ready for Calc_Eval.
+ */
+CalcError_t Graph_ParseFunction(const char *text, ParsedExpr_t *out);
+
+/**
  * @brief ClrDraw (p. 5-4): the next Graph_Render replots, so every drawing
  *        (DRAW and STAT DRAW) is gone.
  */

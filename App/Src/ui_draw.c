@@ -192,205 +192,200 @@ CalcMode_t Draw_MenuClose(void)
 }
 
 /*---------------------------------------------------------------------------
- * DRAW command execution (from expression buffer, on TOKEN_ENTER)
- * Called by history_enter_evaluate() in calculator_core.c.
+ * DRAW instructions from the Home screen or a program (p. 5-2 to 5-9)
+ *
+ * An instruction runs in three steps, each of which can fail with the
+ * TI-81's error (p. B-4): its arguments are split and evaluated, the graph
+ * is brought up to date, then the instruction draws. Nothing is drawn and
+ * the graph isn't shown unless all three succeed.
  *---------------------------------------------------------------------------*/
 
-/* Extract one raw argument string from *p (depth-aware, stops at top-level
- * comma or ')').  Trims surrounding whitespace, writes to out, advances *p
- * past the argument and its trailing comma if present.
- * Returns true on success, false if the argument is empty or overflows out. */
-static bool shade_extract_str(const char **p, char *out, size_t out_size)
-{
-    while (**p == ' ')
-        (*p)++;
-    const char *start = *p;
-    uint8_t     depth = 0;
-    while (**p) {
-        if (**p == '(') {
-            depth++;
-            (*p)++;
-            continue;
-        }
-        if (**p == ')') {
-            if (depth == 0) break;
-            depth--;
-            (*p)++;
-            continue;
-        }
-        if (**p == ',' && depth == 0) break;
-        (*p)++;
-    }
-    const char *end = *p;
-    while (end > start && *(end - 1) == ' ')
-        end--;
-    size_t len = (size_t)(end - start);
-    if (len == 0 || len >= out_size) return false;
-    memcpy(out, start, len);
-    out[len] = '\0';
-    if (**p == ',') (*p)++;
-    return true;
-}
+#define DRAW_WHITE      0xFFFFu
+#define DRAW_SHADE_GREY 0x8410u   /* mid-grey 50 % */
+#define DRAW_MAX_ARGS   6         /* one more than Shade('s five, to catch a sixth */
 
-/* Evaluate a sub-expression string [start, end) as a double.
- * Used to evaluate individual arguments of DRAW commands. */
-static double eval_draw_arg(const char *start, const char *end)
+/* One argument: the text [start, end), surrounding spaces trimmed. */
+typedef struct {
+    const char *start, *end;
+} DrawArg_t;
+
+/* An instruction's arguments, and the value of each one that is a number. */
+typedef struct {
+    DrawArg_t arg[DRAW_MAX_ARGS];
+    double    val[DRAW_MAX_ARGS];
+    uint8_t   count;
+} DrawCall_t;
+
+typedef struct {
+    const char *name;                         /* up to and including its '(' */
+    uint8_t     min_args, max_args;
+    uint8_t     first_number;                 /* arguments before it are functions of X */
+    CalcError_t (*run)(const DrawCall_t *c);  /* draws; the graph is up to date */
+} DrawInstr_t;
+
+static DrawArg_t trimmed(const char *start, const char *end)
 {
-    char buf[32];
-    /* Trim leading whitespace */
     while (start < end && *start == ' ')
         start++;
-    size_t len = (size_t)(end - start);
-    if (len == 0 || len >= sizeof(buf)) return 0.0;
-    memcpy(buf, start, len);
-    buf[len]       = '\0';
-    CalcResult_t r = Calc_Evaluate(CalcState_Get(), buf);
-    return (r.error == CALC_OK && !r.has_matrix) ? r.value : 0.0;
+    while (end > start && end[-1] == ' ')
+        end--;
+    return (DrawArg_t){start, end};
 }
 
-/* Parse up to max_args comma-separated arguments from "(arg0,arg1,...)" at *p.
- * Handles nested parentheses so expressions like "sin(X)" work as arguments.
- * Advances *p past the closing ')'. Returns number of args parsed. */
-static uint8_t parse_draw_args(const char **p, double *args, uint8_t max_args)
+/* Split the arguments that follow an instruction's '(' at top-level commas,
+ * into c. The closing ')' may be left off at the end of the line, as in any
+ * expression; anything after it, or a seventh argument, is ERROR 06. */
+static CalcError_t split_args(const char *p, DrawCall_t *c)
 {
-    if (**p != '(') return 0;
-    (*p)++;
-    uint8_t count = 0;
-    while (**p && **p != ')' && count < max_args) {
-        const char *start = *p;
+    c->count = 0;
+    for (;;) {
+        const char *start = p;
         uint8_t     depth = 0;
-        while (**p) {
-            if (**p == '(') {
-                depth++;
-                (*p)++;
-                continue;
-            }
-            if (**p == ')') {
-                if (depth == 0) break;
-                depth--;
-                (*p)++;
-                continue;
-            }
-            if (**p == ',' && depth == 0) break;
-            (*p)++;
+        for (; *p != '\0' && !(depth == 0 && (*p == ',' || *p == ')')); p++) {
+            if (*p == '(') depth++;
+            else if (*p == ')') depth--;
         }
-        args[count++] = eval_draw_arg(start, *p);
-        if (**p == ',') (*p)++;
+        if (c->count == DRAW_MAX_ARGS) return CALC_ERR_SYNTAX;
+        c->arg[c->count++] = trimmed(start, p);
+        if (*p != ',') break;
+        p++;
     }
-    if (**p == ')') (*p)++;
-    return count;
+    if (*p == ')') p++;
+    return (*p == '\0') ? CALC_OK : CALC_ERR_SYNTAX;
 }
 
-/* Try to execute @p line as a DRAW command: an entry on the Home screen or
- * a program line (p. 5-2). Returns false if it is not a DRAW command. */
-bool Draw_TryExecute(const char *line)
+/* Copy an argument's text to out (MAX_EXPR_LEN + 1 bytes); an empty one is ERROR 06. */
+static CalcError_t arg_text(DrawArg_t a, char *out)
 {
-    const uint16_t draw_white = 0xFFFF;
-    const uint16_t shade_grey = 0x8410; /* mid-grey 50 % */
+    size_t len = (size_t)(a.end - a.start);
+    if (len == 0 || len > MAX_EXPR_LEN) return CALC_ERR_SYNTAX;
+    memcpy(out, a.start, len);
+    out[len] = '\0';
+    return CALC_OK;
+}
 
-    /* ClrDraw */
+/* Evaluate an argument that must be a number: its own error if it fails,
+ * ERROR 05 if it is a matrix (as storing one to a number is). */
+static CalcError_t eval_arg(DrawArg_t a, double *out)
+{
+    char        buf[MAX_EXPR_LEN + 1];
+    CalcError_t err = arg_text(a, buf);
+    if (err != CALC_OK) return err;
+    CalcResult_t r = Calc_Evaluate(CalcState_Get(), buf);
+    if (r.error != CALC_OK) return r.error;
+    if (r.has_matrix) return CALC_ERR_MATRIX_OP;
+    *out = r.value;
+    return CALC_OK;
+}
+
+/* Split and evaluate @p args (after the '(') for @p in. */
+static CalcError_t read_args(const DrawInstr_t *in, const char *args, DrawCall_t *c)
+{
+    CalcError_t err = split_args(args, c);
+    if (err != CALC_OK) return err;
+    if (c->count < in->min_args || c->count > in->max_args) return CALC_ERR_SYNTAX;
+    for (uint8_t i = in->first_number; i < c->count && err == CALC_OK; i++)
+        err = eval_arg(c->arg[i], &c->val[i]);
+    return err;
+}
+
+/* Bring the graph up to date for drawing on it (p. 5-3): the error that
+ * stops it, ERROR 11 RANGE or a selected function's, is the instruction's. */
+static CalcError_t begin_drawing(void)
+{
+    if (Graph_BeginDrawing()) return CALC_OK;
+    GraphPlotError_t e;
+    return Graph_TakePlotError(&e) ? e.err : CALC_ERR_RANGE;
+}
+
+static CalcError_t run_line(const DrawCall_t *c)
+{
+    Graph_DrawLineAt(c->val[0], c->val[1], c->val[2], c->val[3], DRAW_WHITE);
+    return CALC_OK;
+}
+
+static CalcError_t run_pt_on(const DrawCall_t *c)
+{
+    Graph_DrawPointAt(c->val[0], c->val[1], DRAW_WHITE);
+    return CALC_OK;
+}
+
+static CalcError_t run_pt_off(const DrawCall_t *c)
+{
+    Graph_DrawPointAt(c->val[0], c->val[1], 0x0000);
+    return CALC_OK;
+}
+
+static CalcError_t run_pt_chg(const DrawCall_t *c)
+{
+    Graph_TogglePointAt(c->val[0], c->val[1], DRAW_WHITE);
+    return CALC_OK;
+}
+
+/* Shade(lower, upper [, resolution, Xbeg, Xend]) (p. 5-8): the last three
+ * default to Xres, Xmin and Xmax. The resolution is an integer from 1 to 8,
+ * as Xres is: anything else is ERROR 16 INVALID (p. B-6). */
+static CalcError_t run_shade(const DrawCall_t *c)
+{
+    const GraphState_t *gs  = Graph_GetState();
+    double              res = c->count > 2 ? c->val[2] : gs->x_res;
+    double              beg = c->count > 3 ? c->val[3] : gs->x_min;
+    double              end = c->count > 4 ? c->val[4] : gs->x_max;
+    if (res != (int)res || res < 1 || res > 8) return CALC_ERR_INVALID;
+
+    char        lower[MAX_EXPR_LEN + 1], upper[MAX_EXPR_LEN + 1];
+    CalcError_t err = arg_text(c->arg[0], lower);
+    if (err == CALC_OK) err = arg_text(c->arg[1], upper);
+    if (err != CALC_OK) return err;
+    return Graph_Shade(lower, upper, (int)res, beg, end, DRAW_SHADE_GREY);
+}
+
+static const DrawInstr_t k_instrs[] = {
+    {"Line(", 4, 4, 0, run_line},
+    {"PT-On(", 2, 2, 0, run_pt_on},
+    {"PT-Off(", 2, 2, 0, run_pt_off},
+    {"PT-Chg(", 2, 2, 0, run_pt_chg},
+    {"Shade(", 2, 5, 2, run_shade},
+};
+
+static CalcError_t run_instr(const DrawInstr_t *in, const char *args)
+{
+    DrawCall_t  c;
+    CalcError_t err = read_args(in, args, &c);
+    if (err == CALC_OK) err = begin_drawing();
+    if (err == CALC_OK) err = in->run(&c);
+    if (err == CALC_OK) show_graph();
+    return err;
+}
+
+/* DrawF function (p. 5-7): no parentheses, the rest of the line is the function. */
+static CalcError_t run_drawf(const char *expr)
+{
+    char        buf[MAX_EXPR_LEN + 1];
+    CalcError_t err = arg_text(trimmed(expr, expr + strlen(expr)), buf);
+    if (err == CALC_OK) err = begin_drawing();
+    if (err == CALC_OK) err = Graph_DrawF(buf, DRAW_WHITE);
+    if (err == CALC_OK) show_graph();
+    return err;
+}
+
+bool Draw_TryExecute(const char *line, CalcError_t *err)
+{
+    *err = CALC_OK;
     if (strcmp(line, "ClrDraw") == 0) {
         clr_draw();
         return true;
     }
-
-    /* Line(x1,y1,x2,y2) */
-    if (strncmp(line, "Line(", 5) == 0) {
-        const char *p       = line + 4;
-        double      args[4] = {0};
-        if (parse_draw_args(&p, args, 4) == 4 && Graph_BeginDrawing()) {
-            Graph_DrawLineAt(args[0], args[1], args[2], args[3], draw_white);
-            show_graph();
-        }
-        return true;
-    }
-
-    /* PT-On(x,y) */
-    if (strncmp(line, "PT-On(", 6) == 0) {
-        const char *p       = line + 5;
-        double      args[2] = {0};
-        if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
-            Graph_DrawPointAt(args[0], args[1], draw_white);
-            show_graph();
-        }
-        return true;
-    }
-
-    /* PT-Off(x,y) */
-    if (strncmp(line, "PT-Off(", 7) == 0) {
-        const char *p       = line + 6;
-        double      args[2] = {0};
-        if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
-            Graph_DrawPointAt(args[0], args[1], 0x0000);
-            show_graph();
-        }
-        return true;
-    }
-
-    /* PT-Chg(x,y) */
-    if (strncmp(line, "PT-Chg(", 7) == 0) {
-        const char *p       = line + 6;
-        double      args[2] = {0};
-        if (parse_draw_args(&p, args, 2) >= 2 && Graph_BeginDrawing()) {
-            Graph_TogglePointAt(args[0], args[1], draw_white);
-            show_graph();
-        }
-        return true;
-    }
-
-    /* DrawF <expr> */
     if (strncmp(line, "DrawF ", 6) == 0) {
-        const char *expr_part = line + 6;
-        if (strlen(expr_part) > 0 && Graph_BeginDrawing()) {
-            Graph_DrawF(expr_part, draw_white);
-            show_graph();
-        }
+        *err = run_drawf(line + 6);
         return true;
     }
-
-    /* Shade(lowerfunc, upperfunc [, resolution, Xbeg, Xend]) */
-    if (strncmp(line, "Shade(", 6) == 0) {
-        const char *p = line + 6;   /* point past '(' */
-        char        func_lo[64], func_hi[64];
-        if (shade_extract_str(&p, func_lo, sizeof(func_lo)) &&
-            shade_extract_str(&p, func_hi, sizeof(func_hi))) {
-            /* Default optional scalars from graph state */
-            const GraphState_t *gs             = Graph_GetState();
-            double              scalar_args[3] = {gs->x_res, gs->x_min, gs->x_max};
-            uint8_t             ns             = 0;
-            while (*p && *p != ')' && ns < 3) {
-                const char *start = p;
-                uint8_t     depth = 0;
-                while (*p) {
-                    if (*p == '(') {
-                        depth++;
-                        p++;
-                        continue;
-                    }
-                    if (*p == ')') {
-                        if (depth == 0) break;
-                        depth--;
-                        p++;
-                        continue;
-                    }
-                    if (*p == ',' && depth == 0) break;
-                    p++;
-                }
-                scalar_args[ns++] = eval_draw_arg(start, p);
-                if (*p == ',') p++;
-            }
-            int resolution = (int)scalar_args[0];
-            if (resolution < 1) resolution = 1;
-            if (resolution > 8) resolution = 8;
-            if (Graph_BeginDrawing()) {
-                Graph_Shade(func_lo, func_hi, resolution,
-                            scalar_args[1], scalar_args[2],
-                            shade_grey);
-                show_graph();
-            }
+    for (size_t i = 0; i < sizeof k_instrs / sizeof k_instrs[0]; i++) {
+        size_t n = strlen(k_instrs[i].name);
+        if (strncmp(line, k_instrs[i].name, n) == 0) {
+            *err = run_instr(&k_instrs[i], line + n);
+            return true;
         }
-        return true;
     }
-
     return false;
 }

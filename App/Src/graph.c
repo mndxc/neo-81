@@ -382,6 +382,15 @@ static bool stops_graphing(CalcError_t err)
            err != CALC_ERR_IMAGINARY && err != CALC_ERR_DOMAIN;
 }
 
+/* Evaluate @p f once, at Xmin (Tmin): the error that stops graphing it, if
+ * any, with its byte in @p offset. */
+static CalcError_t first_eval_error(const ParsedExpr_t *f, uint16_t *offset)
+{
+    CalcResult_t r = Calc_Eval(CalcState_Get(), f, graph_state.x_min, graph_state.t_min);
+    *offset        = r.error_offset;
+    return stops_graphing(r.error) ? r.error : CALC_OK;
+}
+
 /* Parse @p text into @p c, then evaluate it once, at Xmin (Tmin): some syntax
  * errors (2+*X) only show when evaluated, and errors 05-08 don't depend on X.
  * CALC_OK, or the error that stops graphing and its byte in @p offset. */
@@ -391,9 +400,14 @@ static CalcError_t check_function(ParseCache_t *c, const char *text, bool param_
     CalcError_t err = parse_cached(c, text, param_mode);
     *offset         = err == CALC_OK ? 0 : c->parsed.error_offset;
     if (err != CALC_OK) return err;
-    CalcResult_t r = Calc_Eval(CalcState_Get(), &c->parsed, graph_state.x_min, graph_state.t_min);
-    *offset        = r.error_offset;
-    return stops_graphing(r.error) ? r.error : CALC_OK;
+    return first_eval_error(&c->parsed, offset);
+}
+
+CalcError_t Graph_ParseFunction(const char *text, ParsedExpr_t *out)
+{
+    uint16_t    offset;
+    CalcError_t err = Calc_Parse(CalcState_Get(), text, false, out);
+    return err != CALC_OK ? err : first_eval_error(out, &offset);
 }
 
 /* Check every selected function, first to last; the first in error stops

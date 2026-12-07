@@ -12,6 +12,7 @@
 #define APP_UI_DRAW_H
 
 #include "app_common.h"
+#include "calc_engine.h"   /* CalcError_t */
 #include "lvgl.h"
 
 /*---------------------------------------------------------------------------
@@ -42,9 +43,12 @@ bool Draw_HandleKey(Token_t t);
  * Called on ENTER from the Home screen (history_enter_evaluate() in
  * calculator_core.c) and for each program line (ui_prgm.c's output adapter).
  * Returns true if @p line was a DRAW command (Line(, PT-On(, PT-Off(, PT-Chg(,
- * DrawF, Shade(, ClrDraw); on the Home screen the caller then shows "Done"
- * and clears the entry. Returns false if it is not one (the caller evaluates it).
+ * DrawF, Shade(, ClrDraw), with @p err its error (p. B-4) or CALC_OK: the
+ * wrong number of arguments is ERROR 06 SYNTAX, an argument that fails gives
+ * its own error, a Shade( resolution outside 1 to 8 is ERROR 16 INVALID, and
+ * nothing is drawn. On the Home screen the caller then shows "Done" or the
+ * error. Returns false if it is not one (the caller evaluates it).
  */
-bool Draw_TryExecute(const char *line);
+bool Draw_TryExecute(const char *line, CalcError_t *err);
 
 #endif /* APP_UI_DRAW_H */

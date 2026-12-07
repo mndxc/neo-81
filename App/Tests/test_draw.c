@@ -19,6 +19,7 @@
 #include "ui_stat.h"
 #include "prgm_exec.h"
 #include "calc_state.h"
+#include "ui_error.h"
 
 #define WHITE 0xFFFFu
 
@@ -474,6 +475,75 @@ static void test_program_clrdraw(void)
     TEST_ASSERT_EQUAL_HEX16(0, at(5, 5));
 }
 
+/* ---- Errors (p. 5-5 to 5-9, B-4) -------------------------------------------- */
+
+/* A DRAW instruction that can't be carried out is an error, as any other
+ * entry is: the wrong number of arguments or a stray ')' is ERROR 06 SYNTAX
+ * ("misplaced arguments or parentheses", p. B-4); an argument that fails
+ * gives its own error; a Shade( resolution outside the integers 1 to 8
+ * (p. 5-8) is ERROR 16 INVALID, as Xres is (p. B-6). Nothing is drawn. */
+typedef struct {
+    const char *keys, *error;
+} DrawError;
+
+#define C "ALPHA . "
+static const DrawError k_draw_errors[] = {
+    {"2nd PRGM 2 1 " C "2 " C "3 )", "ERROR 06 SYNTAX"},                 /* Line(1,2,3) */
+    {"2nd PRGM 2 1 " C "2 " C "3 " C "4 " C "5 )", "ERROR 06 SYNTAX"},   /* five */
+    {"2nd PRGM 2 1 " C C "3 " C "4 )", "ERROR 06 SYNTAX"},              /* an empty one */
+    {"2nd PRGM 3 1 )", "ERROR 06 SYNTAX"},                               /* PT-On(1) */
+    {"2nd PRGM 3 1 " C "1 ) 2", "ERROR 06 SYNTAX"},                      /* PT-On(1,1)2 */
+    {"2nd PRGM 3 1 / 0 " C "1 )", "ERROR 02 MATH"},                      /* PT-On(1/0,1) */
+    {"2nd PRGM 4 1 " C "2nd x^2 (-) 1 )", "ERROR 03 MATH"},              /* PT-Off(1,√-1) */
+    {"2nd PRGM 5 1 " C "1 + )", "ERROR 06 SYNTAX"},                       /* PT-Chg(1,1+) */
+    {"2nd PRGM 6 )", "ERROR 06 SYNTAX"},                                  /* DrawF ) */
+    {"2nd PRGM 7 X|T )", "ERROR 06 SYNTAX"},                              /* Shade(X) */
+    {"2nd PRGM 7 X|T " C "X|T + )", "ERROR 06 SYNTAX"},                   /* Shade(X,X+) */
+    {"2nd PRGM 7 X|T " C "X|T + 1 " C "9 )", "ERROR 16 INVALID"},         /* resolution 9 */
+    {"2nd PRGM 7 X|T " C "X|T + 1 " C "0 )", "ERROR 16 INVALID"},         /* resolution 0 */
+    {"2nd PRGM 7 X|T " C "X|T + 1 " C "2 . 5 )", "ERROR 16 INVALID"},     /* resolution 2.5 */
+    {"2nd PRGM 7 X|T " C "X|T + 1 " C "2 " C "1 / 0 )", "ERROR 02 MATH"}, /* Xbeg 1/0 */
+    {"2nd PRGM 7 X|T " C "X|T + 1 " C "2 " C "1 " C "2 " C "3 )", "ERROR 06 SYNTAX"}, /* six */
+};
+#undef C
+
+static void test_draw_errors(void)
+{
+    const DrawError *k = &k_draw_errors[s_case];
+    setup();
+    UiTest_Press("CLEAR");
+    UiTest_Press(k->keys);
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_ERROR_SCREEN, UiTest_Mode(), k->keys);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(k->error, Error_GetText(), k->keys);
+    UiTest_Press("2");   /* Quit */
+}
+
+/* RANGE that can't be graphed is ERROR 11 RANGE from a DRAW instruction too. */
+static void test_draw_range_error(void)
+{
+    setup();
+    Graph_SetWindow(5, -5, -10, 10, 1, 1, 1);
+    type_line();
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("ERROR 11 RANGE", Error_GetText());
+}
+
+/* In a program the error stops it at that line (p. 8-7). */
+static void test_program_draw_error(void)
+{
+    setup();
+    Prgm_ClearSlot(0);
+    Prgm_SetName(0, "D");
+    Prgm_SetBody(0, "Line(1,2,3)\n1→A");
+    CalcState_Get()->vars['A' - 'A'] = 0.0;
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_FALSE(Prgm_IsRunning());
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("ERROR 06 SYNTAX", Error_GetText());
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(0.0, CalcState_Get()->vars['A' - 'A'], "stopped before 1→A");
+}
+
 void setUp(void) {}
 void tearDown(void) {}
 
@@ -517,5 +587,11 @@ int main(void)
         run_case(test_histogram_exact, i, k_hists[i].name);
     RUN_TEST(test_histogram_too_many_bars);
     RUN_TEST(test_line_from_graph);
+    for (int i = 0; i < (int)(sizeof k_draw_errors / sizeof k_draw_errors[0]); i++) {
+        snprintf(name, sizeof name, "DRAW error %d: %s", i, k_draw_errors[i].keys);
+        run_case(test_draw_errors, i, name);
+    }
+    RUN_TEST(test_draw_range_error);
+    RUN_TEST(test_program_draw_error);
     return UNITY_END();
 }

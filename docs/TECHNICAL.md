@@ -795,8 +795,11 @@ is (`GraphPlotError_t`). About twenty places draw the graph and most set
 their own screen afterwards, so none of them reports it: `Dispatch_Token()`
 calls `Graph_ShowPlotError()` after every key, which opens the error screen
 (`Error_OpenGoto`, whose Goto opens Y= or parametric Y= there). DispGraph
-and `Input` in a program take the error themselves (`Graph_TakePlotError`),
-so it stops the program at its line instead.
+and `Input` in a program, and the DRAW instructions (`ui_draw.c`'s
+`begin_drawing`, from the Home screen too), take the error themselves
+(`Graph_TakePlotError`), so it stops the program at its line instead; its
+Goto then opens the entry or the program line, not Y=. DrawF and Shade(
+check their own functions as a selected one is (`Graph_ParseFunction`).
 
 Drawings go into the image, so they stay until ClrDraw or a replot (p. 5-3):
 the DRAW instructions (`ui_draw.c`, and at a cursor on the graph,
