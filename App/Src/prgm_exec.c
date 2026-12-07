@@ -774,6 +774,7 @@ static const CmdEntry_t cmd_table[] = {
     {"DispHome", 8, true, cmd_disphome},
     {"DispGraph", 9, true, cmd_dispgraph},
     {"Input ", 6, false, cmd_input},
+    {"Input", 5, true, cmd_input},   /* no argument, its space deleted */
     /* PRGM MODE — NUMBER tab */
     {"Norm", 4, true, cmd_norm},
     {"Sci", 3, true, cmd_sci},

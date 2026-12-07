@@ -298,9 +298,13 @@ void UiDisplay_FormatResult(const CalcResult_t *r, char *buf, int buf_size)
  * History display helpers
  *---------------------------------------------------------------------------*/
 
-/** Returns the number of display lines a result string occupies (newline-separated). */
+/** Returns the number of display lines a result string occupies (newline-separated).
+ *  An empty result takes none: a program call (Prgm1) and a Disp message have
+ *  no result of their own, and the next output goes on the line below them
+ *  (guidebook p. 8-12). */
 static int count_result_lines(const char *result)
 {
+    if (*result == '\0') return 0;
     int n = 1;
     for (; *result; result++)
         if (*result == '\n') n++;
@@ -432,8 +436,8 @@ static void render_result_row(lv_obj_t *label, const HistoryEntry_t *entry,
  * @brief Redraws all DISP_ROW_COUNT display rows from the history buffer
  *        and the current input expression.
  *
- * Each history entry occupies ceil(expr_len/cpr) expression sub-rows + 1 result
- * row, so long committed expressions wrap just as the active expression does.
+ * Each history entry occupies ceil(expr_len/cpr) expression sub-rows + its
+ * result rows (none for an empty result), so long committed expressions wrap just as the active expression does.
  * Current expression sub-rows follow immediately after all history rows.
  */
 void UiDisplay_Refresh(void)
