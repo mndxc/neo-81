@@ -581,7 +581,7 @@ static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok, double x_val,
             ctx->vars[26]        = theta;
             stack[*top]          = r;
         } else {
-            double theta_rad     = ctx->degrees ? b * (CALC_PI_VALUE / 180.0) : b;
+            double theta_rad = ctx->degrees ? b * (CALC_PI_VALUE / 180.0) : b;
             double c, s;   /* exact at multiples of 90°: P▶R(1,π) is (-1,0) (p. 2-4) */
             eval_trig(MATH_FUNC_COS, theta_rad, &c);
             eval_trig(MATH_FUNC_SIN, theta_rad, &s);
@@ -600,7 +600,8 @@ static int rpn_eval_special(CalcContext_t *ctx, MathToken_t tok, double x_val,
          * [X_ref, val], ΔX 1E-3; 1, stack [X_ref, val, dx]. */
         bool guidebook   = (tok.value == 2.0);
         bool has_eps_arg = (tok.value != 0.0);
-        int  min_stack   = guidebook ? 0 : has_eps_arg ? 2 : 1;
+        int  min_stack   = guidebook ? 0 : has_eps_arg ? 2
+                                                       : 1;
         if (*top < min_stack) {
             CalcEval_SetError(res, CALC_ERR_SYNTAX, "Syntax error");
             return -1;

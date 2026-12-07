@@ -1391,9 +1391,16 @@ static void test_num_names_and_round(void)
         const char *expr;
         double      value;
     } cases[] = {
-        {"IPart -2.5", -2.0}, {"iPart -2.5", -2.0}, {"FPart -2.5", -0.5}, {"fPart -2.5", -0.5},
-        {"Int -2.5", -3.0},   {"int -2.5", -3.0},   {"Round(2.25,1)", 2.3}, {"Round(1/3)", 0.3333333333},
-        {"Round(123456.7890123)", 123456.789},     {"Round(0)", 0.0},
+        {"IPart -2.5", -2.0},
+        {"iPart -2.5", -2.0},
+        {"FPart -2.5", -0.5},
+        {"fPart -2.5", -0.5},
+        {"Int -2.5", -3.0},
+        {"int -2.5", -3.0},
+        {"Round(2.25,1)", 2.3},
+        {"Round(1/3)", 0.3333333333},
+        {"Round(123456.7890123)", 123456.789},
+        {"Round(0)", 0.0},
     };
     for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
         CalcResult_t r = eval_expr(cases[i].expr, 0, false, false);
