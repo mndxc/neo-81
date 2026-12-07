@@ -46,8 +46,14 @@ list(REMOVE_ITEM APP_SOURCES
     ${ROOT}/App/Src/app_init.c          # FreeRTOS tasks, clocks, LCD bring-up
     ${ROOT}/App/Src/platform_h743.c)    # replaced by platform_sim.c
 
+if(EMSCRIPTEN)
+    set(WEB_SOURCE web.c)        # the browser's hooks (web.h)
+else()
+    set(WEB_SOURCE web_none.c)   # the desktop: none
+endif()
+
 add_executable(neo81-sim
-    main.c platform_sim.c sim_keys.c
+    main.c platform_sim.c sim_keys.c ${WEB_SOURCE}
     ${APP_SOURCES}
     ${ROOT}/App/HW/Keypad/keypad_map.c
     ${ROOT}/App/HW/Keypad/key_names.c

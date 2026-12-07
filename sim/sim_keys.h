@@ -18,12 +18,6 @@ void SimKeys_Handle(const SDL_Event *e);
  */
 bool SimKeys_PressNamed(const char *name);
 
-/**
- * Press the keys the web page queued (its on-screen keypad calls the
- * exported Web_PressKey). Does nothing on the desktop.
- */
-void SimKeys_PressQueued(void);
-
 /** The key help printed at start-up. */
 void SimKeys_PrintHelp(void);
 

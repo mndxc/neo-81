@@ -12,25 +12,7 @@
 #include "app_common.h"       /* Dispatch_Token */
 #include "mode_dispatcher.h"  /* App_UiInit */
 #include "sim_keys.h"
-
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-#include <unistd.h>   /* chdir */
-
-/* In the browser, saved data lives in /save, an IndexedDB-backed folder:
- * mount it and load what an earlier visit saved (platform_sim.c writes it
- * back after each save). Waits, through ASYNCIFY, until it has loaded. */
-// clang-format off: JavaScript
-EM_ASYNC_JS(void, web_load_saves, (void), {
-    FS.mkdir("/save");
-    FS.mount(IDBFS, {}, "/save");
-    await new Promise(done => FS.syncfs(true, err => {
-        if (err) console.warn("could not load saved memory", err);
-        done();
-    }));
-});
-// clang-format on
-#endif
+#include "web.h"
 
 bool PlatformSim_PopToken(Token_t *out);
 
@@ -157,10 +139,7 @@ int main(int argc, char **argv)
         if (shot == NULL) SimKeys_PrintHelp();
     }
 
-#ifdef __EMSCRIPTEN__
-    web_load_saves();
-    (void)chdir("/save");
-#endif
+    SimWeb_Start();
     App_UiInit();
     run_for(100);
     if (keys != NULL) press_keys(keys);
@@ -173,7 +152,7 @@ int main(int argc, char **argv)
 
     /* In the browser, SDL_Delay yields to the page (Emscripten ASYNCIFY). */
     for (;;) {
-        SimKeys_PressQueued();
+        SimWeb_PressQueued();
         Token_t token;
         while (PlatformSim_PopToken(&token))
             Dispatch_Token(token);

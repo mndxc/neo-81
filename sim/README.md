@@ -25,11 +25,11 @@ emcmake cmake -S sim -B build-web -DCMAKE_BUILD_TYPE=Release && cmake --build bu
 cd build-web && python3 -m http.server   # then open http://localhost:8000/neo81-sim.html
 ```
 
-What differs from the desktop build, all under `#ifdef __EMSCRIPTEN__`:
+What differs from the desktop build is all in `web.c`, behind the four hooks in `web.h` (the desktop builds `web_none.c`, where they do nothing):
 
 - **The main loop is unchanged.** Emscripten's ASYNCIFY turns each `SDL_Delay` into a return to the browser, and a running program's `Platform_Delay(0)` yields about 60 times a second, so a program that loops forever doesn't freeze the page and ON still breaks it.
-- **Saved data** goes to `/save`, a folder kept in the browser's IndexedDB: `main.c` loads it before the calculator starts, and `platform_sim.c` writes it back after each save.
-- **The on-screen keypad** calls `Web_PressKey("ENTER")` (`sim_keys.c`), which only queues the name; the main loop and `Platform_Delay` press the queued keys.
+- **Saved data** goes to `/save`, a folder kept in the browser's IndexedDB: `SimWeb_Start` loads it before the calculator starts, and `SimWeb_Saved` writes it back after each save.
+- **The on-screen keypad** calls `Web_PressKey("ENTER")`, which only queues the name; the main loop and `Platform_Delay` press the queued keys (`SimWeb_PressQueued`).
 
 ## Keys
 
@@ -75,5 +75,6 @@ each pressing a longer prefix of one key script.
 | `sim_keys.c` | PC keyboard → `Dispatch_HardwareKey()`, the same entry point the keypad scanner uses |
 | `platform_sim.c` | `platform.h`: one thread, so the LVGL lock does nothing; a running program's `Platform_Delay(0)` keeps the window responsive so CLEAR can stop it |
 | `lv_conf.h` | The device's LVGL config with the SDL driver on and a bigger heap |
+| `web.h`, `web.c`, `web_none.c` | The browser build's hooks: saved data in IndexedDB, the page's key queue, yielding while a program runs; nothing on the desktop |
 | `web/shell.html` | The browser page: canvas, keypad, and the Emscripten loader |
 | `check_shots.py`, `golden/` | Screenshot tests and their reference images |
