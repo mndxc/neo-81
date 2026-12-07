@@ -121,8 +121,8 @@ ZOOM FACTORS
 XFact=4
 YFact=4
 ```
-- State: `zoom_x_fact`, `zoom_y_fact`, `zoom_factors_field` (0/1), `zoom_factors_buf[16]`, `zoom_factors_len`, `zoom_factors_cursor`.
-- UP/DOWN move between the two fields; digit keys and DEL edit the value; ENTER commits and exits to the ZOOM menu.
+- State: `s_zf` in `graph_ui_range.c` (factors, field 0/1, edit buffer and cursor).
+- UP/DOWN/ENTER move between the two fields. Typing on a value replaces it; LEFT/RIGHT, then typing or DEL, change one digit (p. 3-15). A value is stored only if changed, and only if at least 1.
 - Cursor box (`zoom_factors_cursor_box` / `zoom_factors_cursor_inner`) works the same as the RANGE editor cursor.
 
 ---

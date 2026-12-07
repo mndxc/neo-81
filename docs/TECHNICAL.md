@@ -742,11 +742,16 @@ CLEAR → clears active content (eq/field), or exits to calculator if nothing to
 
 **Box (ZBox):** a yellow crosshair appears on the graph. Press ENTER to set the
 first corner, move with arrow keys, press ENTER again to zoom to the selected
-rectangle. CLEAR exits ZBox.
+rectangle. CLEAR exits ZBox; ZOOM cancels the box and opens the ZOOM menu.
 
 **Set Factors:** opens a sub-screen with two editable fields (XFact/YFact,
-default 4.0). UP/DOWN move between fields; number keys and DEL edit the value;
-ENTER commits and exits.
+default 4.0). UP/DOWN/ENTER move between fields; typing on a value replaces
+it, LEFT/RIGHT and DEL edit it digit by digit.
+
+**ERROR 12 ZOOM:** Zoom In, Zoom Out or Integer that would make a dot
+narrower than 1E-99 or wider than 1E99, put an end beyond ±1E100, or leave
+the ends equal in a `double` (`zoom_in_range`, `graph_ui.c`); the RANGE is
+unchanged.
 
 ### CLEAR behaviour in graph screens
 
@@ -760,11 +765,11 @@ ENTER commits and exits.
 
 ### RANGE editor
 
-`range_field_selected` (0=Xmin … 6=Xres), `range_field_buf[16]`, `range_field_len`. Fields commit on UP/DOWN/ENTER. CLEAR clears an in-progress edit; if already empty, exits to the calculator. ZOOM from RANGE navigates to the ZOOM menu — does not reset to ZStandard.
+`s_range` in `graph_ui_range.c` (field 0=Xmin … 6=Xres, `buf[16]`). Values show 10 digits, as on the Home screen (`Calc_FormatResult`). Typing a number, `.`, (-) or EE on a value as loaded replaces it (p. 3-6); a field is stored on UP/DOWN/ENTER only if it was changed, so moving over a value doesn't round it. CLEAR clears an in-progress edit; if already empty, exits to the calculator. ZOOM from RANGE navigates to the ZOOM menu — does not reset to ZStandard.
 
 ### ZOOM FACTORS sub-screen
 
-Two fields: `XFact=` and `YFact=` (defaults 4.0). State: `zoom_x_fact`, `zoom_y_fact`, `zoom_factors_field` (0/1), `zoom_factors_buf[16]`. UP/DOWN move between fields; digit keys and DEL edit the value; ENTER commits and returns to the ZOOM menu.
+Two fields: `XFact=` and `YFact=` (defaults 4.0). State: `s_zf` in `graph_ui_range.c`. Edited as the RANGE fields are (the same `field_editor_handle`): typing replaces, a value is stored only if changed, and a value below 1 is refused. UP/DOWN/ENTER move between fields; ZOOM or CLEAR on an empty field returns to the ZOOM menu.
 
 ### Renderer
 

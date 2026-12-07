@@ -688,9 +688,10 @@ bool ZBox_HandleKey(Token_t t)
         Ui_HideAllScreens();
         Platform_LvglUnlock();
         return true;
-    case TOKEN_ZOOM:
+    case TOKEN_ZOOM:   /* cancels the box: the ZOOM menu (p. 3-12) */
         Graph_ClearZBoxCorner1();
-        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
+        Zoom_Reset();
+        Ui_NavTo(MODE_GRAPH_ZOOM);
         return true;
     case TOKEN_GRAPH:
         Graph_ClearZBoxCorner1();
@@ -715,14 +716,25 @@ bool ZBox_HandleKey(Token_t t)
     }
 }
 
+/* A dot's size and the window's ends within the calculator's range
+ * (1E-99 to 1E99), and the ends apart. */
+static bool zoom_in_range(double lo, double hi, int dots)
+{
+    double dot = (hi - lo) / (dots - 1);
+    return lo < hi && fabs(lo) < 1e100 && fabs(hi) < 1e100 && dot >= 1e-99 && dot < 1e100;
+}
+
 /* A window @p w wide and @p h tall with (x, y) on the middle dot
- * (GRAPH_W/2, GRAPH_H/2): the cursor there is exactly on the point. */
-static void zoom_window_at(double x, double y, double w, double h)
+ * (GRAPH_W/2, GRAPH_H/2): the cursor there is exactly on the point. False,
+ * and the window unchanged, when it is out of range (ERROR 12 ZOOM, p. B-5). */
+static bool zoom_window_at(double x, double y, double w, double h)
 {
     const GraphState_t *gs    = Graph_GetState();
     double              x_min = x - w * (GRAPH_W / 2) / (GRAPH_W - 1);
     double              y_max = y + h * (GRAPH_H / 2) / (GRAPH_H - 1);
+    if (!zoom_in_range(x_min, x_min + w, GRAPH_W) || !zoom_in_range(y_max - h, y_max, GRAPH_H)) return false;
     Graph_SetWindow(x_min, x_min + w, y_max - h, y_max, gs->x_scl, gs->y_scl, gs->x_res);
+    return true;
 }
 
 bool ZoomCursor_HandleKey(Token_t t)
@@ -744,19 +756,24 @@ bool ZoomCursor_HandleKey(Token_t t)
         double              cx      = gs->x_min + (double)px / (double)(GRAPH_W - 1) * x_range;
         double              cy      = gs->y_max - (double)py / (double)(GRAPH_H - 1) * y_range;
         /* The new window puts the picked point on the middle dot. */
+        bool ok = true;
         switch (s_zoom_cursor_op) {
         case 1: /* Zoom In (p. 3-13): smaller by XFact, YFact */
-            zoom_window_at(cx, cy, x_range / ZoomFactors_GetX(), y_range / ZoomFactors_GetY());
+            ok = zoom_window_at(cx, cy, x_range / ZoomFactors_GetX(), y_range / ZoomFactors_GetY());
             break;
         case 2: /* Zoom Out (p. 3-14): larger by XFact, YFact */
-            zoom_window_at(cx, cy, x_range * ZoomFactors_GetX(), y_range * ZoomFactors_GetY());
+            ok = zoom_window_at(cx, cy, x_range * ZoomFactors_GetX(), y_range * ZoomFactors_GetY());
             break;
         case 3: /* Integer (p. 3-16): every dot 1 wide and 1 tall, so each dot's
                  * middle is an integer, around the picked point rounded */
-            zoom_window_at(round(cx), round(cy), GRAPH_W - 1, GRAPH_H - 1);
-            Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, 10.0, 10.0, gs->x_res);
+            ok = zoom_window_at(round(cx), round(cy), GRAPH_W - 1, GRAPH_H - 1);
+            if (ok) Graph_SetWindow(gs->x_min, gs->x_max, gs->y_min, gs->y_max, 10.0, 10.0, gs->x_res);
             break;
         default: break;
+        }
+        if (!ok) {
+            Error_Open(CALC_ERR_ZOOM, "", 0, false);
+            return true;
         }
         /* The picked point is now the middle of the graph, and the cursor
          * with it: ENTER again zooms again at the same point (p. 3-13). */

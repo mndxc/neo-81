@@ -159,6 +159,9 @@ static const AxesCase k_axes[] = {
     {"no axes in view, grid", {2, 12, 2, 12, 1, 1}, true},
     {"only the Y axis", {-5, 5, 1, 11, 1, 1}, true},
     {"lopsided", {-1, 30, -3, 4, 3, 0.5}, true},
+    /* more marks than dots: one on every dot, not 2E20 of them (a hang) */
+    {"scales smaller than a dot", {-1e20, 1e20, -1e20, 1e20, 1, 1}, false},
+    {"scales smaller than a dot, grid", {-1e20, 1e20, -5, 5, 1, 0.01}, true},
 };
 #define N_AXES (int)(sizeof k_axes / sizeof k_axes[0])
 

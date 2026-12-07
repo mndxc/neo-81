@@ -205,12 +205,27 @@ static GraphPlotError_t s_plot_error;
  *--------------------------------------------------------------------------*/
 
 
-/* The multiples of @p scl from lo to hi: first = ceil(lo/scl), last =
- * floor(hi/scl), counted, not added up, so no rounding drifts in. A hair
- * of slack keeps an edge that is a multiple (Xmax = 10, Xscl = 1). */
+/* The dots (columns for X, rows for Y) at the multiples of the scale in
+ * the window: first = ceil(lo/scl), last = floor(hi/scl), counted, not
+ * added up, so no rounding drifts in. A hair of slack keeps an edge that
+ * is a multiple (Xmax = 10, Xscl = 1). With more multiples than dots, every
+ * dot has one (and counting them could take forever). Returns how many
+ * were written to @p out (at most GRAPH_W). */
 #define SCALE_SLACK 1e-9
-static double scale_first(double lo, double scl) { return ceil(lo / scl - SCALE_SLACK); }
-static bool   scale_in(double k, double hi, double scl) { return k * scl <= hi + SCALE_SLACK * scl; }
+static int scale_dots(const GraphState_t *g, bool x, int32_t *out)
+{
+    double lo = x ? g->x_min : g->y_min, hi = x ? g->x_max : g->y_max, scl = x ? g->x_scl : g->y_scl;
+    int    dots = x ? GRAPH_W : GRAPH_H, n = 0;
+    if (!(scl > 0.0)) return 0;
+    if ((hi - lo) / scl >= dots) {
+        for (n = 0; n < dots; n++)
+            out[n] = n;
+        return n;
+    }
+    for (double k = ceil(lo / scl - SCALE_SLACK); k * scl <= hi + SCALE_SLACK * scl && n < GRAPH_W; k++)
+        out[n++] = x ? graph_coord_math_x_to_px(g, k * scl) : graph_coord_math_y_to_px(g, k * scl);
+    return n;
+}
 
 /**
  * @brief Draws the X and Y axes if they fall within the current window.
@@ -235,11 +250,11 @@ static void draw_grid(void)
 {
     const GraphState_t *g       = &graph_state;
     uint16_t            grid_px = lv_color_to_u16(lv_color_hex(COLOR_GREY_DARK));
-    if (!(g->x_scl > 0.0) || !(g->y_scl > 0.0)) return;
-    for (double j = scale_first(g->y_min, g->y_scl); scale_in(j, g->y_max, g->y_scl); j++)
-        for (double i = scale_first(g->x_min, g->x_scl); scale_in(i, g->x_max, g->x_scl); i++)
-            GraphRaster_Pixel(graph_buf, graph_coord_math_x_to_px(g, i * g->x_scl),
-                              graph_coord_math_y_to_px(g, j * g->y_scl), grid_px);
+    static int32_t      cols[GRAPH_W], rows[GRAPH_W];   /* off the task stack */
+    int                 nc = scale_dots(g, true, cols), nr = scale_dots(g, false, rows);
+    for (int j = 0; j < nr; j++)
+        for (int i = 0; i < nc; i++)
+            GraphRaster_Pixel(graph_buf, cols[i], rows[j], grid_px);
 }
 
 /**
@@ -251,20 +266,19 @@ static void draw_ticks(void)
     const GraphState_t *g        = &graph_state;
     uint16_t            tick_px  = lv_color_to_u16(lv_color_hex(COLOR_GREY_TICK));
     const int32_t       TICK_LEN = 3;
+    static int32_t      at[GRAPH_W];
 
-    if (g->x_scl > 0.0 && g->y_min <= 0.0 && g->y_max >= 0.0) {
+    if (g->y_min <= 0.0 && g->y_max >= 0.0) {
         int32_t py = graph_coord_math_y_to_px(g, 0.0);
-        for (double i = scale_first(g->x_min, g->x_scl); scale_in(i, g->x_max, g->x_scl); i++) {
-            int32_t px = graph_coord_math_x_to_px(g, i * g->x_scl);
-            GraphRaster_Line(graph_buf, px, py - TICK_LEN, px, py + TICK_LEN, tick_px);
-        }
+        int     n  = scale_dots(g, true, at);
+        for (int i = 0; i < n; i++)
+            GraphRaster_Line(graph_buf, at[i], py - TICK_LEN, at[i], py + TICK_LEN, tick_px);
     }
-    if (g->y_scl > 0.0 && g->x_min <= 0.0 && g->x_max >= 0.0) {
+    if (g->x_min <= 0.0 && g->x_max >= 0.0) {
         int32_t px = graph_coord_math_x_to_px(g, 0.0);
-        for (double j = scale_first(g->y_min, g->y_scl); scale_in(j, g->y_max, g->y_scl); j++) {
-            int32_t py = graph_coord_math_y_to_px(g, j * g->y_scl);
-            GraphRaster_Line(graph_buf, px - TICK_LEN, py, px + TICK_LEN, py, tick_px);
-        }
+        int     n  = scale_dots(g, false, at);
+        for (int j = 0; j < n; j++)
+            GraphRaster_Line(graph_buf, px - TICK_LEN, at[j], px + TICK_LEN, at[j], tick_px);
     }
 }
 

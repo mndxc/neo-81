@@ -270,6 +270,26 @@ static int xres_step(void)
 
 /* ---- Public: the expected picture ------------------------------------------------ */
 
+/* Where the scale marks fall (columns for X, rows for Y): at the multiples
+ * of Xscl (Yscl) in the window; with more multiples than dots, on every
+ * dot (p. 3-7). How many were written to @p at. */
+static int scale_marks(bool x, double *at)
+{
+    const GraphState_t *g  = gs();
+    double              lo = x ? g->x_min : g->y_min, hi = x ? g->x_max : g->y_max;
+    double              scl = x ? g->x_scl : g->y_scl, eps = 1e-9;
+    int                 dots = x ? W : H, n = 0;
+    if (!(scl > 0.0)) return 0;
+    if ((hi - lo) / scl >= dots) {
+        for (n = 0; n < dots; n++)
+            at[n] = n;
+        return n;
+    }
+    for (double k = ceil(lo / scl - eps); k * scl <= hi + eps * scl && n < W; k++)
+        at[n++] = x ? GraphProbe_ColF(k * scl) : GraphProbe_RowF(k * scl);
+    return n;
+}
+
 void GraphProbe_Begin(void)
 {
     s_nlayers           = 0;
@@ -280,14 +300,16 @@ void GraphProbe_Begin(void)
     Layer *bg = layer_new(GRAPH_PROBE_BLACK, RANK_BACKGROUND, "%s", "background");
     memset(bg->px, MUST | MAY, sizeof bg->px);
 
-    const GraphState_t *g   = gs();
-    double              eps = 1e-9;
+    const GraphState_t *g = gs();
 
-    if (g->grid_on && g->x_scl > 0.0 && g->y_scl > 0.0) {
+    double cols[W], rows[W];
+    int    nc = scale_marks(true, cols), nr = scale_marks(false, rows);
+
+    if (g->grid_on) {
         Layer *L = layer_new(GraphProbe_Rgb565(COLOR_GREY_DARK), RANK_GRID, "%s", "grid");
-        for (double i = ceil(g->x_min / g->x_scl - eps); i * g->x_scl <= g->x_max + eps * g->x_scl; i++)
-            for (double j = ceil(g->y_min / g->y_scl - eps); j * g->y_scl <= g->y_max + eps * g->y_scl; j++)
-                dot(L, GraphProbe_ColF(i * g->x_scl), GraphProbe_RowF(j * g->y_scl));
+        for (int i = 0; i < nc; i++)
+            for (int j = 0; j < nr; j++)
+                dot(L, cols[i], rows[j]);
     }
 
     bool   x_axis = g->y_min <= 0.0 && g->y_max >= 0.0;
@@ -307,17 +329,17 @@ void GraphProbe_Begin(void)
     }
 
     Layer *ticks = layer_new(GraphProbe_Rgb565(COLOR_GREY_TICK), RANK_TICKS, "%s", "tick marks");
-    if (x_axis && g->x_scl > 0.0) {
+    if (x_axis) {
         double rf = GraphProbe_RowF(0.0);
-        for (double i = ceil(g->x_min / g->x_scl - eps); i * g->x_scl <= g->x_max + eps * g->x_scl; i++)
+        for (int i = 0; i < nc; i++)
             for (int d = -TICK_ARM; d <= TICK_ARM; d++)
-                dot(ticks, GraphProbe_ColF(i * g->x_scl), rf + d);
+                dot(ticks, cols[i], rf + d);
     }
-    if (y_axis && g->y_scl > 0.0) {
+    if (y_axis) {
         double cf = GraphProbe_ColF(0.0);
-        for (double j = ceil(g->y_min / g->y_scl - eps); j * g->y_scl <= g->y_max + eps * g->y_scl; j++)
+        for (int j = 0; j < nr; j++)
             for (int d = -TICK_ARM; d <= TICK_ARM; d++)
-                dot(ticks, cf + d, GraphProbe_RowF(j * g->y_scl));
+                dot(ticks, cf + d, rows[j]);
     }
 }
 

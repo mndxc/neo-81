@@ -184,6 +184,25 @@ static void test_range_editor(void)
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, -10.0, Graph_GetState()->x_min);
 }
 
+/* RANGE (p. 3-6): typing on a value clears it first, however long it
+ * was; a value moved over is kept as it is, not rounded to the digits on
+ * the screen (Trig's 2π, p. 3-16). */
+static void test_range_typing_replaces(void)
+{
+    setup();
+    UiTest_Press("RANGE 5 ENTER 2 0 ENTER");       /* over -10 and 10 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 5.0, Graph_GetState()->x_min);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 20.0, Graph_GetState()->x_max);
+    UiTest_Press("UP UP (-) 3 ENTER");             /* (-) starts a new value too */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, -3.0, Graph_GetState()->x_min);
+
+    setup();
+    UiTest_Press("ZOOM 7 RANGE ENTER ENTER ENTER ENTER ENTER ENTER UP GRAPH");
+    TEST_ASSERT_DOUBLE_WITHIN(1e-13, -2 * 3.14159265358979323846, Graph_GetState()->x_min);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-13, 2 * 3.14159265358979323846, Graph_GetState()->x_max);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-13, 3.14159265358979323846 / 2, Graph_GetState()->x_scl);
+}
+
 /* ZOOM 4:Set Factors (p. 3-16): XFact and YFact, each at least 1. */
 static void test_zoom_factors(void)
 {
@@ -271,6 +290,7 @@ int main(void)
     RUN_TEST(test_trace_readout_not_dimmed);
     RUN_TEST(test_zoom_cursors);
     RUN_TEST(test_range_editor);
+    RUN_TEST(test_range_typing_replaces);
     RUN_TEST(test_zoom_factors);
     RUN_TEST(test_edit_selects);
     return UNITY_END();

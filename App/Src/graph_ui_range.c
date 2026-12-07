@@ -15,6 +15,7 @@
 #include "ui_shared.h"
 #include "calculator_core.h"
 #include "calc_engine.h"
+#include "calc_state.h"
 #include "graph.h"
 #include "line_edit.h"
 #include "ui_graph_zoom.h"  /* Zoom_Reset(), Zoom_ShowScreen(), Zoom_UpdateDisplay() */
@@ -98,6 +99,34 @@ static lv_obj_t *zoom_factors_cursor_inner = NULL;
 
 static RangeEditorState_t s_range = {0};
 static ZoomFactorsState_t s_zf    = {.x_fact = 4.0, .y_fact = 4.0};
+
+/* The field being edited, on whichever screen is open (p. 3-6, 3-15). */
+static bool s_field_fresh = false;   /* as loaded: typing replaces it */
+static bool s_field_dirty = false;   /* changed: store it on leaving the field */
+
+/* A value as the screen shows it: 10 digits, as on the Home screen. */
+static void field_format(double v, char *buf, size_t len)
+{
+    Calc_FormatResult(CalcState_Get(), v, buf, (uint8_t)(len < 255 ? len : 255));
+}
+
+/* The field's text was loaded into the edit buffer, the cursor on its first digit. */
+static void field_loaded(void)
+{
+    s_field_fresh = true;
+    s_field_dirty = false;
+}
+
+/* The edited value, if it was changed: then it is no longer changed. A
+ * value moved over is not stored again, so it isn't rounded to its digits
+ * on the screen. False for an unchanged or empty field. */
+static bool field_take(const char *buf, uint8_t len, double *val)
+{
+    if (!s_field_dirty || len == 0) return false;
+    s_field_dirty = false;
+    *val          = strtod(buf, NULL);
+    return true;
+}
 
 /*---------------------------------------------------------------------------
  * Forward declarations
@@ -260,17 +289,17 @@ static double range_field_value(uint8_t field)
 
 static void range_load_field(void)
 {
-    snprintf(s_range.buf, sizeof(s_range.buf), "%.4g", range_field_value(s_range.field));
+    field_format(range_field_value(s_range.field), s_range.buf, sizeof(s_range.buf));
     s_range.len    = (uint8_t)strlen(s_range.buf);
     s_range.cursor = 0;
+    field_loaded();
 }
 
 static void range_commit_field(void)
 {
-    if (s_range.len == 0)
-        return;
-    double              val = strtod(s_range.buf, NULL);
-    const GraphState_t *gs  = Graph_GetState();
+    double val;
+    if (!field_take(s_range.buf, s_range.len, &val)) return;
+    const GraphState_t *gs = Graph_GetState();
     if (gs->param_mode) {
         /* Xscl or Yscl 0 turns tick marks off (p. 3-6); Tstep must be > 0 */
         switch (s_range.field) {
@@ -338,7 +367,7 @@ void Range_UpdateDisplay(void)
             snprintf(row_buf, sizeof(row_buf), "%s%s",
                      range_field_names[i], s_range.buf);
         } else {
-            snprintf(val_buf, sizeof(val_buf), "%.4g", range_field_value((uint8_t)i));
+            field_format(range_field_value((uint8_t)i), val_buf, sizeof(val_buf));
             snprintf(row_buf, sizeof(row_buf), "%s%s",
                      range_field_names[i], val_buf);
         }
@@ -385,16 +414,16 @@ static void zoom_factors_reset(void)
 static void zoom_factors_load_field(void)
 {
     double val = (s_zf.field == 0) ? s_zf.x_fact : s_zf.y_fact;
-    snprintf(s_zf.buf, sizeof(s_zf.buf), "%.4g", val);
+    field_format(val, s_zf.buf, sizeof(s_zf.buf));
     s_zf.len    = (uint8_t)strlen(s_zf.buf);
     s_zf.cursor = 0;
+    field_loaded();
 }
 
 static void zoom_factors_commit_field(void)
 {
-    if (s_zf.len == 0) return;
-    double val = strtod(s_zf.buf, NULL);
-    if (val < 1.0) return;
+    double val;
+    if (!field_take(s_zf.buf, s_zf.len, &val) || val < 1.0) return;
     if (s_zf.field == 0) s_zf.x_fact = val;
     else s_zf.y_fact = val;
 }
@@ -424,7 +453,7 @@ void ZoomFactors_UpdateDisplay(void)
             snprintf(buf, sizeof(buf), "%s%s", zoom_factors_names[i], s_zf.buf);
         } else {
             char val_str[16];
-            snprintf(val_str, sizeof(val_str), "%.4g", vals[i]);
+            field_format(vals[i], val_str, sizeof(val_str));
             snprintf(buf, sizeof(buf), "%s%s", zoom_factors_names[i], val_str);
         }
         lv_label_set_text(ui_lbl_zoom_factors_rows[i], buf);
@@ -493,10 +522,14 @@ static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
         Platform_LvglUnlock();
         return true;
     }
-    LineEdit_t       le = {fe->buf, fe->cap, *fe->len, *fe->cursor};
-    LineEditResult_t r  = Calc_EditKey(&le, t, &opt);
-    *fe->len            = le.len;
-    *fe->cursor         = le.cursor;
+    LineEdit_t le    = {fe->buf, fe->cap, *fe->len, *fe->cursor};
+    bool       types = (t >= TOKEN_0 && t <= TOKEN_9) || t == TOKEN_DECIMAL || t == TOKEN_NEG || t == TOKEN_EE;
+    if (types && s_field_fresh) LineEdit_Clear(&le);   /* p. 3-6, 3-15 */
+    s_field_fresh      = false;
+    LineEditResult_t r = Calc_EditKey(&le, t, &opt);
+    *fe->len           = le.len;
+    *fe->cursor        = le.cursor;
+    if (r == LE_EDITED) s_field_dirty = true;
     if (r == LE_IGNORED) return t == TOKEN_LEFT;   /* LEFT at the start: nothing */
     Platform_LvglLock();
     if (r == LE_EDITED) fe->update();
@@ -532,7 +565,7 @@ bool Range_HandleKey(Token_t t)
     switch (t) {
     case TOKEN_NEG: {                   /* (-) toggles the sign; the cursor goes to the end */
         LineEdit_t le = {s_range.buf, sizeof(s_range.buf), s_range.len, s_range.cursor};
-        LineEdit_ToggleSign(&le);
+        if (LineEdit_ToggleSign(&le)) s_field_dirty = true;
         s_range.len    = le.len;
         s_range.cursor = le.len;
         Platform_LvglLock();
