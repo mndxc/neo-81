@@ -62,6 +62,19 @@ static void (*s_return_to_menu_cb)(void) = NULL;
  * Private helpers
  *===========================================================================*/
 
+/* The program's size as saved: its lines and the newlines between them. */
+static size_t body_len(void)
+{
+    size_t n = s_edit_num_lines > 0 ? s_edit_num_lines - 1u : 0u;
+    for (int i = 0; i < (int)s_edit_num_lines; i++)
+        n += strlen(s_edit_lines[i]);
+    return n;
+}
+
+/* True while the program fits its store (PRGM_BODY_LEN with the NUL). The
+ * editor refuses an edit that would break this, so saving drops nothing. */
+static bool body_fits(void) { return body_len() < PRGM_BODY_LEN; }
+
 /* Reassembles s_edit_lines and writes to the FLASH store. */
 static void flatten_to_store_internal(void)
 {
@@ -69,10 +82,10 @@ static void flatten_to_store_internal(void)
     size_t off = 0;
     for (int i = 0; i < (int)s_edit_num_lines; i++) {
         size_t len = strlen(s_edit_lines[i]);
-        if (off + len + 2 >= PRGM_BODY_LEN) break;
+        if (off + len + 1 > PRGM_BODY_LEN) break;   /* can't happen: body_fits() */
         memcpy(body + off, s_edit_lines[i], len);
         off += len;
-        if (i < (int)s_edit_num_lines - 1)
+        if (i < (int)s_edit_num_lines - 1 && off + 1 < PRGM_BODY_LEN)
             body[off++] = '\n';
     }
     body[off] = '\0';
@@ -162,10 +175,16 @@ static bool editor_edit(Token_t t)
     static const LineEditOptions_t opt = {.text = LE_TEXT_ANY, .x_t = "X"};
     if (prgm_label_full() && ((t >= TOKEN_0 && t <= TOKEN_9) || (t >= TOKEN_A && t <= TOKEN_Z)))
         return true;
+    char before[PRGM_MAX_LINE_LEN];
+    memcpy(before, s_edit_lines[s_edit_line], sizeof before);
     LineEdit_t       le = edit_line();
     LineEditResult_t r  = (t == TOKEN_STO) ? (LineEdit_Insert(&le, CALC_STORE_ARROW) ? LE_EDITED : LE_NOCHANGE)
                                            : Calc_EditKey(&le, t, &opt);
-    s_edit_col          = le.cursor;
+    if (r == LE_EDITED && !body_fits()) {   /* the program is full */
+        memcpy(s_edit_lines[s_edit_line], before, sizeof before);
+        return true;
+    }
+    s_edit_col = le.cursor;
     if (r == LE_EDITED) {
         line_changed();
     } else if (r != LE_IGNORED) {
@@ -207,7 +226,7 @@ static void editor_handle_nav(Token_t t)
     case TOKEN_ENTER:
         if (s_edit_line + 1 < s_edit_num_lines) {
             s_edit_line++;
-        } else if (s_edit_num_lines < PRGM_MAX_LINES) {
+        } else if (s_edit_num_lines < PRGM_MAX_LINES && body_len() + 1u < PRGM_BODY_LEN) {
             s_edit_lines[s_edit_num_lines][0] = '\0';
             s_edit_num_lines++;
             s_edit_line++;
@@ -379,8 +398,14 @@ bool PrgmEditor_HandleToken(Token_t t)
 void PrgmEditor_InsertStr(const char *s)
 {
     if (!s || !*s) return;
+    char before[PRGM_MAX_LINE_LEN];
+    memcpy(before, s_edit_lines[s_edit_line], sizeof before);
     LineEdit_t le = edit_line();
     LineEdit_Insert(&le, s);
+    if (!body_fits()) {   /* the program is full */
+        memcpy(s_edit_lines[s_edit_line], before, sizeof before);
+        return;
+    }
     s_edit_col = le.cursor;
 }
 

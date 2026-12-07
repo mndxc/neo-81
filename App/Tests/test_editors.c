@@ -314,6 +314,38 @@ static void test_cursor_over_symbols(void)
     TEST_ASSERT_EQUAL_STRING("1", read_prgm());
 }
 
+/* A program holds 512 bytes (with its NUL, PRGM_BODY_LEN): once full, keys,
+ * menu items and a new line are refused, and nothing typed is lost on save.
+ * Ten full lines of 47 characters are 479 bytes with their newlines; the
+ * eleventh line takes 31 characters, then the program is full. */
+static void test_full_program(void)
+{
+    open_prgm();
+    for (int line = 0; line < 10; line++) {
+        for (int i = 0; i < 47; i++)
+            UiTest_Press("1");
+        UiTest_Press("ENTER");
+    }
+    for (int i = 0; i < 40; i++)
+        UiTest_Press("2");
+    const char *body = read_prgm();
+    TEST_ASSERT_EQUAL_UINT(PRGM_BODY_LEN - 1, strlen(body));
+    const char *last = strrchr(body, '\n') + 1;
+    TEST_ASSERT_EQUAL_UINT(31, strlen(last));
+    TEST_ASSERT_EQUAL('2', last[0]);
+
+    UiTest_Press("ENTER");          /* no room for a new line */
+    UiTest_Press("PRGM ENTER");     /* nor for CTL's If */
+    UiTest_Press("2nd x^2");        /* nor for a function */
+    TEST_ASSERT_EQUAL_UINT(PRGM_BODY_LEN - 1, strlen(read_prgm()));
+    TEST_ASSERT_EQUAL_PTR(NULL, strstr(read_prgm(), "If"));
+
+    UiTest_Press("DEL INS 3");      /* ENTER left the cursor at the line's start: */
+    body = read_prgm();             /* room again after a delete */
+    TEST_ASSERT_EQUAL_UINT(PRGM_BODY_LEN - 1, strlen(body));
+    TEST_ASSERT_EQUAL('3', strrchr(body, '\n')[1]);
+}
+
 /* ---- Every menu item ---------------------------------------------------------- */
 
 /* Text of two characters or more: one symbol on the TI-81 (key_text.c). */
@@ -394,6 +426,7 @@ int main(void)
     RUN_TEST(test_right_stops_at_the_end);
     RUN_TEST(test_clear);
     RUN_TEST(test_full_line);
+    RUN_TEST(test_full_program);
     RUN_TEST(test_x_t);
     RUN_TEST(test_negative_number);
     RUN_TEST(test_yeq_equal_sign);
