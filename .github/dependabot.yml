@@ -1,5 +1,6 @@
 # Keeps the GitHub Actions in .github/workflows/ on current versions: one
-# grouped pull request a month. (The firmware's C dependencies are vendored
+# grouped pull request a month. Actions are pinned to a commit SHA, with the
+# version as a comment ("@<sha> # v7.0.1"); Dependabot updates both. (The firmware's C dependencies are vendored
 # and updated by hand.)
 version: 2
 updates:

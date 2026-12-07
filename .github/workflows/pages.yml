@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v7
-      - uses: mymindstorm/setup-emsdk@v16
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984 # v16
         with: { version: "${{ env.EMSDK_VERSION }}" }
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - run: pip install mkdocs==1.6.1 mkdocs-material==9.8.2 pymdown-extensions==13.1.2
@@ -42,7 +42,7 @@ jobs:
           mkdir -p site/sim
           cp build/web/neo81-sim.js build/web/neo81-sim.wasm site/sim/
           cp build/web/neo81-sim.html site/sim/index.html
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with: { path: site }
 
   deploy:
@@ -59,4 +59,4 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - id: deploy
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

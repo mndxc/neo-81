@@ -9,6 +9,10 @@ on:
   # e.g. after a GitHub outage dropped a push's run.
   workflow_dispatch:
 
+# The jobs only read the repository: the token gets nothing more.
+permissions:
+  contents: read
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -25,7 +29,7 @@ jobs:
           - { cc: clang, sanitize: OFF }
           - { cc: clang, sanitize: ON }
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
       - name: Firmware tests
         env: { CC: "${{ matrix.cc }}" }
@@ -39,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev
       - run: |
           cmake -G Ninja -S sim -B build/sim
@@ -51,7 +55,7 @@ jobs:
           ./build/sim/neo81-sim --headless --keys "Y= X|T x^2 GRAPH" --shot graph.bmp
       - name: Screenshot tests (sim/golden, pixel for pixel)
         run: python3 sim/check_shots.py build/sim/neo81-sim
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with: { name: simulator-screens, path: "*.bmp\nsim/shots-out/", if-no-files-found: ignore }
 
@@ -60,7 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcovr
       - run: |
           cmake -G Ninja -S App/Tests -B build/tests -DCOVERAGE=ON
@@ -75,7 +79,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
       - env: { CC: clang }
         run: |
@@ -93,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: pip install clang-format==23.1.5
       - run: scripts/check_format.sh
 
@@ -102,7 +106,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y cppcheck
       - run: scripts/static_analysis.sh
 
@@ -124,11 +128,11 @@ jobs:
             configure: cmake -G Ninja -S bringup -B build/bringup -DCMAKE_TOOLCHAIN_FILE=$PWD/bringup/cmake/arm-gcc.cmake
             build: cmake --build build/bringup
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # ARM's own toolchain, the version used locally, downloaded once and
       # cached: Ubuntu's gcc-arm-none-eabi package sometimes took 20+ minutes
       # to install from the mirror.
-      - uses: carlosperate/arm-none-eabi-gcc-action@v1.14.1
+      - uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
         with: { release: "14.3.Rel1" }
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - name: Every App/Src file is in the firmware build
