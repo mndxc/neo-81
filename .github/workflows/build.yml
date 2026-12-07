@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
+  # The "Run workflow" button (Actions tab), or gh workflow run build.yml:
+  # e.g. after a GitHub outage dropped a push's run.
+  workflow_dispatch:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true

@@ -214,7 +214,7 @@ All hardware validation (normal mode, MODE menu, VARS/Y-VARS, MATRIX, graphing, 
 
 ### CI quality gate
 
-Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
+Every push and pull request runs ([build.yml](../.github/workflows/build.yml); to run it by hand, use **Run workflow** on the Actions tab or `gh workflow run build.yml`):
 
 - all host suites (the bring-up firmware's pure logic included) under GCC, Clang, and Clang with ASan + UBSan;
 - branch coverage of every `App/Src` file the tests compile;
