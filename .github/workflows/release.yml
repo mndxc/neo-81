@@ -1,0 +1,94 @@
+name: Release
+
+# Push a tag vX.Y.Z to publish a release: the simulator for Linux, macOS and
+# the browser, with that version's section of CHANGELOG.md as the notes.
+# Firmware images join after the custom board's bring-up (CHANGELOG 0.2.0).
+
+on:
+  push:
+    tags: [ "v*" ]
+
+permissions:
+  contents: read
+
+env:
+  EMSDK_VERSION: 7.0.2
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  desktop:
+    name: Simulator (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
+          - { name: linux-x86_64, os: ubuntu-latest, deps: "sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev" }
+          - { name: macos-arm64,  os: macos-latest,  deps: "brew install sdl2 ninja" }
+    steps:
+      - uses: actions/checkout@v6
+      - run: ${{ matrix.deps }}
+      - run: |
+          cmake -G Ninja -S sim -B build/sim -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/sim
+      - name: Screenshot tests
+        run: python3 sim/check_shots.py build/sim/neo81-sim
+      - name: Package
+        run: |
+          dir=neo81-sim-${GITHUB_REF_NAME}-${{ matrix.name }}
+          mkdir "$dir"
+          cp build/sim/neo81-sim LICENSE "$dir/"
+          cp sim/README.md "$dir/README.md"
+          tar czf "$dir.tar.gz" "$dir"
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.name }}", path: "*.tar.gz" }
+
+  web:
+    name: Simulator (web)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: mymindstorm/setup-emsdk@v16
+        with: { version: "${{ env.EMSDK_VERSION }}" }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: |
+          emcmake cmake -G Ninja -S sim -B build/web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/web
+          dir=neo81-sim-${GITHUB_REF_NAME}-web
+          mkdir "$dir"
+          cp build/web/neo81-sim.js build/web/neo81-sim.wasm LICENSE "$dir/"
+          cp build/web/neo81-sim.html "$dir/index.html"
+          zip -r "$dir.zip" "$dir"
+      - uses: actions/upload-artifact@v4
+        with: { name: web, path: "*.zip" }
+
+  release:
+    name: Publish
+    needs: [ desktop, web ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - name: Notes from CHANGELOG.md
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          awk -v v="$version" '
+            $0 ~ "^## \\[" v "\\]" { on = 1; next }
+            on && /^## \[/ { exit }
+            on { print }' CHANGELOG.md > notes.md
+          test -s notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+          cat >> notes.md <<'EOF'
+
+          ### Downloads
+
+          - **Try it without downloading:** https://mndxc.github.io/neo-81/sim/
+          - **Linux / macOS:** unpack and run `./neo81-sim` (needs SDL2: `sudo apt install libsdl2-2.0-0`, or `brew install sdl2`). On macOS, the first run may need right-click → Open, as the binary isn't signed.
+          - **Web:** serve the unpacked folder from any web server (opening `index.html` as a file won't load the WebAssembly).
+          EOF
+      - uses: softprops/action-gh-release@v3
+        with:
+          name: Neo-81 ${{ github.ref_name }}
+          body_path: notes.md
+          files: dist/*

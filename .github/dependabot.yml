@@ -1,0 +1,10 @@
+# Keeps the GitHub Actions in .github/workflows/ on current versions: one
+# grouped pull request a month. (The firmware's C dependencies are vendored
+# and updated by hand.)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }

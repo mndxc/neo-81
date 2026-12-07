@@ -6,6 +6,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
+**[Try it in your browser](https://mndxc.github.io/neo-81/sim/)** · [Documentation](https://mndxc.github.io/neo-81/) · [Download the simulator](https://github.com/mndxc/neo-81/releases/latest) · [Changelog](CHANGELOG.md)
+
 ![The working prototype: a TI-81 keypad wired to an STM32F429 Discovery board, graphing two functions](docs/images/prototype.jpg)
 
 *The working prototype: a TI-81's own keypad, wired to a development board that runs the Neo-81 firmware.*
@@ -53,13 +55,15 @@ C on FreeRTOS, with LVGL for the display and CMake with GCC for the build. About
 - **Three tasks:** one scans the keypad, one runs the calculator, one draws the screen. Key presses reach the calculator as tokens over a queue, and every drawing call goes through one lock.
 - **One file per board.** Everything board- or OS-specific (storage, the key queue, the drawing lock, delays, graph memory) sits behind `platform.h`: one implementation for the board, one for the tests and one for the [desktop simulator](sim/README.md).
 - **A math engine with no hardware in it.** Expressions are tokenised, converted to postfix and evaluated. Errors come back as values, never crashes.
-- **Tested on a PC.** Host test suites (Unity) cover the math engine, persistence, the program executor and the menus, and replay the TI-81 Guidebook's worked examples key by key. CI runs them under GCC, Clang and ASan/UBSan, measures coverage, runs cppcheck and builds both firmware images with `-Werror`, on every push.
+- **Tested on a PC.** Host test suites (Unity) cover the math engine, persistence, the program executor and the menus, and replay the TI-81 Guidebook's worked examples key by key. CI runs them under GCC, Clang and ASan/UBSan, measures coverage, runs cppcheck, compares simulator screenshots pixel for pixel and builds both firmware images with `-Werror`, on every push.
 
 The five-minute tour is [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Try it without hardware
 
-Any computer with CMake and a C compiler can build and run the tests:
+The quickest way: **[the simulator in your browser](https://mndxc.github.io/neo-81/sim/)**. It's the firmware's own calculator code compiled to WebAssembly, with a clickable keypad; your memory is kept in the browser. Desktop builds for Linux and macOS are on the [releases page](https://github.com/mndxc/neo-81/releases/latest).
+
+To build it yourself, any computer with CMake and a C compiler can build and run the tests:
 
 ```bash
 git clone https://github.com/mndxc/neo-81.git
@@ -84,6 +88,7 @@ To build the firmware and run it on a development board: [docs/GETTING_STARTED.m
 
 | I want to… | Start here |
 |---|---|
+| Read the docs as a website, with search | [mndxc.github.io/neo-81](https://mndxc.github.io/neo-81/) |
 | Build it and run it on a board | [docs/GETTING_STARTED.md](docs/GETTING_STARTED.md) |
 | Understand how the firmware works | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), then [all firmware docs](docs/README.md) |
 | Understand the boards | [hardware/README.md](hardware/README.md) |
@@ -93,13 +98,21 @@ To build the firmware and run it on a development board: [docs/GETTING_STARTED.m
 
 Each page starts simple and links down to the detail.
 
+## FAQ
+
+**Is this an emulator?** No. Nothing from TI's calculator runs on it: the calculator is new code that does what the TI-81 Guidebook says the TI-81 does, checked against the guidebook's own examples. Where it differs on purpose is listed in [DEVIATIONS.md](docs/DEVIATIONS.md).
+
+**What do I need from an original TI-81?** The case and the rubber keypad. The two boards replace everything inside, including the display.
+
+**How complete is it?** About 95% of the guidebook works in the simulator and the host tests. The custom boards are in manufacture, so it hasn't run on them yet ([ROADMAP.md](ROADMAP.md)).
+
 ## What's not in this repo
 
 Some reference material can't be published (TI's or the part vendors' copyright) or is too big to be useful in git. It all lives in one local folder, `_reference/`, which `.gitignore` excludes as a whole.
 
 | `_reference/…` | What it holds | Where to get it |
 |---|---|---|
-| `guidebook/` | The TI-81 Guidebook, the behavioural spec for every calculator feature | Any TI-81 guidebook scan, or the printed booklet |
+| `guidebook/` | The TI-81 Guidebook, the behavioural spec for every calculator feature | Free from Texas Instruments: the TI-81 entry on its [guidebooks for discontinued products](https://education.ti.com/en/product-resources/guidebooks/discontinued-products) page (or the printed booklet) |
 | `datasheets/` | Datasheets for the parts in `hardware/` | Each manufacturer's product page (part numbers are in the docs) |
 | `kicad-libs/` | Downloaded KiCad libraries, e.g. the CDFER JLCPCB library | KiCad's Plugin and Content Manager |
 | `TI-81 Stuff/` | Teardown photos and measurements of original TI-81s | Your own calculator |
