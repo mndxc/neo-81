@@ -3,20 +3,21 @@
  * @brief   STAT DATA list editor — screen init, display update, and token handler.
  *
  * manages MODE_STAT_EDIT and the associated LVGL screen.
- * Data is accessed via Stat_GetData() / the shared stat_data pointer in ui_stat.c.
+ * Data is accessed via Stat_GetData() / Stat_SetData() in ui_stat.c.
  *
- * Column states:
- *   col=0  editing X value of current row
- *   col=1  editing Y value of current row
- *   col=2  "= cursor" row-select mode (TI-81 guidebook p. 7-5) — pressing
- *          INS inserts a new (0,0) row before the cursor; DEL deletes the row
+ * Each point shows as "  n=X         =Y". The cursor is on the X or the Y
+ * value (stat_edit_col) of a point, either over a digit of that value or,
+ * after LEFT from its first digit, over the value's = sign (p. 7-5). The
+ * value is typed through the shared line editor (line_edit.c), as a matrix
+ * cell is. On the = sign INS inserts a point before this one and DEL
+ * deletes it (p. 7-5).
  */
 
 #include "ui_stat.h"
-#include "ui_cursor.h"
 #include "calc_stat.h"
 #include "calc_engine.h"
 #include "calculator_core.h"
+#include "line_edit.h"
 #include "ui_shared.h"
 #include "ui_palette.h"
 #include "calc_state.h"
@@ -25,6 +26,8 @@
 #include <stdlib.h>
 
 #define STAT_EDIT_VISIBLE 7   /* Visible rows in the DATA editor */
+#define STAT_X_EQ_COL     3   /* "%3d=": the X value's = sign */
+#define STAT_VALUE_WIDTH  10  /* columns the X value takes before Y's = sign */
 
 /*---------------------------------------------------------------------------
  * Screen object — non-static so test stubs can supply a NULL definition.
@@ -35,24 +38,35 @@ lv_obj_t *ui_stat_edit_screen = NULL;
 void Stat_ShowEditScreen(void) { lv_obj_clear_flag(ui_stat_edit_screen, LV_OBJ_FLAG_HIDDEN); }
 void Stat_HideEditScreen(void) { lv_obj_add_flag(ui_stat_edit_screen, LV_OBJ_FLAG_HIDDEN); }
 
+bool Stat_IsEditScreenVisible(void)
+{
+    return ui_stat_edit_screen != NULL &&
+           !lv_obj_has_flag(ui_stat_edit_screen, LV_OBJ_FLAG_HIDDEN);
+}
+
 /*---------------------------------------------------------------------------
  * Editor state
  *---------------------------------------------------------------------------*/
 
-static UICursor_t s_stat_cursor;
+static uint8_t    stat_edit_row    = 0;
+static uint8_t    stat_edit_col    = 0;       /* 0 = X, 1 = Y */
+static bool       stat_edit_on_eq  = false;   /* over the value's = sign (p. 7-5) */
+static uint8_t    stat_edit_scroll = 0;
+static char       stat_edit_buf[16];          /* as a matrix cell's */
+static LineEdit_t stat_edit_value = {stat_edit_buf, sizeof(stat_edit_buf), 0, 0};
+static bool       stat_edit_fresh = false;   /* the value as loaded: typing replaces it (p. 7-5) */
+static bool       stat_edit_dirty = false;   /* the value was changed: store it on leaving */
 
-static uint8_t stat_edit_row    = 0;
-static uint8_t stat_edit_col    = 0;   /* 0=X, 1=Y, 2=row-select (= cursor) */
-static uint8_t stat_edit_scroll = 0;
-static char    stat_edit_buf[20];
-static uint8_t stat_edit_len   = 0;
-static bool    stat_edit_fresh = false;   /* the value as loaded: typing replaces it (p. 7-5) */
+static const LineEditOptions_t k_value_opt = {.text = LE_TEXT_NUMBER};
 
 /* LVGL objects */
 static lv_obj_t *stat_edit_title_lbl = NULL;
 static lv_obj_t *stat_edit_row_labels[STAT_EDIT_VISIBLE];
-static lv_obj_t *stat_edit_up_lbl   = NULL;
-static lv_obj_t *stat_edit_down_lbl = NULL;
+static lv_obj_t *stat_edit_up_lbl     = NULL;
+static lv_obj_t *stat_edit_down_lbl   = NULL;
+static lv_obj_t *stat_edit_cursor_box = NULL;
+static lv_obj_t *stat_edit_cursor_in  = NULL;
+static uint32_t  stat_edit_y_eq_col   = 0;   /* Y's = sign on the cursor's row */
 
 /*---------------------------------------------------------------------------
  * Internal helpers
@@ -63,37 +77,39 @@ static void stat_fmt(double v, char *buf, size_t len)
     Calc_FormatResult(CalcState_Get(), v, buf, (uint8_t)(len < 255 ? len : 255));
 }
 
-/** Load the value at (row, col) into stat_edit_buf.
- *  At col=2 (row-select mode) the buffer is always cleared. */
+/** Points shown: the data and the empty point after it (unless full). */
+static uint8_t stat_edit_total(void)
+{
+    const StatData_t *d = Stat_GetData();
+    return (d->list_len < STAT_MAX_POINTS) ? (uint8_t)(d->list_len + 1u) : STAT_MAX_POINTS;
+}
+
+/** Load the value at (row, col) with the cursor on its first digit. */
 static void stat_edit_load_cell(void)
 {
-    stat_edit_fresh = true;
-    if (stat_edit_col == 2) {
-        stat_edit_buf[0] = '\0';
-        stat_edit_len    = 0;
-        return;
-    }
     const StatData_t *d = Stat_GetData();
     if (stat_edit_row < d->list_len) {
-        double v = (stat_edit_col == 0)
-                       ? d->list_x[stat_edit_row]
-                       : d->list_y[stat_edit_row];
+        double v = (stat_edit_col == 0) ? d->list_x[stat_edit_row] : d->list_y[stat_edit_row];
         stat_fmt(v, stat_edit_buf, sizeof(stat_edit_buf));
     } else {
         stat_edit_buf[0] = '\0';
     }
-    stat_edit_len = (uint8_t)strlen(stat_edit_buf);
+    LineEdit_Attach(&stat_edit_value, stat_edit_buf, sizeof(stat_edit_buf));
+    stat_edit_value.cursor = 0;
+    stat_edit_fresh        = true;
+    stat_edit_dirty        = false;
 }
 
-/** Commit stat_edit_buf to the data list at (row, col).
- *  Extends list_len if writing to the new-row slot. */
+/** Store a changed value at (row, col). A value written to the empty point
+ *  after the last makes a new point. An unchanged value is not stored again,
+ *  so a value isn't rounded to its displayed digits by moving over it. */
 static void stat_edit_commit(void)
 {
-    if (stat_edit_len == 0) return;
+    if (!stat_edit_dirty || stat_edit_value.len == 0) return;
+    stat_edit_dirty = false;
 
     double v = strtod(stat_edit_buf, NULL);
 
-    /* Write via SetData to keep data encapsulated in ui_stat.c */
     StatData_t tmp;
     memcpy(&tmp, Stat_GetData(), sizeof(tmp));
 
@@ -133,13 +149,13 @@ void Stat_InitEdit(void)
     lv_obj_t *scr       = lv_scr_act();
     ui_stat_edit_screen = Ui_CreateScreen(scr);
 
-    /* Title row */
+    /* Title row: X and Y over the first column of their values */
     stat_edit_title_lbl = lv_label_create(ui_stat_edit_screen);
     lv_obj_set_pos(stat_edit_title_lbl, 4, 4);
     lv_obj_set_style_text_font(stat_edit_title_lbl, &jetbrains_mono_24, 0);
     lv_obj_set_style_text_color(stat_edit_title_lbl,
                                 lv_color_hex(COLOR_WHITE), 0);
-    lv_label_set_text(stat_edit_title_lbl, "L1  X           Y");
+    lv_label_set_text(stat_edit_title_lbl, "L1  X          Y");
 
     /* Visible data rows */
     for (int i = 0; i < STAT_EDIT_VISIBLE; i++) {
@@ -167,18 +183,34 @@ void Stat_InitEdit(void)
                                 lv_color_hex(COLOR_AMBER), 0);
     lv_label_set_text(stat_edit_down_lbl, "\xE2\x86\x93");
     lv_obj_add_flag(stat_edit_down_lbl, LV_OBJ_FLAG_HIDDEN);
+
+    Ui_CreateCursorBox(ui_stat_edit_screen, true, &stat_edit_cursor_box, &stat_edit_cursor_in);
 }
 
 /*---------------------------------------------------------------------------
  * Display update
  *---------------------------------------------------------------------------*/
 
+/* Caller must hold Platform_LvglLock() (or be the cursor blink timer). */
+void Stat_UpdateEditCursor(void)
+{
+    if (stat_edit_cursor_box == NULL) return;
+    int vis_idx = (int)stat_edit_row - (int)stat_edit_scroll;
+    if (vis_idx < 0 || vis_idx >= STAT_EDIT_VISIBLE) {
+        lv_obj_add_flag(stat_edit_cursor_box, LV_OBJ_FLAG_HIDDEN);
+        return;
+    }
+    uint32_t eq_col = (stat_edit_col == 0) ? STAT_X_EQ_COL : stat_edit_y_eq_col;
+    uint32_t glyph  = stat_edit_on_eq ? eq_col : eq_col + 1u + stat_edit_value.cursor;
+    Ui_RenderCursor(stat_edit_cursor_box, stat_edit_cursor_in, stat_edit_row_labels[vis_idx],
+                    glyph, Calc_GetCursorVisible(), Calc_GetMode(),
+                    !stat_edit_on_eq && Calc_GetInsertMode());
+}
+
 void Stat_UpdateEditDisplay(void)
 {
     const StatData_t *d     = Stat_GetData();
-    uint8_t           total = (d->list_len < STAT_MAX_POINTS)
-                                  ? d->list_len + 1u
-                                  : STAT_MAX_POINTS;
+    uint8_t           total = stat_edit_total();
 
     bool more_above = (stat_edit_scroll > 0);
     bool more_below = ((int)stat_edit_scroll + STAT_EDIT_VISIBLE < (int)total);
@@ -207,32 +239,22 @@ void Stat_UpdateEditDisplay(void)
             ybuf[0] = '\0';
         }
 
-        bool is_cursor_row = s_stat_cursor.visible && (row == (int)stat_edit_row);
-
-        /* Override the active cell with the edit buffer (col 0 or 1 only). */
-        if (is_cursor_row) {
-            if (stat_edit_col == 0)
-                snprintf(xbuf, sizeof(xbuf), "%s", stat_edit_buf);
-            else if (stat_edit_col == 1)
-                snprintf(ybuf, sizeof(ybuf), "%s", stat_edit_buf);
-            /* col == 2: show stored values unchanged */
+        bool is_cursor_row = (row == (int)stat_edit_row);
+        if (is_cursor_row) {   /* the value being edited, as typed */
+            snprintf(stat_edit_col == 0 ? xbuf : ybuf, sizeof(xbuf), "%s", stat_edit_buf);
+            size_t xlen        = strlen(xbuf);
+            stat_edit_y_eq_col = STAT_X_EQ_COL + 1u + (xlen > STAT_VALUE_WIDTH ? (uint32_t)xlen : STAT_VALUE_WIDTH);
         }
 
-        /* In row-select mode the '>' prefix replaces the leading space so the
-         * user can see the cursor is on the row-level (= sign) position. */
         char line[50];
-        bool is_row_select = is_cursor_row && (stat_edit_col == 2);
-        if (is_row_select)
-            snprintf(line, sizeof(line), ">%2d: %-10s %-10s",
-                     row + 1, xbuf, ybuf);
-        else
-            snprintf(line, sizeof(line), " %2d: %-10s %-10s",
-                     row + 1, xbuf, ybuf);
+        snprintf(line, sizeof(line), "%3d=%-*s=%s", row + 1, STAT_VALUE_WIDTH, xbuf, ybuf);
 
         lv_obj_set_style_text_color(stat_edit_row_labels[i],
                                     is_cursor_row ? lv_color_hex(COLOR_YELLOW) : lv_color_hex(COLOR_WHITE), 0);
         lv_label_set_text(stat_edit_row_labels[i], line);
     }
+
+    Stat_UpdateEditCursor();
 }
 
 /*---------------------------------------------------------------------------
@@ -243,9 +265,8 @@ void Stat_EditOpen(void)
 {
     stat_edit_row    = 0;
     stat_edit_col    = 0;
+    stat_edit_on_eq  = false;
     stat_edit_scroll = 0;
-    UICursor_Init(&s_stat_cursor);
-    s_stat_cursor.visible = true;
     stat_edit_load_cell();
     Calc_SetMode(MODE_STAT_EDIT);
     Platform_LvglLock();
@@ -266,116 +287,104 @@ static void stat_edit_refresh(void)
     Platform_LvglUnlock();
 }
 
-static bool stat_edit_append_digit(Token_t t)
+/* Another point or value: scroll to it, load it, redraw. */
+static void stat_edit_moved(void)
 {
-    if (stat_edit_len >= (uint8_t)(sizeof(stat_edit_buf) - 1)) return false;
-    int idx = (int)t - (int)TOKEN_0;
-    if (idx < 0 || idx >= 10) return false;
-    stat_edit_buf[stat_edit_len++] = (char)('0' + idx);
-    stat_edit_buf[stat_edit_len]   = '\0';
-    return true;
-}
-
-static void handle_stat_edit_neg(void)
-{
-    if (stat_edit_len == 0 ||
-        (stat_edit_len == 1 && stat_edit_buf[0] == '-')) {
-        if (stat_edit_buf[0] == '-') {
-            memmove(stat_edit_buf, stat_edit_buf + 1, (size_t)stat_edit_len);
-            stat_edit_len--;
-        } else {
-            memmove(stat_edit_buf + 1, stat_edit_buf, (size_t)stat_edit_len + 1);
-            stat_edit_buf[0] = '-';
-            stat_edit_len++;
-        }
-    } else if (stat_edit_buf[0] != '-') {
-        if (stat_edit_len < (uint8_t)(sizeof(stat_edit_buf) - 1)) {
-            memmove(stat_edit_buf + 1, stat_edit_buf, (size_t)stat_edit_len + 1);
-            stat_edit_buf[0] = '-';
-            stat_edit_len++;
-        }
-    }
+    stat_edit_fix_scroll();
+    stat_edit_load_cell();
     stat_edit_refresh();
 }
 
-/* DEL — char delete when editing a cell; row delete in row-select mode */
-static void handle_stat_edit_del(void)
+static void stat_edit_close(void)
 {
-    if (stat_edit_col == 2) {
-        const StatData_t *d = Stat_GetData();
-        if (stat_edit_row < d->list_len) {
-            StatData_t tmp;
-            memcpy(&tmp, d, sizeof(tmp));
-            CalcStat_DeleteRow(&tmp, stat_edit_row);
-            Stat_SetData(&tmp);
-            d = Stat_GetData();
-            if (d->list_len > 0 && stat_edit_row >= d->list_len)
-                stat_edit_row = (uint8_t)(d->list_len - 1);
-            stat_edit_fix_scroll();
-            stat_edit_load_cell();
-            stat_edit_refresh();
-        }
-    } else if (stat_edit_len > 0) {
-        stat_edit_len--;
-        stat_edit_buf[stat_edit_len] = '\0';
-        stat_edit_refresh();
-    }
+    Calc_SetMode(MODE_STAT_MENU);
+    Platform_LvglLock();
+    Stat_HideEditScreen();
+    Stat_ShowMenuScreen();
+    Stat_UpdateDisplay();
+    Platform_LvglUnlock();
 }
 
-/* ENTER/DOWN — advance col→row in edit mode; advance row in row-select */
+/* ENTER/DOWN on a value: store it, then X → Y → next point's X. */
 static void handle_stat_edit_enter_down(void)
 {
-    const StatData_t *d     = Stat_GetData();
-    uint8_t           total = (d->list_len < STAT_MAX_POINTS)
-                                  ? d->list_len + 1u
-                                  : STAT_MAX_POINTS;
-    if (stat_edit_col == 2) {
-        if ((int)stat_edit_row + 1 < (int)total)
-            stat_edit_row++;
+    stat_edit_commit();
+    if (stat_edit_col == 0) {
+        stat_edit_col = 1;
     } else {
-        stat_edit_commit();
-        if (stat_edit_col == 0) {
-            stat_edit_col = 1;
-        } else {
-            stat_edit_col = 0;
-            if ((int)stat_edit_row + 1 < (int)STAT_MAX_POINTS) {
-                stat_edit_row++;
-                d     = Stat_GetData();
-                total = (d->list_len < STAT_MAX_POINTS)
-                            ? d->list_len + 1u
-                            : STAT_MAX_POINTS;
-                if (stat_edit_row >= total)
-                    stat_edit_row = (uint8_t)(total - 1);
-            }
-        }
+        stat_edit_col = 0;
+        if ((int)stat_edit_row + 1 < (int)stat_edit_total())
+            stat_edit_row++;
     }
-    stat_edit_fix_scroll();
-    stat_edit_load_cell();
-    stat_edit_refresh();
+    stat_edit_moved();
 }
 
-/* UP — retreat col→row in edit mode; retreat row in row-select. On the
- * first X, to the empty point after the last (p. 7-5). */
+/* UP on a value: store it, then Y → X → previous point's Y. On the first
+ * X, to the empty point after the last (p. 7-5). */
 static void handle_stat_edit_up(void)
 {
-    if (stat_edit_col == 0 && stat_edit_row == 0) {
-        stat_edit_commit();
-        const StatData_t *d = Stat_GetData();
-        stat_edit_row       = (uint8_t)(d->list_len < STAT_MAX_POINTS ? d->list_len : STAT_MAX_POINTS - 1);
-    } else if (stat_edit_col == 2) {
-        if (stat_edit_row > 0) stat_edit_row--;
+    stat_edit_commit();
+    if (stat_edit_col == 1) {
+        stat_edit_col = 0;
+    } else if (stat_edit_row > 0) {
+        stat_edit_row--;
+        stat_edit_col = 1;
     } else {
-        stat_edit_commit();
-        if (stat_edit_col == 1) {
-            stat_edit_col = 0;
-        } else if (stat_edit_row > 0) {
-            stat_edit_row--;
-            stat_edit_col = 1;
-        }
+        stat_edit_row = (uint8_t)(stat_edit_total() - 1);
     }
-    stat_edit_fix_scroll();
-    stat_edit_load_cell();
-    stat_edit_refresh();
+    stat_edit_moved();
+}
+
+/* A key over the = sign: INS, DEL, the arrows, CLEAR. A key that types
+ * goes back to the value, which it replaces (p. 7-5). */
+static bool handle_stat_edit_on_eq(Token_t t)
+{
+    switch (t) {
+    case TOKEN_DEL: {
+        StatData_t tmp;
+        memcpy(&tmp, Stat_GetData(), sizeof(tmp));
+        if (stat_edit_row < tmp.list_len) {
+            CalcStat_DeleteRow(&tmp, stat_edit_row);
+            Stat_SetData(&tmp);
+            if (tmp.list_len > 0 && stat_edit_row >= tmp.list_len)
+                stat_edit_row = (uint8_t)(tmp.list_len - 1);
+            stat_edit_moved();
+        }
+        return true;
+    }
+    case TOKEN_INS: {   /* a point before this one; the cursor on its X */
+        StatData_t tmp;
+        memcpy(&tmp, Stat_GetData(), sizeof(tmp));
+        if (CalcStat_InsertRow(&tmp, stat_edit_row)) {
+            Stat_SetData(&tmp);
+            stat_edit_col   = 0;
+            stat_edit_on_eq = false;
+            stat_edit_moved();
+        }
+        return true;
+    }
+    case TOKEN_RIGHT:   /* to the value's first digit */
+        stat_edit_on_eq = false;
+        stat_edit_fresh = false;
+        stat_edit_refresh();
+        return true;
+    case TOKEN_LEFT:
+        return true;
+    case TOKEN_ENTER:
+    case TOKEN_DOWN:
+        if ((int)stat_edit_row + 1 < (int)stat_edit_total()) stat_edit_row++;
+        stat_edit_moved();
+        return true;
+    case TOKEN_UP:
+        if (stat_edit_row > 0) stat_edit_row--;
+        stat_edit_moved();
+        return true;
+    case TOKEN_CLEAR:
+        stat_edit_close();
+        return true;
+    default:
+        return false;
+    }
 }
 
 /*---------------------------------------------------------------------------
@@ -384,73 +393,35 @@ static void handle_stat_edit_up(void)
 
 bool Stat_HandleEditKey(Token_t t)
 {
-    const StatData_t *d     = Stat_GetData();
-    uint8_t           total = (d->list_len < STAT_MAX_POINTS)
-                                  ? d->list_len + 1u
-                                  : STAT_MAX_POINTS;
+    bool types = (t >= TOKEN_0 && t <= TOKEN_9) || t == TOKEN_DECIMAL || t == TOKEN_NEG;
 
-    /* Pressing a digit/decimal/neg key while in row-select mode (col=2)
-     * silently transitions to X-editing with a fresh empty buffer, matching
-     * the "original value is cleared automatically when you begin typing"
-     * behaviour described on guidebook p. 7-5. */
-    bool is_input_key = ((t >= TOKEN_0 && t <= TOKEN_9) ||
-                         t == TOKEN_DECIMAL || t == TOKEN_NEG);
-    if (stat_edit_col == 2 && is_input_key) stat_edit_col = 0;
-    if (is_input_key && stat_edit_fresh) {   /* typing replaces the value (p. 7-5) */
-        stat_edit_len    = 0;
-        stat_edit_buf[0] = '\0';
+    if (stat_edit_on_eq) {
+        if (!types) return handle_stat_edit_on_eq(t);
+        stat_edit_on_eq = false;   /* typing on the = sign replaces the value */
     }
-    if (t != TOKEN_ENTER && t != TOKEN_DOWN && t != TOKEN_UP && t != TOKEN_LEFT && t != TOKEN_RIGHT)
-        stat_edit_fresh = false;
+
+    if (types && stat_edit_fresh) LineEdit_Clear(&stat_edit_value);   /* p. 7-5 */
+    if (t != TOKEN_ENTER && t != TOKEN_DOWN && t != TOKEN_UP) stat_edit_fresh = false;
+
+    /* The value: typing a number, (-), DEL, INS, CLEAR and LEFT/RIGHT go to
+     * the shared line editor, as in a matrix cell. */
+    LineEditResult_t r = (t == TOKEN_NEG) ? (LineEdit_ToggleSign(&stat_edit_value) ? LE_EDITED : LE_NOCHANGE)
+                                          : Calc_EditKey(&stat_edit_value, t, &k_value_opt);
+    if (r == LE_EDITED) stat_edit_dirty = true;
+    if (r != LE_IGNORED) {
+        Platform_LvglLock();
+        if (r == LE_EDITED) Stat_UpdateEditDisplay();
+        else Stat_UpdateEditCursor();
+        Platform_LvglUnlock();
+        return true;
+    }
 
     switch (t) {
-    case TOKEN_0:
-    case TOKEN_1:
-    case TOKEN_2:
-    case TOKEN_3:
-    case TOKEN_4:
-    case TOKEN_5:
-    case TOKEN_6:
-    case TOKEN_7:
-    case TOKEN_8:
-    case TOKEN_9:
-        if (stat_edit_append_digit(t))
-            stat_edit_refresh();
-        return true;
-    case TOKEN_DECIMAL:
-        if (stat_edit_len < (uint8_t)(sizeof(stat_edit_buf) - 1)) {
-            bool has_dot = false;
-            for (uint8_t i = 0; i < stat_edit_len; i++)
-                if (stat_edit_buf[i] == '.') {
-                    has_dot = true;
-                    break;
-                }
-            if (!has_dot) {
-                stat_edit_buf[stat_edit_len++] = '.';
-                stat_edit_buf[stat_edit_len]   = '\0';
-                stat_edit_refresh();
-            }
-        }
-        return true;
-    case TOKEN_NEG:
-        handle_stat_edit_neg();
-        return true;
-    case TOKEN_DEL:
-        handle_stat_edit_del();
-        return true;
-    /* INS — insert a new (0,0) row before the cursor in row-select mode */
-    case TOKEN_INS:
-        if (stat_edit_col == 2) {
-            StatData_t tmp;
-            memcpy(&tmp, d, sizeof(tmp));
-            if (CalcStat_InsertRow(&tmp, stat_edit_row)) {
-                Stat_SetData(&tmp);
-                stat_edit_col = 0;
-                stat_edit_fix_scroll();
-                stat_edit_load_cell();
-                stat_edit_refresh();
-            }
-        }
+    case TOKEN_LEFT:   /* from the first digit onto the = sign (p. 7-5) */
+        stat_edit_commit();
+        stat_edit_on_eq = true;
+        stat_edit_load_cell();
+        stat_edit_refresh();
         return true;
     case TOKEN_ENTER:
     case TOKEN_DOWN:
@@ -459,50 +430,10 @@ bool Stat_HandleEditKey(Token_t t)
     case TOKEN_UP:
         handle_stat_edit_up();
         return true;
-    case TOKEN_LEFT:
-        stat_edit_commit();
-        if (stat_edit_col == 1) {
-            stat_edit_col = 0;
-        } else if (stat_edit_col == 0) {
-            stat_edit_col = 2;          /* enter row-select (= cursor) */
-        } else if (stat_edit_row > 0) {
-            stat_edit_row--;            /* stay in col=2 */
-        }
-        stat_edit_fix_scroll();
-        stat_edit_load_cell();
-        stat_edit_refresh();
-        return true;
-    case TOKEN_RIGHT:
-        stat_edit_commit();
-        if (stat_edit_col == 2) {
-            stat_edit_col = 0;          /* exit row-select, edit X */
-        } else if (stat_edit_col == 0) {
-            stat_edit_col = 1;
-        } else if (stat_edit_row + 1 < total) {
-            stat_edit_row++;
-            stat_edit_col = 0;
-        }
-        stat_edit_fix_scroll();
-        stat_edit_load_cell();
-        stat_edit_refresh();
-        return true;
-    case TOKEN_CLEAR:
-        if (stat_edit_col == 2 || stat_edit_len == 0) {
-            if (stat_edit_col != 2) stat_edit_commit();
-            UICursor_Stop(&s_stat_cursor);
-            Calc_SetMode(MODE_STAT_MENU);
-            Platform_LvglLock();
-            Stat_HideEditScreen();
-            Stat_ShowMenuScreen();
-            Stat_UpdateDisplay();
-            Platform_LvglUnlock();
-        } else {
-            stat_edit_len    = 0;
-            stat_edit_buf[0] = '\0';
-            stat_edit_refresh();
-        }
+    case TOKEN_CLEAR:   /* on an empty value: back to the menu */
+        stat_edit_close();
         return true;
     default:
-        return false;
+        return types;
     }
 }

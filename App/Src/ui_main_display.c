@@ -574,6 +574,8 @@ static void update_overlay_cursor(void)
         PrgmEditor_CursorUpdate();
     else if (Prgm_IsNewScreenVisible())
         PrgmUi_UpdateNameCursor();
+    else if (Stat_IsEditScreenVisible())
+        Stat_UpdateEditCursor();
 }
 
 /**

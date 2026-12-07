@@ -122,6 +122,58 @@ static void test_insert_and_delete_a_point(void)
     TEST_ASSERT_EQUAL_DOUBLE(3, data()->list_x[2]);
 }
 
+/* RIGHT and LEFT put the cursor over a digit of a stored value, which is
+ * then typed over or deleted with DEL (p. 7-5). The cursor starts on the
+ * first digit. */
+static void test_cursor_over_digits(void)
+{
+    start();
+    const double x[1] = {123}, y[1] = {45};
+    set_points(1, x, y);
+    open_editor();
+    UiTest_Press("RIGHT 9 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(193, data()->list_x[0]);
+    UiTest_Press("RIGHT DEL ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(4, data()->list_y[0]);
+    UiTest_Press("UP UP RIGHT RIGHT LEFT DEL ENTER");   /* back on X: 193 -> 13 */
+    TEST_ASSERT_EQUAL_DOUBLE(13, data()->list_x[0]);
+}
+
+/* LEFT from a Y value lands on its = sign, where DEL deletes the point and
+ * INS inserts one before it (p. 7-5: "the = sign of either the X or Y data
+ * value"). RIGHT from the = sign goes back to the value's first digit. */
+static void test_left_onto_the_y_equal_sign(void)
+{
+    start();
+    const double x[3] = {1, 2, 3}, y[3] = {10, 20, 30};
+    set_points(3, x, y);
+    open_editor();
+    UiTest_Press("ENTER ENTER ENTER LEFT DEL");   /* point 2's Y */
+    TEST_ASSERT_EQUAL_UINT8(2, data()->list_len);
+    TEST_ASSERT_EQUAL_DOUBLE(3, data()->list_x[1]);
+
+    UiTest_Press("INS 7 ENTER");   /* still on the = sign: before (3, 30) */
+    TEST_ASSERT_EQUAL_UINT8(3, data()->list_len);
+    TEST_ASSERT_EQUAL_DOUBLE(7, data()->list_x[1]);
+    TEST_ASSERT_EQUAL_DOUBLE(3, data()->list_x[2]);
+
+    UiTest_Press("ENTER ENTER LEFT RIGHT 5 ENTER");   /* point 3's Y, 30 -> 50 */
+    TEST_ASSERT_EQUAL_DOUBLE(50, data()->list_y[2]);
+}
+
+/* Moving over a value with ENTER leaves it as it was, not rounded to the
+ * digits on the screen. */
+static void test_enter_keeps_a_value_whole(void)
+{
+    start();
+    const double x[1] = {1.0 / 3.0}, y[1] = {2.0 / 3.0};
+    set_points(1, x, y);
+    open_editor();
+    UiTest_Press("ENTER ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(1.0 / 3.0, data()->list_x[0]);
+    TEST_ASSERT_EQUAL_DOUBLE(2.0 / 3.0, data()->list_y[0]);
+}
+
 /* [2nd][QUIT] goes to the Home screen; [2nd][STAT] to the STAT menus (p. 7-4). */
 static void test_leaving_the_editor(void)
 {
@@ -256,6 +308,9 @@ int main(void)
     RUN_TEST(test_typing_replaces_a_value);
     RUN_TEST(test_up_goes_to_the_end);
     RUN_TEST(test_insert_and_delete_a_point);
+    RUN_TEST(test_cursor_over_digits);
+    RUN_TEST(test_left_onto_the_y_equal_sign);
+    RUN_TEST(test_enter_keeps_a_value_whole);
     RUN_TEST(test_leaving_the_editor);
     RUN_TEST(test_one_variable_example);
     RUN_TEST(test_two_variable_example);

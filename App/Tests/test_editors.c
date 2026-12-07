@@ -4,8 +4,8 @@
  *          CLEAR and the length limit (guidebook p. 1-12, 1-13). One table
  *          of key sequences runs in each editor, so they can be compared.
  *
- * Editors that hold a number (RANGE, ZOOM FACTORS, a matrix cell) are read
- * back after ENTER keeps the value.
+ * Editors that hold a number (RANGE, ZOOM FACTORS, a matrix cell, a STAT
+ * data value) are read back after ENTER keeps the value.
  */
 #include "unity.h"
 #include <stdbool.h>
@@ -19,6 +19,7 @@
 #include "calculator_core.h"
 #include "expr_editor.h"
 #include "prgm_exec.h"
+#include "ui_stat.h"
 
 void setUp(void) {}
 void tearDown(void) {}
@@ -88,6 +89,22 @@ static const char *read_matrix(void)
     return text;
 }
 
+static void open_stat(void)   /* STAT data, the first X of no points */
+{
+    start();
+    StatData_t none = {0};
+    Stat_SetData(&none);
+    UiTest_Press("2nd MATRX LEFT 1");
+}
+static const char *read_stat(void)   /* "": no point was made */
+{
+    UiTest_Press("ENTER");
+    const StatData_t *d = Stat_GetData();
+    if (d->list_len == 0) return "";
+    snprintf(text, sizeof text, "%.15g", d->list_x[0]);
+    return text;
+}
+
 static void open_prgm(void)   /* Prgm1, line 1, no name */
 {
     start();
@@ -122,6 +139,7 @@ enum { HOME,
        MATRIX,
        PRGM,
        NAME,
+       STAT,
        EDITORS };
 
 static const Editor_t k_editors[EDITORS] = {
@@ -133,6 +151,7 @@ static const Editor_t k_editors[EDITORS] = {
     [MATRIX] = {"matrix", open_matrix, read_matrix},
     [PRGM]   = {"program editor", open_prgm, read_prgm},
     [NAME]   = {"program name", open_prgm_name, read_prgm_name},
+    [STAT]   = {"STAT data", open_stat, read_stat},
 };
 
 /* Press @p keys in every editor and check its text; NULL: not checked there. */
@@ -152,21 +171,21 @@ static void run(const char *keys, const char *const expect[EDITORS])
 
 static void test_typing(void)
 {
-    run("1 2 3", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123"});
+    run("1 2 3", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123", "123"});
 }
 
 /* Typing replaces the character at the cursor (p. 1-12). */
 static void test_typing_over(void)
 {
     run("1 2 3 LEFT LEFT 9",
-        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "193", "193"});
+        (const char *const[EDITORS]){"193", "193", "193", "193", "193", "193", "193", "193", "193"});
 }
 
 /* INS inserts in front of the cursor (p. 1-13). */
 static void test_insert(void)
 {
     run("1 2 3 LEFT LEFT INS 4",
-        (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", "1423"});
+        (const char *const[EDITORS]){"1423", "1423", "1423", "1423", "1423", "1423", "1423", "1423", "1423"});
 }
 
 /* An insert ends with INS again or a cursor-movement key (p. 1-13, step 4):
@@ -174,9 +193,9 @@ static void test_insert(void)
 static void test_an_arrow_ends_the_insert(void)
 {
     run("1 2 3 LEFT LEFT INS 4 RIGHT 9",
-        (const char *const[EDITORS]){"1429", "1429", "1429", "1429", "1429", "1429", "1429", "1429"});
+        (const char *const[EDITORS]){"1429", "1429", "1429", "1429", "1429", "1429", "1429", "1429", "1429"});
     run("1 2 3 LEFT LEFT INS 4 INS 9",
-        (const char *const[EDITORS]){"1493", "1493", "1493", "1493", "1493", "1493", "1493", "1493"});
+        (const char *const[EDITORS]){"1493", "1493", "1493", "1493", "1493", "1493", "1493", "1493", "1493"});
     open_yeq();
     UiTest_Press("INS DOWN");
     TEST_ASSERT_FALSE(Calc_GetInsertMode());
@@ -188,10 +207,10 @@ static void test_an_arrow_ends_the_insert(void)
  * character there is none, so DEL does nothing. */
 static void test_delete(void)
 {
-    run("1 2 3 LEFT DEL", (const char *const[EDITORS]){"12", "12", "12", "12", "12", "12", "12", "12"});
-    run("1 2 3 DEL", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123"});
-    run("1 2 LEFT LEFT DEL", (const char *const[EDITORS]){"2", "2", "2", "2", "2", "2", "2", "2"});
-    run("1 2 3 LEFT LEFT DEL DEL", (const char *const[EDITORS]){"1", "1", "1", "1", "1", "1", "1", "1"});
+    run("1 2 3 LEFT DEL", (const char *const[EDITORS]){"12", "12", "12", "12", "12", "12", "12", "12", "12"});
+    run("1 2 3 DEL", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123", "123"});
+    run("1 2 LEFT LEFT DEL", (const char *const[EDITORS]){"2", "2", "2", "2", "2", "2", "2", "2", "2"});
+    run("1 2 3 LEFT LEFT DEL DEL", (const char *const[EDITORS]){"1", "1", "1", "1", "1", "1", "1", "1", "1"});
 }
 
 /* A function's name is one symbol: the cursor steps over it, DEL deletes
@@ -235,14 +254,14 @@ static void test_every_key_symbol_is_one_symbol(void)
 static void test_right_stops_at_the_end(void)
 {
     run("1 2 LEFT LEFT RIGHT RIGHT RIGHT RIGHT 3",
-        (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123"});
+        (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123", "123"});
 }
 
 /* CLEAR blanks the line (p. 1-12). A number field left empty keeps its
  * value; CLEAR on the program name cancels the new program (p. 8-4). */
 static void test_clear(void)
 {
-    run("1 2 CLEAR", (const char *const[EDITORS]){"", "", "", "10", "4", "0", "", NULL});
+    run("1 2 CLEAR", (const char *const[EDITORS]){"", "", "", "10", "4", "0", "", NULL, ""});
 }
 
 /* The length limit: a full line takes no more. */
@@ -256,7 +275,7 @@ static void test_full_line(void)
     memset(eq, '1', sizeof eq - 1), eq[sizeof eq - 1]         = '\0';
     memset(line, '1', sizeof line - 1), line[sizeof line - 1] = '\0';
     snprintf(num, sizeof num, "%.15g", 111111111111111.0);
-    run(keys, (const char *const[EDITORS]){home, eq, eq, num, num, num, line, "11111111"});
+    run(keys, (const char *const[EDITORS]){home, eq, eq, num, num, num, line, "11111111", num});
 }
 
 /* ---- Each editor's own keys --------------------------------------------------- */
@@ -268,11 +287,11 @@ static void test_x_t(void)
 }
 
 /* (-) in a number toggles its sign. RANGE then puts the cursor at the end;
- * the matrix editor leaves it on the same digit. */
+ * a matrix cell and STAT data leave it on the same digit. */
 static void test_negative_number(void)
 {
-    run("1 2 LEFT (-) 3", (const char *const[EDITORS]){NULL, NULL, NULL, "-123", NULL, "-13", NULL, NULL});
-    run("1 (-) (-)", (const char *const[EDITORS]){NULL, NULL, NULL, "1", NULL, "1", NULL, NULL});
+    run("1 2 LEFT (-) 3", (const char *const[EDITORS]){NULL, NULL, NULL, "-123", NULL, "-13", NULL, NULL, "-13"});
+    run("1 (-) (-)", (const char *const[EDITORS]){NULL, NULL, NULL, "1", NULL, "1", NULL, NULL, "1"});
 }
 
 /* Y=: LEFT from the start goes to the = sign, which ENTER turns on and off;

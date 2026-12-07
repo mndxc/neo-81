@@ -62,6 +62,12 @@ void Stat_UpdateDisplay(void);
 /** Redraws the DATA editor display from current state. */
 void Stat_UpdateEditDisplay(void);
 
+/** Places the DATA editor's cursor (also called by the cursor blink timer). */
+void Stat_UpdateEditCursor(void);
+
+/** True while the DATA editor's screen is shown. */
+bool Stat_IsEditScreenVisible(void);
+
 /** Redraws the results display from stat_results. */
 void Stat_UpdateResultsDisplay(void);
 
@@ -83,10 +89,13 @@ CalcMode_t Stat_MenuClose(void);
  *  Returns true to consume token, false to let the caller handle it. */
 bool Stat_HandleKey(Token_t t);
 
-/** Token handler for MODE_STAT_EDIT (DATA list editor).
- *  Consumes: TOKEN_UP/DOWN (row navigation), TOKEN_LEFT/RIGHT (x/y column),
- *  digit/decimal keys (cell entry), TOKEN_ENTER (commit cell), TOKEN_DEL (backspace),
- *  TOKEN_CLEAR / TOKEN_2ND_QUIT (exit editor).
+/** Token handler for MODE_STAT_EDIT (DATA list editor, p. 7-4, 7-5).
+ *  On a value: the shared line editor's keys (digits, '.', (-), LEFT/RIGHT
+ *  over the digits, DEL, INS, CLEAR); LEFT from the first digit goes onto
+ *  the value's = sign; ENTER/DOWN and UP store the value and move X → Y →
+ *  next point and back; CLEAR on an empty value returns to the STAT menu.
+ *  On the = sign: INS inserts a point, DEL deletes it, RIGHT returns to the
+ *  value, UP/DOWN move between points.
  *  Returns true to consume token. */
 bool Stat_HandleEditKey(Token_t t);
 
