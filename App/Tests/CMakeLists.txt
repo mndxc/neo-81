@@ -127,6 +127,12 @@ add_library(lvgl_host STATIC ${LVGL_SOURCES})
 target_include_directories(lvgl_host PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/lvgl ${LVGL_DIR} ${LVGL_DIR}/..)
 target_compile_definitions(lvgl_host PUBLIC LV_CONF_INCLUDE_SIMPLE)
 neo81_sanitize(lvgl_host)
+# LVGL's software draw masks call through a function pointer of another type
+# (lv_draw_sw_mask.c), which newer Clang's UBSan -fsanitize=function flags in
+# C. That is LVGL's code, not ours: skip that one check for LVGL only.
+if(SANITIZE)
+    target_compile_options(lvgl_host PRIVATE $<$<C_COMPILER_ID:Clang,AppleClang>:-fno-sanitize=function>)
+endif()
 
 file(GLOB APP_SOURCES ${SRC}/*.c)
 list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_h743.c ${CORE_SOURCES})

@@ -683,7 +683,7 @@ static void test_nested_subroutine(void)
 
     /* 2. Ten nested calls run; an eleventh is ERROR 15. Program n+1 (slot n)
      * calls program n+2, down to slot 10, which stores 1 to E. */
-    char body[16], name[4];
+    char body[16], name[12];   /* name: room for any slot number (GCC's -Wformat-truncation) */
     for (uint8_t depth = 10; depth <= 11; depth++) {
         reset_state();
         for (uint8_t slot = 1; slot <= depth; slot++) {

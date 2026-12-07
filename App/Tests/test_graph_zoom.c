@@ -132,7 +132,7 @@ static void test_square(void)
     GraphProbe_SetY(1, "-" SQRT "(100-X^2)");
     UiTest_Press("ZOOM 5");
 
-    char what[64];
+    char what[96];   /* room for four %g (GCC's -Wformat-truncation) */
     snprintf(what, sizeof what, "Square from %g..%g x %g..%g", w[0], w[1], w[2], w[3]);
     double dw = GraphProbe_DotWidth(), dh = GraphProbe_DotHeight();
     TEST_ASSERT_DOUBLE_WITHIN_MESSAGE(1e-12 * dw, dw, dh, "a dot is as tall as it is wide");

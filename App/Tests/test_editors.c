@@ -425,7 +425,7 @@ static void test_every_menu_item_is_one_symbol(void)
             if (!typed_as_one_symbol(typed)) continue;
             symbols++;
             UiTest_Press("LEFT DEL");
-            char msg[128];
+            char msg[256];   /* room for both strings (GCC's -Wformat-truncation) */
             snprintf(msg, sizeof msg, "%s: \"%s\" is not one symbol", keys, typed);
             TEST_ASSERT_EQUAL_STRING_MESSAGE("", e->read(), msg);
         }
