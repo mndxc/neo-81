@@ -1,0 +1,7 @@
+# CodeQL configuration (.github/workflows/codeql.yml).
+name: Neo-81 CodeQL config
+
+# The security queries plus the code-quality ones: the firmware has no network
+# input, so most of its real risks are the defects the quality queries find.
+queries:
+  - uses: security-and-quality

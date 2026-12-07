@@ -1,0 +1,51 @@
+name: CodeQL
+
+# GitHub's semantic code analysis for C, beside cppcheck (build.yml). CodeQL
+# watches the compiler, so it sees the code each build really compiles: the
+# host tests (the calculator's portable code), the calculator firmware (the
+# board drivers, built with the ARM toolchain) and the bring-up firmware.
+# Findings appear on the Security tab (Code scanning) and on pull requests.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    - cron: "17 6 * * 1"   # Mondays: new CodeQL queries find old code too
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  analyze:
+    name: Analyze (C)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30   # a stalled step fails instead of hanging
+    permissions:
+      contents: read
+      security-events: write   # upload the results to code scanning
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
+        with: { release: "14.3.Rel1" }
+      - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: c-cpp
+          build-mode: manual
+          config-file: .github/codeql/codeql-config.yml
+      - name: Build what CodeQL analyses
+        run: |
+          cmake -G Ninja -S App/Tests -B build/tests
+          cmake --build build/tests
+          cmake -G Ninja -B build/fw -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/fw
+          cmake -G Ninja -S bringup -B build/bringup -DCMAKE_TOOLCHAIN_FILE=$PWD/bringup/cmake/arm-gcc.cmake
+          cmake --build build/bringup
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with: { category: "/language:c-cpp" }

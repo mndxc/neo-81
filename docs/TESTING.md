@@ -226,4 +226,6 @@ Every push and pull request runs ([build.yml](../.github/workflows/build.yml); t
 - the desktop simulator, with the screenshot tests above;
 - the firmware images (the STM32H743 calculator, Debug and Release, and the bring-up firmware), with `-Werror` on all `App/` sources.
 
+[codeql.yml](../.github/workflows/codeql.yml) runs GitHub's CodeQL (the security and code-quality queries) over everything the host tests, the calculator firmware and the bring-up firmware compile, on every push and pull request and each Monday; findings appear on the repository's Security tab.
+
 [pages.yml](../.github/workflows/pages.yml) also builds the docs site (MkDocs, strict, so a broken link fails) and the simulator for the browser (Emscripten) on every push and pull request, and publishes both from `main`.
