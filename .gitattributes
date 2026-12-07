@@ -1,0 +1,36 @@
+# .gitattributes: how git stores, diffs and counts each kind of file.
+
+# ── Line endings ──────────────────────────────────────────────────────────────
+# Text is stored with LF, whatever the platform it was edited on.
+* text=auto
+*.sh  text eol=lf
+*.py  text eol=lf
+
+# ── Binary files: never diffed or merged as text ──────────────────────────────
+*.png    binary
+*.jpg    binary
+*.gif    binary
+*.bmp    binary
+*.ttf    binary
+*.pdf    binary
+*.zip    binary
+*.FCStd  binary
+# KiCad 3D models: large CAD exports, kept byte for byte as the library ships them
+*.step   binary
+*.wrl    binary
+
+# ── Vendored code: kept byte for byte as upstream ships it ────────────────────
+# (-text: some upstream files use CRLF, and normalising them would make every
+# update from upstream look like a rewrite.) Also left out of GitHub's language
+# statistics and code search.
+Drivers/**               -text linguist-vendored
+Middlewares/**           -text linguist-vendored
+third_party/**           -text linguist-vendored
+bringup/third_party/**   -text linguist-vendored
+
+# ── Generated files: diffs collapsed on GitHub, left out of language statistics ─
+# Fonts: lv_font_conv output (the command is in each file's header)
+App/Fonts/*.c                     linguist-generated
+# STM32CubeMX output (h743/generate.sh); main.c's touch points are the only edits
+cmake/stm32cubemx/**              linguist-generated
+startup_stm32h743xx.s             linguist-generated
