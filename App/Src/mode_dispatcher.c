@@ -38,6 +38,7 @@
 #include "ui_reset.h"
 #include "ui_error.h"
 #include "graph_ui.h"
+#include "ui_param_yeq.h"
 #include "graph_ui_range.h"
 #include "ui_graph_zoom.h"
 #include "ui_palette.h"
@@ -133,7 +134,7 @@ void Ui_MenuOpen(Token_t menu_token, CalcMode_t return_to)
 }
 
 /* Closes a menu and restores the calling screen.
- * Returns the restored CalcMode_t (MODE_NORMAL or MODE_GRAPH_YEQ).
+ * Returns the restored CalcMode_t (MODE_NORMAL, a Y= screen or the program editor).
  * Does NOT fall through; callers decide whether to return or break. */
 CalcMode_t Ui_MenuClose(Token_t menu_token)
 {
@@ -181,6 +182,8 @@ CalcMode_t Ui_MenuClose(Token_t menu_token)
     PrgmUi_HideScreens();
     if (ret == MODE_GRAPH_YEQ)
         Graph_ShowYeqScreen();
+    else if (ret == MODE_GRAPH_PARAM_YEQ)
+        ParamYeq_ShowScreen();
     Platform_LvglUnlock();
     return ret;
 }
@@ -195,8 +198,9 @@ void Ui_MenuInsertText(const char *ins, CalcMode_t *ret_mode)
     if (*ret_mode == MODE_PRGM_EDITOR) {
         PrgmEditor_MenuInsert(ins);
     } else if (*ret_mode == MODE_GRAPH_YEQ) {
-        Calc_SetMode(MODE_GRAPH_YEQ);
         Yeq_Insert(ins);
+    } else if (*ret_mode == MODE_GRAPH_PARAM_YEQ) {
+        ParamYeq_Insert(ins);
     } else {
         Calc_SetMode(MODE_NORMAL);
         ExprEditor_Insert(ins);

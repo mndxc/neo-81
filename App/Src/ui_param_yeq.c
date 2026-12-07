@@ -15,6 +15,8 @@
 #include "graph.h"
 #include "graph_ui.h"       /* Ui_NavTo, Ui_UpdateStatusBar */
 #include "expr_util.h"
+#include "line_edit.h"
+#include "mode_dispatcher.h"   /* Ui_MenuOpen */
 #include "ui_palette.h"
 #include "lvgl.h"
 #include <string.h>
@@ -57,14 +59,17 @@ static char *param_eq_ptr(uint8_t row)
     return (row % 2 == 0) ? Graph_GetParamEquationXBuf(pair) : Graph_GetParamEquationYBuf(pair);
 }
 
+/* The row being edited has its name in yellow; the = signs of a selected
+ * pair are amber, an unselected pair's grey ("The = sign on the selected
+ * equations is highlighted", p. 4-3), as on the function Y= screen. */
 static void param_yeq_update_highlight(void)
 {
     for (int i = 0; i < PARAM_YEQ_ROW_COUNT; i++) {
-        bool       sel = (i == s_param_yeq.selected);
-        lv_color_t c   = lv_color_hex(sel ? COLOR_YELLOW : COLOR_WHITE);
-        if (ui_lbl_param_name[i]) lv_obj_set_style_text_color(ui_lbl_param_name[i], c, 0);
-        if (ui_lbl_param_equal[i]) lv_obj_set_style_text_color(ui_lbl_param_equal[i], c, 0);
-        if (ui_lbl_param_eq[i]) lv_obj_set_style_text_color(ui_lbl_param_eq[i], c, 0);
+        bool on = Graph_GetState()->param_enabled[i / 2];
+        lv_obj_set_style_text_color(ui_lbl_param_name[i],
+                                    lv_color_hex(i == s_param_yeq.selected ? COLOR_YELLOW : COLOR_WHITE), 0);
+        lv_obj_set_style_text_color(ui_lbl_param_equal[i],
+                                    lv_color_hex(on ? COLOR_AMBER : COLOR_GREY_INACTIVE), 0);
     }
 }
 
@@ -190,6 +195,21 @@ void ParamYeq_OpenAt(uint8_t row, uint16_t offset)
     Platform_LvglUnlock();
 }
 
+void ParamYeq_Insert(const char *ins)
+{
+    Calc_SetMode(MODE_GRAPH_PARAM_YEQ);
+    LineEdit_t le;
+    LineEdit_Attach(&le, param_eq_ptr(s_param_yeq.selected), GRAPH_EQUATION_BUF_LEN - 1);
+    if (s_param_yeq.cursor_pos < le.len) le.cursor = s_param_yeq.cursor_pos;
+    LineEdit_Insert(&le, ins);
+    s_param_yeq.cursor_pos = le.cursor;
+    s_param_yeq.on_equal   = false;
+    Platform_LvglLock();
+    lv_obj_clear_flag(ui_param_yeq_screen, LV_OBJ_FLAG_HIDDEN);
+    Platform_LvglUnlock();
+    param_yeq_edited();
+}
+
 void ParamYeq_UpdateCursor(void)
 {
     if (param_cursor_box == NULL) return;
@@ -259,6 +279,13 @@ bool ParamYeq_HandleKey(Token_t t)
         param_yeq_reflow_rows();
         ParamYeq_UpdateCursor();
         Platform_LvglUnlock();
+        return true;
+
+    case TOKEN_MATH:
+    case TOKEN_TEST:
+    case TOKEN_VARS:
+    case TOKEN_Y_VARS:   /* the menus copy to the cursor, as on p. 3-4 */
+        Ui_MenuOpen(t, MODE_GRAPH_PARAM_YEQ);
         return true;
 
     default:

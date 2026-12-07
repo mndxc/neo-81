@@ -200,7 +200,7 @@ TEST
 
 - Navigation: UP/DOWN cursor; ENTER selects. Number keys 1–6 are direct shortcuts.
 - CLEAR or 2nd+MATH exits and returns to the calling screen.
-- Accessible from normal mode (2nd+MATH) and from the Y= editor.
+- Accessible from normal mode (2nd+MATH) and from both Y= editors (function and parametric).
 - Selected operator is inserted at the cursor position as a UTF-8 string.
 - All 6 operators are fully evaluated by `calc_engine.c` — they return 1 (true) or 0 (false).
 - `and` / `or` / `not` are not present on the TI-81 and are not planned.

@@ -176,6 +176,7 @@ App/                            ← Custom application code (never touched by Cu
     test_stat_screens.c         Guidebook chapter 7 key by key: DATA editor, both examples, {x}( store, plots
     test_matrix_screens.c       Guidebook chapter 6 key by key: MATRX edit screen, math, row operations, Ans, example
     test_math_screens.c         Guidebook chapter 2 key by key: MATH, NUM, HYP, PRB and TEST menus, every example, Rand's seed
+    test_param_screens.c        Guidebook chapter 4 key by key: parametric Y= screen, selecting, menus, RANGE, the examples
     test_vars_screens.c         VARS and Y-VARS key by key: RNG and DIM names and stores, statistics results, RegEQ, "expr"→Yn
     test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
     test_guidebook.c            The guidebook's worked examples, key by key, on the whole calculator

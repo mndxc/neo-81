@@ -16,6 +16,7 @@
 #include "ui_prgm.h"
 #include "prgm_editor.h"
 #include "graph_ui.h"
+#include "mode_dispatcher.h"
 #include "ui_palette.h"
 
 /*---------------------------------------------------------------------------
@@ -140,17 +141,7 @@ static void math_menu_insert(const char *ins)
     lv_obj_add_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
 
-    if (s_math_ms.nav.return_mode == MODE_PRGM_EDITOR) {
-        PrgmEditor_MenuInsert(ins);
-    } else if (s_math_ms.nav.return_mode == MODE_GRAPH_YEQ) {
-        Calc_SetMode(MODE_GRAPH_YEQ);
-        Yeq_Insert(ins);
-    } else {
-        Calc_SetMode(MODE_NORMAL);
-        ExprEditor_Insert(ins);
-        Ui_UpdateCalculatorDisplay();
-    }
-    s_math_ms.nav.return_mode = MODE_NORMAL;
+    Ui_MenuInsertText(ins, &s_math_ms.nav.return_mode);
 }
 
 /*---------------------------------------------------------------------------
@@ -226,17 +217,7 @@ static void test_on_select(int idx, lv_obj_t *screen)
     lv_obj_add_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
 
-    if (s_test_ms.nav.return_mode == MODE_PRGM_EDITOR) {
-        PrgmEditor_MenuInsert(ins);
-    } else if (s_test_ms.nav.return_mode == MODE_GRAPH_YEQ) {
-        Calc_SetMode(MODE_GRAPH_YEQ);
-        Yeq_Insert(ins);
-    } else {
-        Calc_SetMode(MODE_NORMAL);
-        ExprEditor_Insert(ins);
-        Ui_UpdateCalculatorDisplay();
-    }
-    s_test_ms.nav.return_mode = MODE_NORMAL;
+    Ui_MenuInsertText(ins, &s_test_ms.nav.return_mode);
 }
 
 static void test_on_cancel(lv_obj_t *screen)

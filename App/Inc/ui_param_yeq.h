@@ -40,6 +40,10 @@ void ParamYeq_UpdateCursor(void);
  *  the cursor at byte @p offset of its text: Goto Error. */
 void ParamYeq_OpenAt(uint8_t row, uint16_t offset);
 
+/** Insert @p ins at the cursor of the component being edited and show the
+ *  screen again: a menu item chosen from the parametric Y= screen. */
+void ParamYeq_Insert(const char *ins);
+
 /** Token handler for MODE_GRAPH_PARAM_YEQ. */
 bool ParamYeq_HandleKey(Token_t t);
 
