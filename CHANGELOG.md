@@ -7,6 +7,10 @@ To release: move the Unreleased notes under a new version heading, commit, then 
 
 ## [Unreleased]
 
+### Added
+
+- Each release carries a `SHA256SUMS` file and a signed build-provenance attestation, so a download can be checked against what this repository's release workflow built (`gh attestation verify <file> --repo mndxc/neo-81`).
+
 ### Fixed
 
 Found by typing the guidebook's chapter 4 and chapter 9 examples in key by key:
