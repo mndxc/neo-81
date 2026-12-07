@@ -173,6 +173,7 @@ App/                            ← Custom application code (never touched by Cu
     test_param.c                Parametric equation preparation and evaluation
     test_stat.c                 1-Var, LinReg/LnReg/ExpReg/PwrReg, SortX/Y, Clear
     test_instructions.c         STAT, Y-VARS ON/OFF and ClrDraw: the menus copy them, ENTER runs them, in programs too
+    test_stat_screens.c         Guidebook chapter 7 key by key: DATA editor, both examples, {x}( store, plots
     test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
     test_guidebook.c            The guidebook's worked examples, key by key, on the whole calculator
     test_calc_history.c         History ring: screen-only CLEAR, long runs

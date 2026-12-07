@@ -598,9 +598,19 @@ static double calc_stat_get_x(int n) { return Stat_GetData()->list_x[n - 1]; }
 static double calc_stat_get_y(int n) { return Stat_GetData()->list_y[n - 1]; }
 static int    calc_stat_get_len(void) { return Stat_GetData()->list_len; }
 
+/* →{x}(n), →{y}(n): a point, or the one after the last, which adds a point
+ * with X 0 and Y 1, as ClrStat leaves them (p. 7-16, 7-3). */
 static bool calc_stat_set(bool y_list, int n, double value)
 {
-    if (n < 1 || n > Stat_GetData()->list_len) return false;
+    const StatData_t *d = Stat_GetData();
+    if (n < 1 || n > d->list_len + 1 || n > STAT_MAX_POINTS) return false;
+    if (n == d->list_len + 1) {
+        StatData_t grown    = *d;
+        grown.list_x[n - 1] = 0.0;
+        grown.list_y[n - 1] = 1.0;
+        grown.list_len      = (uint8_t)n;
+        Stat_SetData(&grown);
+    }
     if (y_list) Stat_WriteListY((uint8_t)n, value);
     else Stat_WriteListX((uint8_t)n, value);
     return true;

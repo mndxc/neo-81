@@ -295,7 +295,7 @@ RESULT:
 ## STAT
 
 ### ST01 — Enter data via STAT EDIT
-Press STAT → EDIT tab → Edit. Verify a two-column (x, y) data editor opens. Enter at least 4 data pairs (e.g. x: 1,2,3,4; y: 2,4,6,8). Press CLEAR to exit.
+Press STAT → EDIT tab → Edit. Verify a two-column (x, y) data editor opens. Enter at least 4 data pairs (e.g. x: 1,2,3,4; y: 2,4,6,8). On a fifth point, type an X and press ENTER twice: its Y stays 1 (p. 7-4). Then press UP on the first X: the cursor goes to the empty point after the last (p. 7-5); type a digit over a value: it replaces it. Press CLEAR to exit.
 RESULT:
 
 ### ST02 — 1-Var Stats

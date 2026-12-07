@@ -45,7 +45,8 @@ static uint8_t stat_edit_row    = 0;
 static uint8_t stat_edit_col    = 0;   /* 0=X, 1=Y, 2=row-select (= cursor) */
 static uint8_t stat_edit_scroll = 0;
 static char    stat_edit_buf[20];
-static uint8_t stat_edit_len = 0;
+static uint8_t stat_edit_len   = 0;
+static bool    stat_edit_fresh = false;   /* the value as loaded: typing replaces it (p. 7-5) */
 
 /* LVGL objects */
 static lv_obj_t *stat_edit_title_lbl = NULL;
@@ -66,6 +67,7 @@ static void stat_fmt(double v, char *buf, size_t len)
  *  At col=2 (row-select mode) the buffer is always cleared. */
 static void stat_edit_load_cell(void)
 {
+    stat_edit_fresh = true;
     if (stat_edit_col == 2) {
         stat_edit_buf[0] = '\0';
         stat_edit_len    = 0;
@@ -104,7 +106,8 @@ static void stat_edit_commit(void)
     if (stat_edit_row >= tmp.list_len) {
         if (stat_edit_row < STAT_MAX_POINTS) {
             tmp.list_len = (uint8_t)(stat_edit_row + 1);
-            if (stat_edit_col == 0) tmp.list_y[stat_edit_row] = 0.0;
+            /* a new point's Y is the default frequency 1 (p. 7-4) */
+            if (stat_edit_col == 0) tmp.list_y[stat_edit_row] = 1.0;
             else tmp.list_x[stat_edit_row] = 0.0;
         }
     }
@@ -351,10 +354,15 @@ static void handle_stat_edit_enter_down(void)
     stat_edit_refresh();
 }
 
-/* UP — retreat col→row in edit mode; retreat row in row-select */
+/* UP — retreat col→row in edit mode; retreat row in row-select. On the
+ * first X, to the empty point after the last (p. 7-5). */
 static void handle_stat_edit_up(void)
 {
-    if (stat_edit_col == 2) {
+    if (stat_edit_col == 0 && stat_edit_row == 0) {
+        stat_edit_commit();
+        const StatData_t *d = Stat_GetData();
+        stat_edit_row       = (uint8_t)(d->list_len < STAT_MAX_POINTS ? d->list_len : STAT_MAX_POINTS - 1);
+    } else if (stat_edit_col == 2) {
         if (stat_edit_row > 0) stat_edit_row--;
     } else {
         stat_edit_commit();
@@ -387,11 +395,13 @@ bool Stat_HandleEditKey(Token_t t)
      * behaviour described on guidebook p. 7-5. */
     bool is_input_key = ((t >= TOKEN_0 && t <= TOKEN_9) ||
                          t == TOKEN_DECIMAL || t == TOKEN_NEG);
-    if (stat_edit_col == 2 && is_input_key) {
-        stat_edit_col    = 0;
+    if (stat_edit_col == 2 && is_input_key) stat_edit_col = 0;
+    if (is_input_key && stat_edit_fresh) {   /* typing replaces the value (p. 7-5) */
         stat_edit_len    = 0;
         stat_edit_buf[0] = '\0';
     }
+    if (t != TOKEN_ENTER && t != TOKEN_DOWN && t != TOKEN_UP && t != TOKEN_LEFT && t != TOKEN_RIGHT)
+        stat_edit_fresh = false;
 
     switch (t) {
     case TOKEN_0:
