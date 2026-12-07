@@ -321,7 +321,9 @@ Disp Ans        ← show it
 | Program body size | 512 bytes |
 | Lines per program | 64 |
 | Characters per line | 47 (+ null) |
-| Subroutine call depth | 4 |
+| Subroutine call depth | 10 (the 11th nested `prgm` is ERROR 15, p. B-5) |
+
+The TI-81 shares 2400 bytes between all programs and the statistics data (p. 8-3); here each program has its own 512 bytes and the statistics data always holds 150 points ([DEVIATIONS](DEVIATIONS.md)). The editor doesn't yet stop you at 512 bytes: lines past it are dropped when the program is saved (known defect, [ROADMAP §4](../ROADMAP.md#4-code-health)).
 
 ---
 
