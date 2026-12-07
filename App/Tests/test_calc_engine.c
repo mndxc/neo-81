@@ -640,7 +640,7 @@ static void test_format_result(void)
  * ====================================================================== */
 
 /* Invariants:
- *   - det, T (transpose), +, * require dimension compatibility; mismatch → CALC_ERR_DOMAIN.
+ *   - det, T (transpose), +, * require dimension compatibility; mismatch → CALC_ERR_MATRIX_OP (ERROR 05).
  *   - Matrix operation results are placed in the scratch slot (CalcState_Get()->matrices[3]).
  *   - NOT tested: matrix division, matrix inversion.                                       */
 static void test_matrix_ops(void)
@@ -739,14 +739,14 @@ static void test_matrix_row_ops(void)
         TEST_FAIL_MESSAGE("rowSwap invalid result");
     }
 
-    /* row+([A],1,2) → row1 += row2 → [[1+3, 2+4],[3,4]] = [[4,6],[3,4]] */
+    /* row+([A],1,2) → row2 += row1, stored in row 2 (p. 6-9) → [[1,2],[4,6]] */
     r = eval_expr("row+([A],1,2)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "row+([A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 4.0) && NEAR(m->data[0][1], 6.0) &&
-                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
-                                 "row+ values: [[4,6],[3,4]]");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 2.0) &&
+                                     NEAR(m->data[1][0], 4.0) && NEAR(m->data[1][1], 6.0),
+                                 "row+ values: [[1,2],[4,6]]");
     } else {
         TEST_FAIL_MESSAGE("row+ invalid result");
     }
@@ -763,14 +763,14 @@ static void test_matrix_row_ops(void)
         TEST_FAIL_MESSAGE("*row invalid result");
     }
 
-    /* *row+(2,[A],1,2) → row1 += 2*row2 → [[1+6, 2+8],[3,4]] = [[7,10],[3,4]] */
+    /* *row+(2,[A],1,2) → row2 += 2*row1 (p. 6-9) → [[1,2],[3+2, 4+4]] = [[1,2],[5,8]] */
     r = eval_expr("*row+(2,[A],1,2)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "*row+(2,[A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
-        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 7.0) && NEAR(m->data[0][1], 10.0) &&
-                                     NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 4.0),
-                                 "*row+ values: [[7,10],[3,4]]");
+        TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 2.0) &&
+                                     NEAR(m->data[1][0], 5.0) && NEAR(m->data[1][1], 8.0),
+                                 "*row+ values: [[1,2],[5,8]]");
     } else {
         TEST_FAIL_MESSAGE("*row+ invalid result");
     }
@@ -789,7 +789,7 @@ static void test_matrix_row_ops(void)
  * ====================================================================== */
 
 /* Invariants:
- *   - Dimension mismatch between matrices is CALC_ERR_DOMAIN (not silent truncation).
+ *   - Dimension mismatch between matrices is CALC_ERR_MATRIX_OP (not silent truncation).
  *   - Scalar-matrix multiplication is commutative: 2*[A] and [A]*2 give the same result.
  *   - NOT tested: matrix-matrix division (undefined on TI-81).                            */
 static void test_matrix_sub_scale(void)
@@ -846,9 +846,9 @@ static void test_matrix_sub_scale(void)
         TEST_FAIL_MESSAGE("[A]*3 invalid result");
     }
 
-    /* Dimension mismatch: [A] is 2×2, [C] is 3×3 → CALC_ERR_DOMAIN */
+    /* Dimension mismatch: [A] is 2×2, [C] is 3×3 → ERROR 05 (p. 6-7) */
     r = eval_expr("[A]+[C]", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "[A]+[C] dimension mismatch → DOMAIN");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "[A]+[C] dimension mismatch → MATRIX_OP");
 }
 
 /* =========================================================================
@@ -961,20 +961,20 @@ static void test_matrix_round(void)
 
 /* Invariants:
  *   - 0! = 1 (by definition); n! for n < 0 → CALC_ERR_DOMAIN.
- *   - det of a non-square matrix → CALC_ERR_DOMAIN; det of a 1×1 matrix = the element.
+ *   - det of a non-square matrix → CALC_ERR_MATRIX_OP; det of a 1×1 matrix = the element.
  *   - nCr: r == n is valid (returns 1); r == n+1 → CALC_ERR_DOMAIN (boundary).
   *   - n! range and overflow are tested in the precision group.                           */
 static void test_boundary(void)
 {
     CalcResult_t r;
 
-    /* det of non-square matrix → CALC_ERR_DOMAIN */
+    /* det of non-square matrix → CALC_ERR_MATRIX_OP */
     CalcState_Get()->matrices[0].rows       = 1;
     CalcState_Get()->matrices[0].cols       = 2;
     CalcState_Get()->matrices[0].data[0][0] = 1.0;
     CalcState_Get()->matrices[0].data[0][1] = 2.0;
     r                                       = eval_expr("det([A])", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "det(non-square) → DOMAIN");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "det(non-square) → MATRIX_OP");
 
     /* Factorial: 0! = 1 */
     r = eval_expr("0!", 0, false, false);
@@ -998,7 +998,7 @@ static void test_boundary(void)
     CalcState_Get()->matrices[1].data[0][0] = 1.0;
     CalcState_Get()->matrices[1].data[1][1] = 1.0;
     r                                       = eval_expr("[B]*[A]", 0, false, false); /* 2×2 * 1×2: cols(B)=2 != rows(A)=1 */
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "[B](2×2)*[A](1×2) dimension mismatch → DOMAIN");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "[B](2×2)*[A](1×2) dimension mismatch → MATRIX_OP");
 
     /* nCr with r > n (boundary: exactly r==n is valid, r==n+1 is not) */
     r = eval_expr("3 nCr 3", 0, false, false);
@@ -1602,7 +1602,7 @@ static void test_angle_postfix(void)
  *   - [A]^-1 produces A^-1 such that [A]*[A]^-1 ≈ identity.
  *   - [A]^2 is equivalent to [A]*[A].
  *   - -[A] negates all elements element-wise.
- *   - Inverting a singular matrix returns CALC_ERR_DOMAIN.
+ *   - Inverting a singular matrix returns CALC_ERR_MATRIX_OP (p. 6-7).
  *   - [A]^3 and other unsupported exponents return CALC_ERR_DOMAIN.
  *   - NOT tested: non-square matrix inversion, inversion of 1×1 matrix.      */
 static void test_matrix_invert_sq_neg(void)
@@ -1652,7 +1652,7 @@ static void test_matrix_invert_sq_neg(void)
         TEST_FAIL_MESSAGE("-[A] invalid matrix_idx");
     }
 
-    /* Singular matrix ^-1 → CALC_ERR_DOMAIN */
+    /* Singular matrix ^-1 → CALC_ERR_MATRIX_OP */
     CalcState_Get()->matrices[1].rows       = 2;
     CalcState_Get()->matrices[1].cols       = 2;
     CalcState_Get()->matrices[1].data[0][0] = 1.0;
@@ -1660,7 +1660,7 @@ static void test_matrix_invert_sq_neg(void)
     CalcState_Get()->matrices[1].data[1][0] = 2.0;
     CalcState_Get()->matrices[1].data[1][1] = 4.0;
     r                                       = eval_expr("[B]^-1", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "singular [B]^-1 → DOMAIN");
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "singular [B]^-1 → MATRIX_OP");
 
     /* Unsupported exponent [A]^3 → CALC_ERR_DOMAIN */
     r = eval_expr("[A]^3", 0, false, false);

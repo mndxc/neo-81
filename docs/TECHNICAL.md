@@ -174,6 +174,7 @@ App/                            ← Custom application code (never touched by Cu
     test_stat.c                 1-Var, LinReg/LnReg/ExpReg/PwrReg, SortX/Y, Clear
     test_instructions.c         STAT, Y-VARS ON/OFF and ClrDraw: the menus copy them, ENTER runs them, in programs too
     test_stat_screens.c         Guidebook chapter 7 key by key: DATA editor, both examples, {x}( store, plots
+    test_matrix_screens.c       Guidebook chapter 6 key by key: MATRX edit screen, math, row operations, Ans, example
     test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
     test_guidebook.c            The guidebook's worked examples, key by key, on the whole calculator
     test_calc_history.c         History ring: screen-only CLEAR, long runs
@@ -1071,7 +1072,7 @@ Adding a new graph field: update this table and the ownership comment block in `
 ### CalcContext_t (variables, matrices, ANS, MODE)
 
 **Defined in:** `calc_state.c`, the firmware's one instance, `CalcState_Get()`
-**Mutation rule:** all reads and writes are on `CalcCoreTask` (key handlers, the program interpreter, graph rendering, persist), so there is no concurrent access and no lock. The engine itself writes only R, θ, X, Y (R▶P, P▶R) and `matrices[3]`.
+**Mutation rule:** all reads and writes are on `CalcCoreTask` (key handlers, the program interpreter, graph rendering, persist), so there is no concurrent access and no lock. The engine itself writes only R, θ, X, Y (R▶P, P▶R) and the temporary matrix `matrices[CALC_MATRIX_TEMP]`; `CalcState_SetAnsMatrix` copies a matrix result to `matrices[CALC_MATRIX_ANS]`.
 
 | Field | Writers | Readers |
 |---|---|---|

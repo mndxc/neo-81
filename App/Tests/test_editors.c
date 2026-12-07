@@ -77,10 +77,10 @@ static const char *read_zoom_factors(void)
     return text;
 }
 
-static void open_matrix(void)   /* [A](1,1) */
+static void open_matrix(void)   /* [A](1,1): past the dimensions (p. 6-3) */
 {
     start();
-    UiTest_Press("MATRX RIGHT ENTER");
+    UiTest_Press("MATRX RIGHT ENTER ENTER ENTER");
 }
 static const char *read_matrix(void)
 {

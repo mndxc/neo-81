@@ -83,7 +83,7 @@ typedef struct {
 
 /**
  * @brief Matrix dimensions and cell data for [A], [B], [C].
- *        ANS matrix (index 3) is transient and not saved.
+ *        Ans and the temporary matrix (CALC_MATRIX_ANS, _TEMP) are not saved.
  */
 typedef struct {
     uint8_t rows[3]; /* row counts for [A][B][C] */

@@ -50,7 +50,7 @@ double CalcMatrix_Det(const CalcMatrix_t *m)
     return det;
 }
 
-/** Transpose src into dst (dst may be the ANS slot, src must differ). */
+/** Transpose src into dst (dst must not be src). */
 void CalcMatrix_Transpose(const CalcMatrix_t *src, CalcMatrix_t *dst)
 {
     dst->rows = src->cols;
@@ -71,12 +71,12 @@ void CalcMatrix_RowSwap(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *d
     }
 }
 
-/** Copy src to dst then add row[r2] into row[r1] (0-based). */
+/** Copy src to dst then add row[r1] into row[r2] (0-based; p. 6-9). */
 void CalcMatrix_RowPlus(const CalcMatrix_t *src, int r1, int r2, CalcMatrix_t *dst)
 {
     *dst = *src;
     for (int c = 0; c < src->cols; c++)
-        dst->data[r1][c] += dst->data[r2][c];
+        dst->data[r2][c] += src->data[r1][c];
 }
 
 /** Copy src to dst then multiply row[r] by scalar k (0-based). */
@@ -87,13 +87,13 @@ void CalcMatrix_MRow(double k, const CalcMatrix_t *src, int r, CalcMatrix_t *dst
         dst->data[r][c] *= k;
 }
 
-/** Copy src to dst then add k*row[r2] into row[r1] (0-based). */
+/** Copy src to dst then add k*row[r1] into row[r2] (0-based; p. 6-9). */
 void CalcMatrix_MRowPlus(double k, const CalcMatrix_t *src, int r1, int r2,
                          CalcMatrix_t *dst)
 {
     *dst = *src;
     for (int c = 0; c < src->cols; c++)
-        dst->data[r1][c] += k * src->data[r2][c];
+        dst->data[r2][c] += k * src->data[r1][c];
 }
 
 /** Element-wise add: A + B → dst.  Requires identical dimensions. */

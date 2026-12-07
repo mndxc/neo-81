@@ -77,7 +77,9 @@ const char *Calc_StatVarName(CalcStatVar_t v);
 
 /* Matrix dimensions */
 #define CALC_MATRIX_MAX_DIM 6  /* Maximum 6×6; actual size stored in rows/cols */
-#define CALC_MATRIX_COUNT   4  /* [A]=0 [B]=1 [C]=2 ANS=3 — ANS (index 3) is transient; not persisted to FLASH */
+#define CALC_MATRIX_COUNT   5  /* [A]=0 [B]=1 [C]=2, then Ans and the temporary: not persisted */
+#define CALC_MATRIX_ANS     3  /* Ans, when it holds a matrix */
+#define CALC_MATRIX_TEMP    4  /* the one temporary matrix an expression may make (p. 6-6) */
 
 /*---------------------------------------------------------------------------
  * Types
@@ -271,12 +273,13 @@ typedef struct {
  * The engine has no globals; every call takes a context. The firmware has
  * one (CalcState_Get()); a test makes its own with CalcContext_Init().
  * Evaluation writes to it: R>P stores R and θ, P>R stores X and Y, and a
- * matrix result goes to matrices[3]. It does not update ANS: that is the
- * caller's decision.
+ * matrix an operation makes goes to matrices[CALC_MATRIX_TEMP]. It does not
+ * update ANS: that is the caller's decision (CalcState_SetAnsMatrix copies a
+ * matrix result to matrices[CALC_MATRIX_ANS]).
  */
 typedef struct {
     double       vars[CALC_VAR_COUNT];           /* A–Z by (letter - 'A'); θ at CALC_VAR_THETA */
-    CalcMatrix_t matrices[CALC_MATRIX_COUNT];    /* [A] [B] [C]; [3] holds the last matrix result */
+    CalcMatrix_t matrices[CALC_MATRIX_COUNT];    /* [A] [B] [C], Ans, the temporary */
     double       ans;                            /* scalar, or the matrix index when ans_is_matrix */
     bool         ans_is_matrix;
 

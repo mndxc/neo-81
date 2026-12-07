@@ -227,11 +227,6 @@ typedef struct {
 
 /* Thin wrappers for handlers whose signatures differ from ModeHandler_fn. */
 static bool dispatch_matrix_menu(Token_t t) { return Matrix_HandleKey(t); }
-static bool dispatch_matrix_edit(Token_t t)
-{
-    Matrix_HandleEditKey(t);
-    return true;
-}
 static bool dispatch_stat_menu(Token_t t) { return Stat_HandleKey(t); }
 
 /*---------------------------------------------------------------------------
@@ -406,7 +401,7 @@ static const ModeRegistration_t k_route_table[] = {
     {MODE_MATH_MENU, NULL, Math_HandleKey},
     {MODE_TEST_MENU, NULL, Test_HandleKey},
     {MODE_MATRIX_MENU, NULL, dispatch_matrix_menu},
-    {MODE_MATRIX_EDIT, NULL, dispatch_matrix_edit},
+    {MODE_MATRIX_EDIT, NULL, Matrix_HandleEditKey},
     {MODE_STAT_MENU, NULL, dispatch_stat_menu},
     {MODE_STAT_EDIT, NULL, Stat_HandleEditKey},
     {MODE_STAT_RESULTS, NULL, Stat_HandleResultsKey},

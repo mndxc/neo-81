@@ -36,13 +36,14 @@ static lv_obj_t *ui_matrix_edit_screen = NULL;
 
 static MenuScreen_t s_matrix_ms;
 
-static uint8_t matrix_edit_idx        = 0;   /* 0=[A], 1=[B], 2=[C] */
-static int16_t matrix_edit_cursor     = 0;   /* flat cell index; -1 = dim mode */
-static int16_t matrix_edit_scroll     = 0;   /* first visible cell */
-static uint8_t matrix_edit_dim_field  = 0;   /* 0=rows, 1=cols (dim mode only) */
-static char    matrix_edit_buf[16]    = {0};
-static uint8_t matrix_edit_len        = 0;
-static uint8_t matrix_edit_val_cursor = 0;
+static uint8_t    matrix_edit_idx       = 0;   /* 0=[A], 1=[B], 2=[C] */
+static int16_t    matrix_edit_cursor    = 0;   /* flat cell index; -1 = dim mode */
+static int16_t    matrix_edit_scroll    = 0;   /* first visible cell */
+static uint8_t    matrix_edit_dim_field = 0;   /* 0=rows, 1=cols (dim mode only) */
+static char       matrix_edit_buf[16]   = {0};
+static LineEdit_t matrix_edit_value     = {matrix_edit_buf, sizeof(matrix_edit_buf), 0, 0};
+static bool       matrix_edit_fresh     = false;   /* the value as loaded: typing replaces it (p. 6-4) */
+static bool       matrix_edit_dirty     = false;   /* the value was changed: store it on leaving */
 
 static lv_obj_t *matrix_edit_title_lbl = NULL;
 static lv_obj_t *matrix_list_labels[7]; /* MATRIX_LIST_VISIBLE is 7 */
@@ -90,22 +91,42 @@ void Matrix_UpdateEditCursor(void)
             lv_obj_add_flag(matrix_edit_cursor_box, LV_OBJ_FLAG_HIDDEN);
             return;
         }
-        uint32_t char_pos = MATRIX_CELL_VALUE_COL_BASE + (uint32_t)matrix_edit_val_cursor;
+        uint32_t char_pos = MATRIX_CELL_VALUE_COL_BASE + (uint32_t)matrix_edit_value.cursor;
         Ui_RenderCursor(matrix_edit_cursor_box, matrix_edit_cursor_inner,
                         matrix_list_labels[vis_idx], char_pos,
                         Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
     }
 }
 
+static CalcMatrix_t *matrix_edit_matrix(void) { return &CalcState_Get()->matrices[matrix_edit_idx]; }
+
+/** Load the element under the cursor with the cursor on its first digit;
+ *  on the dimensions, an empty value. */
 static void matrix_edit_load_cell(void)
 {
-    if (matrix_edit_cursor < 0) return;
-    CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
-    int           r = (int)matrix_edit_cursor / (int)m->cols;
-    int           c = (int)matrix_edit_cursor % (int)m->cols;
-    Calc_FormatResult(CalcState_Get(), m->data[r][c], matrix_edit_buf, sizeof(matrix_edit_buf));
-    matrix_edit_len        = (uint8_t)strlen(matrix_edit_buf);
-    matrix_edit_val_cursor = 0;
+    matrix_edit_buf[0] = '\0';
+    if (matrix_edit_cursor >= 0) {
+        CalcMatrix_t *m = matrix_edit_matrix();
+        int           r = (int)matrix_edit_cursor / (int)m->cols;
+        int           c = (int)matrix_edit_cursor % (int)m->cols;
+        Calc_FormatResult(CalcState_Get(), m->data[r][c], matrix_edit_buf, sizeof(matrix_edit_buf));
+    }
+    LineEdit_Attach(&matrix_edit_value, matrix_edit_buf, sizeof(matrix_edit_buf));
+    matrix_edit_value.cursor = 0;
+    matrix_edit_fresh        = true;
+    matrix_edit_dirty        = false;
+}
+
+/** Store a changed element. An unchanged one is not stored again, so moving
+ *  over a value doesn't round it to its displayed digits. */
+static void matrix_edit_commit(void)
+{
+    if (matrix_edit_cursor < 0 || !matrix_edit_dirty || matrix_edit_value.len == 0) return;
+    matrix_edit_dirty = false;
+    CalcMatrix_t *m   = matrix_edit_matrix();
+    int           r   = matrix_edit_cursor / m->cols;
+    int           c   = matrix_edit_cursor % m->cols;
+    m->data[r][c]     = strtod(matrix_edit_buf, NULL);
 }
 
 /*---------------------------------------------------------------------------
@@ -135,11 +156,10 @@ static void matrix_edit_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
     matrix_edit_idx       = (uint8_t)idx;
-    matrix_edit_cursor    = 0;
+    matrix_edit_cursor    = -1;   /* on the row dimension (p. 6-3) */
     matrix_edit_scroll    = 0;
     matrix_edit_dim_field = 0;
-    matrix_edit_len       = 0;
-    matrix_edit_buf[0]    = '\0';
+    matrix_edit_load_cell();
     Calc_SetMode(MODE_MATRIX_EDIT);
     Platform_LvglLock();
     lv_obj_add_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
@@ -292,7 +312,7 @@ void Matrix_UpdateEditDisplay(void)
         int  col_1b    = cell_idx % (int)m->cols + 1;
         bool is_cursor = (matrix_edit_cursor >= 0 && cell_idx == (int)matrix_edit_cursor);
         char val_str[16];
-        if (is_cursor && matrix_edit_len > 0) {
+        if (is_cursor && matrix_edit_value.len > 0) {
             snprintf(val_str, sizeof(val_str), "%s", matrix_edit_buf);
         } else {
             Calc_FormatResult(CalcState_Get(), m->data[row_1b - 1][col_1b - 1], val_str, sizeof(val_str));
@@ -325,156 +345,117 @@ bool Matrix_HandleKey(Token_t t)
 
 static const LineEditOptions_t k_cell_opt = {.text = LE_TEXT_NUMBER};
 
-void Matrix_HandleEditKey(Token_t t)
+static void matrix_edit_redraw(void)
 {
-    CalcMatrix_t *m = &CalcState_Get()->matrices[matrix_edit_idx];
+    Platform_LvglLock();
+    Matrix_UpdateEditDisplay();
+    Platform_LvglUnlock();
+}
 
-#define MXEDIT_COMMIT()                                          \
-    do {                                                         \
-        if (matrix_edit_cursor >= 0) {                           \
-            int _r = matrix_edit_cursor / (int)m->cols;          \
-            int _c = matrix_edit_cursor % (int)m->cols;          \
-            if (matrix_edit_len > 0)                             \
-                m->data[_r][_c] = strtod(matrix_edit_buf, NULL); \
-            matrix_edit_len        = 0;                          \
-            matrix_edit_val_cursor = 0;                          \
-            matrix_edit_buf[0]     = '\0';                       \
-        }                                                        \
-    } while (0)
+/** Back to the MATRX menu, storing a changed element first. */
+static void matrix_edit_to_menu(void)
+{
+    matrix_edit_commit();
+    Calc_SetMode(MODE_MATRIX_MENU);
+    Platform_LvglLock();
+    lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    Matrix_UpdateDisplay();
+    Platform_LvglUnlock();
+}
 
-#define MXEDIT_SCROLL()                                                     \
-    do {                                                                    \
-        if (matrix_edit_cursor >= 0) {                                      \
-            if (matrix_edit_cursor < (int)matrix_edit_scroll)               \
-                matrix_edit_scroll = (int16_t)matrix_edit_cursor;           \
-            if (matrix_edit_cursor >= (int)matrix_edit_scroll + 7)          \
-                matrix_edit_scroll = (int16_t)(matrix_edit_cursor - 7 + 1); \
-        } else {                                                            \
-            matrix_edit_scroll = 0;                                         \
-        }                                                                   \
-    } while (0)
-
-    int total_cells = (int)m->rows * (int)m->cols;
-
-    if (matrix_edit_cursor == -1) {
-        switch (t) {
-        case TOKEN_1 ... TOKEN_6: {
-            int new_dim = (int)(t - TOKEN_0);
-            if (matrix_edit_dim_field == 0) {
-                m->rows = (uint8_t)new_dim;
-            } else {
-                m->cols = (uint8_t)new_dim;
-            }
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-            return;
-        }
-        case TOKEN_LEFT:
-            matrix_edit_dim_field = 0;
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-            return;
-        case TOKEN_RIGHT:
-            matrix_edit_dim_field = 1;
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-            return;
-        case TOKEN_ENTER:
-        case TOKEN_DOWN:
-            matrix_edit_cursor = 0;
-            matrix_edit_scroll = 0;
-            matrix_edit_load_cell();
-            Platform_LvglLock();
-            Matrix_UpdateEditDisplay();
-            Platform_LvglUnlock();
-            return;
-        case TOKEN_CLEAR:
-        case TOKEN_MATRX:
-            Calc_SetMode(MODE_MATRIX_MENU);
-            Platform_LvglLock();
-            lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
-            lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
-            Matrix_UpdateDisplay();
-            Platform_LvglUnlock();
-            return;
-        default:
-            return;
-        }
+/** Store a changed element and move to element @p cell (-1: the dimensions). */
+static void matrix_edit_go(int cell)
+{
+    matrix_edit_commit();
+    matrix_edit_cursor = (int16_t)cell;
+    if (cell < 0) {
+        matrix_edit_dim_field = 0;
+        matrix_edit_scroll    = 0;
+    } else if (cell < matrix_edit_scroll) {
+        matrix_edit_scroll = (int16_t)cell;
+    } else if (cell >= matrix_edit_scroll + 7) {
+        matrix_edit_scroll = (int16_t)(cell - 7 + 1);
     }
+    matrix_edit_load_cell();
+    matrix_edit_redraw();
+}
+
+/* The dimensions (p. 6-3): a digit 1-6 sets the field the cursor is on;
+ * ENTER moves from the rows to the columns, then to element (1,1). */
+static bool matrix_edit_dim_key(Token_t t, bool types)
+{
+    CalcMatrix_t *m = matrix_edit_matrix();
+    switch (t) {
+    case TOKEN_1 ... TOKEN_6:
+        if (matrix_edit_dim_field == 0) m->rows = (uint8_t)(t - TOKEN_0);
+        else m->cols = (uint8_t)(t - TOKEN_0);
+        matrix_edit_redraw();
+        return true;
+    case TOKEN_LEFT:
+    case TOKEN_RIGHT:
+        matrix_edit_dim_field = (t == TOKEN_RIGHT);
+        matrix_edit_redraw();
+        return true;
+    case TOKEN_ENTER:
+        if (matrix_edit_dim_field == 0) {
+            matrix_edit_dim_field = 1;
+            matrix_edit_redraw();
+        } else {
+            matrix_edit_go(0);
+        }
+        return true;
+    case TOKEN_DOWN:
+        matrix_edit_go(0);
+        return true;
+    case TOKEN_CLEAR:
+    case TOKEN_MATRX:
+        matrix_edit_to_menu();
+        return true;
+    default:
+        return types;   /* another screen's key goes on to it */
+    }
+}
+
+bool Matrix_HandleEditKey(Token_t t)
+{
+    bool types = (t >= TOKEN_0 && t <= TOKEN_9) || t == TOKEN_DECIMAL || t == TOKEN_NEG || t == TOKEN_EE;
+    if (matrix_edit_cursor < 0) return matrix_edit_dim_key(t, types);
+
+    if (types && matrix_edit_fresh) LineEdit_Clear(&matrix_edit_value);   /* p. 6-4 */
+    if (t != TOKEN_ENTER && t != TOKEN_DOWN && t != TOKEN_UP) matrix_edit_fresh = false;
 
     /* The value: typing a number, (-), DEL, INS, CLEAR and LEFT/RIGHT go to
      * the shared line editor. */
-    LineEdit_t       le    = {matrix_edit_buf, sizeof(matrix_edit_buf), matrix_edit_len, matrix_edit_val_cursor};
-    LineEditResult_t r     = (t == TOKEN_NEG) ? (LineEdit_ToggleSign(&le) ? LE_EDITED : LE_NOCHANGE)
-                                              : Calc_EditKey(&le, t, &k_cell_opt);
-    matrix_edit_len        = le.len;
-    matrix_edit_val_cursor = le.cursor;
+    LineEditResult_t r = (t == TOKEN_NEG) ? (LineEdit_ToggleSign(&matrix_edit_value) ? LE_EDITED : LE_NOCHANGE)
+                                          : Calc_EditKey(&matrix_edit_value, t, &k_cell_opt);
+    if (r == LE_EDITED) matrix_edit_dirty = true;
     if (r != LE_IGNORED) {
         Platform_LvglLock();
         if (r == LE_EDITED) Matrix_UpdateEditDisplay();
         else Matrix_UpdateEditCursor();
         Platform_LvglUnlock();
-        return;
+        return true;
     }
 
+    CalcMatrix_t *m    = matrix_edit_matrix();
+    int           last = (int)m->rows * (int)m->cols - 1;
     switch (t) {
     case TOKEN_ENTER:
-    case TOKEN_DOWN: {
-        MXEDIT_COMMIT();
-        if (matrix_edit_cursor < total_cells - 1)
-            matrix_edit_cursor++;
-        MXEDIT_SCROLL();
-        matrix_edit_load_cell();
-        Platform_LvglLock();
-        Matrix_UpdateEditDisplay();
-        Platform_LvglUnlock();
-        return;
-    }
-    case TOKEN_UP: {
-        MXEDIT_COMMIT();
-        if (matrix_edit_cursor > 0) {
-            matrix_edit_cursor--;
-            MXEDIT_SCROLL();
-            matrix_edit_load_cell();
-        } else {
-            matrix_edit_cursor     = -1;
-            matrix_edit_dim_field  = 0;
-            matrix_edit_scroll     = 0;
-            matrix_edit_len        = 0;
-            matrix_edit_val_cursor = 0;
-            matrix_edit_buf[0]     = '\0';
-        }
-        Platform_LvglLock();
-        Matrix_UpdateEditDisplay();
-        Platform_LvglUnlock();
-        return;
-    }
+    case TOKEN_DOWN:
+        matrix_edit_go(matrix_edit_cursor < last ? matrix_edit_cursor + 1 : last);
+        return true;
+    case TOKEN_UP:
+        matrix_edit_go(matrix_edit_cursor - 1);   /* from (1,1): the dimensions */
+        return true;
     case TOKEN_CLEAR:   /* on an empty value: back to the menu */
-        Calc_SetMode(MODE_MATRIX_MENU);
-        Platform_LvglLock();
-        lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
-        Matrix_UpdateDisplay();
-        Platform_LvglUnlock();
-        return;
     case TOKEN_MATRX:
-        MXEDIT_COMMIT();
-        Calc_SetMode(MODE_MATRIX_MENU);
-        Platform_LvglLock();
-        lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
-        lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
-        Matrix_UpdateDisplay();
-        Platform_LvglUnlock();
-        return;
+        matrix_edit_to_menu();
+        return true;
     default:
-        return;
+        if (!types) matrix_edit_commit();   /* another screen's key goes on to it */
+        return types;
     }
-
-#undef MXEDIT_COMMIT
-#undef MXEDIT_SCROLL
 }
 
 /*---------------------------------------------------------------------------

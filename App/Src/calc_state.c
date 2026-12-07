@@ -24,9 +24,13 @@ void CalcState_SetAnsValue(double value)
     ctx->ans_is_matrix = false;
 }
 
+/* Ans is a copy of the result, not [A] itself: changing [A] later, or the
+ * next expression's temporary matrix, leaves it as it was (p. 6-5). */
 void CalcState_SetAnsMatrix(uint8_t matrix_idx)
 {
     CalcContext_t *ctx = CalcState_Get();
-    ctx->ans           = (double)matrix_idx;
+    if (matrix_idx < CALC_MATRIX_COUNT && matrix_idx != CALC_MATRIX_ANS)
+        ctx->matrices[CALC_MATRIX_ANS] = ctx->matrices[matrix_idx];
+    ctx->ans           = (double)CALC_MATRIX_ANS;
     ctx->ans_is_matrix = true;
 }

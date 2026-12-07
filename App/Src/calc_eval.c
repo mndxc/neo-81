@@ -108,7 +108,14 @@ static inline bool rpn_push(double *stack, bool *is_matrix, int *top,
     return true;
 }
 
-/* Matrix-specific operations: transpose, det, row ops, round, matrix arithmetic. */
+/* Matrix-specific operations: transpose, det, row ops, round, matrix arithmetic.
+ *
+ * A matrix on the stack is its slot number. An operation that makes a matrix
+ * writes it to the one temporary matrix (CALC_MATRIX_TEMP), as on the TI-81
+ * (p. 6-6): an expression whose result still waits on the stack while a
+ * second one is made is ERROR 07 MEMORY. Ans (CALC_MATRIX_ANS) is its own
+ * slot, so [A]^-1 then Ans*[B]^-1 works, as the guidebook advises. Shapes
+ * that don't suit the operation are ERROR 05 MATH (p. 6-7, B-2). */
 
 #define MAT_ERR(res, code, msg)                  \
     do {                                         \
@@ -116,91 +123,70 @@ static inline bool rpn_push(double *stack, bool *is_matrix, int *top,
         return false;                            \
     } while (0)
 
+static bool is_slot(int idx) { return idx >= 0 && idx < CALC_MATRIX_COUNT; }
+
+/* Put @p out in the temporary matrix and on the stack at @p top. */
+static bool mat_result(CalcMatrix_t *mats, const CalcMatrix_t *out, double *stack, bool *is_matrix, int top,
+                       CalcResult_t *res)
+{
+    for (int i = 0; i < top; i++)
+        if (is_matrix[i] && round_to_int(stack[i]) == CALC_MATRIX_TEMP)
+            MAT_ERR(res, CALC_ERR_OVERFLOW, "One temporary matrix");
+    mats[CALC_MATRIX_TEMP] = *out;
+    stack[top]             = (double)CALC_MATRIX_TEMP;
+    is_matrix[top]         = true;
+    return true;
+}
+
 static bool eval_mat_transpose(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
 {
     if (*top < 0 || !is_matrix[*top]) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     int idx = round_to_int(stack[*top]);
-    if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
-    CalcMatrix_Transpose(&mats[idx], &mats[3]);
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
+    if (!is_slot(idx)) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    CalcMatrix_t out;
+    CalcMatrix_Transpose(&mats[idx], &out);
+    return mat_result(mats, &out, stack, is_matrix, *top, res);
 }
 
 static bool eval_mat_det(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
 {
     if (*top < 0 || !is_matrix[*top]) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     int idx = round_to_int(stack[*top]);
-    if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    if (!is_slot(idx)) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
     const CalcMatrix_t *dm = &mats[idx];
-    if (dm->rows != dm->cols) MAT_ERR(res, CALC_ERR_DOMAIN, "det: need square");
+    if (dm->rows != dm->cols) MAT_ERR(res, CALC_ERR_MATRIX_OP, "det: need square");
     stack[*top]     = CalcMatrix_Det(dm);
     is_matrix[*top] = false;
     return true;
 }
 
-static bool eval_mat_rowswap(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
+/* The row operations (p. 6-8, 6-9). @p nargs is 3 (RowSwap, Row+, *Row) or
+ * 4 (*Row+); the scalar comes first for *Row and *Row+. */
+static bool eval_mat_row_op(CalcMatrix_t *mats, MathTokenType_t type, double *stack, bool *is_matrix, int *top,
+                            CalcResult_t *res)
 {
-    if (*top < 2) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
-    int r2  = round_to_int(stack[(*top)--]) - 1; /* 1-based → 0-based */
-    int r1  = round_to_int(stack[(*top)--]) - 1;
-    int idx = round_to_int(stack[*top]);
-    if (!is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
-        r1 < 0 || r1 >= mats[idx].rows ||
-        r2 < 0 || r2 >= mats[idx].rows)
+    bool scalar = (type == MATH_FUNC_MROW || type == MATH_FUNC_MROWPLUS);
+    int  rows   = (type == MATH_FUNC_MROW) ? 1 : 2;
+    int  nargs  = (int)scalar + 1 + rows;
+    if (*top < nargs - 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    int base = *top - nargs + 1;   /* the first argument */
+    *top     = base;
+    int m    = base + (int)scalar; /* the matrix argument */
+    int r1   = round_to_int(stack[m + 1]) - 1;   /* 1-based -> 0-based */
+    int r2   = (rows == 2) ? round_to_int(stack[m + 2]) - 1 : r1;
+    int idx  = round_to_int(stack[m]);
+    if (!is_matrix[m] || (scalar && is_matrix[base]) || !is_slot(idx))
+        MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    const CalcMatrix_t *src = &mats[idx];
+    if (r1 < 0 || r1 >= src->rows || r2 < 0 || r2 >= src->rows)
         MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
-    CalcMatrix_RowSwap(&mats[idx], r1, r2, &mats[3]);
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
-}
-
-static bool eval_mat_rowplus(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
-{
-    if (*top < 2) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
-    int r2  = round_to_int(stack[(*top)--]) - 1;
-    int r1  = round_to_int(stack[(*top)--]) - 1;
-    int idx = round_to_int(stack[*top]);
-    if (!is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
-        r1 < 0 || r1 >= mats[idx].rows ||
-        r2 < 0 || r2 >= mats[idx].rows)
-        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
-    CalcMatrix_RowPlus(&mats[idx], r1, r2, &mats[3]);
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
-}
-
-static bool eval_mat_mrow(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
-{
-    if (*top < 2) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
-    int    r   = round_to_int(stack[(*top)--]) - 1;
-    int    idx = round_to_int(stack[(*top)--]);
-    double k   = stack[*top];
-    if (is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
-        r < 0 || r >= mats[idx].rows)
-        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
-    CalcMatrix_MRow(k, &mats[idx], r, &mats[3]);
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
-}
-
-static bool eval_mat_mrowplus(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
-{
-    if (*top < 3) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
-    int    r2  = round_to_int(stack[(*top)--]) - 1;
-    int    r1  = round_to_int(stack[(*top)--]) - 1;
-    int    idx = round_to_int(stack[(*top)--]);
-    double k   = stack[*top];
-    if (is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT ||
-        r1 < 0 || r1 >= mats[idx].rows ||
-        r2 < 0 || r2 >= mats[idx].rows)
-        MAT_ERR(res, CALC_ERR_DOMAIN, "Bad row index");
-    CalcMatrix_MRowPlus(k, &mats[idx], r1, r2, &mats[3]);
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
+    double       k = stack[base];
+    CalcMatrix_t out;
+    if (type == MATH_FUNC_ROWSWAP) CalcMatrix_RowSwap(src, r1, r2, &out);
+    else if (type == MATH_FUNC_ROWPLUS) CalcMatrix_RowPlus(src, r1, r2, &out);
+    else if (type == MATH_FUNC_MROW) CalcMatrix_MRow(k, src, r1, &out);
+    else CalcMatrix_MRowPlus(k, src, r1, r2, &out);
+    return mat_result(mats, &out, stack, is_matrix, base, res);
 }
 
 static bool eval_mat_round(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
@@ -208,71 +194,54 @@ static bool eval_mat_round(CalcMatrix_t *mats, double *stack, bool *is_matrix, i
     if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     double decimals = stack[(*top)--];
     double factor   = pow(10.0, decimals);
-    if (is_matrix[*top]) {
-        int idx = round_to_int(stack[*top]);
-        if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
-        const CalcMatrix_t *src = &mats[idx];
-        CalcMatrix_t       *dst = &mats[3];
-        dst->rows               = src->rows;
-        dst->cols               = src->cols;
-        for (int r = 0; r < src->rows; r++)
-            for (int c = 0; c < src->cols; c++)
-                dst->data[r][c] = round(src->data[r][c] * factor) / factor;
-        stack[*top] = 3.0; /* is_matrix[*top] stays true */
-    } else {
-        stack[*top]     = round(stack[*top] * factor) / factor;
-        is_matrix[*top] = false;
+    if (!is_matrix[*top]) {
+        stack[*top] = round(stack[*top] * factor) / factor;
+        return true;
     }
-    return true;
+    int idx = round_to_int(stack[*top]);
+    if (!is_slot(idx)) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    CalcMatrix_t out = mats[idx];
+    for (int r = 0; r < out.rows; r++)
+        for (int c = 0; c < out.cols; c++)
+            out.data[r][c] = round(out.data[r][c] * factor) / factor;
+    return mat_result(mats, &out, stack, is_matrix, *top, res);
 }
 
 static bool eval_mat_arith(CalcMatrix_t *mats, MathTokenType_t type, double *stack, bool *is_matrix, int *top,
                            CalcResult_t *res)
 {
     if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
-    bool          b_mat = is_matrix[*top];
-    bool          a_mat = is_matrix[*top - 1];
-    double        bv    = stack[(*top)--];
-    double        av    = stack[*top];
-    CalcMatrix_t *dst   = &mats[3];
+    bool         b_mat = is_matrix[*top];
+    bool         a_mat = is_matrix[*top - 1];
+    double       bv    = stack[(*top)--];
+    double       av    = stack[*top];
+    CalcMatrix_t out;
     if (a_mat && b_mat) {
         int ia = round_to_int(av), ib = round_to_int(bv);
-        if (ia < 0 || ia >= CALC_MATRIX_COUNT || ib < 0 || ib >= CALC_MATRIX_COUNT)
-            MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
-        bool ok = (type == MATH_OP_ADD)   ? CalcMatrix_Add(&mats[ia], &mats[ib], dst)
-                  : (type == MATH_OP_SUB) ? CalcMatrix_Sub(&mats[ia], &mats[ib], dst)
-                                          : CalcMatrix_Mul(&mats[ia], &mats[ib], dst);
-        if (!ok) MAT_ERR(res, CALC_ERR_DOMAIN, "Dimension mismatch");
+        if (!is_slot(ia) || !is_slot(ib)) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+        bool ok = (type == MATH_OP_ADD)   ? CalcMatrix_Add(&mats[ia], &mats[ib], &out)
+                  : (type == MATH_OP_SUB) ? CalcMatrix_Sub(&mats[ia], &mats[ib], &out)
+                                          : CalcMatrix_Mul(&mats[ia], &mats[ib], &out);
+        if (!ok) MAT_ERR(res, CALC_ERR_MATRIX_OP, "Dimension mismatch");
     } else if (type == MATH_OP_MUL) {
         double k   = a_mat ? bv : av;
         int    idx = round_to_int(a_mat ? av : bv);
-        if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
-        CalcMatrix_Scale(k, &mats[idx], dst);
+        if (!is_slot(idx)) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+        CalcMatrix_Scale(k, &mats[idx], &out);
     } else {
-        MAT_ERR(res, CALC_ERR_DOMAIN, "Matrix op error");
+        MAT_ERR(res, CALC_ERR_MATRIX_OP, "Matrix op error");   /* a matrix plus a number */
     }
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
+    return mat_result(mats, &out, stack, is_matrix, *top, res);
 }
-
-#undef MAT_ERR
-
-#define MAT_ERR(res, code, msg)                  \
-    do {                                         \
-        CalcEval_SetError((res), (code), (msg)); \
-        return false;                            \
-    } while (0)
 
 static bool eval_mat_negate(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
 {
     if (*top < 0 || !is_matrix[*top]) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     int idx = round_to_int(stack[*top]);
-    if (idx < 0 || idx >= CALC_MATRIX_COUNT) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
-    CalcMatrix_Negate(&mats[idx], &mats[3]);
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
+    if (!is_slot(idx)) MAT_ERR(res, CALC_ERR_DOMAIN, "Bad matrix index");
+    CalcMatrix_t out;
+    CalcMatrix_Negate(&mats[idx], &out);
+    return mat_result(mats, &out, stack, is_matrix, *top, res);
 }
 
 static bool eval_mat_pow(CalcMatrix_t *mats, double *stack, bool *is_matrix, int *top, CalcResult_t *res)
@@ -280,21 +249,19 @@ static bool eval_mat_pow(CalcMatrix_t *mats, double *stack, bool *is_matrix, int
     if (*top < 1) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     double exp_val = stack[(*top)--];
     int    idx     = round_to_int(stack[*top]);
-    if (!is_matrix[*top] || idx < 0 || idx >= CALC_MATRIX_COUNT)
-        MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
+    if (!is_matrix[*top] || !is_slot(idx)) MAT_ERR(res, CALC_ERR_SYNTAX, "Syntax error");
     const CalcMatrix_t *src = &mats[idx];
-    if (src->rows != src->cols) MAT_ERR(res, CALC_ERR_DOMAIN, "Matrix must be square");
-    int exp_int = round_to_int(exp_val);
+    if (src->rows != src->cols) MAT_ERR(res, CALC_ERR_MATRIX_OP, "Matrix must be square");
+    int          exp_int = round_to_int(exp_val);
+    CalcMatrix_t out;
     if (exp_int == -1) {
-        if (!CalcMatrix_Invert(src, &mats[3])) MAT_ERR(res, CALC_ERR_DOMAIN, "Singular matrix");
+        if (!CalcMatrix_Invert(src, &out)) MAT_ERR(res, CALC_ERR_MATRIX_OP, "Singular matrix");
     } else if (exp_int == 2) {
-        if (!CalcMatrix_Mul(src, src, &mats[3])) MAT_ERR(res, CALC_ERR_DOMAIN, "Dimension mismatch");
+        CalcMatrix_Mul(src, src, &out);
     } else {
         MAT_ERR(res, CALC_ERR_DOMAIN, "Matrix exponent not supported");
     }
-    stack[*top]     = 3.0;
-    is_matrix[*top] = true;
-    return true;
+    return mat_result(mats, &out, stack, is_matrix, *top, res);
 }
 
 #undef MAT_ERR
@@ -305,10 +272,9 @@ static bool eval_matrix_func(CalcMatrix_t *mats, MathTokenType_t type,
 {
     if (type == MATH_OP_TRANSPOSE) return eval_mat_transpose(mats, stack, is_matrix, top, res);
     if (type == MATH_FUNC_DET) return eval_mat_det(mats, stack, is_matrix, top, res);
-    if (type == MATH_FUNC_ROWSWAP) return eval_mat_rowswap(mats, stack, is_matrix, top, res);
-    if (type == MATH_FUNC_ROWPLUS) return eval_mat_rowplus(mats, stack, is_matrix, top, res);
-    if (type == MATH_FUNC_MROW) return eval_mat_mrow(mats, stack, is_matrix, top, res);
-    if (type == MATH_FUNC_MROWPLUS) return eval_mat_mrowplus(mats, stack, is_matrix, top, res);
+    if (type == MATH_FUNC_ROWSWAP || type == MATH_FUNC_ROWPLUS || type == MATH_FUNC_MROW ||
+        type == MATH_FUNC_MROWPLUS)
+        return eval_mat_row_op(mats, type, stack, is_matrix, top, res);
     if (type == MATH_FUNC_ROUND) return eval_mat_round(mats, stack, is_matrix, top, res);
     return eval_mat_arith(mats, type, stack, is_matrix, top, res);
 }

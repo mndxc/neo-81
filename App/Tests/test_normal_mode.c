@@ -713,8 +713,9 @@ static void test_sto_matrix_yvars(void)
     a->cols = 2;
     UiTest_Press("7 STO 2nd 1 ENTER");
     TEST_ASSERT_TRUE(NEAR(a->data[0][0], 7.0) && NEAR(a->data[1][1], 7.0));
-    TEST_ASSERT_TRUE(CalcState_Get()->ans_is_matrix);
-    TEST_ASSERT_EQUAL_INT(0, (int)CalcState_Get()->ans);
+    TEST_ASSERT_TRUE(CalcState_Get()->ans_is_matrix);   /* a copy of [A] (p. 6-5) */
+    TEST_ASSERT_EQUAL_INT(CALC_MATRIX_ANS, (int)CalcState_Get()->ans);
+    TEST_ASSERT_TRUE(NEAR(CalcState_Get()->matrices[CALC_MATRIX_ANS].data[1][1], 7.0));
 
     /* An element outside the matrix: ERROR 16 */
     reset_state();

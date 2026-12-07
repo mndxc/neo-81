@@ -105,12 +105,12 @@ static const char *scan_top_level(const char *s, bool stop_at_comma, int *commas
     return s;
 }
 
-/* [A], [B], [C]; [A](r,c) with number subscripts reads one element (1-based,
- * guidebook p. 6-10). Other subscripts are left to the store syntax. */
-static CalcError_t tokenize_matrix_ref(const CalcContext_t *ctx, const char **p,
+/* [A], [B], [C] or a matrix Ans, @p slot, its name 3 bytes long; [A](r,c)
+ * and Ans(r,c) with number subscripts read one element (1-based, guidebook
+ * p. 6-10). Other subscripts are left to the store syntax. */
+static CalcError_t tokenize_matrix_ref(const CalcContext_t *ctx, int slot, const char **p,
                                        TokenList_t *out, bool *matched)
 {
-    int         slot  = (*p)[1] - 'A';
     const char *after = *p + 3;
     if (*after == '(') {
         char *end1, *end2;
@@ -274,8 +274,8 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
 
     CalcError_t err = try_stat_var(ctx, p, out, matched);   /* before X and S */
     if (err != CALC_OK || *matched) return err;
-    if (strncmp(s, CALC_SYM_ANS, 3) == 0)   /* a matrix Ans is slot 3 */
-        return ctx->ans_is_matrix ? emit(out, p, 3, MATH_MATRIX_VAL, 3.0, matched)
+    if (strncmp(s, CALC_SYM_ANS, 3) == 0)
+        return ctx->ans_is_matrix ? tokenize_matrix_ref(ctx, CALC_MATRIX_ANS, p, out, matched)
                                   : emit(out, p, 3, MATH_NUMBER, ctx->ans, matched);
     /* X₁t-Y₃t: "X"/"Y" + U+2081..U+2083 (E2 82 81..83) + "t", before X and Y₁ */
     if ((s[0] == 'X' || s[0] == 'Y') && at_utf8(s + 1, 0xE2, 0x82) &&
@@ -287,7 +287,7 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
         return emit(out, p, 1, MATH_VAR_X, 0.0, matched);
     /* before A-Z, so [A]'s letter is not the variable A */
     if (s[0] == '[' && s[1] >= 'A' && s[1] <= 'C' && s[2] == ']')
-        return tokenize_matrix_ref(ctx, p, out, matched);
+        return tokenize_matrix_ref(ctx, s[1] - 'A', p, out, matched);
     /* in parametric mode T is the free variable, not transpose or the variable T;
      * only the capital (X|T types it): a 't' starts tan and tanh */
     if (param_mode && *s == 'T')

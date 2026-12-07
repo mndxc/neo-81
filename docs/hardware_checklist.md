@@ -137,7 +137,7 @@ _Host test: test_yvars covers Y₁–Y₄ tokenization and evaluation._
 ## MATRIX
 
 ### MX01 — Open MATRIX and set dimensions
-Press MATRIX → EDIT tab → select [A]. Verify dimension-entry screen appears. Set 2×2. Verify the cell editor opens with a 2×2 grid.
+Press MATRIX → EDIT tab → select [A]. Verify the cursor is on the row dimension (p. 6-3). Press 2 ENTER: the cursor moves to the columns. Press 2 ENTER: it moves to element 1,1 of a 2×2 matrix.
 RESULT:
 
 ### MX02 — Enter matrix values
@@ -159,8 +159,9 @@ With [A] = `1 2 / 3 4`, type `[A]` then open MATRIX → MATH → select `T`. Ver
 RESULT:
 
 ### MX06 — Row operations
-With [A] = 3×3, open MATRIX → MATH → select `rowSwap(`. Complete as `rowSwap([A],1,2)`. Verify rows 1 and 2 are swapped in the result.
+With [A] = 3×3, open MATRIX → MATH → select `rowSwap(`. Complete as `rowSwap([A],1,2)`. Verify rows 1 and 2 are swapped in the result. Then the guidebook's example (p. 6-12): [A] = 2×4 `1 2 3 3 / 2 3 4 3`, then `*row+(-2,[A],1,2)`, `*row(-1,Ans,2)`, `*row+(-2,Ans,2,1)`. Verify `1 0 -1 -3 / 0 1 2 3`.
 RESULT:
+_Host test: test_matrix_screens runs the example key by key._
 
 ### MX07 — Matrices survive power cycle
 Set [A] = 2×2 with known values. Press 2nd+ON, then full USB power cycle. Open MATRIX → EDIT → [A]. Verify dimensions and values are intact.

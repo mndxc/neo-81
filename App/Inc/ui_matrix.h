@@ -31,6 +31,6 @@ CalcMode_t Matrix_MenuClose(void);
 
 /* Token Handlers */
 bool Matrix_HandleKey(Token_t t);
-void Matrix_HandleEditKey(Token_t t);
+bool Matrix_HandleEditKey(Token_t t);
 
 #endif /* APP_UI_MATRIX_H */
