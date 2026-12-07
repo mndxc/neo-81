@@ -91,3 +91,4 @@ __pycache__/
 
 # Oscilloscope captures from the siglent MCP server (local only)
 /scope-captures/
+sim/shots-out/

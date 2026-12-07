@@ -13,7 +13,8 @@ regeneration and the vendor build.
 The firmware lives at the repository root. All project code is in `App/`;
 `Core/` holds only CubeMX output, touched in two places (`#include
 "app_init.h"` and `App_RTOS_Init()` in `main.c`). Hardware is in `hardware/`,
-the simulator in `sim/`, local-only material in `_reference/` (git-ignored).
+the simulator in `sim/`, local-only material in `_reference/` (git-ignored; where to get it:
+[What's not in this repo](../../README.md#whats-not-in-this-repo)).
 
 ## Consequences
 

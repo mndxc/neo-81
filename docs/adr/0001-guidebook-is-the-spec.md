@@ -9,7 +9,8 @@ calculator is unreliable, and the hardware is 30 years old.
 
 ## Decision
 
-The TI-81 Guidebook (local copy in `_reference/guidebook/`, not published) is
+The TI-81 Guidebook (TI's copyright, so not in this repo; TI publishes it free,
+see [What's not in this repo](../../README.md#whats-not-in-this-repo)) is
 the behavioural spec. A feature is planned from its chapter, and tests cite
 its page (`p. 3-10`). Every place the firmware knowingly differs goes in
 [DEVIATIONS.md](../DEVIATIONS.md), with the reason.

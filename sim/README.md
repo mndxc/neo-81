@@ -16,6 +16,21 @@ cmake -S sim -B build-sim && cmake --build build-sim
 ./build-sim/neo81-sim            # --zoom 1-4 sets the window size (default 2)
 ```
 
+## In the browser
+
+The same code builds for the web with [Emscripten](https://emscripten.org/) and runs at **<https://mndxc.github.io/neo-81/sim/>**, published from `main` by [pages.yml](../.github/workflows/pages.yml). The page (`web/shell.html`) adds a clickable keypad laid out like the TI-81's; the PC keys below work too.
+
+```bash
+emcmake cmake -S sim -B build-web -DCMAKE_BUILD_TYPE=Release && cmake --build build-web
+cd build-web && python3 -m http.server   # then open http://localhost:8000/neo81-sim.html
+```
+
+What differs from the desktop build, all under `#ifdef __EMSCRIPTEN__`:
+
+- **The main loop is unchanged.** Emscripten's ASYNCIFY turns each `SDL_Delay` into a return to the browser, and a running program's `Platform_Delay(0)` yields about 60 times a second, so a program that loops forever doesn't freeze the page and ON still breaks it.
+- **Saved data** goes to `/save`, a folder kept in the browser's IndexedDB: `main.c` loads it before the calculator starts, and `platform_sim.c` writes it back after each save.
+- **The on-screen keypad** calls `Web_PressKey("ENTER")` (`sim_keys.c`), which only queues the name; the main loop and `Platform_Delay` press the queued keys.
+
 ## Keys
 
 | PC key | TI-81 key |
@@ -48,6 +63,10 @@ any single typeable character also works (`A` goes through ALPHA). `screenshots.
 above this way, and `demo_gif.py` (needs Pillow) the README's animated demo: one fresh run per frame,
 each pressing a longer prefix of one key script.
 
+## Screenshot tests
+
+`check_shots.py` presses a few key scripts headless and compares each screen with its reference in `golden/`, pixel for pixel; CI runs it on every push ([TESTING.md](../docs/TESTING.md#screenshot-tests-simcheck_shotspy)). Headless runs use a virtual clock, so the cursor blink is always in the same phase.
+
 ## How it fits
 
 | File | Job |
@@ -56,3 +75,5 @@ each pressing a longer prefix of one key script.
 | `sim_keys.c` | PC keyboard → `Dispatch_HardwareKey()`, the same entry point the keypad scanner uses |
 | `platform_sim.c` | `platform.h`: one thread, so the LVGL lock does nothing; a running program's `Platform_Delay(0)` keeps the window responsive so CLEAR can stop it |
 | `lv_conf.h` | The device's LVGL config with the SDL driver on and a bigger heap |
+| `web/shell.html` | The browser page: canvas, keypad, and the Emscripten loader |
+| `check_shots.py`, `golden/` | Screenshot tests and their reference images |

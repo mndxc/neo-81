@@ -1,6 +1,6 @@
 # Deliberate Deviations from Original TI-81
 
-**Purpose:** every place this calculator knowingly differs from `_reference/guidebook/TI81Guidebook.md`. Any deviation not listed here is a defect, not a design choice. Moved out of `CLAUDE.md` on 2026-11-29.
+**Purpose:** every place this calculator knowingly differs from the TI-81 Guidebook (TI's copyright, so not in this repo: Texas Instruments still publishes it, see [What's not in this repo](../README.md#whats-not-in-this-repo)). Any deviation not listed here is a defect, not a design choice. Moved out of `CLAUDE.md` on 2026-11-29.
 
 Behaviours that differ from the original hardware by design:
 

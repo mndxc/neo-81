@@ -50,7 +50,7 @@ Everything board- or OS-specific that the calculator needs is one header, `App/I
 |---|---|---|
 | Main board (STM32H743) | `App/Src/platform_h743.c` | FreeRTOS queue and mutex, graph frames in AXI and D2 SRAM, saved data on the W25Q128 (`App/HW/Storage`: rotating slots, RAM copies loaded at boot) |
 | Host tests | `App/Tests/platform_test.c` | Storage in RAM, a token FIFO the tests drain, no-op lock |
-| Desktop simulator | `sim/platform_sim.c` | Files on disk; one thread, so the lock does nothing |
+| Desktop and browser simulator | `sim/platform_sim.c` | Files on disk (in the browser, IndexedDB); one thread, so the lock does nothing |
 
 Outside `platform_h743.c` and `app_init.c` (task creation and bring-up), nothing in `App/Src` includes a FreeRTOS, CMSIS or HAL header. The board drivers live in `App/HW/` (for example `board_boot.c`), each a thin HAL wrapper over pure logic that the host tests cover (`rev_policy.c`).
 

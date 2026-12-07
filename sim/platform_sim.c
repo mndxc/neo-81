@@ -4,7 +4,7 @@
  *
  * One thread: the main loop runs LVGL and the calculator in turn, so the
  * LVGL lock is not needed. Saved data goes to two files in the working
- * directory.
+ * directory (in the browser, /save, which the page keeps in IndexedDB).
  */
 
 #include <stdio.h>
@@ -12,6 +12,10 @@
 #include <SDL.h>
 #include "lvgl.h"
 #include "platform.h"
+#include "sim_keys.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #define STORE_BYTES  (32u * 1024u)
 #define QUEUE_LEN    32u
@@ -51,7 +55,11 @@ bool Platform_StoreWrite(PlatformStore_t store, const void *data, size_t len)
     FILE *f         = fopen(k_store_file[store], "wb");
     if (f == NULL) return false;
     bool ok = fwrite(data, 1, len, f) == len;
-    return (fclose(f) == 0) && ok;
+    ok      = (fclose(f) == 0) && ok;
+#ifdef __EMSCRIPTEN__
+    EM_ASM(FS.syncfs(false, function(err){}););   /* MEMFS → IndexedDB */
+#endif
+    return ok;
 }
 
 bool Platform_PostToken(Token_t token)
@@ -82,8 +90,12 @@ void Platform_Delay(uint32_t ms)
     static uint32_t last_frame;
     uint32_t        now = SDL_GetTicks();
     if (ms > 0 || now - last_frame >= 16u) {
+        SimKeys_PressQueued();
         lv_timer_handler();
         last_frame = now;
+#ifdef __EMSCRIPTEN__
+        if (ms == 0) emscripten_sleep(0);   /* let the page draw and take clicks */
+#endif
     }
     if (ms > 0) SDL_Delay(ms);
 }

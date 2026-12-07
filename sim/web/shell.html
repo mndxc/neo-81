@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neo-81 simulator</title>
+<!-- Emscripten's page for sim/: the calculator's firmware code, compiled to
+     WebAssembly, drawing into the canvas. Clicks on the keypad go to
+     Web_PressKey (sim_keys.c); the PC keyboard works as on the desktop. -->
+<style>
+  :root { --body:#2b2b2e; --key:#3d3d42; --key-hi:#55555c; --dark:#1d1d20;
+          --second:#e8c04a; --alpha:#6fb3e6; --text:#f2f2f2; --page:#121214; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--page); color:var(--text);
+         font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+         display:flex; flex-direction:column; align-items:center; padding:16px; }
+  .calc { background:var(--body); border-radius:18px; padding:18px 16px 22px;
+          width:min(100%, 380px); box-shadow:0 8px 30px #0008; }
+  .name { font-weight:600; letter-spacing:.08em; font-size:12px; opacity:.75; margin:0 0 8px 4px; }
+  canvas { display:block; width:100%; aspect-ratio:4/3; image-rendering:pixelated;
+           background:#000; border-radius:6px; outline:none; }
+  .status { font-size:12px; opacity:.7; min-height:1.4em; margin:4px 2px 10px; }
+  .row { display:grid; grid-template-columns:repeat(5, 1fr); gap:5px 7px; margin-top:4px; }
+  .top { margin-bottom:10px; }
+  .mid { display:grid; grid-template-columns:3fr 2fr; gap:7px; }
+  .mid .left { display:grid; grid-template-columns:repeat(3, 1fr); gap:5px 7px; }
+  .arrows { display:grid; grid-template-columns:repeat(3, 1fr); grid-template-rows:repeat(3, 1fr); gap:2px; align-self:center; }
+  .k { display:flex; flex-direction:column; align-items:stretch; }
+  .lab { display:flex; justify-content:space-between; font-size:9px; height:12px; line-height:12px; padding:0 1px; white-space:nowrap; }
+  .lab .s { color:var(--second); } .lab .a { color:var(--alpha); }
+  button { font:inherit; color:var(--text); background:var(--key); border:0; border-radius:5px;
+           padding:7px 0; font-size:13px; cursor:pointer; touch-action:manipulation;
+           box-shadow:0 2px 0 #0006; }
+  button:hover { background:var(--key-hi); }
+  button:active { transform:translateY(1px); box-shadow:none; }
+  button.fn { background:var(--dark); font-size:11px; padding:5px 0; }
+  button.second { background:var(--second); color:#222; }
+  button.alpha { background:var(--alpha); color:#222; }
+  button.enter { background:#5a5a62; }
+  .arrows button { padding:6px 0; background:var(--dark); }
+  .help { max-width:380px; font-size:12px; opacity:.75; margin-top:14px; }
+  .help a { color:var(--alpha); }
+  kbd { background:#333; border-radius:3px; padding:0 4px; font-size:11px; }
+</style>
+</head>
+<body>
+<div class="calc">
+  <p class="name">NEO-81 · SIMULATOR</p>
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <div class="status" id="status">Loading…</div>
+  <div id="keys"></div>
+</div>
+<p class="help">
+  The Neo-81 firmware's own calculator code, compiled to WebAssembly. Click the keys, or type:
+  digits and operators as usual, <kbd>Return</kbd> ENTER, <kbd>Backspace</kbd> DEL, <kbd>Esc</kbd> CLEAR,
+  <kbd>Tab</kbd> 2nd, <kbd>Alt</kbd> ALPHA, arrows, <kbd>F1</kbd>–<kbd>F10</kbd> for the top keys and menus.
+  Memory is kept in this browser. Manual: the TI-81 Guidebook; what differs is listed in
+  <a href="https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md">DEVIATIONS.md</a>.
+  <a href="https://github.com/mndxc/neo-81">Source on GitHub</a>.
+</p>
+<script>
+// [key name for Web_PressKey, label, 2nd label, ALPHA label, class]
+const TOP = [["Y=","Y="],["RANGE","RANGE"],["ZOOM","ZOOM"],["TRACE","TRACE"],["GRAPH","GRAPH"]];
+const LEFT = [
+  ["2nd","2nd","","","second"],["INS","INS"],["DEL","DEL"],
+  ["ALPHA","ALPHA","A-LOCK","","alpha"],["X|T","X|T"],["MODE","MODE"],
+];
+const ROWS = [
+  [["MATH","MATH","TEST","A"],["MATRX","MATRX","STAT","B"],["PRGM","PRGM","DRAW","C"],["VARS","VARS","Y-VARS",""],["CLEAR","CLEAR","QUIT",""]],
+  [["x^-1","x⁻¹","ABS","D"],["SIN","SIN","SIN⁻¹","E"],["COS","COS","COS⁻¹","F"],["TAN","TAN","TAN⁻¹","G"],["^","^","π","H"]],
+  [["x^2","x²","√","I"],["EE","EE","","J"],["(","(","","K"],[")",")","","L"],["/","÷","","M"]],
+  [["LOG","LOG","10ˣ","N"],["7","7","","O"],["8","8","","P"],["9","9","","Q"],["*","×","","R"]],
+  [["LN","LN","eˣ","S"],["4","4","","T"],["5","5","","U"],["6","6","","V"],["-","−","","W"]],
+  [["STO","STO▸","","X"],["1","1","[A]","Y"],["2","2","[B]","Z"],["3","3","[C]","θ"],["+","+","RESET","\""]],
+  [["ON","ON","OFF",""],["0","0","{x}","␣"],[".",".","{y}",","],["(-)","(−)","ANS","?"],["ENTER","ENTER","ENTRY","","enter"]],
+];
+
+let ready = false;   // set once the WebAssembly runtime is up
+function press(name) {
+  if (ready) Module.ccall("Web_PressKey", null, ["string"], [name]);
+}
+function key([name, label, second = "", alpha = "", cls = ""], fn) {
+  const k = document.createElement("div");
+  k.className = "k";
+  k.innerHTML = `<span class="lab"><span class="s"></span><span class="a"></span></span><button></button>`;
+  k.querySelector(".s").textContent = second;
+  k.querySelector(".a").textContent = alpha;
+  const b = k.querySelector("button");
+  b.textContent = label;
+  b.className = (fn ? "fn " : "") + cls;
+  b.setAttribute("aria-label", name);
+  b.addEventListener("pointerdown", e => { e.preventDefault(); press(name); });
+  return k;
+}
+function arrow(name, label, col, row) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  b.setAttribute("aria-label", name);
+  b.style.gridColumn = col; b.style.gridRow = row;
+  b.addEventListener("pointerdown", e => { e.preventDefault(); press(name); });
+  return b;
+}
+const keys = document.getElementById("keys");
+const topRow = document.createElement("div"); topRow.className = "row top";
+TOP.forEach(k => topRow.appendChild(key(k, true))); keys.appendChild(topRow);
+const mid = document.createElement("div"); mid.className = "mid";
+const left = document.createElement("div"); left.className = "left";
+LEFT.forEach(k => left.appendChild(key(k)));
+const arrows = document.createElement("div"); arrows.className = "arrows";
+[["UP","▲",2,1],["LEFT","◀",1,2],["RIGHT","▶",3,2],["DOWN","▼",2,3]].forEach(a => arrows.appendChild(arrow(...a)));
+mid.append(left, arrows); keys.appendChild(mid);
+ROWS.forEach(r => { const row = document.createElement("div"); row.className = "row";
+                   r.forEach(k => row.appendChild(key(k))); keys.appendChild(row); });
+
+const statusEl = document.getElementById("status");
+var Module = {
+  canvas: document.getElementById("canvas"),
+  print: t => console.log(t),
+  printErr: t => console.warn(t),
+  onRuntimeInitialized: () => { ready = true; },
+  setStatus: t => { statusEl.textContent = t || "Ready. Memory is saved in this browser."; },
+};
+window.onerror = () => { statusEl.textContent = "The simulator stopped. Reload the page to restart it."; };
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

@@ -14,6 +14,9 @@
 #include "app_common.h"     /* Dispatch_HardwareKey, Calc_PressOn */
 #include "keypad_map.h"
 #include "key_names.h"
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 extern const KeyDefinition_t TI81_LookupTable[];
 extern const uint32_t        TI81_LookupTable_Size;
@@ -183,6 +186,34 @@ bool SimKeys_PressNamed(const char *name)
     }
     return false;
 }
+
+#ifdef __EMSCRIPTEN__
+/* The web page's keypad: a click only queues the key's name, because the
+ * page may call in while the calculator is suspended in SDL_Delay. The
+ * main loop and Platform_Delay press them. */
+#define WEB_QUEUE_LEN 32u
+static char     s_web_keys[WEB_QUEUE_LEN][8];
+static unsigned s_web_head, s_web_count;
+
+EMSCRIPTEN_KEEPALIVE void Web_PressKey(const char *name)
+{
+    if (s_web_count == WEB_QUEUE_LEN) return;
+    snprintf(s_web_keys[(s_web_head + s_web_count++) % WEB_QUEUE_LEN], 8, "%s", name);
+}
+
+void SimKeys_PressQueued(void)
+{
+    while (s_web_count > 0) {
+        char name[8];
+        memcpy(name, s_web_keys[s_web_head], sizeof(name));
+        s_web_head = (s_web_head + 1u) % WEB_QUEUE_LEN;
+        s_web_count--;
+        (void)SimKeys_PressNamed(name);
+    }
+}
+#else
+void SimKeys_PressQueued(void) {}
+#endif
 
 void SimKeys_PrintHelp(void)
 {

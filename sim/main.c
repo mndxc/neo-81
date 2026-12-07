@@ -13,6 +13,25 @@
 #include "mode_dispatcher.h"  /* App_UiInit */
 #include "sim_keys.h"
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#include <unistd.h>   /* chdir */
+
+/* In the browser, saved data lives in /save, an IndexedDB-backed folder:
+ * mount it and load what an earlier visit saved (platform_sim.c writes it
+ * back after each save). Waits, through ASYNCIFY, until it has loaded. */
+// clang-format off: JavaScript
+EM_ASYNC_JS(void, web_load_saves, (void), {
+    FS.mkdir("/save");
+    FS.mount(IDBFS, {}, "/save");
+    await new Promise(done => FS.syncfs(true, err => {
+        if (err) console.warn("could not load saved memory", err);
+        done();
+    }));
+});
+// clang-format on
+#endif
+
 bool PlatformSim_PopToken(Token_t *out);
 
 /* Keys reach the calculator through an SDL event watch, so LVGL's own SDL
@@ -24,18 +43,25 @@ static int on_event(void *user, SDL_Event *e)
     return 0;
 }
 
-static uint32_t tick_ms(void) { return SDL_GetTicks(); }
+/* Headless runs use a virtual clock that only run_for() advances, so a
+ * screenshot never depends on how fast the machine is (the cursor blink
+ * is timed): CI compares them pixel for pixel. */
+static bool     s_virtual_clock;
+static uint32_t s_virtual_ms;
+
+static uint32_t tick_ms(void) { return s_virtual_clock ? s_virtual_ms : SDL_GetTicks(); }
 
 /* Run the calculator and LVGL for ms milliseconds. */
 static void run_for(uint32_t ms)
 {
-    uint32_t end = SDL_GetTicks() + ms;
-    while ((int32_t)(SDL_GetTicks() - end) < 0) {
+    uint32_t end = tick_ms() + ms;
+    while ((int32_t)(tick_ms() - end) < 0) {
         Token_t token;
         while (PlatformSim_PopToken(&token))
             Dispatch_Token(token);
         lv_timer_handler();
-        SDL_Delay(5);
+        if (s_virtual_clock) s_virtual_ms += 5;
+        else SDL_Delay(5);
     }
 }
 
@@ -119,7 +145,8 @@ int main(int argc, char **argv)
             fprintf(stderr, "--headless needs --shot (there is no window to use)\n");
             return 2;
         }
-        display = headless_display();
+        display         = headless_display();
+        s_virtual_clock = true;
     } else {
         display = lv_sdl_window_create(320, 240);
         if (display == NULL) return 1;
@@ -130,6 +157,10 @@ int main(int argc, char **argv)
         if (shot == NULL) SimKeys_PrintHelp();
     }
 
+#ifdef __EMSCRIPTEN__
+    web_load_saves();
+    (void)chdir("/save");
+#endif
     App_UiInit();
     run_for(100);
     if (keys != NULL) press_keys(keys);
@@ -140,7 +171,9 @@ int main(int argc, char **argv)
         return ok ? 0 : 1;
     }
 
+    /* In the browser, SDL_Delay yields to the page (Emscripten ASYNCIFY). */
     for (;;) {
+        SimKeys_PressQueued();
         Token_t token;
         while (PlatformSim_PopToken(&token))
             Dispatch_Token(token);

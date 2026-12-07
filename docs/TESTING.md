@@ -129,6 +129,17 @@ LVGL's heap is larger here than on the device (512 KB, not 128 KB): its
 objects hold pointers, which are twice as wide on a 64-bit PC. The host
 cannot check the device's heap budget; the hardware checklist does.
 
+### Screenshot tests: `sim/check_shots.py`
+
+The [simulator](../sim/README.md) presses a few key scripts headless (the guidebook's first example, a graph, TRACE, the MATH, RANGE and MODE screens) and the script compares each screen, pixel for pixel, with its reference in `sim/golden/`. It catches a change anywhere in what gets drawn, fonts and layout included, which the UI suites' text checks don't see. Headless runs use a virtual clock, so the cursor blink can't make a run flaky, and the simulator is built without fused multiply-add, so a Mac and CI's Linux draw the same pixels.
+
+```bash
+sim/check_shots.py build-sim/neo81-sim            # check
+sim/check_shots.py build-sim/neo81-sim --update   # after an intended change: rewrite the references, then commit them
+```
+
+A failure writes the new screen and a diff (changed pixels in red) to `sim/shots-out/` (CI uploads them as the `simulator-screens` artifact). Add a case by adding a line to `SHOTS` in the script and running `--update`.
+
 ### Board drivers
 
 Each H743 driver in `App/HW/<area>/` is a thin HAL wrapper over a pure file
@@ -210,4 +221,7 @@ Every push and pull request runs ([build.yml](../.github/workflows/build.yml)):
 - libFuzzer on each fuzz target for 60 seconds;
 - cppcheck over `App/Src`, the pure files in `App/HW` and `bringup/src`;
 - clang-format over `App/` and `sim/` (`scripts/check_format.sh`);
+- the desktop simulator, with the screenshot tests above;
 - the firmware images (the STM32H743 calculator, Debug and Release, and the bring-up firmware), with `-Werror` on all `App/` sources.
+
+[pages.yml](../.github/workflows/pages.yml) also builds the docs site (MkDocs, strict, so a broken link fails) and the simulator for the browser (Emscripten) on every push and pull request, and publishes both from `main`.

@@ -44,8 +44,11 @@ jobs:
           ./build/sim/neo81-sim --headless \
             --keys "3 . 7 6 / ( (-) 7 . 9 + 2nd x^2 5 ) + 2 LOG 4 5 ENTER" --shot home.bmp
           ./build/sim/neo81-sim --headless --keys "Y= X|T x^2 GRAPH" --shot graph.bmp
+      - name: Screenshot tests (sim/golden, pixel for pixel)
+        run: python3 sim/check_shots.py build/sim/neo81-sim
       - uses: actions/upload-artifact@v4
-        with: { name: simulator-screens, path: "*.bmp" }
+        if: always()
+        with: { name: simulator-screens, path: "*.bmp\nsim/shots-out/", if-no-files-found: ignore }
 
   coverage:
     name: Coverage

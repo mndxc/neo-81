@@ -1,0 +1,60 @@
+name: Pages
+
+# The docs site (docs/, built by MkDocs) with the browser simulator at /sim/:
+# https://mndxc.github.io/neo-81/. Pull requests build both; only main deploys.
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EMSDK_VERSION: 7.0.2
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  build:
+    name: Docs site and web simulator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: mymindstorm/setup-emsdk@v16
+        with: { version: "${{ env.EMSDK_VERSION }}" }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: pip install mkdocs==1.6.1 mkdocs-material==9.8.2 pymdown-extensions==13.1.2
+      - name: Docs (strict, so a broken link fails the build)
+        run: mkdocs build --strict -d site
+        env: { NO_MKDOCS_2_WARNING: 1 }
+      - name: Simulator for the browser (sim/, Emscripten)
+        run: |
+          emcmake cmake -G Ninja -S sim -B build/web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/web
+          mkdir -p site/sim
+          cp build/web/neo81-sim.js build/web/neo81-sim.wasm site/sim/
+          cp build/web/neo81-sim.html site/sim/index.html
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+
+  deploy:
+    name: Deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
