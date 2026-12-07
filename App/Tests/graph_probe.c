@@ -345,7 +345,7 @@ void GraphProbe_Begin(void)
 
 void GraphProbe_ExpectFunction(int slot, GraphProbeFn f)
 {
-    char name[8];
+    char name[16];   /* room for any int: GCC's -Wformat-truncation */
     snprintf(name, sizeof name, "Y%d", slot + 1);
     int    rank = gs()->plot_sequential ? RANK_CURVES + slot : RANK_CURVES;
     Layer *L    = layer_new(GraphProbe_CurveColor(slot), rank, "%s", name);
@@ -354,7 +354,7 @@ void GraphProbe_ExpectFunction(int slot, GraphProbeFn f)
 
 void GraphProbe_ExpectParametric(int pair, GraphProbeFn fx, GraphProbeFn fy)
 {
-    char name[16];
+    char name[32];   /* room for any int: GCC's -Wformat-truncation */
     snprintf(name, sizeof name, "X%dT,Y%dT", pair + 1, pair + 1);
     const GraphState_t *g    = gs();
     int                 rank = g->plot_sequential ? RANK_CURVES + pair : RANK_CURVES;

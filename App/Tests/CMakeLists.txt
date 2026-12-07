@@ -130,11 +130,15 @@ neo81_sanitize(lvgl_host)
 
 file(GLOB APP_SOURCES ${SRC}/*.c)
 list(REMOVE_ITEM APP_SOURCES ${SRC}/app_init.c ${SRC}/platform_h743.c ${CORE_SOURCES})
-set(NEO81_APP_SOURCES ${APP_SOURCES}
+set(NEO81_UI_SOURCES ${APP_SOURCES}
     ${APP}/HW/Keypad/keypad_map.c ${APP}/HW/Keypad/key_names.c
-    ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c
-    ${PLATFORM})
-add_library(neo81_app STATIC ${NEO81_APP_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c
+    ${APP}/Fonts/jetbrains_mono_24.c ${APP}/Fonts/jetbrains_mono_20.c)
+set(NEO81_APP_SOURCES ${NEO81_UI_SOURCES} ${PLATFORM})
+# The platform is not in neo81_app: each test links platform_test.c as an
+# object (neo81_ui_test). In the library, GNU ld's single pass could skip it
+# before neo81_core's prgm_exec.c asks for Platform_StoreRead (macOS's
+# linker rescans archives, so only Linux CI saw it).
+add_library(neo81_app STATIC ${NEO81_UI_SOURCES} ${CMAKE_CURRENT_SOURCE_DIR}/ui_test.c
     ${CMAKE_CURRENT_SOURCE_DIR}/graph_probe.c)
 target_include_directories(neo81_app PUBLIC ${APP}/Inc ${APP}/HW/Keypad ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_options(neo81_app PRIVATE ${NEO81_WARNINGS})
@@ -146,7 +150,7 @@ neo81_sanitize(neo81_app)
 
 # neo81_ui_test(<name>): test_<name>.c against the whole calculator.
 function(neo81_ui_test name)
-    neo81_test(${name})
+    neo81_test(${name} SOURCES ${PLATFORM})
     target_link_libraries(test_${name} PRIVATE neo81_app)
 endfunction()
 
