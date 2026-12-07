@@ -25,4 +25,4 @@ The firmware sits at the repo root (`App/`, `Core/`, `Drivers/`…) because Cube
 - **Every commit ends with a `Complexity:` footer** (neutral / increase / decrease). An `increase` adds an item to ROADMAP "Code health" naming the file, the function and the fix; three open items is a signal to pay one down first (a guideline: the user makes the call).
 - **Open work lives in [ROADMAP.md](ROADMAP.md)**, one short entry in the right section, details below it or in the area's own doc. Remove an entry when it's done; if it was a milestone, add a line to [docs/DEVLOG.md](docs/DEVLOG.md).
 - **A behaviour change comes with a test that fails without it** (CONTRIBUTING rule 2): press the keys in a `neo81_ui_test`, check the screen, and see the test fail on the old code first.
-- Run `scripts/check_sync.sh` before committing doc or module changes: it catches drift between the code and TECHNICAL / ARCHITECTURE.
+- `scripts/check_sync.sh` catches drift between the code and TECHNICAL / ARCHITECTURE. The pre-commit hook (`git config core.hooksPath scripts/git-hooks`) runs it with the formatting check, and so does CI.

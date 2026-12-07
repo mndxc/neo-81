@@ -222,6 +222,7 @@ Every push and pull request runs ([build.yml](../.github/workflows/build.yml); t
 - libFuzzer on each fuzz target for 60 seconds;
 - cppcheck over `App/Src`, the pure files in `App/HW` and `bringup/src`;
 - clang-format over `App/` and `sim/` (`scripts/check_format.sh`);
+- the docs against the code (`scripts/check_sync.sh`: every module listed in TECHNICAL and ARCHITECTURE, every PRGM command handled);
 - the desktop simulator, with the screenshot tests above;
 - the firmware images (the STM32H743 calculator, Debug and Release, and the bring-up firmware), with `-Werror` on all `App/` sources.
 

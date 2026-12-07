@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Runs before each commit: the same formatting and doc-sync checks CI runs,
+# so a commit that would fail them is stopped here (about 3 s).
+#
+# Turn on once per clone:   git config core.hooksPath scripts/git-hooks
+# Skip once, deliberately:  git commit --no-verify
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+status=0
+
+if command -v "${CLANG_FORMAT:-clang-format}" >/dev/null; then
+    scripts/check_format.sh || {
+        echo "pre-commit: run scripts/check_format.sh --fix, then stage the result" >&2
+        status=1
+    }
+else
+    echo "pre-commit: clang-format not found; formatting left to CI" >&2
+fi
+
+out=$(scripts/check_sync.sh 2>&1) || {
+    echo "$out" | grep -F '[!!]' >&2
+    echo "pre-commit: docs and code have drifted (scripts/check_sync.sh)" >&2
+    status=1
+}
+
+exit $status

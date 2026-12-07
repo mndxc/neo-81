@@ -101,6 +101,14 @@ jobs:
       - run: pip install clang-format==23.1.5
       - run: scripts/check_format.sh
 
+  doc-sync:
+    name: Docs match the code (check_sync.sh)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5   # a stalled step fails instead of hanging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: scripts/check_sync.sh
+
   static-analysis:
     name: Static analysis (cppcheck)
     runs-on: ubuntu-latest

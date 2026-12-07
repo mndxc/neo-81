@@ -34,6 +34,7 @@ Thanks for your interest. Bug reports, features, tests and documentation fixes a
 | Constants and macros | `SCREAMING_SNAKE_CASE` |
 | Types | `PascalCase_t`, e.g. `CalcResult_t` |
 | Formatting | `.clang-format` (4 spaces, function braces on their own line). `scripts/check_format.sh --fix` applies it; CI fails on any difference |
+| Checks before committing | `git config core.hooksPath scripts/git-hooks` once per clone: each commit then runs the formatting check and `scripts/check_sync.sh` (docs against code), as CI does |
 | Public headers | Doxygen comments; no implementation details |
 
 <details>
