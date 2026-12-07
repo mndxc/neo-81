@@ -32,6 +32,7 @@
 #include "graph_ui_cursor.h"
 #include "ui_menu_screen.h"
 #include "calc_state.h"
+#include "calc_store.h"
 #include "platform.h"
 #include <stdio.h>
 #include <string.h>
@@ -581,7 +582,7 @@ void PrgmUi_HideMenu(void)
 
 static void hw_disp_text(const char *expr, const char *result)
 {
-    CalcHistory_Commit(expr, result, false, 0, 0, 0);
+    CalcHistory_CommitOutput(expr, result);
     Platform_LvglLock();
     CalcHistory_UpdateDisplay();
     Platform_LvglUnlock();
@@ -807,23 +808,22 @@ bool PrgmUi_HandleRunningKey(Token_t t)
 {
     if (Prgm_IsWaitingInput()) {
         if (t == TOKEN_ENTER) {
-            char input_var = Prgm_GetInputVar();
-            if (input_var != 0) {
-                /* Evaluate and store to the target variable */
-                const char  *ebuf = ExprEditor_GetBuf();
-                CalcResult_t r    = Calc_Evaluate(CalcState_Get(), ebuf);
+            const char *input_var = Prgm_GetInputVar();
+            if (input_var[0] != '\0') {
+                /* Store the entry to the variable, as (entry)→variable would */
+                const char *ebuf = ExprEditor_GetBuf();
+                char        store[MAX_EXPR_LEN + 16];
+                snprintf(store, sizeof store, "(%s)" CALC_STORE_ARROW "%s", ebuf, input_var);
+                CalcResult_t r = CalcStore_Execute(CalcState_Get(), store);
                 if (r.error != CALC_OK) {      /* the entry is wrong: stop, as on the home screen */
+                    size_t len = strlen(ebuf);
+                    size_t at  = r.error_offset > 0 ? (size_t)r.error_offset - 1 : 0;
                     Prgm_ResetExecutionState();
-                    Error_Open(r.error, ebuf, r.error_offset, true);
+                    Error_Open(r.error, ebuf, (uint16_t)(at < len ? at : len), true);
                     return true;
                 }
                 char res_buf[MAX_RESULT_LEN];
-                UiDisplay_FormatResult(&r, res_buf, MAX_RESULT_LEN);
-                if (r.error == CALC_OK && !r.has_matrix) {
-                    CalcState_Get()->vars[input_var - 'A'] = r.value;
-                    /* ans already updated by UiDisplay_FormatResult */
-                }
-                /* Append expression + result to history */
+                UiDisplay_FormatResult(&r, res_buf, MAX_RESULT_LEN);   /* updates Ans */
                 CalcHistory_Commit(ebuf, res_buf, false, 0, 0, 0);
             }
             ExprEditor_Clear();

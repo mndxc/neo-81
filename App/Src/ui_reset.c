@@ -143,9 +143,11 @@ static void reset_confirm_and_apply(void)
     /* Reset rand seed to factory value 0 (guidebook p. 1-28) */
     srand(0);
 
-    /* Return to home screen, showing "Mem cleared" */
+    /* Return to home screen, showing "Mem cleared": the entries before it
+     * are memory too, so ENTER and ENTRY have nothing to replay */
     Calc_ResetInputState();
     Prgm_ResetExecutionState();
+    CalcHistory_Init();
     CalcHistory_Commit("", "Mem cleared", false, 0, 0, 0);
 
     Calc_SetMode(MODE_NORMAL);

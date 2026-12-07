@@ -7,6 +7,16 @@ To release: move the Unreleased notes under a new version heading, commit, then 
 
 ## [Unreleased]
 
+### Fixed
+
+Found by typing the guidebook's chapter 4 and chapter 9 examples in key by key:
+
+- Parametric Y= screen: the = signs now show which pairs are selected, and MATH, TEST, VARS and Y-VARS open from it (so `X₂t=Y₁t` can be typed, p. 9-10).
+- MATRX pressed in the matrix edit screen shows the MATRX menu first, as the key always does, so MATRX, RIGHT and a number edit another matrix (p. 6-4, 9-2).
+- `Input` stores to any variable, such as `Input Xmin`; it used to store to X (p. 8-13, 9-16).
+- ENTER on a blank Home line runs a program again after it has shown messages (p. 9-13); after RESET there is no last entry to run.
+- A key pressed while a graph drawn from the Home screen or a program is shown no longer types on a hidden Home line; see [DEVIATIONS.md](docs/DEVIATIONS.md) for what each key does.
+
 ## [0.2.0] - 2026-12-07
 
 The first release with downloads: **the simulator only**. No firmware image is attached, because the custom board's firmware hasn't run on a board yet; firmware joins the releases after bring-up.

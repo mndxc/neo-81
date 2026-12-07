@@ -54,6 +54,7 @@ void CalcHistory_Commit(const char *expression, const char *result,
     s_history[idx].matrix_ring_idx            = ring_idx;
     s_history[idx].matrix_ring_gen            = ring_gen;
     s_history[idx].matrix_rows_cache          = rows_cache;
+    s_history[idx].output                     = false;
     if (has_matrix) {
         s_matrix_scroll_focus  = (int8_t)idx;
         s_matrix_scroll_offset = 0;
@@ -69,6 +70,12 @@ void CalcHistory_Commit(const char *expression, const char *result,
         s_history_count = (uint8_t)(s_history_count - HISTORY_LINE_COUNT);
     if (s_screen_count < HISTORY_LINE_COUNT)
         s_screen_count++;
+}
+
+void CalcHistory_CommitOutput(const char *left, const char *right)
+{
+    CalcHistory_Commit(left, right, false, 0, 0, 0);
+    s_history[(s_history_count - 1u) % HISTORY_LINE_COUNT].output = true;
 }
 
 void CalcHistory_ClearScreen(void)

@@ -90,12 +90,43 @@ static void handle_normal_graph_nav(Token_t t)
     }
 }
 
+/* A graph that a Home instruction or a program put on the screen (DRAW,
+ * STAT DRAW, DispGraph) is over the Home screen. The next key leaves it:
+ * the arrow keys move the free cursor on it; CLEAR and ENTER only go back
+ * to the Home screen (as 2nd QUIT does, p. 5-3); any other key goes back
+ * and then does what it does there, so typing is never hidden under the
+ * graph. Returns true when the key has been used up. */
+static bool leave_home_graph(Token_t t)
+{
+    switch (t) {
+    case TOKEN_LEFT:
+    case TOKEN_RIGHT:
+    case TOKEN_UP:
+    case TOKEN_DOWN:
+        Ui_NavTo(MODE_GRAPH_FREE_CURSOR);
+        Graph_HandleKey(t);
+        return true;
+    case TOKEN_Y_EQUALS:
+    case TOKEN_RANGE:
+    case TOKEN_ZOOM:
+    case TOKEN_GRAPH:
+    case TOKEN_TRACE: return false;   /* their own screens, as usual */
+    default: break;
+    }
+    Platform_LvglLock();
+    Ui_HideAllScreens();
+    Platform_LvglUnlock();
+    Ui_UpdateCalculatorDisplay();
+    return t == TOKEN_CLEAR || t == TOKEN_ENTER;
+}
+
 /*---------------------------------------------------------------------------
  * Normal-mode main dispatcher
  *---------------------------------------------------------------------------*/
 
 void Input_HandleKey(Token_t t)
 {
+    if (Graph_IsVisible() && leave_home_graph(t)) return;
     switch (t) {
     case TOKEN_LEFT:
     case TOKEN_RIGHT:

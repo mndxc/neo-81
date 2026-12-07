@@ -20,6 +20,7 @@
 #include "prgm_exec.h"
 #include "calc_state.h"
 #include "ui_error.h"
+#include "expr_editor.h"
 
 #define WHITE 0xFFFFu
 
@@ -58,6 +59,36 @@ static void test_line_stays_on_graph(void)
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(-5, -5), "the cursor moving leaves the line");
     UiTest_Press("CLEAR 2nd CLEAR GRAPH");
     TEST_ASSERT_EQUAL_HEX16(WHITE, at(5, 5));
+}
+
+/* A graph shown by a Home instruction is left by the next key: 2nd QUIT,
+ * CLEAR or ENTER go back to the Home screen, a key that types types there,
+ * not on a line hidden under the graph; the arrow keys move the free cursor
+ * on it, the drawing kept (p. 5-3: "Press [2nd][QUIT] to return to the
+ * Home screen"). */
+static void test_keys_under_a_home_plot(void)
+{
+    setup();
+    type_line();
+    TEST_ASSERT_TRUE(Graph_IsVisible());
+    UiTest_Press("2");
+    TEST_ASSERT_FALSE_MESSAGE(Graph_IsVisible(), "2: back to the Home screen");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("2", ExprEditor_GetBuf(), "and typed there");
+
+    static const char *const leave[] = {"CLEAR", "ENTER", "2nd CLEAR"};
+    for (int i = 0; i < 3; i++) {
+        UiTest_Press("CLEAR");
+        type_line();
+        UiTest_Press(leave[i]);
+        TEST_ASSERT_FALSE_MESSAGE(Graph_IsVisible(), leave[i]);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), leave[i]);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("", ExprEditor_GetBuf(), leave[i]);
+    }
+
+    type_line();
+    UiTest_Press("RIGHT");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_GRAPH_FREE_CURSOR, UiTest_Mode(), "RIGHT: the free cursor");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(5, 5), "the line kept");
 }
 
 /* ClrDraw erases drawings; the next GRAPH shows the graph without them (p. 5-4). */
@@ -439,6 +470,18 @@ static void run_program(const char *body)
     TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(1.0, CalcState_Get()->vars['A' - 'A'], "it ran to the end, no error");
 }
 
+/* A program ending on DispGraph leaves its graph on the screen (p. 8-14,
+ * 9-20); the next key leaves it, as above. */
+static void test_program_ends_on_its_graph(void)
+{
+    setup();
+    run_program("DispGraph");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_IsVisible(), "the graph stays");
+    UiTest_Press("3");
+    TEST_ASSERT_FALSE(Graph_IsVisible());
+    TEST_ASSERT_EQUAL_STRING("3", ExprEditor_GetBuf());
+}
+
 /* Each DRAW instruction draws from a program as from the Home screen, and
  * the program goes on to its next line. */
 static void test_program_draws(void)
@@ -561,6 +604,8 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_line_stays_on_graph);
+    RUN_TEST(test_keys_under_a_home_plot);
+    RUN_TEST(test_program_ends_on_its_graph);
     RUN_TEST(test_clrdraw);
     RUN_TEST(test_replot_erases);
     RUN_TEST(test_variables);

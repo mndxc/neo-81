@@ -353,11 +353,15 @@ static void matrix_edit_redraw(void)
 }
 
 /** Back to the MATRX menu, storing a changed element first. */
-static void matrix_edit_to_menu(void)
+/* Back to the menu: CLEAR on an empty value returns to the EDIT menu it came
+ * from; the MATRX key shows the MATRX menu, as it always does ("Select
+ * another screen by pressing the appropriate key, such as [MATRX]", p. 6-4). */
+static void matrix_edit_to_menu(Token_t t)
 {
     matrix_edit_commit();
     Calc_SetMode(MODE_MATRIX_MENU);
     Platform_LvglLock();
+    if (t == TOKEN_MATRX) MenuScreen_ResetAndShow(&s_matrix_ms);
     lv_obj_add_flag(ui_matrix_edit_screen, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(s_matrix_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Matrix_UpdateDisplay();
@@ -410,7 +414,7 @@ static bool matrix_edit_dim_key(Token_t t, bool types)
         return true;
     case TOKEN_CLEAR:
     case TOKEN_MATRX:
-        matrix_edit_to_menu();
+        matrix_edit_to_menu(t);
         return true;
     default:
         return types;   /* another screen's key goes on to it */
@@ -450,7 +454,7 @@ bool Matrix_HandleEditKey(Token_t t)
         return true;
     case TOKEN_CLEAR:   /* on an empty value: back to the menu */
     case TOKEN_MATRX:
-        matrix_edit_to_menu();
+        matrix_edit_to_menu(t);
         return true;
     default:
         if (!types) matrix_edit_commit();   /* another screen's key goes on to it */

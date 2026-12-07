@@ -178,7 +178,7 @@ static uint8_t     prgm_run_num_lines = 0;   /* total lines in running program *
 static char          s_run_lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN] PLATFORM_FAST_RAM;
 static bool          prgm_run_active    = false;
 static bool          prgm_waiting_input = false; /* true when paused at Pause/Input/Prompt */
-static char          prgm_input_var     = 0;    /* 'A'–'Z' for Input/Prompt, 0 for Pause */
+static char          prgm_input_var[8]  = "";   /* Input's variable name; "" for Pause */
 static uint16_t      prgm_run_line      = 0;    /* the line being executed, for errors */
 static volatile bool prgm_running       = false; /* RunStart until the end; read by the ON ISR */
 static volatile bool prgm_break         = false; /* ON pressed: set by the keypad task */
@@ -416,7 +416,7 @@ static void cmd_pause(const char *line, uint16_t ln)
     (void)line;
     (void)ln;
     prgm_waiting_input = true;
-    prgm_input_var     = 0;
+    prgm_input_var[0]  = '\0';
 }
 
 /* CMD: Stop
@@ -522,20 +522,23 @@ static void cmd_disp(const char *line, uint16_t ln)
 }
 
 /* CMD: Input
- * Syntax: Input         (no argument) or Input <A-Z>
+ * Syntax: Input         (no argument) or Input <variable>
  * Effect (no arg):  Activates the graph free-moving cursor; CalcState_Get()->vars X
  *                   and Y are updated as the cursor moves; execution resumes
  *                   when ENTER is pressed (guidebook p. 8-13).
  * Effect (with var): Displays "?" prompt, clears the expression buffer, and
  *                   suspends execution waiting for a value followed by ENTER.
- *                   The entered value is stored in the specified variable. */
+ *                   The value is stored to the variable as →variable stores
+ *                   it: a letter, θ, or a RANGE variable such as Xmin (p. 8-13,
+ *                   9-16). */
 static void cmd_input(const char *line, uint16_t ln)
 {
     (void)ln;
-    const char *arg = line + 6;
-    char        var = (*arg >= 'A' && *arg <= 'Z') ? *arg : 0;
-    prgm_input_var  = var;
-    if (var == 0) {
+    const char *arg = line + 5;
+    while (*arg == ' ')
+        arg++;
+    snprintf(prgm_input_var, sizeof prgm_input_var, "%s", arg);
+    if (prgm_input_var[0] == '\0') {
         /* No-argument form: graph-exploration mode */
         prgm_waiting_input = true;
         CalcError_t err    = (s_out && s_out->input_graph) ? s_out->input_graph() : CALC_OK;
@@ -543,9 +546,7 @@ static void cmd_input(const char *line, uint16_t ln)
         return;
     }
     /* Variable-argument form: text input */
-    char prompt[4];
-    snprintf(prompt, sizeof(prompt), "?");
-    if (s_out) s_out->disp_text(prompt, "");
+    if (s_out) s_out->disp_text("?", "");
     prgm_waiting_input = true;
     if (s_out) s_out->input_ready();
 }
@@ -908,7 +909,7 @@ void Prgm_RunStart(uint8_t idx)
     prgm_call_top      = 0;
     prgm_run_active    = false;
     prgm_waiting_input = false;
-    prgm_input_var     = 0;
+    prgm_input_var[0]  = '\0';
     prgm_error         = CALC_OK;
     prgm_break         = false;
     load_program(idx);
@@ -924,18 +925,18 @@ void Prgm_ResetExecutionState(void)
     prgm_break         = false;
     prgm_run_active    = false;
     prgm_waiting_input = false;
-    prgm_input_var     = 0;
+    prgm_input_var[0]  = '\0';
     prgm_call_top      = 0;
     prgm_running       = false;
 }
 
-bool Prgm_IsRunning(void) { return prgm_running; }
-bool Prgm_IsWaitingInput(void) { return prgm_waiting_input; }
-char Prgm_GetInputVar(void) { return prgm_input_var; }
-void Prgm_ClearInputWait(void)
+bool        Prgm_IsRunning(void) { return prgm_running; }
+bool        Prgm_IsWaitingInput(void) { return prgm_waiting_input; }
+const char *Prgm_GetInputVar(void) { return prgm_input_var; }
+void        Prgm_ClearInputWait(void)
 {
     prgm_waiting_input = false;
-    prgm_input_var     = 0;
+    prgm_input_var[0]  = '\0';
 }
 
 /* A non-exact entry i matches by prefix, so it would hide a later entry j

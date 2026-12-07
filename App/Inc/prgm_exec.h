@@ -283,10 +283,10 @@ void Prgm_Break(void);
 bool Prgm_IsWaitingInput(void);
 
 /**
- * @brief  Returns the target variable letter ('A'–'Z') for the pending Input
- *         command, or '\0' for Pause (no target variable).
+ * @brief  The variable the pending Input stores to, by name ("A", "θ",
+ *         "Xmin"), or "" for Pause and Input with no argument.
  */
-char Prgm_GetInputVar(void);
+const char *Prgm_GetInputVar(void);
 
 /**
  * @brief  Clears the waiting-for-input flag and target variable after the user

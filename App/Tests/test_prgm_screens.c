@@ -14,6 +14,7 @@
 #include "ui_test.h"
 #include "prgm_exec.h"
 #include "calc_state.h"
+#include "calc_engine.h"
 #include "calc_store.h"
 #include "expr_editor.h"
 #include "graph.h"
@@ -261,6 +262,39 @@ static void test_instruction_menus(void)
 /* A call names the program by number, so a new title doesn't break it; the
  * call is one symbol to DEL. The old call by title, in programs saved before
  * 2026-12-06, still runs. */
+/* ENTER on a blank Home line runs the program again: the last entry is
+ * Prgm1, not the program's output below it, a message or a value (p. 1-26,
+ * 9-13). */
+static void test_enter_runs_it_again(void)
+{
+    start();
+    program(0, NULL, "A+1" STO "A\nDisp \"A=\"\nDisp A");
+    *var('A') = 0;
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(1, *var('A'));
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(2, *var('A'), "ENTER runs Prgm1 again");
+    UiTest_Press("TRACE 2nd CLEAR ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(3, *var('A'), "and after a graph screen");
+    UiTest_Press("CLEAR 2nd ENTER");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("Prgm1", ExprEditor_GetBuf(), "ENTRY recalls it too");
+}
+
+/* Input stores what is typed to its argument, a variable name (p. 8-13):
+ * a RANGE variable or θ as well as a letter. */
+static void test_input_any_variable(void)
+{
+    start();
+    program(0, NULL, "Input Xmin\nInput " THETA "\nInput B");
+    *var('X') = 0;
+    UiTest_Press("CLEAR PRGM 1 ENTER (-) 3 ENTER 7 ENTER 2 * 4 ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(-3, Graph_GetState()->x_min, "Input Xmin");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(0, *var('X'), "not X");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(7, CalcState_Get()->vars[CALC_VAR_THETA], "Input " THETA);
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(8, *var('B'), "Input B, an expression typed");
+}
+
 static void test_call_by_number(void)
 {
     start();
@@ -381,6 +415,8 @@ int main(void)
     RUN_TEST(test_deleting_a_command);
     RUN_TEST(test_erase);
     RUN_TEST(test_instruction_menus);
+    RUN_TEST(test_enter_runs_it_again);
+    RUN_TEST(test_input_any_variable);
     RUN_TEST(test_call_by_number);
     RUN_TEST(test_mode_menus);
     RUN_TEST(test_rangesav);

@@ -39,6 +39,8 @@ typedef struct {
     uint8_t matrix_ring_idx;            /* Ring slot index; valid iff has_matrix */
     uint8_t matrix_ring_gen;            /* Generation at that slot; mismatch = evicted */
     uint8_t matrix_rows_cache;          /* Cached row count; valid even after eviction */
+    bool    output;                     /* A program's Disp output, not an entry: ENTER and
+                                         * ENTRY never replay it */
 } HistoryEntry_t;
 
 /* ---- Lifecycle ----------------------------------------------------------- */
@@ -46,6 +48,9 @@ typedef struct {
 void CalcHistory_Init(void);
 
 /* ---- Commit / clear ------------------------------------------------------ */
+/** Store a program's Disp output: @p left (a message) and @p right (a
+ *  value) as a row of the screen that is not an entry. */
+void CalcHistory_CommitOutput(const char *left, const char *right);
 /** Store one expression+result pair.  Matrix ring fields are supplied by the
  *  caller (calculator_core.c owns the matrix ring). */
 void CalcHistory_Commit(const char *expression, const char *result,

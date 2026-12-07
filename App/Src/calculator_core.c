@@ -130,14 +130,19 @@ static void commit_history_entry(const char *expr_buf, const char *result_str,
 }
 
 /* The expression entered @p offset entries back (1 = the last), or NULL when
- * there is none. Rows with no expression ("Mem cleared", a program's Disp
- * output) are not entries: ENTER and ENTRY never replay them. */
+ * there is none. A program's Disp output and rows with no expression ("Done",
+ * "Mem cleared") are not entries: ENTER and ENTRY skip them, so after a
+ * program has run they replay its call, Prgm1 (p. 1-26, 9-13). */
 static const char *entry_at(uint8_t offset)
 {
-    if (offset == 0 || offset > CalcHistory_GetCount() || offset > HISTORY_RECALL_DEPTH) return NULL;
-    uint8_t     idx = (uint8_t)((CalcHistory_GetCount() - offset) % HISTORY_LINE_COUNT);
-    const char *e   = CalcHistory_GetEntry(idx)->expression;
-    return (e[0] != '\0') ? e : NULL;
+    if (offset == 0 || offset > HISTORY_RECALL_DEPTH) return NULL;
+    uint32_t count = CalcHistory_GetCount();
+    uint32_t back  = count < HISTORY_LINE_COUNT ? count : HISTORY_LINE_COUNT;
+    for (uint32_t i = 1; i <= back; i++) {
+        const HistoryEntry_t *h = CalcHistory_GetEntry((uint8_t)((count - i) % HISTORY_LINE_COUNT));
+        if (!h->output && h->expression[0] != '\0' && --offset == 0) return h->expression;
+    }
+    return NULL;
 }
 
 const char *Calc_LastEntry(void) { return entry_at(1); }

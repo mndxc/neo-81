@@ -161,13 +161,20 @@ static void test_enter_keeps_a_value_whole(void)
     TEST_ASSERT_EQUAL_DOUBLE(1.0 / 3.0, mat(0)->data[0][0]);
 }
 
-/* Leave with another screen's key, such as MATRX, or [2nd][QUIT] (p. 6-4). */
+/* Leave with another screen's key, such as MATRX, or [2nd][QUIT] (p. 6-4).
+ * MATRX shows the MATRX menu as it always does, so MATRX RIGHT and a
+ * number edit another matrix (p. 9-2). */
 static void test_leaving_the_edit_screen(void)
 {
     start();
     UiTest_Press("MATRX RIGHT 1 ENTER ENTER MATRX");
     TEST_ASSERT_EQUAL_INT(MODE_MATRIX_MENU, UiTest_Mode());
-    UiTest_Press("RIGHT 1 2nd CLEAR");
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(UiTest_ScreenText(), "1:RowSwap("), "the MATRX menu first");
+    UiTest_Press("RIGHT 3");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_MATRIX_EDIT, UiTest_Mode(), "MATRX RIGHT 3 edits [C]");
+    UiTest_Press("2 ENTER");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(2, mat(2)->rows, "[C] is the one edited");
+    UiTest_Press("2nd CLEAR");
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
     UiTest_Press("MATRX RIGHT 1 ENTER ENTER Y=");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_YEQ, UiTest_Mode());
