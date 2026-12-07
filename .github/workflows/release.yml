@@ -80,6 +80,7 @@ jobs:
           awk -v v="$version" '
             $0 ~ "^## \\[" v "\\]" { on = 1; next }
             on && /^## \[/ { exit }
+            on && /^\[[^]]*\]: / { next }
             on { print }' CHANGELOG.md > notes.md
           test -s notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
           cat >> notes.md <<'EOF'

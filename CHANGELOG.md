@@ -3,7 +3,7 @@
 What changed in each release, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/) (still 0.x: anything may change).
 How the project got here in milestones: [docs/DEVLOG.md](docs/DEVLOG.md). Board releases (`main-board-rev-1`, `display-carrier-rev-A`) carry their own fabrication files and aren't listed here.
 
-To release: move the Unreleased notes under a new version heading, commit, then tag `vX.Y.Z` and push the tag. `.github/workflows/release.yml` builds the simulator and publishes the release with that version's notes.
+To release: move the Unreleased notes under a new version heading, commit, then tag `vX.Y.Z` and push the tag. Use full URLs for links in a version's notes: they also become the release page, where relative links break. `.github/workflows/release.yml` builds the simulator and publishes the release with that version's notes.
 
 ## [Unreleased]
 
@@ -17,7 +17,7 @@ The first release with downloads: **the simulator only**. No firmware image is a
 - **Desktop simulator downloads** for Linux (x86-64) and macOS (Apple silicon), plus the web build as a zip to host yourself.
 - **Docs site** at <https://mndxc.github.io/neo-81/>, built from `docs/`.
 - **Screenshot tests:** CI presses keys in the headless simulator and compares the screens with references in `sim/golden/`, pixel for pixel.
-- The calculator, compared with 0.1.0 (the first light on a development board): about 95% of the TI-81 Guidebook, including graphing (function, parametric, polar readout, TRACE, ZOOM, DRAW), matrices, statistics and programs, each checked against the guidebook's examples key by key. Deliberate differences: [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
+- The calculator, compared with 0.1.0 (the first light on a development board): about 95% of the TI-81 Guidebook, including graphing (function, parametric, polar readout, TRACE, ZOOM, DRAW), matrices, statistics and programs, each checked against the guidebook's examples key by key. Deliberate differences: [DEVIATIONS.md](https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md).
 - Firmware for the custom STM32H743 board (display, backlight, keypad, storage, charger, power-off, USB), built and host-tested but **not yet run on hardware**.
 
 ### Changed
