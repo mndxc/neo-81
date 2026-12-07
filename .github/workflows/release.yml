@@ -19,6 +19,7 @@ jobs:
   desktop:
     name: Simulator (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20   # a stalled step fails instead of hanging
     strategy:
       matrix:
         include:
@@ -45,6 +46,7 @@ jobs:
   web:
     name: Simulator (web)
     runs-on: ubuntu-latest
+    timeout-minutes: 20   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - uses: mymindstorm/setup-emsdk@v16
@@ -65,6 +67,7 @@ jobs:
     name: Publish
     needs: [ desktop, web ]
     runs-on: ubuntu-latest
+    timeout-minutes: 20   # a stalled step fails instead of hanging
     permissions:
       contents: write
     steps:

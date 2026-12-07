@@ -13,6 +13,7 @@ jobs:
   host-tests:
     name: Host tests (${{ matrix.cc }}${{ matrix.sanitize == 'ON' && ', ASan + UBSan' || '' }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     strategy:
       fail-fast: false
       matrix:
@@ -33,6 +34,7 @@ jobs:
   simulator:
     name: Desktop simulator
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev
@@ -53,6 +55,7 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcovr
@@ -67,6 +70,7 @@ jobs:
   fuzz:
     name: Fuzzing (libFuzzer, 60 s per target)
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
@@ -84,6 +88,7 @@ jobs:
   format:
     name: Formatting (clang-format)
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - run: pip install clang-format==23.1.5
@@ -92,6 +97,7 @@ jobs:
   static-analysis:
     name: Static analysis (cppcheck)
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - run: sudo apt-get update && sudo apt-get install -y cppcheck
@@ -100,6 +106,7 @@ jobs:
   firmware:
     name: Firmware (${{ matrix.name }})
     runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
     strategy:
       fail-fast: false
       matrix:
@@ -115,7 +122,12 @@ jobs:
             build: cmake --build build/bringup
     steps:
       - uses: actions/checkout@v6
-      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi cmake ninja-build
+      # ARM's own toolchain, the version used locally, downloaded once and
+      # cached: Ubuntu's gcc-arm-none-eabi package sometimes took 20+ minutes
+      # to install from the mirror.
+      - uses: carlosperate/arm-none-eabi-gcc-action@v1.14.1
+        with: { release: "14.3.Rel1" }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
       - name: Every App/Src file is in the firmware build
         run: bash scripts/check_cmake_sources.sh
       - run: ${{ matrix.configure }}

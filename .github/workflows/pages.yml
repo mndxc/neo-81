@@ -25,6 +25,7 @@ jobs:
   build:
     name: Docs site and web simulator
     runs-on: ubuntu-latest
+    timeout-minutes: 20   # a stalled step fails instead of hanging
     steps:
       - uses: actions/checkout@v6
       - uses: mymindstorm/setup-emsdk@v16
@@ -49,6 +50,7 @@ jobs:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 20   # a stalled step fails instead of hanging
     permissions:
       pages: write
       id-token: write
