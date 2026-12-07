@@ -61,7 +61,8 @@ jobs:
           cmake --build build/tests
           ctest --test-dir build/tests
       - name: Branch coverage of every App/Src file the tests compile
-        run: gcovr --root . --filter 'App/Src/' --branch --print-summary --txt build/tests
+        # The search path first: gcovr 7's --txt takes an optional file name
+        run: gcovr build/tests --root . --filter 'App/Src/' --branch --print-summary --txt
 
   fuzz:
     name: Fuzzing (libFuzzer, 60 s per target)
