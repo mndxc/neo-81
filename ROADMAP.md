@@ -13,6 +13,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 | **After the port** | [Validate features on the rev 1 board](#3-feature-validation-on-the-rev-1-board) | A dozen features are written and tested on the host and in the simulator, but not yet tried on real hardware |
 | **Ongoing** | [Code health](#4-code-health) | Fold or retire the bring-up firmware at the port; test the screens and menus |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
+| **Ongoing** | [Presentation and releases](#6-presentation-and-releases) | Lessons from well-run GitHub projects (2026-12-07): browser simulator, releases, screenshot tests, docs site |
 
 The calculator itself covers about 95% of the TI-81 Guidebook. What it does differently on purpose is listed in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
@@ -188,3 +189,16 @@ Nothing is designed yet. Ideas wait in parking lots so rev 1 could finish:
 - Feature ideas: [hardware/REV1_SCOPE.md](hardware/REV1_SCOPE.md#rev-2-parking-lot)
 - Main board fixes found at bring-up: [main board README](hardware/h7b0-board/README.md#rev-2-parking-lot)
 - Display carrier fixes: [carrier README](hardware/display-carrier/README.md#rev-b-parking-lot)
+
+---
+
+## 6. Presentation and releases
+
+From a 2026-12-07 comparison with well-run GitHub projects (ripgrep, curl, NumWorks Epsilon, Klipper, Flipper Zero firmware). The engineering side (CI, sanitizers, fuzzing, coverage, ADRs) already matches them; these are the gaps, most valuable first.
+
+1. [ ] **Simulator in the browser** (as NumWorks): build `sim/` with Emscripten (SDL2 has a port), publish it to GitHub Pages from CI, and put a "Try it in your browser" link at the top of the README. Most visitors will never have the hardware.
+2. [ ] **Firmware releases and a changelog** (as ripgrep, Flipper): a `CHANGELOG.md` (Keep a Changelog format) and a tag-triggered workflow that attaches the firmware (`.elf`, multi-element `.dfu`, see §2 flash rules) and simulator builds to a GitHub release. `v0.1.0` is a tag with no release; the next tag is the first real one.
+3. [ ] **Screenshot comparison tests** (as NumWorks): CI's simulator smoke test saves `home.bmp` and `graph.bmp` but only uploads them. Store reference images and fail on a pixel difference, so drawing regressions the UI tests don't check are caught.
+4. [ ] **Docs site** (as Klipper): publish `docs/` with MkDocs (Material) to GitHub Pages on every push, for search and navigation.
+5. [ ] **Hardware CI** (KiBot): ERC, DRC, gerbers, BOM and renders on every push to `hardware/`. Rev 1 is frozen, so this starts with rev 2 (run it on rev 1 once, read-only, to get a baseline).
+6. [ ] **Small things:** a Dependabot config for the GitHub Actions versions; a short FAQ in the README ("why not just buy a TI-84?", "can I build one?") in ripgrep's honest style.
