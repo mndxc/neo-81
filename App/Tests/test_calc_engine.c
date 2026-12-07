@@ -285,7 +285,7 @@ static void test_hyp_functions(void)
 /* Invariants:
  *   - sqrt is tokenized via the √ UTF-8 glyph (U+221A, 3 bytes), not the ASCII "sqrt" keyword.
  *   - iPart truncates toward zero (not floor); fPart preserves sign; int() is floor.
- *   - round(x, n): n is the number of decimal places; round(3.7,0) = 4.
+ *   - Round(x, n): n is the number of decimal places; Round(3.7,0) = 4.
  *   - NOT tested: round on negative values with half-rounding ambiguity.                  */
 static void test_math_functions(void)
 {
@@ -317,12 +317,12 @@ static void test_math_functions(void)
     r = eval_expr("log(1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "log(1)=0");
 
-    /* round(value, #decimals) — 2-argument form */
-    r = eval_expr("round(3.7,0)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 4.0, "round(3.7,0)=4");
+    /* Round(value, #decimals) — 2-argument form */
+    r = eval_expr("Round(3.7,0)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 4.0, "Round(3.7,0)=4");
 
-    r = eval_expr("round(3.14159,2)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.14), "round(3.14159,2)=3.14");
+    r = eval_expr("Round(3.14159,2)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.14), "Round(3.14159,2)=3.14");
 
     /* iPart = truncate toward zero */
     r = eval_expr("iPart(3.7)", 0, false, false);
@@ -707,13 +707,30 @@ static void test_matrix_ops(void)
     }
 }
 
+/* Programs saved before 2026-12-06 spell the row operations and Round( in
+ * lower case: those lines still run (CONTRIBUTING "Breaking changes"). */
+static void test_old_lower_case_names(void)
+{
+    CalcMatrix_t *a = &CalcState_Get()->matrices[0];
+    a->rows = a->cols = 2;
+    a->data[0][0] = 1.0, a->data[0][1] = 2.0, a->data[1][0] = 3.0, a->data[1][1] = 4.0;
+    static const char *const lines[] = {"rowSwap([A],1,2)", "row+([A],1,2)", "*row(2,[A],1)",
+                                        "*row+(2,[A],1,2)"};
+    for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) {
+        CalcResult_t r = eval_expr(lines[i], 0, false, false);
+        TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, lines[i]);
+    }
+    CalcResult_t r = eval_expr("round(3.7,0)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 4.0, "round(3.7,0)");
+}
+
 /* =========================================================================
  * Group 15 — Matrix row operations
  * Setup: [A]=[[1,2],[3,4]] (2×2)
  * ====================================================================== */
 
 /* Invariants:
- *   - rowSwap, row+, *row, *row+ are non-destructive on the source; result goes to scratch slot.
+ *   - RowSwap, Row+, *Row, *Row+ are non-destructive on the source; result goes to scratch slot.
  *   - Row indices are 1-based (TI-81 convention); row 0 or row > rows → CALC_ERR_DOMAIN.
  *   - NOT tested: column operations, row ops on rectangular (non-square) matrices.        */
 static void test_matrix_row_ops(void)
@@ -727,9 +744,9 @@ static void test_matrix_row_ops(void)
     CalcState_Get()->matrices[0].data[1][0] = 3.0;
     CalcState_Get()->matrices[0].data[1][1] = 4.0;
 
-    /* rowSwap([A],1,2) → rows 1 and 2 swapped → [[3,4],[1,2]] */
-    r = eval_expr("rowSwap([A],1,2)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "rowSwap([A],1,2) → matrix");
+    /* RowSwap([A],1,2) → rows 1 and 2 swapped → [[3,4],[1,2]] */
+    r = eval_expr("RowSwap([A],1,2)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "RowSwap([A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 3.0) && NEAR(m->data[0][1], 4.0) &&
@@ -739,9 +756,9 @@ static void test_matrix_row_ops(void)
         TEST_FAIL_MESSAGE("rowSwap invalid result");
     }
 
-    /* row+([A],1,2) → row2 += row1, stored in row 2 (p. 6-9) → [[1,2],[4,6]] */
-    r = eval_expr("row+([A],1,2)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "row+([A],1,2) → matrix");
+    /* Row+([A],1,2) → row2 += row1, stored in row 2 (p. 6-9) → [[1,2],[4,6]] */
+    r = eval_expr("Row+([A],1,2)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "Row+([A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 2.0) &&
@@ -751,9 +768,9 @@ static void test_matrix_row_ops(void)
         TEST_FAIL_MESSAGE("row+ invalid result");
     }
 
-    /* *row(2,[A],1) → row1 *= 2 → [[2,4],[3,4]] */
-    r = eval_expr("*row(2,[A],1)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "*row(2,[A],1) → matrix");
+    /* *Row(2,[A],1) → row1 *= 2 → [[2,4],[3,4]] */
+    r = eval_expr("*Row(2,[A],1)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "*Row(2,[A],1) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 2.0) && NEAR(m->data[0][1], 4.0) &&
@@ -763,9 +780,9 @@ static void test_matrix_row_ops(void)
         TEST_FAIL_MESSAGE("*row invalid result");
     }
 
-    /* *row+(2,[A],1,2) → row2 += 2*row1 (p. 6-9) → [[1,2],[3+2, 4+4]] = [[1,2],[5,8]] */
-    r = eval_expr("*row+(2,[A],1,2)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "*row+(2,[A],1,2) → matrix");
+    /* *Row+(2,[A],1,2) → row2 += 2*row1 (p. 6-9) → [[1,2],[3+2, 4+4]] = [[1,2],[5,8]] */
+    r = eval_expr("*Row+(2,[A],1,2)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "*Row+(2,[A],1,2) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 2.0) &&
@@ -776,10 +793,10 @@ static void test_matrix_row_ops(void)
     }
 
     /* Out-of-range row index → CALC_ERR_DOMAIN */
-    r = eval_expr("rowSwap([A],1,5)", 0, false, false);
+    r = eval_expr("RowSwap([A],1,5)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "rowSwap out-of-range row → DOMAIN");
 
-    r = eval_expr("row+([A],1,5)", 0, false, false);
+    r = eval_expr("Row+([A],1,5)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "row+ out-of-range row → DOMAIN");
 }
 
@@ -912,13 +929,13 @@ static void test_ans_matrix(void)
 }
 
 /* =========================================================================
- * Group 18 — round([M], n): element-wise matrix rounding
+ * Group 18 — Round([M], n): element-wise matrix rounding
  * Setup: [A]=[[1.4, 2.6],[3.14, 0.05]]
  * ====================================================================== */
 
 /* Invariants:
- *   - round([M], n) applies element-wise to every cell; result placed in scratch slot.
- *   - NOT tested: round([M], n) with n < 0 or n > 9, or a non-square matrix.             */
+ *   - Round([M], n) applies element-wise to every cell; result placed in scratch slot.
+ *   - NOT tested: Round([M], n) with n < 0 or n > 9, or a non-square matrix.             */
 static void test_matrix_round(void)
 {
     CalcResult_t r;
@@ -930,28 +947,28 @@ static void test_matrix_round(void)
     CalcState_Get()->matrices[0].data[1][0] = 3.14;
     CalcState_Get()->matrices[0].data[1][1] = 0.05;
 
-    /* round([A],0) → [[1,3],[3,0]] */
-    r = eval_expr("round([A],0)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "round([A],0) → matrix");
+    /* Round([A],0) → [[1,3],[3,0]] */
+    r = eval_expr("Round([A],0)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "Round([A],0) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.0) && NEAR(m->data[0][1], 3.0) &&
                                      NEAR(m->data[1][0], 3.0) && NEAR(m->data[1][1], 0.0),
-                                 "round([A],0) values: [[1,3],[3,0]]");
+                                 "Round([A],0) values: [[1,3],[3,0]]");
     } else {
-        TEST_FAIL_MESSAGE("round([A],0) invalid result");
+        TEST_FAIL_MESSAGE("Round([A],0) invalid result");
     }
 
-    /* round([A],1) → [[1.4,2.6],[3.1,0.1]] */
-    r = eval_expr("round([A],1)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "round([A],1) → matrix");
+    /* Round([A],1) → [[1.4,2.6],[3.1,0.1]] */
+    r = eval_expr("Round([A],1)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "Round([A],1) → matrix");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
         TEST_ASSERT_TRUE_MESSAGE(NEAR(m->data[0][0], 1.4) && NEAR(m->data[0][1], 2.6) &&
                                      NEAR(m->data[1][0], 3.1) && NEAR(m->data[1][1], 0.1),
-                                 "round([A],1) values: [[1.4,2.6],[3.1,0.1]]");
+                                 "Round([A],1) values: [[1.4,2.6],[3.1,0.1]]");
     } else {
-        TEST_FAIL_MESSAGE("round([A],1) invalid result");
+        TEST_FAIL_MESSAGE("Round([A],1) invalid result");
     }
 }
 
@@ -1045,8 +1062,8 @@ static void test_tokenizer_coverage(void)
     r = eval_expr("pi/pi", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.0), "pi/pi = 1");
 
-    r = eval_expr("round(sin(pi),0)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "round(sin(pi),0) = 0");
+    r = eval_expr("Round(sin(pi),0)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.0), "Round(sin(pi),0) = 0");
 
     /* e constant (bare Euler's number) */
     r = eval_expr("ln(e)", 0, false, false);
@@ -1085,8 +1102,8 @@ static void test_tokenizer_coverage(void)
 
     /* Operator between ( and , in a function call — exercises shunting_yard
        COMMA handler loop body (pop operator before pushing output for arg 2) */
-    r = eval_expr("round(3+0.7,0)", 0, false, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0), "round(3+0.7,0) = 4");
+    r = eval_expr("Round(3+0.7,0)", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 4.0), "Round(3+0.7,0) = 4");
 
     /* Comma outside a function call → CALC_ERR_SYNTAX */
     r = eval_expr("1,2", 0, false, false);
@@ -1548,7 +1565,7 @@ static bool test_sys_get(CalcSysVar_t v, double *out)
 
 /* The VARS DIM and RNG names are read when the line runs (p. 6-11, 3-17).
  * A name is one symbol, before the letters it starts with: Arow is not A
- * then row+(, Tmin is not the parametric T. */
+ * then the old row+(, Tmin is not the parametric T. */
 static void test_dim_and_range_variables(void)
 {
     CalcContext_t *ctx    = CalcState_Get();
@@ -1784,7 +1801,7 @@ static void test_precision_and_range(void)
         {"sinh .5", ".5210953055"},   /* guidebook */
         {"cosh .5", "1.127625965"},   /* guidebook */
         {"tanh .5", ".4621171573"},   /* guidebook */
-        {"round(-23.45,1)", "-23.5"},   /* guidebook */
+        {"Round(-23.45,1)", "-23.5"},   /* guidebook */
         {"69!", "1.711224524E98"},
     };
     char buf[32];
@@ -1818,7 +1835,7 @@ static void test_precision_and_range(void)
         {".1+.2=.3", CALC_OK},
         {"(-3)!", CALC_ERR_DOMAIN},
         {"5 nCr 2.5", CALC_ERR_DOMAIN},
-        {"rowSwap([A],10^50,1)", CALC_ERR_DOMAIN},           /* huge index: no UB cast */
+        {"RowSwap([A],10^50,1)", CALC_ERR_DOMAIN},           /* huge index: no UB cast */
         {"\xE2\x88\x9A-4", CALC_ERR_IMAGINARY},        /* ERROR 03: root with imaginary result */
         {"(-8)^.5", CALC_ERR_IMAGINARY},
         {"0^-1", CALC_ERR_DIV_ZERO},
@@ -1959,6 +1976,7 @@ int main(void)
     RUN_TEST(test_format_result);
     RUN_TEST(test_matrix_ops);
     RUN_TEST(test_matrix_row_ops);
+    RUN_TEST(test_old_lower_case_names);
     RUN_TEST(test_matrix_sub_scale);
     RUN_TEST(test_ans_matrix);
     RUN_TEST(test_matrix_round);

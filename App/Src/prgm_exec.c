@@ -242,6 +242,23 @@ int8_t Prgm_LookupSlot(const char *id)
     return -1;
 }
 
+bool Prgm_IsCall(const char *line)
+{
+    return strncmp(line, "Prgm", 4) == 0 || strncmp(line, "prgm", 4) == 0;
+}
+
+int8_t Prgm_CallTarget(const char *line)
+{
+    if (strncmp(line, "prgm", 4) == 0) return Prgm_LookupSlot(line + 4);   /* old form */
+    if (strncmp(line, "Prgm", 4) != 0) return -1;
+    for (uint8_t i = 0; i < PRGM_MAX_PROGRAMS; i++) {   /* by number only: titles may change */
+        char slot_id[3];
+        Prgm_SlotId(i, slot_id);
+        if (strcmp(slot_id, line + 4) == 0) return (int8_t)i;
+    }
+    return -1;
+}
+
 /*---------------------------------------------------------------------------
  * Command handler type and dispatch table
  *---------------------------------------------------------------------------*/
@@ -413,15 +430,15 @@ static void cmd_stop(const char *line, uint16_t ln)
 }
 
 
-/* CMD: prgm
- * Syntax: prgm<NAME>
+/* CMD: Prgm
+ * Syntax: Prgm<ID> (1-9, 0, A-Z, θ); the old prgm<TITLE|ID> still runs
  * Effect: Pushes current PC/index onto the call stack and begins executing
  *         the named program; returns here at its end (guidebook p. 8-14).
  *         An 11th nested call is ERROR 15. An empty slot is an empty program. */
 static void cmd_prgm_call(const char *line, uint16_t ln)
 {
     (void)ln;
-    int8_t idx = Prgm_LookupSlot(line + 4);
+    int8_t idx = Prgm_CallTarget(line);
     if (idx < 0) {
         prgm_fail(CALC_ERR_SYNTAX);
         return;
@@ -737,7 +754,8 @@ static const CmdEntry_t cmd_table[] = {
     {"DS<(", 4, false, cmd_ds_lt},
     {"Pause", 5, true, cmd_pause},
     {"Stop", 4, true, cmd_stop},
-    {"prgm", 4, false, cmd_prgm_call},
+    {"Prgm", 4, false, cmd_prgm_call},
+    {"prgm", 4, false, cmd_prgm_call},   /* saved before 2026-12-06: prgm<TITLE> */
     {"ClrHome", 7, true, cmd_clrhome},
     {"DispHome", 8, true, cmd_disphome},
     {"DispGraph", 9, true, cmd_dispgraph},

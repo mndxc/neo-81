@@ -98,23 +98,30 @@ supported; `End` is retained for source compatibility only.
 Terminates the program immediately. The executor returns to normal calculator mode
 and displays `Done`. Any remaining lines are not executed.
 
-### `prgm<name>`
+### `Prgm<ID>`
 
-Calls another program as a subroutine. `<name>` is the program's name or slot
-identifier (1–9, 0, A–Z). Execution transfers to the first line of that program;
-when it ends, execution resumes at the line after the `prgm` call.
+Calls another program as a subroutine. `<ID>` is its number, letter or θ
+(1–9, 0, A–Z, θ), never its title, so renaming a program doesn't break its
+callers (p. 8-16). `Prgm` and the ID are one symbol: DEL removes both.
+Execution transfers to the first line of that program; when it ends,
+execution resumes at the line after the call.
 
 Calls nest up to 10 deep; an 11th is ERROR 15 PRGM. An empty slot is an empty
 program: the call returns at once.
 
 ```
-prgmA          ← calls the program named A (or in slot A)
-prgm1          ← calls the program in slot 1
+PrgmA          ← calls program A
+Prgm1          ← calls program 1
 ```
 
-`prgm<name>` tokens are inserted by selecting a program in the **EXEC** tab of the
-PRGM menu. In the main calculator, entering `prgmNAME` and pressing **ENTER**
+`Prgm<ID>` is inserted by selecting a program in the **EXEC** tab of the
+PRGM menu. In the main calculator, entering `Prgm1` and pressing **ENTER**
 runs the program and shows `Done`.
+
+**Removed in 2026-12-06 firmware: `prgm<title>`.** Programs saved before then
+call by title or ID in lower case (`prgmAREA`, `prgm1`); those lines still run,
+the title looked up as before. Likewise the lower-case `rowSwap(`, `row+(`,
+`*row(`, `*row+(` and `round(` still evaluate (now `RowSwap(` … `Round(`).
 
 ---
 

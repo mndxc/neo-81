@@ -57,7 +57,7 @@ static const MenuItem_t math_menu_items[MATH_TAB_COUNT][8] = {
     },
     {
         /* NUM tab */
-        {"Round(", "round("},   /* takes an argument list: Round(x,digits) */
+        {"Round(", "Round("},   /* takes an argument list: Round(x,digits) */
         {"IPart", "iPart "},   /* prefix functions: no '(' (guidebook p. 2-6) */
         {"FPart", "fPart "},
         {"Int", "int "},

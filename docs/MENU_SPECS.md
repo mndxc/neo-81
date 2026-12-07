@@ -153,7 +153,7 @@ Xres=
 Two tabs (MATRIX / EDIT). Navigation differs from other menus — see note below.
 
 **Navigation model — important:** The MATRIX menu does **not** behave like MATH or TEST.
-- Items in the **MATRIX tab** insert a function token (e.g. `det(`, `rowSwap(`) into the calling expression and close the menu.
+- Items in the **MATRIX tab** insert a function token (e.g. `det(`, `RowSwap(`) into the calling expression and close the menu.
 - Items in the **EDIT tab** always open that matrix's cell editor (`MODE_MATRIX_EDIT`) regardless of the calling screen. They never insert `[A]`, `[B]`, or `[C]` into any expression. Matrix names reach the expression only via the dedicated MTRX_A/B/C key tokens (2nd layer on keypad).
 
 **MATRIX tab:**
@@ -411,4 +411,4 @@ CTL I/O EXEC
 …
 ```
 
-Lists all 37 program slots with user-assigned names (same `N:PrgmN  USER_NAME` format as the main PRGM EXEC screen). Selecting a slot inserts a `prgm<name>` subroutine-call token at the cursor. Overflow indicators (↓/↑) overwrite the `:` prefix glyph when the list scrolls.
+Lists all 37 program slots with user-assigned names (same `N:PrgmN  USER_NAME` format as the main PRGM EXEC screen). Selecting a slot inserts its `Prgm<ID>` subroutine call (`Prgm1` … `Prgmθ`, never the title, p. 8-16) at the cursor. Overflow indicators (↓/↑) overwrite the `:` prefix glyph when the list scrolls.

@@ -93,10 +93,21 @@ static void prgm_get_label(int idx, char *buf, size_t bufsz)
         snprintf(buf, bufsz, "%s:Prgm%s", id, id);
 }
 
+/* ERASE adds each program's size, in bytes, after its title (p. 8-8). */
+static void prgm_erase_get_label(int idx, char *buf, size_t bufsz)
+{
+    prgm_get_label(idx, buf, bufsz);
+    size_t size = strlen(Prgm_GetBody((uint8_t)idx));
+    if (size > 0 || Prgm_GetName((uint8_t)idx)[0] != '\0') {
+        size_t n = strlen(buf);
+        snprintf(buf + n, bufsz - n, "  %u", (unsigned)size);
+    }
+}
+
 static const MenuTabDesc_t s_prgm_tabs[PRGM_TAB_COUNT] = {
     {PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_exec_on_select},
     {PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_edit_on_select},
-    {PRGM_MAX_PROGRAMS, NULL, prgm_get_label, prgm_erase_on_select},
+    {PRGM_MAX_PROGRAMS, NULL, prgm_erase_get_label, prgm_erase_on_select},
 };
 
 static const MenuScreenDesc_t s_prgm_desc = {
@@ -330,10 +341,8 @@ static void enter_exec_tab(int abs_pos)
     if (abs_pos >= PRGM_MAX_PROGRAMS) return;
     char slot_id[3];
     Prgm_SlotId((uint8_t)abs_pos, slot_id);
-    const char *uname = Prgm_GetName((uint8_t)abs_pos);
-    char        tmp[MAX_EXPR_LEN];
-    snprintf(tmp, MAX_EXPR_LEN, "prgm%s",
-             uname[0] != '\0' ? uname : slot_id);
+    char tmp[MAX_EXPR_LEN];
+    snprintf(tmp, MAX_EXPR_LEN, "Prgm%s", slot_id);   /* by number: p. 8-7 */
     ExprEditor_LoadStr(tmp);
     CalcMode_t exec_ret       = s_prgm_ms.nav.return_mode;
     s_prgm_ms.nav.return_mode = MODE_NORMAL;

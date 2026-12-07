@@ -66,9 +66,9 @@ static lv_obj_t *matrix_edit_cursor_inner = NULL;
 
 /* Strings / Constants */
 static const char *const matrix_matrx_labels[6] = {
-    "1:rowSwap(", "2:row+(", "3:*row(", "4:*row+(", "5:det", "6:T"};
+    "1:RowSwap(", "2:Row+(", "3:*Row(", "4:*Row+(", "5:det", "6:T"};
 static const char *const matrix_op_insert[6] = {
-    "rowSwap(", "row+(", "*row(", "*row+(", "det ", "T"   /* T: postfix transpose, [A]T */
+    "RowSwap(", "Row+(", "*Row(", "*Row+(", "det ", "T"   /* T: postfix transpose, [A]T */
 };
 static const char *const matrix_edit_item_names[3] = {"[A]", "[B]", "[C]"};
 

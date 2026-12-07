@@ -244,6 +244,17 @@ void Prgm_ResetExecutionState(void);
 int8_t Prgm_LookupSlot(const char *id);
 
 /**
+ * @brief  The program a call line names: "Prgm" + its number, letter or θ
+ *         (guidebook p. 8-16), or the old form "prgm" + title or ID that
+ *         programs saved before 2026-12-06 hold.
+ * @return 0-based slot index, or -1 if @p line is not a call to a program.
+ */
+int8_t Prgm_CallTarget(const char *line);
+
+/** @brief True if @p line starts with a program call ("Prgm" or the old "prgm"). */
+bool Prgm_IsCall(const char *line);
+
+/**
  * @brief  The ON key was pressed. A running program breaks before its next
  *         line with ERROR 13 (guidebook p. 8-7). Safe from an interrupt or
  *         another task while Prgm_RunLoop() runs on CalcCoreTask.

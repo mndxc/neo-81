@@ -163,7 +163,7 @@ With [A] = `1 2 / 3 4`, type `[A]` then open MATRIX → MATH → select `T`. Ver
 RESULT:
 
 ### MX06 — Row operations
-With [A] = 3×3, open MATRIX → MATH → select `rowSwap(`. Complete as `rowSwap([A],1,2)`. Verify rows 1 and 2 are swapped in the result. Then the guidebook's example (p. 6-12): [A] = 2×4 `1 2 3 3 / 2 3 4 3`, then `*row+(-2,[A],1,2)`, `*row(-1,Ans,2)`, `*row+(-2,Ans,2,1)`. Verify `1 0 -1 -3 / 0 1 2 3`.
+With [A] = 3×3, open MATRIX → MATH → select `RowSwap(`. Complete as `RowSwap([A],1,2)`. Verify rows 1 and 2 are swapped in the result. Then the guidebook's example (p. 6-12): [A] = 2×4 `1 2 3 3 / 2 3 4 3`, then `*Row+(-2,[A],1,2)`, `*Row(-1,Ans,2)`, `*Row+(-2,Ans,2,1)`. Verify `1 0 -1 -3 / 0 1 2 3`.
 RESULT:
 _Host test: test_matrix_screens runs the example key by key._
 
@@ -433,7 +433,7 @@ Also verify: pressing a digit shortcut on the ERASE tab acts identically to navi
 RESULT:
 
 ### T16b — ERASE shows all 37 slots
-Open PRGM → ERASE tab. Verify all 37 slots visible (named and unnamed). Named show `N:PrgmN  NAME`; unnamed show `N:PrgmN`. Slot count matches EXEC and EDIT tabs.
+Open PRGM → ERASE tab. Verify all 37 slots visible (named and unnamed). Named show `N:PrgmN  NAME  SIZE` (the size in bytes, p. 8-8); unnamed empty ones show `N:PrgmN`. Slot count matches EXEC and EDIT tabs.
 RESULT:
 
 ---
@@ -446,11 +446,11 @@ RESULT:
 ---
 
 ### T18 — Run a program via EXEC
-Create slot 1 named `HELLO` with body `Disp "HELLO"`. PRGM → EXEC → slot 1 → ENTER. Verify home shows `prgmHELLO` in the expression buffer (grey, left-aligned). Press ENTER. Verify `HELLO` appears in history output and `Done` appears as a right-aligned white result row.
+Create slot 1 named `HELLO` with body `Disp "HELLO"`. PRGM → EXEC → slot 1 → ENTER. Verify home shows `Prgm1` (not the title) in the expression buffer (grey, left-aligned). Press ENTER. Verify `HELLO` appears in history output and `Done` appears as a right-aligned white result row.
 RESULT:
 
 ### T19 — Run empty slot
-On EXEC tab, select a slot with no body → ENTER. Verify `prgmN` inserted in expression buffer. Press ENTER. Verify `Done` appears, no error, no crash.
+On EXEC tab, select a slot with no body → ENTER. Verify `PrgmN` inserted in expression buffer. Press ENTER. Verify `Done` appears, no error, no crash.
 RESULT:
 _Host test: test_prgm_exec empty-body group — skip if host suite passes and prgm_exec.c is unchanged._
 
@@ -470,7 +470,7 @@ RESULT:
 _Host test: test_prgm_exec If group; TEST menu access from editor requires hardware._
 
 ### T23 — EXEC number-key shortcut
-Open PRGM EXEC tab. Press `1` without UP/DOWN. Verify menu closes and `prgm1` (or `prgmNAME` if named) appears in expression buffer — same as navigating to slot 1 and pressing ENTER.
+Open PRGM EXEC tab. Press `1` without UP/DOWN. Verify menu closes and `Prgm1` (named or not) appears in expression buffer — same as navigating to slot 1 and pressing ENTER.
 RESULT: PASS
 
 ### T24 — ON breaks execution (guidebook p. 8-7)
@@ -515,28 +515,28 @@ RESULT:
 _Host test: test_prgm_exec IS>/DS< group._
 
 ### T32 — Subroutine auto-return
-Create slot 2: `Disp "SUB"`. Create slot 1: `Disp "MAIN"` / `prgm2` / `Disp "BACK"`. To insert `prgm2` in the editor: press PRGM → switch to EXEC tab → select slot 2 → ENTER. Run slot 1. Verify history shows `MAIN`, `SUB`, `BACK` in order.
+Create slot 2: `Disp "SUB"`. Create slot 1: `Disp "MAIN"` / `Prgm2` / `Disp "BACK"`. To insert `Prgm2` in the editor: press PRGM → switch to EXEC tab → select slot 2 → ENTER. Run slot 1. Verify history shows `MAIN`, `SUB`, `BACK` in order.
 RESULT:
 _Host test: test_prgm_exec subroutine group covers call and auto-return; EXEC tab insertion requires hardware._
 
 ### T33b — EXEC sub-menu tab navigation and insertion
-In editor, press PRGM (CTL tab). Press RIGHT → I/O tab. Press RIGHT again → EXEC tab. Verify all 37 slots listed. Navigate to slot 2 → ENTER. Verify `:prgm2` inserted on the current line. Also verify LEFT from CTL wraps to EXEC.
+In editor, press PRGM (CTL tab). Press RIGHT → I/O tab. Press RIGHT again → EXEC tab. Verify all 37 slots listed. Navigate to slot 2 → ENTER. Verify `:Prgm2` inserted on the current line. Also verify LEFT from CTL wraps to EXEC.
 RESULT:
 
 ### T34 — Nested subroutine (2 levels deep)
-Create slot 3: `Disp "DEEP"`. Create slot 2: `prgm3` / `Disp "MID"`. Create slot 1: `prgm2` / `Disp "TOP"`. Run slot 1. Verify history shows `DEEP`, `MID`, `TOP` in order.
+Create slot 3: `Disp "DEEP"`. Create slot 2: `Prgm3` / `Disp "MID"`. Create slot 1: `Prgm2` / `Disp "TOP"`. Run slot 1. Verify history shows `DEEP`, `MID`, `TOP` in order.
 RESULT:
 _Host test: test_prgm_exec nested subroutine group; EXEC tab insertion requires hardware._
 
 ---
 
 ### T35 — Named program execution model
-EXEC → named slot (e.g. `1:Prgm1  TEST`) → ENTER. Verify `prgmTEST` appears in expression buffer (grey, left-aligned). Press ENTER. Verify program runs, `Done` appears as right-aligned white result row.
+EXEC → named slot (e.g. `1:Prgm1  TEST`) → ENTER. Verify `Prgm1` (not `TEST`) appears in expression buffer (grey, left-aligned). Press ENTER. Verify program runs, `Done` appears as right-aligned white result row.
 RESULT:
 _Host test: test_prgm_exec name lookup group; expression buffer insertion and Done display require hardware._
 
 ### T35b — Unnamed slot execution model
-EXEC → unnamed slot (e.g. `3:Prgm3`) → ENTER. Verify `prgm3` (canonical slot ID) appears in expression buffer. Press ENTER. Verify `Done` appears.
+EXEC → unnamed slot (e.g. `3:Prgm3`) → ENTER. Verify `Prgm3` appears in expression buffer. Press ENTER. Verify `Done` appears.
 RESULT:
 _Host test: test_prgm_exec name lookup group._
 
@@ -582,5 +582,5 @@ In editor, press PRGM (CTL tab). Press LEFT — wraps to EXEC. LEFT again → I/
 RESULT: PASS
 
 ### T46b — EXEC sub-menu digit and ALPHA shortcuts
-On EXEC sub-menu, press `2`. Verify `:prgm2` inserted immediately. Open EXEC tab again. Press ALPHA+A. Verify `:prgmA` inserted (or `:prgmNAME` if slot A is named).
+On EXEC sub-menu, press `2`. Verify `:Prgm2` inserted immediately. Open EXEC tab again. Press ALPHA+A. Verify `:PrgmA` inserted, named or not.
 RESULT:

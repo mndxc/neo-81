@@ -122,7 +122,7 @@ static const char *const k_tokens[] = {
     CALC_SYM_P_TO_R "(",
     CALC_SYM_CBRT "(",
     "nDeriv(",
-    "round(",
+    "Round(",
     "iPart ",
     "fPart ",
     "int ",
@@ -136,10 +136,10 @@ static const char *const k_tokens[] = {
     " nPr ",
     " nCr ",
     /* MATRX */
-    "rowSwap(",
-    "row+(",
-    "*row(",
-    "*row+(",
+    "RowSwap(",
+    "Row+(",
+    "*Row(",
+    "*Row+(",
     "det ",
     /* DRAW */
     "ClrDraw",
@@ -203,7 +203,8 @@ static const char *const k_tokens[] = {
     "DispHome",
     "DispGraph",
     "ClrHome",
-    "prgm",
+    "Prgm",   /* a call: Prgm and its ID are one symbol (call_len) */
+    "prgm",   /* the old call form, prgm<TITLE>, in programs saved before 2026-12-06 */
     "Norm",
     "Sci",
     "Eng",
@@ -221,6 +222,12 @@ static const char *const k_tokens[] = {
     "Grid On",
     "Rect",
     "Polar",
+    /* the lower-case names saved before 2026-12-06 (calc_parse.c still reads them) */
+    "round(",
+    "rowSwap(",
+    "row+(",
+    "*row(",
+    "*row+(",
 };
 
 /* The i-th symbol: k_tokens, then the VARS variables (calc_engine.h). */
@@ -234,9 +241,20 @@ static const char *token(size_t i)
     return Calc_SysVarName((CalcSysVar_t)(i - CALC_STAT_VAR_COUNT));
 }
 
+/* A program call, Prgm1 ... Prgmθ, is one symbol (guidebook p. 8-16): its
+ * length if s starts with one, else 0. */
+static size_t call_len(const char *s)
+{
+    if (strncmp(s, "Prgm", 4) != 0) return 0;
+    char c = s[4];
+    if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z')) return 5;
+    if ((unsigned char)c == 0xCE && (unsigned char)s[5] == 0xB8) return 6;   /* θ */
+    return 0;
+}
+
 uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
 {
-    size_t best = 0;
+    size_t best = call_len(buf + pos);
     for (size_t i = 0; i < K_SYMBOL_COUNT; i++) {
         size_t n = strlen(token(i));
         if (n > best && strncmp(buf + pos, token(i), n) == 0) best = n;
@@ -247,6 +265,8 @@ uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
 uint8_t KeyText_TokenBefore(const char *buf, uint8_t pos)
 {
     size_t best = 0;
+    for (size_t n = 5; n <= 6; n++)
+        if (n <= pos && call_len(buf + pos - n) == n) best = n;
     for (size_t i = 0; i < K_SYMBOL_COUNT; i++) {
         size_t n = strlen(token(i));
         if (n > best && n <= pos && strncmp(buf + pos - n, token(i), n) == 0) best = n;

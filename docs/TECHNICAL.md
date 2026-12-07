@@ -570,7 +570,7 @@ then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
 A prefix function is pushed like negation, so `sin 3^2` is `sin(9)`: `^` binds
 tighter. Parentheses after a prefix function only group (`sin (3)^2` is also
 `sin 9`). Functions whose `(` is part of their name and take an argument list
-(`round(`, `R▶P(`, `nDeriv(`, `rowSwap(`…) are popped when their `)` closes.
+(`Round(`, `R▶P(`, `nDeriv(`, `RowSwap(`…) are popped when their `)` closes.
 Unclosed parentheses close at the end (guidebook p. 1-9).
 
 | Input | Operator stack | Output |
@@ -598,7 +598,7 @@ ERROR 04), and a root of a negative number is ERROR 03.
 | Trig          | `sin` `cos` `tan` `sin⁻¹` `cos⁻¹` `tan⁻¹`                            |
 | Hyperbolic    | `sinh` `cosh` `tanh` `asinh` `acosh` `atanh`                          |
 | Logarithmic   | `ln` `log`                                                             |
-| NUM tab       | `round(` `iPart` `fPart` `int(`                                        |
+| NUM tab       | `Round(` `iPart` `fPart` `int(`                                        |
 | Other         | `√(` `abs(`                                                            |
 | Constants     | `ANS`, `π`, `e`                                                        |
 | Variables     | `A`–`Z` (stored via STO→), `X` (graph variable)                       |

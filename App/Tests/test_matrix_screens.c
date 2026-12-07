@@ -17,6 +17,7 @@
 #include "calc_state.h"
 #include "calc_history.h"
 #include "ui_error.h"
+#include "expr_editor.h"
 
 static CalcMatrix_t *mat(int i) { return &CalcState_Get()->matrices[i]; }
 
@@ -309,6 +310,31 @@ static void test_temporary_used_again(void)
 
 static const double k_swap_a[9] = {5, 3, 1, 2, 0, 4, 3, 1, 2};
 
+/* The MATRX menu and the Home line spell the row operations RowSwap(,
+ * Row+(, *Row(, *Row+( (p. 6-2, 6-8), and MATH NUM 1 is Round( (p. 6-6). */
+static void test_operation_names(void)
+{
+    static const char *const names[] = {"RowSwap(", "Row+(", "*Row(", "*Row+("};
+    start();
+    UiTest_Press("MATRX");
+    const char *screen = UiTest_ScreenText();
+    for (int i = 0; i < 4; i++) {
+        char item[16];
+        snprintf(item, sizeof item, "%d:%s", i + 1, names[i]);
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(screen, item), item);
+    }
+    UiTest_Press("CLEAR");
+    for (int i = 0; i < 4; i++) {
+        char keys[16];
+        snprintf(keys, sizeof keys, "CLEAR MATRX %d", i + 1);
+        UiTest_Press(keys);
+        TEST_ASSERT_EQUAL_STRING(names[i], ExprEditor_GetBuf());
+    }
+    UiTest_Press("CLEAR MATH RIGHT 1");
+    TEST_ASSERT_EQUAL_STRING("Round(", ExprEditor_GetBuf());
+    UiTest_Press("CLEAR");
+}
+
 /* RowSwap([A],2,3) (p. 6-8); [A] itself doesn't change. */
 static void test_rowswap(void)
 {
@@ -414,6 +440,7 @@ int main(void)
     RUN_TEST(test_math_errors);
     RUN_TEST(test_one_temporary_matrix);
     RUN_TEST(test_temporary_used_again);
+    RUN_TEST(test_operation_names);
     RUN_TEST(test_rowswap);
     RUN_TEST(test_row_add_and_multiply);
     RUN_TEST(test_row_arguments_are_expressions);

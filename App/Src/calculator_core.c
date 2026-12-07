@@ -163,8 +163,8 @@ bool Calc_TryInstruction(const char *line, CalcError_t *err)
 static void history_enter_evaluate(void)
 {
     const char *ebuf = ExprEditor_GetBuf();
-    if (strncmp(ebuf, "prgm", 4) == 0) {
-        int8_t slot = Prgm_LookupSlot(ebuf + 4);
+    if (Prgm_IsCall(ebuf)) {
+        int8_t slot = Prgm_CallTarget(ebuf);
         CalcHistory_Commit(ebuf, "", false, 0, 0, 0);
         ExprEditor_Clear();
         CalcHistory_ResetRecallOffset();

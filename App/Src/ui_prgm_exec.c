@@ -38,10 +38,8 @@ static void exec_on_select(int slot, lv_obj_t *screen)
     if (slot < PRGM_MAX_PROGRAMS) {
         char slot_id[3];
         Prgm_SlotId((uint8_t)slot, slot_id);
-        const char *uname = Prgm_GetName((uint8_t)slot);
-        char        ins[PRGM_NAME_LEN + 6];  /* "prgm" + name/id + NUL */
-        snprintf(ins, sizeof(ins), "prgm%s",
-                 uname[0] != '\0' ? uname : slot_id);
+        char ins[8];   /* "Prgm" + ID (θ is 2 bytes) + NUL; by number: p. 8-16 */
+        snprintf(ins, sizeof(ins), "Prgm%s", slot_id);
         PrgmEditor_InsertStr(ins);
         PrgmEditor_FlattenToStore();
     }

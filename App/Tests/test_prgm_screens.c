@@ -74,17 +74,17 @@ static void test_menus(void)
 
 /* ---- Running a program (p. 8-7) ---------------------------------------------- */
 
-/* EXEC copies the program's name to the Home screen; ENTER runs it, and
- * Done shows when it has no output of its own. A letter key selects
- * programs A to Z. */
+/* EXEC copies the program's name, Prgm1, to the Home screen, not its title
+ * (p. 8-7); ENTER runs it, and Done shows when it has no output of its own.
+ * A letter key selects programs A to Z. */
 static void test_exec(void)
 {
     start();
-    program(0, NULL, "5" STO "A");
+    program(0, "AREA", "5" STO "A");
     *var('A') = 0;
     UiTest_Press("PRGM 1");
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] != '\0', "the name is copied");
+    TEST_ASSERT_EQUAL_STRING("Prgm1", ExprEditor_GetBuf());
     UiTest_Press("ENTER");
     TEST_ASSERT_EQUAL_DOUBLE(5.0, *var('A'));
     TEST_ASSERT_EQUAL_STRING("Done", UiTest_LastResult());
@@ -205,7 +205,12 @@ static void test_erase(void)
 {
     start();
     program(0, "GONE", "1");
-    UiTest_Press("PRGM LEFT 1");
+    program(1, "TWO", "12" STO "A");
+    UiTest_Press("PRGM LEFT");
+    assert_screen_has("1:Prgm1  GONE  1", "ERASE, each program's size");
+    assert_screen_has("2:Prgm2  TWO  ", "ERASE, each program's size");
+    assert_screen_has("3:Prgm3\n", "ERASE, an empty program has no size");
+    UiTest_Press("1");
     assert_screen_has("Prgm1", "the ERASE screen");
     assert_screen_has("GONE", "the ERASE screen's title");
     assert_screen_has("1:Do not erase", "the ERASE screen");
@@ -246,10 +251,35 @@ static void test_instruction_menus(void)
     TEST_ASSERT_EQUAL_INT(MODE_PRGM_EXEC_MENU, UiTest_Mode());
     assert_screen_has("2:Prgm2  SUB", "EXEC");
     UiTest_Press("2");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("DispGraph\nPrgm2", Prgm_GetBody(0), "the call is by number (p. 8-16)");
     UiTest_Press("2nd CLEAR");
     *var('B') = 0;
     UiTest_Press("PRGM 1 ENTER");
     TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(2.0, *var('B'), "the subroutine ran");
+}
+
+/* A call names the program by number, so a new title doesn't break it; the
+ * call is one symbol to DEL. The old call by title, in programs saved before
+ * 2026-12-06, still runs. */
+static void test_call_by_number(void)
+{
+    start();
+    program(0, NULL, "Prgm2");
+    program(1, "SUB", "2" STO "B");
+    Prgm_SetName(1, "RENAMED");
+    *var('B') = 0;
+    UiTest_Press("PRGM 1 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(2.0, *var('B'), "Prgm2 runs, whatever its title");
+
+    program(0, NULL, "prgmRENAMED");
+    *var('B') = 0;
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(2.0, *var('B'), "the old prgmTITLE runs");
+
+    program(0, NULL, "1+Prgm2");
+    UiTest_Press("CLEAR PRGM RIGHT 1 RIGHT RIGHT DEL");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("1+", Prgm_GetBody(0), "Prgm2 is one symbol");
+    UiTest_Press("2nd CLEAR");
 }
 
 /* MODE in the editor: NUMBER and GRAPH; a mode's name is copied, and runs. */
@@ -351,6 +381,7 @@ int main(void)
     RUN_TEST(test_deleting_a_command);
     RUN_TEST(test_erase);
     RUN_TEST(test_instruction_menus);
+    RUN_TEST(test_call_by_number);
     RUN_TEST(test_mode_menus);
     RUN_TEST(test_rangesav);
     return UNITY_END();
