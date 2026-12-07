@@ -22,7 +22,7 @@ jobs:
           - { cc: clang, sanitize: OFF }
           - { cc: clang, sanitize: ON }
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
       - name: Firmware tests
         env: { CC: "${{ matrix.cc }}" }
@@ -36,7 +36,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build libsdl2-dev
       - run: |
           cmake -G Ninja -S sim -B build/sim
@@ -48,7 +48,7 @@ jobs:
           ./build/sim/neo81-sim --headless --keys "Y= X|T x^2 GRAPH" --shot graph.bmp
       - name: Screenshot tests (sim/golden, pixel for pixel)
         run: python3 sim/check_shots.py build/sim/neo81-sim
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with: { name: simulator-screens, path: "*.bmp\nsim/shots-out/", if-no-files-found: ignore }
 
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build gcovr
       - run: |
           cmake -G Ninja -S App/Tests -B build/tests -DCOVERAGE=ON
@@ -72,7 +72,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build clang
       - env: { CC: clang }
         run: |
@@ -90,7 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: pip install clang-format==23.1.5
       - run: scripts/check_format.sh
 
@@ -99,7 +99,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15   # a stalled step fails instead of hanging
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y cppcheck
       - run: scripts/static_analysis.sh
 
@@ -121,7 +121,7 @@ jobs:
             configure: cmake -G Ninja -S bringup -B build/bringup -DCMAKE_TOOLCHAIN_FILE=$PWD/bringup/cmake/arm-gcc.cmake
             build: cmake --build build/bringup
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       # ARM's own toolchain, the version used locally, downloaded once and
       # cached: Ubuntu's gcc-arm-none-eabi package sometimes took 20+ minutes
       # to install from the mirror.
