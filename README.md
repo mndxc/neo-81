@@ -100,6 +100,12 @@ Each page starts simple and links down to the detail.
 
 ## FAQ
 
+**Why not just buy a newer TI?** A newer calculator does more for less effort, and that isn't the point. Neo-81 keeps a well-made machine in use instead of in a drawer or a landfill: the same case and keys, with working insides. It's a restoration, not a replacement.
+
+**Can I build one?** Yes. Everything is open source under the MIT license: the firmware, the board designs, and the fabrication files attached to each board's [release](https://github.com/mndxc/neo-81/releases). One caution for now: rev 1 of the boards is still being made and hasn't been tested, so waiting for bring-up ([ROADMAP.md](ROADMAP.md)) is the safer choice.
+
+**Will there be kits?** There are no plans for kits. If you'd be interested in one, [open an issue](https://github.com/mndxc/neo-81/issues/new/choose) and say so: enough interest could change that.
+
 **Is this an emulator?** No. Nothing from TI's calculator runs on it: the calculator is new code that does what the TI-81 Guidebook says the TI-81 does, checked against the guidebook's own examples. Where it differs on purpose is listed in [DEVIATIONS.md](docs/DEVIATIONS.md).
 
 **What do I need from an original TI-81?** The case and the rubber keypad. The two boards replace everything inside, including the display.

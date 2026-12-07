@@ -13,7 +13,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 | **After the port** | [Validate features on the rev 1 board](#3-feature-validation-on-the-rev-1-board) | A dozen features are written and tested on the host and in the simulator, but not yet tried on real hardware |
 | **Ongoing** | [Code health](#4-code-health) | Fold or retire the bring-up firmware at the port; test the screens and menus |
 | **Later** | [Rev 2](#5-rev-2) | Whatever rev 1 teaches us; ideas are parked, not designed |
-| **Ongoing** | [Presentation and releases](#6-presentation-and-releases) | Browser simulator, docs site, screenshot tests and releases done 2026-12-07; hardware CI waits for rev 2, the FAQ for the owner |
+| **Ongoing** | [Presentation and releases](#6-presentation-and-releases) | Browser simulator, docs site, screenshot tests, releases and FAQ done 2026-12-07; hardware CI waits for rev 2 |
 
 The calculator itself covers about 95% of the TI-81 Guidebook. What it does differently on purpose is listed in [docs/DEVIATIONS.md](docs/DEVIATIONS.md).
 
@@ -201,4 +201,4 @@ From a 2026-12-07 comparison with well-run GitHub projects (ripgrep, curl, NumWo
 3. [x] **Screenshot comparison tests** (2026-12-07): `sim/check_shots.py` against `sim/golden/`, in CI (TESTING.md).
 4. [x] **Docs site** (2026-12-07): MkDocs Material from `docs/`, strict build, links outside `docs/` rewritten to GitHub (`scripts/mkdocs_hooks.py`).
 5. [ ] **Hardware CI** (KiBot): ERC, DRC, gerbers, BOM and renders on every push to `hardware/`. Rev 1 is frozen, so this starts with rev 2 (run it on rev 1 once, read-only, to get a baseline).
-6. [x] **Dependabot** for the GitHub Actions (2026-12-07). [ ] **README FAQ:** the factual answers are in; "Why not just buy a newer TI?", "Can I build one?" and "Will there be kits?" wait for the owner's answers.
+6. [x] **Dependabot** for the GitHub Actions and a **README FAQ** (2026-12-07).
