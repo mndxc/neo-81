@@ -78,6 +78,26 @@ static void test_error_offset(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error != CALC_OK, "empty expression fails");
     TEST_ASSERT_TRUE_MESSAGE(r.error_offset == 0, "empty expression offset 0");
 
+    /* A missing operand: at the token that needed it, or at the end */
+    static const struct {
+        const char *expr;
+        uint16_t    at;
+    } k_missing[] = {
+        {"2+*X", 2},     /* * has no left operand */
+        {"2+", 2},       /* + has no right one: the end */
+        {"sin ", 4},     /* sin without its argument */
+        {"(2+3))", 5},   /* ) without ( */
+        {"3*()", 3},     /* nothing in the parentheses: at ) */
+        {"1,2", 1},      /* a comma outside a call */
+        {"Round(2,)", 8},
+        {"*3", 0},
+    };
+    for (size_t i = 0; i < sizeof k_missing / sizeof k_missing[0]; i++) {
+        r = eval_expr(k_missing[i].expr, 0.0, false, true);
+        TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, r.error, k_missing[i].expr);
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(k_missing[i].at, r.error_offset, k_missing[i].expr);
+    }
+
     /* Division by zero: eval-time error, offset stays 0 */
     r = eval_expr("1/0", 0.0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DIV_ZERO, "1/0 => CALC_ERR_DIV_ZERO");

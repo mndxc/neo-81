@@ -80,10 +80,10 @@ void Error_Init(void)
  * Open helper
  *---------------------------------------------------------------------------*/
 
-void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line)
+void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line, uint16_t offset)
 {
     /* RANGE and ZOOM errors have no Goto (guidebook p. B-5) */
-    Error_Open(err, "", 0, err != CALC_ERR_RANGE && err != CALC_ERR_ZOOM);
+    Error_Open(err, "", offset, err != CALC_ERR_RANGE && err != CALC_ERR_ZOOM);
     s_in_program = true;
     s_prgm_slot  = slot;
     s_prgm_line  = line;
@@ -136,7 +136,7 @@ static void error_goto(void)
         Platform_LvglLock();
         Error_HideScreen();
         Platform_LvglUnlock();
-        PrgmEditor_OpenAt(s_prgm_slot, s_prgm_line);
+        PrgmEditor_OpenAt(s_prgm_slot, s_prgm_line, s_saved_offset);
         return;
     }
     ExprEditor_LoadStr(s_saved_expr);

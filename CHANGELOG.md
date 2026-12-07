@@ -15,7 +15,8 @@ Found by typing the guidebook's chapter 4 and chapter 9 examples in key by key:
 - MATRX pressed in the matrix edit screen shows the MATRX menu first, as the key always does, so MATRX, RIGHT and a number edit another matrix (p. 6-4, 9-2).
 - `Input` stores to any variable, such as `Input Xmin`; it used to store to X (p. 8-13, 9-16).
 - ENTER on a blank Home line runs a program again after it has shown messages (p. 9-13); after RESET there is no last entry to run.
-- A key pressed while a graph drawn from the Home screen or a program is shown no longer types on a hidden Home line; see [DEVIATIONS.md](docs/DEVIATIONS.md) for what each key does.
+- Goto Error puts the cursor on the operator that is missing an operand (`2+*X`), or at the end of a line that stops short, on the Home screen, in Y= and in programs; it used to go to the start of the line (p. 1-26).
+- A key pressed while a graph drawn from the Home screen or a program is shown no longer types on a hidden Home line; see [DEVIATIONS.md](https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md) for what each key does.
 
 ## [0.2.0] - 2026-12-07
 

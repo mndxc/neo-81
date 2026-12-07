@@ -118,9 +118,10 @@ typedef struct {
      *  stopped graphing (stopping the program), or CALC_OK. May be NULL. */
     CalcError_t (*input_graph)(void);
     /** The program stopped with an error (or ON: ERROR 13) at @p line of
-     *  program @p slot: the error screen, whose Goto opens the editor
-     *  there (guidebook p. 8-7). May be NULL. */
-    void (*error)(CalcError_t err, uint8_t slot, uint16_t line);
+     *  program @p slot, byte @p offset of it when known (else 0): the error
+     *  screen, whose Goto opens the editor there (guidebook p. 8-7). May be
+     *  NULL. */
+    void (*error)(CalcError_t err, uint8_t slot, uint16_t line, uint16_t offset);
     /** on: a program starts (clear the entry line, keys go to the program).
      *  off: it has ended, called before prog_done or error. May be NULL. */
     void (*running)(bool on);

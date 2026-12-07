@@ -66,8 +66,9 @@ static struct {
     int         count;
 } s_error;
 
-static void test_error(CalcError_t err, uint8_t slot, uint16_t line)
+static void test_error(CalcError_t err, uint8_t slot, uint16_t line, uint16_t offset)
 {
+    (void)offset;
     s_error.err  = err;
     s_error.slot = slot;
     s_error.line = line;

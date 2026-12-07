@@ -358,11 +358,13 @@ void PrgmEditor_InitScreen(lv_obj_t *parent_scr)
     Ui_CreateCursorBox(s_editor_screen, true, &s_cursor_box, &s_cursor_inner);
 }
 
-void PrgmEditor_OpenAt(uint8_t slot, uint16_t line)
+void PrgmEditor_OpenAt(uint8_t slot, uint16_t line, uint16_t col)
 {
     PrgmEditor_Open(slot, false);
     if (s_edit_num_lines == 0) return;
     s_edit_line = (uint8_t)(line < s_edit_num_lines ? line : s_edit_num_lines - 1u);
+    size_t len  = strlen(s_edit_lines[s_edit_line]);
+    s_edit_col  = (uint8_t)(col < len ? col : len);
     scroll_to_line();
     Platform_LvglLock();
     update_display_locked();

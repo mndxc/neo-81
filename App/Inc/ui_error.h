@@ -45,9 +45,9 @@ void Error_Open(CalcError_t err, const char *expr, uint16_t offset, bool can_got
 /**
  * @brief Opens the error overlay for a program stopped by an error, or by ON
  *        (ERROR 13). "1:Goto Error" opens the program editor at @p line of
- *        program @p slot (guidebook p. 8-7).
+ *        program @p slot, the cursor at byte @p offset (guidebook p. 8-7).
  */
-void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line);
+void Error_OpenProgram(CalcError_t err, uint8_t slot, uint16_t line, uint16_t offset);
 
 /**
  * @brief Opens the error overlay for an error found outside the Home screen's

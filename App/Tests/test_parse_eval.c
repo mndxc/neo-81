@@ -174,11 +174,10 @@ static void test_parse_error(void)
     CalcError_t err = parse_expr("1@2", 0.0, false, false, &parsed);
     TEST_ASSERT_TRUE_MESSAGE(err != CALC_OK, "unknown char '@ returns error from Calc_Parse");
 
-    /* "2++3" passes parse (shunting-yard is tolerant) but Calc_Eval should fail */
+    /* "2++3": the second + has no left operand, found when parsing, at its byte */
     err = parse_expr("2++3", 0.0, false, false, &parsed);
-    TEST_ASSERT_TRUE_MESSAGE(err == CALC_OK, "2++3 parses OK");
-    CalcResult_t r = eval_parsed(&parsed, 0.0, 0.0, false);
-    TEST_ASSERT_TRUE_MESSAGE(r.error != CALC_OK, "2++3 Calc_Eval returns error (stack underflow)");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, err, "2++3 fails to parse");
+    TEST_ASSERT_EQUAL_UINT16_MESSAGE(2, parsed.error_offset, "at the second +");
 
     /* NULL pointer guard */
     err = parse_expr(NULL, 0.0, false, false, &parsed);
@@ -186,6 +185,12 @@ static void test_parse_error(void)
 
     err = parse_expr("1+1", 0.0, false, false, NULL);
     TEST_ASSERT_TRUE_MESSAGE(err != CALC_OK, "NULL out returns error");
+
+    /* A postfix the parser no longer makes (an operator short of its
+     * operands) still fails gracefully when evaluated */
+    ParsedExpr_t bad = {.postfix = {.tokens = {{MATH_NUMBER, 2.0}, {MATH_OP_ADD, 0.0}}, .count = 2}};
+    CalcResult_t r   = eval_parsed(&bad, 0.0, 0.0, false);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, r.error, "2 + evaluated: syntax error");
 
     /* Eval with NULL parsed returns error gracefully */
     r = eval_parsed(NULL, 0.0, 0.0, false);

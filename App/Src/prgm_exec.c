@@ -185,13 +185,26 @@ static volatile bool prgm_break         = false; /* ON pressed: set by the keypa
 
 /* Errors stop the program and show the error screen (guidebook p. 1-26):
  * "Calculations stop and an error message with a menu displays immediately." */
-static CalcError_t prgm_error = CALC_OK;
+static CalcError_t prgm_error        = CALC_OK;
+static uint16_t    prgm_error_offset = 0;   /* the byte of the line, for Goto */
 
-static void prgm_fail(CalcError_t err)
+static void prgm_fail_at(CalcError_t err, uint16_t offset)
 {
-    if (prgm_error == CALC_OK) prgm_error = err;
+    if (prgm_error == CALC_OK) {
+        prgm_error        = err;
+        prgm_error_offset = offset;
+    }
     prgm_run_active    = false;
     prgm_waiting_input = false;
+}
+
+static void prgm_fail(CalcError_t err) { prgm_fail_at(err, 0); }
+
+/* An expression's error, at its byte in a line where the expression starts
+ * @p skip bytes in ("If " is 3): only a syntax error has a position. */
+static void prgm_fail_expr(const CalcResult_t *r, uint16_t skip)
+{
+    prgm_fail_at(r->error, r->error == CALC_ERR_SYNTAX ? (uint16_t)(r->error_offset + skip) : 0);
 }
 
 uint8_t Prgm_SplitLines(const char *body, char lines[PRGM_MAX_LINES][PRGM_MAX_LINE_LEN])
@@ -323,7 +336,7 @@ static void cmd_if(const char *line, uint16_t ln)
     (void)ln;
     CalcResult_t r = Calc_Evaluate(CalcState_Get(), line + 3);
     if (r.error != CALC_OK) {
-        prgm_fail(r.error);
+        prgm_fail_expr(&r, 3);
         return;
     }
     if (r.has_matrix) {
@@ -811,7 +824,7 @@ static void prgm_execute_line(uint16_t ln)
     /* An expression or a store ("expr->dest", calc_store.c): evaluate, update ANS. */
     {
         CalcResult_t r = CalcStore_Execute(CalcState_Get(), line);
-        if (r.error != CALC_OK) prgm_fail(r.error);
+        if (r.error != CALC_OK) prgm_fail_expr(&r, 0);
         else if (!r.has_matrix) CalcState_SetAnsValue(r.value);
         else CalcState_SetAnsMatrix((uint8_t)r.matrix_idx);
     }
@@ -849,7 +862,7 @@ static void report_error(void)
     prgm_break      = false;
     prgm_call_top   = 0;
     set_running(false);
-    if (s_out && s_out->error) s_out->error(err, prgm_run_idx, prgm_run_line);
+    if (s_out && s_out->error) s_out->error(err, prgm_run_idx, prgm_run_line, prgm_error_offset);
 }
 
 void Prgm_RunLoop(void)

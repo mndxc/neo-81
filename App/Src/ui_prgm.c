@@ -689,13 +689,13 @@ static CalcError_t hw_input_graph(void)
     Graph_StartPrgmInput(prgm_graph_resume, prgm_graph_abort);
     return take_plot_error();
 }
-static void hw_error(CalcError_t err, uint8_t slot, uint16_t line)
+static void hw_error(CalcError_t err, uint8_t slot, uint16_t line, uint16_t offset)
 {
     ExprEditor_Clear();
     Platform_LvglLock();
     Ui_HideAllScreens();
     Platform_LvglUnlock();
-    Error_OpenProgram(err, slot, line);
+    Error_OpenProgram(err, slot, line, offset);
 }
 
 static const PrgmOutput_t k_hw_output = {

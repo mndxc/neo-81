@@ -1476,9 +1476,10 @@ static void test_shade_expressions(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 3.0),
                              "constant '3' evaluates to 3 regardless of X");
 
-    /* Invalid expression: prepare succeeds but evaluation returns an error */
+    /* Invalid expression: the parse fails, and evaluating it anyway is an
+     * error, not a crash */
     ParsedExpr_t eq_bad;
-    parse_graph("++", 0.0, &eq_bad);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_SYNTAX, parse_graph("++", 0.0, &eq_bad));
     r = eval_graph(&eq_bad, 0.0, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error != CALC_OK, "invalid Shade expression '++' evaluates to error");
 }

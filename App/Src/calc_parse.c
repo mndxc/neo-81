@@ -463,10 +463,11 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
  * Stage 1 — Tokenizer
  *--------------------------------------------------------------------------*/
 
+/* @p pos receives each token's first byte in @p expr, for errors. */
 static CalcError_t tokenize(const CalcContext_t *ctx, const char *expr,
                             bool param_mode, TokenList_t *out,
                             GraphEquation_t *nderiv_out,
-                            uint16_t        *err_offset_out)
+                            uint16_t *pos, uint16_t *err_offset_out)
 {
     out->count    = 0;
     const char *p = expr;
@@ -477,32 +478,22 @@ static CalcError_t tokenize(const CalcContext_t *ctx, const char *expr,
             continue;
         }
 
+        const char *start = p;
+        uint8_t     first = out->count;
         bool        matched;
-        CalcError_t err;
-
-        err = try_tokenize_number(&p, out, &matched);
+        CalcError_t err = try_tokenize_number(&p, out, &matched);
+        if (err == CALC_OK && !matched)
+            err = try_tokenize_identifier(ctx, &p, out, param_mode, nderiv_out, &matched);
+        if (err == CALC_OK && !matched)
+            err = try_tokenize_operator(&p, out, &matched);
+        if (err == CALC_OK && !matched)
+            err = CALC_ERR_SYNTAX; /* Unknown character */
         if (err != CALC_OK) {
             if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
             return err;
         }
-        if (matched) continue;
-
-        err = try_tokenize_identifier(ctx, &p, out, param_mode, nderiv_out, &matched);
-        if (err != CALC_OK) {
-            if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
-            return err;
-        }
-        if (matched) continue;
-
-        err = try_tokenize_operator(&p, out, &matched);
-        if (err != CALC_OK) {
-            if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
-            return err;
-        }
-        if (matched) continue;
-
-        if (err_offset_out) *err_offset_out = (uint16_t)(p - expr);
-        return CALC_ERR_SYNTAX; /* Unknown character */
+        for (uint8_t i = first; i < out->count; i++)
+            pos[i] = (uint16_t)(start - expr);
     }
 
     return CALC_OK;
@@ -529,7 +520,7 @@ static bool is_equation_ref(MathTokenType_t tt)
     return tt >= MATH_VAR_Y1 && tt <= MATH_VAR_Y3T;
 }
 
-static CalcError_t implicit_mul_pass(TokenList_t *list)
+static CalcError_t implicit_mul_pass(TokenList_t *list, uint16_t *pos)
 {
     for (int i = 0; i < (int)list->count - 1; i++) {
         MathTokenType_t cur  = list->tokens[i].type;
@@ -549,8 +540,10 @@ static CalcError_t implicit_mul_pass(TokenList_t *list)
             if (list->count >= CALC_MAX_TOKENS)
                 return CALC_ERR_OVERFLOW;
             /* Shift everything from i+1 onwards one position right */
-            for (int j = (int)list->count; j > i + 1; j--)
+            for (int j = (int)list->count; j > i + 1; j--) {
                 list->tokens[j] = list->tokens[j - 1];
+                pos[j]          = pos[j - 1];   /* the '*' takes its factor's place */
+            }
             bool loose                = (next == MATH_PAREN_LEFT || is_function(next));
             list->tokens[i + 1].type  = loose ? MATH_OP_IMUL_LOOSE : MATH_OP_IMUL_TIGHT;
             list->tokens[i + 1].value = 0.0;
@@ -682,16 +675,69 @@ static CalcError_t shunting_yard(const TokenList_t *in, TokenList_t *out)
     return sy_drain_stack(op_stack, &op_top, out);
 }
 
-/* tokenize, insert implied multiplication and convert to postfix: the
- * whole parse, shared by every entry point. */
+/*---------------------------------------------------------------------------
+ * Stage 1c — Every operator has its operands
+ *--------------------------------------------------------------------------*/
+
+/* Walks the infix tokens expecting, in turn, an operand and then an
+ * operator: an operator, ')' or ',' where an operand is needed, a ')' or
+ * ',' outside parentheses, or an expression that stops while it needs one,
+ * is a syntax error at that token's byte, or at @p end (guidebook p. 1-26:
+ * the cursor goes "to the location where the error was detected"). Errors
+ * the evaluator still finds (a call's argument count, a matrix where a
+ * number goes) have no position. */
+static CalcError_t check_operands(const TokenList_t *in, const uint16_t *pos, uint16_t end,
+                                  uint16_t *err_offset)
+{
+    bool want  = true;   /* an operand comes next */
+    int  depth = 0;
+    for (uint8_t i = 0; i < in->count; i++) {
+        MathTokenType_t tt = in->tokens[i].type;
+        bool            ok;
+        if (tt == MATH_PAREN_LEFT) {
+            ok = want;
+            depth++;
+        } else if (is_prefix(tt) || is_call_function(tt)) {
+            ok = want;   /* its argument comes next */
+        } else if (is_operator(tt)) {
+            ok   = !want;
+            want = true;
+        } else if (tt == MATH_PAREN_RIGHT || tt == MATH_COMMA) {
+            ok   = !want && depth > 0;
+            want = (tt == MATH_COMMA);
+            if (tt == MATH_PAREN_RIGHT) depth--;
+        } else if (tt == MATH_OP_FACT || tt == MATH_OP_TRANSPOSE || tt == MATH_OP_DEGREE ||
+                   tt == MATH_OP_RADIAN || tt == MATH_OP_POSTFIX_POW) {
+            ok = !want;   /* applies to the value before it */
+        } else {
+            ok   = want;  /* a value */
+            want = false;
+        }
+        if (!ok) {
+            if (err_offset) *err_offset = pos[i];
+            return CALC_ERR_SYNTAX;
+        }
+    }
+    if (want) {
+        if (err_offset) *err_offset = end;
+        return CALC_ERR_SYNTAX;
+    }
+    return CALC_OK;
+}
+
+/* tokenize, insert implied multiplication, check the operands and convert
+ * to postfix: the whole parse, shared by every entry point. */
 CalcError_t CalcParse_ToPostfix(const CalcContext_t *ctx, const char *expr,
                                 bool param_mode, GraphEquation_t *out,
                                 GraphEquation_t *nderiv_out, uint16_t *err_offset)
 {
+    out->count = 0;   /* a failed parse leaves nothing to evaluate */
     if (expr == NULL || expr[0] == '\0') return CALC_ERR_SYNTAX;
     TokenList_t infix = {.count = 0};
-    CalcError_t err   = tokenize(ctx, expr, param_mode, &infix, nderiv_out, err_offset);
-    if (err == CALC_OK) err = implicit_mul_pass(&infix);
+    uint16_t    pos[CALC_MAX_TOKENS];
+    CalcError_t err = tokenize(ctx, expr, param_mode, &infix, nderiv_out, pos, err_offset);
+    if (err == CALC_OK) err = implicit_mul_pass(&infix, pos);
+    if (err == CALC_OK) err = check_operands(&infix, pos, (uint16_t)strlen(expr), err_offset);
     if (err == CALC_OK) err = shunting_yard(&infix, (TokenList_t *)out);
     return err;
 }

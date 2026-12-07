@@ -67,15 +67,20 @@ static void test_goto_opens_the_function_at_the_error(void)
     GraphProbe_Verify("graphs once fixed");
 }
 
-/* A syntax error found only when evaluating (the engine knows no position
- * for it, as on the Home screen): Goto puts the cursor at the start. */
-static void test_goto_without_a_position(void)
+/* An operator without its operand: Goto puts the cursor on it, "at the
+ * location where the error was detected" (p. 1-26), and 5 typed replaces
+ * it. A function that just stops: the cursor at its end. */
+static void test_goto_a_missing_operand(void)
 {
     GraphProbe_SetY(2, "2+*X");
     UiTest_Press("GRAPH 1");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_YEQ, UiTest_Mode());
     UiTest_Press("5");
-    TEST_ASSERT_EQUAL_STRING("5+*X", Graph_GetState()->equations[2]);
+    TEST_ASSERT_EQUAL_STRING("2+5X", Graph_GetState()->equations[2]);
+
+    GraphProbe_SetY(2, "2X-");
+    UiTest_Press("GRAPH 1 1");
+    TEST_ASSERT_EQUAL_STRING("2X-1", Graph_GetState()->equations[2]);
 }
 
 /* Errors 01-04 leave points undefined and never stop the graph (p. B-4):
@@ -118,8 +123,7 @@ static void test_unselected_error_is_ignored(void)
 }
 
 /* Parametric: Goto opens the parametric Y= editor on the half in error,
- * the cursor at its start (no position known, as above). Only the first
- * character is checked: this editor inserts where Y= overwrites. */
+ * the cursor on the operator without its operand, as above. */
 static void test_parametric_goto(void)
 {
     Graph_SetParamMode(true);
@@ -130,7 +134,7 @@ static void test_parametric_goto(void)
     UiTest_Press("1");
     TEST_ASSERT_EQUAL_INT(MODE_GRAPH_PARAM_YEQ, UiTest_Mode());
     UiTest_Press("5");
-    TEST_ASSERT_EQUAL_CHAR('5', Graph_GetState()->param_y[1][0]);
+    TEST_ASSERT_EQUAL_STRING("2+5T", Graph_GetState()->param_y[1]);
     TEST_ASSERT_EQUAL_STRING("T", Graph_GetState()->param_x[1]);
 }
 
@@ -169,7 +173,7 @@ int main(void)
     UNITY_BEGIN();
     RUN_TEST(test_syntax_error_stops_graphing);
     RUN_TEST(test_goto_opens_the_function_at_the_error);
-    RUN_TEST(test_goto_without_a_position);
+    RUN_TEST(test_goto_a_missing_operand);
     RUN_TEST(test_math_errors_do_not_stop);
     RUN_TEST(test_quit_goes_home);
     RUN_TEST(test_unselected_error_is_ignored);

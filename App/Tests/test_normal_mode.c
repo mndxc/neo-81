@@ -827,6 +827,24 @@ static void run_program_1(const char *body)
     Prgm_RunStart(0);
 }
 
+/* Goto Error puts the cursor on an operator without its operand, on the
+ * Home screen and in a program line (p. 1-26): the 5 typed replaces it. */
+static void test_goto_a_missing_operand(void)
+{
+    reset_state();
+    UiTest_Press("CLEAR 2 + * 3 ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    UiTest_Press("1 5");
+    TEST_ASSERT_EQUAL_STRING("2+53", ExprEditor_GetBuf());
+
+    reset_state();
+    run_program_1("1→A\n4-/2");
+    UiTest_Press("1");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_EDITOR, UiTest_Mode());
+    UiTest_Press("5");
+    TEST_ASSERT_EQUAL_STRING("1→A\n4-52", Prgm_GetBody(0));
+}
+
 static void test_program_errors(void)
 {
     /* An error stops the program on the ERROR screen; 1 (Goto) opens the editor */
@@ -1037,6 +1055,7 @@ int main(void)
     RUN_TEST(test_last_entry_keys);
     RUN_TEST(test_home_screen_shows_earlier_entries);
     RUN_TEST(test_mode_screen_columns);
+    RUN_TEST(test_goto_a_missing_operand);
     RUN_TEST(test_program_errors);
     RUN_TEST(test_vars_value_in_e_notation);
     return UNITY_END();
