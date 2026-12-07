@@ -17,6 +17,7 @@
 #define APP_UI_YVARS_H
 
 #include "app_common.h"
+#include "calc_engine.h"   /* CalcError_t */
 #include "lvgl.h"
 
 /*---------------------------------------------------------------------------
@@ -32,13 +33,6 @@ void Yvars_HideScreen(void);
 /** Initialises Y-VARS menu state and shows the screen. Called under Platform_LvglLock(). */
 void Yvars_MenuOpen(CalcMode_t return_to);
 
-/**
- * Opens Y-VARS in STO context: saves @p expr_to_store, then when the user
- * selects Y₁–Y₄ the expression is written to that Y= slot instead of being
- * inserted into the expression buffer.  Pass NULL to clear the context.
- */
-void Yvars_OpenForSto(const char *expr_to_store);
-
 /** Resets Y-VARS menu state and returns the saved return mode. Called from Ui_MenuClose(). */
 CalcMode_t Yvars_MenuClose(void);
 
@@ -51,9 +45,10 @@ void Yvars_UpdateDisplay(void);
 /** Token handler for MODE_YVARS_MENU.  Returns true to consume token. */
 bool Yvars_HandleKey(Token_t t);
 
-/** Run @p line if it is a Y-VARS ON/OFF instruction (All-On, Y₁-On …
- *  X₃t-Off; p. 3-19): select or unselect those functions. Returns false if
- *  @p line is not one. */
-bool Yvars_TryExecute(const char *line);
+/** Run @p line if it is a Y-VARS instruction: ON/OFF (All-On, Y₁-On …
+ *  X₃t-Off; p. 3-19) selects or unselects those functions; "expression"→Yn
+ *  stores the expression to Yn and selects it (p. 3-18). Returns false if
+ *  @p line is not one; *err is set if it is one and fails. */
+bool Yvars_TryExecute(const char *line, CalcError_t *err);
 
 #endif /* APP_UI_YVARS_H */

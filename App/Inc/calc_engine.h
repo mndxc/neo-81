@@ -67,6 +67,35 @@ typedef enum {
 /** The symbol of a statistics variable: n, x̄, Sx ... Σxy, a, b, r. */
 const char *Calc_StatVarName(CalcStatVar_t v);
 
+/** The VARS DIM and RNG variables, in their menu order (guidebook p. 6-11,
+ *  3-17). Calc_SysVarName gives each one's name; a line reads its value when
+ *  it runs, and a store sets it ("5→Xmin", "2→Arow"). The matrix dimensions
+ *  are the context's own; Dim{x} and the RANGE variables go through
+ *  CalcContext_t.sys_get / sys_set. */
+typedef enum {
+    CALC_DIM_AROW,
+    CALC_DIM_ACOL,
+    CALC_DIM_BROW,
+    CALC_DIM_BCOL,
+    CALC_DIM_CROW,
+    CALC_DIM_CCOL,
+    CALC_DIM_X,          /* DIM: Dim{x}, the data list's length */
+    CALC_RNG_XMIN,
+    CALC_RNG_XMAX,
+    CALC_RNG_XSCL,
+    CALC_RNG_YMIN,
+    CALC_RNG_YMAX,
+    CALC_RNG_YSCL,
+    CALC_RNG_XRES,
+    CALC_RNG_TMIN,
+    CALC_RNG_TMAX,
+    CALC_RNG_TSTEP,      /* RNG */
+    CALC_SYS_VAR_COUNT
+} CalcSysVar_t;
+
+/** The name of a DIM or RNG variable: Arow ... Dim{x}, Xmin ... Tstep. */
+const char *Calc_SysVarName(CalcSysVar_t v);
+
 /*---------------------------------------------------------------------------
  * Constants
  *--------------------------------------------------------------------------*/
@@ -297,6 +326,8 @@ typedef struct {
     int (*stat_len)(void);
     bool (*stat_set)(bool y_list, int n, double value);  /* →{x}(n), →{y}(n); false if n is out of range */
     bool (*stat_var)(CalcStatVar_t v, double *out);      /* false (or NULL): not calculated, ERROR 08 */
+    bool (*sys_get)(CalcSysVar_t v, double *out);        /* Dim{x}, RNG; false (or NULL): ERROR 08 */
+    CalcError_t (*sys_set)(CalcSysVar_t v, double value); /* →Dim{x}, →Xmin...; NULL: ERROR 06 */
 
     /* Engine workspace, not state: kept here so an evaluation needs little stack. */
     uint8_t      y_depth;

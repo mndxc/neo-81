@@ -259,7 +259,7 @@ DRAW
 
 ### VARS menu (VARS key) — **IMPLEMENTED** (`ui_vars.c`, hardware validation pending P31h)
 
-Five tabs: XY / Σ / LR / DIM / RNG. Tab LEFT/RIGHT; item UP/DOWN or number key; ENTER on an XY, Σ or LR variable inserts its name (`Calc_StatVarName`), which the line reads when it runs: ERROR 08 if not calculated, and after 1-Var only n, x̄, Sx, σx, Σx, Σx² have values (p. 7-11). RegEQ inserts the equation with its numbers (`a+bX` and the other models' forms). DIM and RNG insert the current value (a known defect, DEVIATIONS). DIM tab has 7 items (Arow–Ccol, Dim{x}); RNG tab has 10 items with scroll.
+Five tabs: XY / Σ / LR / DIM / RNG. Tab LEFT/RIGHT; item UP/DOWN or number key; ENTER on an XY, Σ or LR variable inserts its name (`Calc_StatVarName`), which the line reads when it runs: ERROR 08 if not calculated, and after 1-Var only n, x̄, Sx, σx, Σx, Σx² have values (p. 7-11). RegEQ inserts the equation with its numbers (`a+bX` and the other models' forms). DIM and RNG insert the variable's name too (`Calc_SysVarName`), read when the line runs; a store sets it: `5→Xmin` (p. 3-17), `3→Arow` (1 to 6, p. 6-11), `0→Dim{x}` (the data list's length); Xres takes 1 to 8, anything else is ERROR 16 (p. B-6). DIM tab has 7 items (Arow–Ccol, Dim{x}); RNG tab has 10 items with scroll.
 
 > **Font note:** x̄ (U+E000 custom PUA glyph) and ȳ (U+0233) are in the custom TTF and regenerated font files. Σ (U+03A3) is already in the font. See docs/GOTCHAS.md #14 for font regeneration commands.
 
@@ -326,8 +326,8 @@ XY Σ LR DIM RNG
 ### Y-VARS menu (2nd+VARS)
 
 Three tabs: Y / ON / OFF. Tab LEFT/RIGHT; item UP/DOWN or number key.
-- **Y tab** inserts an equation reference token into the expression.
-- **ON / OFF tabs** enable or disable the named equation directly — no token is inserted.
+- **Y tab** copies the function's name to the cursor (p. 3-18). After `"expression"→`, ENTER stores the expression's text to Y₁–Y₄ and selects it, on the Home screen or in a program (`Yvars_TryExecute`).
+- **ON / OFF tabs** copy their instruction; ENTER runs it (below).
 
 **Y tab** (equation references):
 ```

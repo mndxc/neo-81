@@ -11,11 +11,12 @@
 typedef enum { DEST_VAR,
                DEST_MATRIX,
                DEST_ELEMENT,
-               DEST_LIST } DestKind_t;
+               DEST_LIST,
+               DEST_SYS } DestKind_t;
 
 typedef struct {
     DestKind_t  kind;
-    uint8_t     index;      /* VAR: 0..26; MATRIX, ELEMENT: 0..2; LIST: 0 {x}, 1 {y} */
+    uint8_t     index;      /* VAR: 0..26; MATRIX, ELEMENT: 0..2; LIST: 0 {x}, 1 {y}; SYS: CalcSysVar_t */
     const char *subscript;  /* ELEMENT: "r,c)"; LIST: "n)" — the text after "(" */
 } Dest_t;
 
@@ -63,6 +64,12 @@ static bool parse_dest(const char *d, Dest_t *out)
         }
         return false;
     }
+    for (int i = 0; i < CALC_SYS_VAR_COUNT; i++)
+        if (strcmp(d, Calc_SysVarName((CalcSysVar_t)i)) == 0) {
+            out->kind  = DEST_SYS;
+            out->index = (uint8_t)i;
+            return true;
+        }
     if (d[0] == '{' && (d[1] == 'x' || d[1] == 'y') && d[2] == '}' && d[3] == '(') {
         out->kind      = DEST_LIST;
         out->index     = (d[1] == 'y') ? 1u : 0u;
@@ -107,6 +114,21 @@ static CalcResult_t eval_subscripts(CalcContext_t *ctx, const char *text, size_t
         p      = end + 1;
     }
     return error_at(CALC_OK, 0);
+}
+
+/* →Arow ... →Ccol: a whole number 1 to 6 (p. 6-11, B-6); the elements stay,
+ * as on the edit screen. Dim{x} and the RANGE variables: the context's
+ * sys_set, which checks the value. */
+static CalcError_t store_sys_var(CalcContext_t *ctx, CalcSysVar_t v, double value)
+{
+    if (v < CALC_DIM_X) {
+        if (value != floor(value) || value < 1.0 || value > CALC_MATRIX_MAX_DIM) return CALC_ERR_INVALID;
+        CalcMatrix_t *m = &ctx->matrices[v / 2];
+        if (v % 2 == 0) m->rows = (uint8_t)value;
+        else m->cols = (uint8_t)value;
+        return CALC_OK;
+    }
+    return ctx->sys_set != NULL ? ctx->sys_set(v, value) : CALC_ERR_SYNTAX;
 }
 
 CalcResult_t CalcStore_Execute(CalcContext_t *ctx, const char *text)
@@ -167,6 +189,12 @@ CalcResult_t CalcStore_Execute(CalcContext_t *ctx, const char *text)
         if (ctx->stat_set == NULL || !ctx->stat_set(dest.index == 1, sub[0], value.value))
             return error_at(CALC_ERR_INVALID, 0);
         break;
+
+    case DEST_SYS: {
+        CalcError_t e = store_sys_var(ctx, (CalcSysVar_t)dest.index, value.value);
+        if (e != CALC_OK) return error_at(e, 0);
+        break;
+    }
     }
     return value;
 }

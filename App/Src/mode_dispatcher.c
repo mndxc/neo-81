@@ -51,6 +51,7 @@
 #include "platform.h"
 #include <assert.h>
 #include <inttypes.h>
+#include <math.h>
 #include "ui_brightness.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -613,6 +614,57 @@ static bool calc_stat_set(bool y_list, int n, double value)
 
 static bool calc_stat_var(CalcStatVar_t v, double *out) { return CalcStat_Var(Stat_GetResults(), v, out); }
 
+/* The RANGE variables in VARS RNG order (p. 3-17). */
+static void range_values(double r[CALC_SYS_VAR_COUNT - CALC_RNG_XMIN])
+{
+    const GraphState_t *gs  = Graph_GetState();
+    const double        v[] = {gs->x_min, gs->x_max, gs->x_scl, gs->y_min, gs->y_max,
+                               gs->y_scl, gs->x_res, gs->t_min, gs->t_max, gs->t_step};
+    memcpy(r, v, sizeof v);
+}
+
+/* Dim{x} and the RANGE variables, read by a line when it runs. */
+static bool calc_sys_get(CalcSysVar_t v, double *out)
+{
+    double r[CALC_SYS_VAR_COUNT - CALC_RNG_XMIN];
+    if (v == CALC_DIM_X) {
+        *out = Stat_GetData()->list_len;
+        return true;
+    }
+    if (v < CALC_RNG_XMIN || v >= CALC_SYS_VAR_COUNT) return false;
+    range_values(r);
+    *out = r[v - CALC_RNG_XMIN];
+    return true;
+}
+
+/* →Dim{x} sets the list's length: shorter drops the points past it, longer
+ * adds points X 0, Y 1 as ClrStat leaves them (p. 7-3). →Xres takes a whole
+ * number 1 to 8 (p. 3-7, B-6); the other RANGE variables any value, as the
+ * RANGE screen does, checked when the graph is drawn (ERROR 11). */
+static CalcError_t calc_sys_set(CalcSysVar_t v, double value)
+{
+    if (v == CALC_DIM_X) {
+        if (value != floor(value) || value < 0.0 || value > STAT_MAX_POINTS) return CALC_ERR_INVALID;
+        StatData_t d = *Stat_GetData();
+        for (int i = d.list_len; i < (int)value; i++) {
+            d.list_x[i] = 0.0;
+            d.list_y[i] = 1.0;
+        }
+        d.list_len = (uint8_t)value;
+        Stat_SetData(&d);
+        return CALC_OK;
+    }
+    if (v < CALC_RNG_XMIN || v >= CALC_SYS_VAR_COUNT) return CALC_ERR_SYNTAX;
+    if (v == CALC_RNG_XRES && (value != floor(value) || value < 1.0 || value > 8.0))
+        return CALC_ERR_INVALID;
+    double r[CALC_SYS_VAR_COUNT - CALC_RNG_XMIN];
+    range_values(r);
+    r[v - CALC_RNG_XMIN] = value;
+    Graph_SetWindow(r[0], r[1], r[3], r[4], r[2], r[5], r[6]);
+    Graph_SetParamWindow(r[7], r[8], r[9]);
+    return CALC_OK;
+}
+
 /*---------------------------------------------------------------------------
  * Start-up
  *---------------------------------------------------------------------------*/
@@ -655,6 +707,8 @@ void App_UiInit(void)
     ctx->stat_len      = calc_stat_get_len;
     ctx->stat_set      = calc_stat_set;
     ctx->stat_var      = calc_stat_var;
+    ctx->sys_get       = calc_sys_get;
+    ctx->sys_set       = calc_sys_set;
     Prgm_Init();
 
     UiDisplay_Refresh();

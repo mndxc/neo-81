@@ -98,6 +98,40 @@ static void test_lists(void)
     TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run("1→{x}(1)").error);
 }
 
+static CalcSysVar_t s_set_var;
+static double       s_set_value;
+static CalcError_t  sys_set(CalcSysVar_t v, double value)
+{
+    if (value < 0.0) return CALC_ERR_INVALID;
+    s_set_var   = v;
+    s_set_value = value;
+    return CALC_OK;
+}
+
+/* →Arow ... →Ccol set a dimension, 1 to 6, keeping the elements (p. 6-11,
+ * B-6); Dim{x} and the RANGE variables go to sys_set, which checks them. */
+static void test_dimensions_and_range(void)
+{
+    ctx.matrices[1].data[0][0] = 5.0;
+    TEST_ASSERT_EQUAL(CALC_OK, run("2→Bcol").error);
+    TEST_ASSERT_EQUAL(CALC_OK, run("4→Brow").error);
+    TEST_ASSERT_EQUAL_INT(4, ctx.matrices[1].rows);
+    TEST_ASSERT_EQUAL_INT(2, ctx.matrices[1].cols);
+    TEST_ASSERT_EQUAL_DOUBLE(5.0, ctx.matrices[1].data[0][0]);
+    TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run("7→Arow").error);
+    TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run("0→Acol").error);
+    TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run("2.5→Crow").error);
+
+    TEST_ASSERT_EQUAL(CALC_ERR_SYNTAX, run("1→Xmin").error);   /* no sys_set */
+    ctx.sys_set = sys_set;
+    TEST_ASSERT_EQUAL(CALC_OK, run("1+2→Tstep").error);
+    TEST_ASSERT_EQUAL_INT(CALC_RNG_TSTEP, s_set_var);
+    TEST_ASSERT_EQUAL_DOUBLE(3.0, s_set_value);
+    TEST_ASSERT_EQUAL(CALC_OK, run("0→Dim{x}").error);
+    TEST_ASSERT_EQUAL_INT(CALC_DIM_X, s_set_var);
+    TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run("-1→Ymax").error);
+}
+
 static void test_errors(void)
 {
     static const struct {
@@ -140,6 +174,8 @@ void setUp(void)
 {
     CalcContext_Init(&ctx);
     memset(s_list, 0, sizeof(s_list));
+    s_set_var   = CALC_SYS_VAR_COUNT;
+    s_set_value = 0.0;
 }
 void tearDown(void) {}
 
@@ -153,6 +189,7 @@ int main(void)
     RUN_TEST(test_matrix_element);
     RUN_TEST(test_whole_matrix);
     RUN_TEST(test_lists);
+    RUN_TEST(test_dimensions_and_range);
     RUN_TEST(test_errors);
     RUN_TEST(test_error_offsets);
     return UNITY_END();

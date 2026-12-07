@@ -100,7 +100,7 @@ RESULT:
 ## VARS Menu
 
 ### V01 — Open VARS and navigate tabs
-Press 2nd+VARS. Verify menu opens with tabs: XY, Σ, LR, DIM, RNG. Navigate between tabs. Verify items are listed under each tab.
+Press VARS. Verify menu opens with tabs: XY, Σ, LR, DIM, RNG. Navigate between tabs. Verify items are listed under each tab.
 RESULT:
 
 ### V02 — Insert variable into expression
@@ -112,7 +112,7 @@ Enter STAT data (at least 3 x/y pairs). Run 1-Var Stats. Open VARS → XY tab. V
 RESULT:
 
 ### V04 — Window range variables (RNG tab)
-Open VARS → RNG tab. Insert `Xmin` into expression, press ENTER. Verify the current window Xmin value is returned (e.g. `-10` after a ZStandard).
+Open VARS → RNG tab (VARS LEFT), select `Xmin`: verify the name `Xmin` is inserted, and ENTER returns the current Xmin (`-10` after a ZStandard). Then `-5` STO▸ VARS LEFT `Xmin` ENTER: RANGE shows Xmin -5. `9` STO▸ `Xres` is ERROR 16. VARS DIM: `2` STO▸ `Arow` ENTER makes [A] 2 rows (p. 6-11).
 RESULT:
 
 ---
@@ -128,9 +128,13 @@ With Y₁ defined, open Y-VARS → OFF tab, select `Y₁-Off`: verify `Y₁-Off`
 RESULT:
 
 ### YV03 — Insert Y variable into expression
-With Y₁=X+1, open Y-VARS → Y tab, select `Y₁`. Verify `Y₁` inserted. Type `(3)` to form `Y₁(3)`. Press ENTER. Verify result is `4`.
+With Y₁=X+1, enter `3` STO▸ `X`. Open Y-VARS → Y tab, select `Y₁`: verify `Y₁` is inserted; ENTER gives `4`, Y₁ at the current X (p. 3-18).
 RESULT:
-_Host test: test_yvars covers Y₁–Y₄ tokenization and evaluation._
+_Host test: test_yvars covers Y₁–Y₄ tokenization and evaluation; test_vars_screens the keys._
+
+### YV04 — Define a function from the Home screen
+Type `"X+2"` (ALPHA + for each quote), STO▸, Y-VARS → Y tab, `Y₂`: verify the line reads `"X+2"→Y₂` and Y= is not yet changed. ENTER: `Done`, and Y= shows Y₂=X+2 selected (p. 3-18).
+RESULT:
 
 ---
 

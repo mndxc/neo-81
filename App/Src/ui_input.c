@@ -22,7 +22,6 @@
 #include "expr_util.h"
 #include "key_text.h"
 #include "calc_store.h"
-#include "ui_yvars.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdbool.h>
@@ -77,24 +76,6 @@ static void handle_sto_key(void)
     Platform_LvglUnlock();
 }
 
-/* Y-VARS right after the arrow stores the expression's text in a Y= slot,
- * chosen from the menu; otherwise the menu inserts a Y name. */
-static void handle_yvars_key(void)
-{
-    const char *buf   = ExprEditor_GetBuf();
-    const char *arrow = CalcStore_Find(buf);
-    if (arrow != NULL && arrow[strlen(CALC_STORE_ARROW)] == '\0' && arrow > buf) {
-        char text[MAX_EXPR_LEN];
-        snprintf(text, sizeof(text), "%.*s", (int)(arrow - buf), buf);
-        ExprEditor_Clear();
-        Platform_LvglLock();
-        Yvars_OpenForSto(text);
-        Platform_LvglUnlock();
-        return;
-    }
-    Ui_MenuOpen(TOKEN_Y_VARS, Calc_GetMode());
-}
-
 static void handle_normal_graph_nav(Token_t t)
 {
     switch (t) {
@@ -131,7 +112,7 @@ void Input_HandleKey(Token_t t)
     case TOKEN_STAT:
     case TOKEN_DRAW:
     case TOKEN_VARS: Ui_MenuOpen(t, Calc_GetMode()); return;
-    case TOKEN_Y_VARS: handle_yvars_key(); return;
+    case TOKEN_Y_VARS: Ui_MenuOpen(TOKEN_Y_VARS, Calc_GetMode()); return;
     case TOKEN_STO: handle_sto_key(); return;
     case TOKEN_Y_EQUALS:
     case TOKEN_RANGE:

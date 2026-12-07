@@ -399,6 +399,8 @@ static void test_every_menu_item_is_one_symbol(void)
         {HOME, "VARS", 7},
         {HOME, "VARS RIGHT", 5},
         {HOME, "VARS RIGHT RIGHT", 3},
+        {HOME, "VARS RIGHT RIGHT RIGHT", 7},
+        {HOME, "VARS LEFT", 10},
         {HOME, "2nd MATRX", 5},
         {HOME, "2nd MATRX RIGHT", 3},
         {HOME, "2nd MATRX LEFT DOWN", 3},

@@ -152,7 +152,7 @@ bool Calc_TryInstruction(const char *line, CalcError_t *err)
 {
     *err = CALC_OK;
     if (Draw_TryExecute(line)) return true;
-    if (Yvars_TryExecute(line)) return true;
+    if (Yvars_TryExecute(line, err)) return true;
     return Stat_TryExecute(line, err);
 }
 

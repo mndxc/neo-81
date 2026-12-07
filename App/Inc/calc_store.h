@@ -12,6 +12,9 @@
  *   [A](r,c)        one element; r and c are expressions, 1 ≤ r, c ≤ the
  *                   matrix's dimensions
  *   {x}(n) {y}(n)   one statistics data point (CalcContext_t.stat_set)
+ *   Arow ... Ccol   a matrix dimension, 1 to 6
+ *   Dim{x}, Xmin ... Tstep  the data list's length, a RANGE variable
+ *                   (CalcContext_t.sys_set)
  *
  * Errors follow the guidebook's table: a bad destination is ERROR 06, a
  * matrix stored where a number belongs ERROR 05, a subscript out of range

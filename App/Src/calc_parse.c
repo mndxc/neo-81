@@ -241,25 +241,70 @@ const char *Calc_StatVarName(CalcStatVar_t v)
     return (unsigned)v < CALC_STAT_VAR_COUNT ? k_stat_names[v] : "";
 }
 
-/* A statistics variable at *p (the longest name: Σx² before Σx): its value
- * now, or ERROR 08 if it has not been calculated (p. 7-11). */
-static CalcError_t try_stat_var(const CalcContext_t *ctx, const char **p, TokenList_t *out,
+static const char *const k_sys_names[CALC_SYS_VAR_COUNT] = {
+    "Arow",
+    "Acol",
+    "Brow",
+    "Bcol",
+    "Crow",
+    "Ccol",
+    "Dim{x}",
+    "Xmin",
+    "Xmax",
+    "Xscl",
+    "Ymin",
+    "Ymax",
+    "Yscl",
+    "Xres",
+    "Tmin",
+    "Tmax",
+    "Tstep",
+};
+
+const char *Calc_SysVarName(CalcSysVar_t v)
+{
+    return (unsigned)v < CALC_SYS_VAR_COUNT ? k_sys_names[v] : "";
+}
+
+/* The longest of @p names that starts at @p p (Σx² before Σx), and its
+ * length in *len; -1 if none does. */
+static int longest_name(const char *p, const char *const *names, int count, size_t *len)
+{
+    int found = -1;
+    *len      = 0;
+    for (int i = 0; i < count; i++) {
+        size_t n = strlen(names[i]);
+        if (n > *len && strncmp(p, names[i], n) == 0) found = i, *len = n;
+    }
+    return found;
+}
+
+/* A VARS variable at *p, read now: a statistics variable, ERROR 08 if it has
+ * not been calculated (p. 7-11); a matrix dimension (p. 6-11); Dim{x} or a
+ * RANGE variable (p. 3-17). "Arow" is the dimension, not A then row+(: the
+ * longer name wins, as with the other names. */
+static CalcError_t try_vars_var(const CalcContext_t *ctx, const char **p, TokenList_t *out,
                                 bool *matched)
 {
-    int    found = -1;
-    size_t len   = 0;
-    for (int i = 0; i < CALC_STAT_VAR_COUNT; i++) {
-        size_t n = strlen(k_stat_names[i]);
-        if (n > len && strncmp(*p, k_stat_names[i], n) == 0) found = i, len = n;
-    }
-    if (found < 0) return CALC_OK;
+    size_t len;
     double v;
-    if (ctx->stat_var == NULL || !ctx->stat_var((CalcStatVar_t)found, &v))
+    int    i = longest_name(*p, k_stat_names, CALC_STAT_VAR_COUNT, &len);
+    if (i >= 0) {
+        if (ctx->stat_var == NULL || !ctx->stat_var((CalcStatVar_t)i, &v)) return CALC_ERR_UNDEFINED;
+        return emit(out, p, len, MATH_NUMBER, v, matched);
+    }
+    i = longest_name(*p, k_sys_names, CALC_SYS_VAR_COUNT, &len);
+    if (i < 0) return CALC_OK;
+    if (i < CALC_DIM_X) {
+        const CalcMatrix_t *m = &ctx->matrices[i / 2];
+        v                     = (i % 2 == 0) ? m->rows : m->cols;
+    } else if (ctx->sys_get == NULL || !ctx->sys_get((CalcSysVar_t)i, &v)) {
         return CALC_ERR_UNDEFINED;
+    }
     return emit(out, p, len, MATH_NUMBER, v, matched);
 }
 
-/* Try to tokenize a name at *p: the statistics variables, Ans, X, T, [A]-[C], π, rand, nDeriv(, the
+/* Try to tokenize a name at *p: the VARS variables, Ans, X, T, [A]-[C], π, rand, nDeriv(, the
  * named functions, e, the radian mark r, Y₁-Y₄, X₁t-Y₃t, A-Z and θ. The order of the
  * checks matters where one name starts another; each says why it is where
  * it is. *matched is false if *p is not a name. */
@@ -272,7 +317,7 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     const char *s = *p;
     *matched      = false;
 
-    CalcError_t err = try_stat_var(ctx, p, out, matched);   /* before X and S */
+    CalcError_t err = try_vars_var(ctx, p, out, matched);   /* before X, T and the letters */
     if (err != CALC_OK || *matched) return err;
     if (strncmp(s, CALC_SYM_ANS, 3) == 0)
         return ctx->ans_is_matrix ? tokenize_matrix_ref(ctx, CALC_MATRIX_ANS, p, out, matched)

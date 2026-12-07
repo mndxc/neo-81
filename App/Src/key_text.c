@@ -223,17 +223,21 @@ static const char *const k_tokens[] = {
     "Polar",
 };
 
-/* The i-th symbol: k_tokens, then the statistics variables (calc_engine.h). */
-#define K_TOKEN_COUNT (sizeof(k_tokens) / sizeof(k_tokens[0]))
+/* The i-th symbol: k_tokens, then the VARS variables (calc_engine.h). */
+#define K_TOKEN_COUNT  (sizeof(k_tokens) / sizeof(k_tokens[0]))
+#define K_SYMBOL_COUNT (K_TOKEN_COUNT + CALC_STAT_VAR_COUNT + CALC_SYS_VAR_COUNT)
 static const char *token(size_t i)
 {
-    return i < K_TOKEN_COUNT ? k_tokens[i] : Calc_StatVarName((CalcStatVar_t)(i - K_TOKEN_COUNT));
+    if (i < K_TOKEN_COUNT) return k_tokens[i];
+    i -= K_TOKEN_COUNT;
+    if (i < CALC_STAT_VAR_COUNT) return Calc_StatVarName((CalcStatVar_t)i);
+    return Calc_SysVarName((CalcSysVar_t)(i - CALC_STAT_VAR_COUNT));
 }
 
 uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
 {
     size_t best = 0;
-    for (size_t i = 0; i < K_TOKEN_COUNT + CALC_STAT_VAR_COUNT; i++) {
+    for (size_t i = 0; i < K_SYMBOL_COUNT; i++) {
         size_t n = strlen(token(i));
         if (n > best && strncmp(buf + pos, token(i), n) == 0) best = n;
     }
@@ -243,7 +247,7 @@ uint8_t KeyText_TokenAt(const char *buf, uint8_t pos)
 uint8_t KeyText_TokenBefore(const char *buf, uint8_t pos)
 {
     size_t best = 0;
-    for (size_t i = 0; i < K_TOKEN_COUNT + CALC_STAT_VAR_COUNT; i++) {
+    for (size_t i = 0; i < K_SYMBOL_COUNT; i++) {
         size_t n = strlen(token(i));
         if (n > best && n <= pos && strncmp(buf + pos - n, token(i), n) == 0) best = n;
     }

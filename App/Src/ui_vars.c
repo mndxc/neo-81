@@ -6,12 +6,11 @@
  *   XY  — n, x̄, Sx, σx, ȳ, Sy, σy          (7 items, CalcStatVar_t)
  *   Σ   — Σx, Σx², Σy, Σy², Σxy             (5 items, CalcStatVar_t)
  *   LR  — a, b, r, RegEQ                     (4 items, from stat_results)
- *   DIM — Arow, Acol, Brow, Bcol, Crow, Ccol (6 items, from CalcState_Get()->matrices)
- *   RNG — Xmin…Tstep                         (10 items, from graph_state; scrolls)
+ *   DIM — Arow, Acol, Brow, Bcol, Crow, Ccol, Dim{x} (7 items, CalcSysVar_t)
+ *   RNG — Xmin…Tstep                         (10 items, CalcSysVar_t; scrolls)
  *
- * ENTER copies a statistics variable's name (XY, Σ, LR), which the line
- * reads when it runs, or RegEQ's equation (p. 7-11); DIM and RNG still copy
- * the current value (ROADMAP).
+ * ENTER copies the variable's name, which the line reads when it runs and
+ * a store can set (DIM, RNG: p. 6-11, 3-17), or RegEQ's equation (p. 7-11).
  *
  * Font notes (see docs/GOTCHAS.md #14 and MENU_SPECS.md):
  *   x̄ = U+E000 PUA  → \xEE\x80\x80
@@ -26,12 +25,10 @@
 #include "ui_shared.h"
 #include "calc_engine.h"
 #include "calculator_core.h"
-#include "graph.h"
 #include "ui_stat.h"
 #include "calc_stat.h"
 #include "ui_palette.h"
 #include "calc_state.h"
-#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -118,57 +115,12 @@ static void vars_format_regeq(char *buf, size_t len)
     }
 }
 
-/* The current value of a DIM or RNG item. */
-static void vars_format_value(uint8_t tab, uint8_t item, char *buf, size_t len)
-{
-    double v = 0.0;
-
-    switch (tab) {
-    case 3: /* DIM */
-        switch (item) {
-        case 0: v = (double)CalcState_Get()->matrices[0].rows; break;
-        case 1: v = (double)CalcState_Get()->matrices[0].cols; break;
-        case 2: v = (double)CalcState_Get()->matrices[1].rows; break;
-        case 3: v = (double)CalcState_Get()->matrices[1].cols; break;
-        case 4: v = (double)CalcState_Get()->matrices[2].rows; break;
-        case 5: v = (double)CalcState_Get()->matrices[2].cols; break;
-        case 6: v = (double)Stat_GetData()->list_len; break;
-        default: snprintf(buf, len, "0"); return;
-        }
-        break;
-
-    case 4: { /* RNG */
-        const GraphState_t *gs = Graph_GetState();
-        switch (item) {
-        case 0: v = gs->x_min; break;
-        case 1: v = gs->x_max; break;
-        case 2: v = gs->x_scl; break;
-        case 3: v = gs->y_min; break;
-        case 4: v = gs->y_max; break;
-        case 5: v = gs->y_scl; break;
-        case 6: v = gs->x_res; break;
-        case 7: v = gs->t_min; break;
-        case 8: v = gs->t_max; break;
-        case 9: v = gs->t_step; break;
-        default: snprintf(buf, len, "0"); return;
-        }
-        break;
-    }
-
-    default:
-        snprintf(buf, len, "0");
-        return;
-    }
-
-    Calc_FormatResult(CalcState_Get(), v, buf, (uint8_t)(len < 255u ? len : 255u));
-}
-
 /*---------------------------------------------------------------------------
  * Insert action
  *---------------------------------------------------------------------------*/
 
-/* XY, Σ and LR copy the variable's name, which the line reads when it runs;
- * RegEQ copies the equation (p. 7-11). DIM and RNG copy the value. */
+/* Each item copies its variable's name, which the line reads when it runs;
+ * RegEQ copies the equation (p. 7-11, 6-11, 3-17). */
 static void vars_do_insert(uint8_t tab, uint8_t item)
 {
     static const uint8_t first_stat_var[3] = {CALC_STAT_N, CALC_STAT_SUM_X, CALC_STAT_A};
@@ -180,8 +132,8 @@ static void vars_do_insert(uint8_t tab, uint8_t item)
         snprintf(buf, sizeof(buf), "%s",
                  Calc_StatVarName((CalcStatVar_t)(first_stat_var[tab] + item)));
     } else {
-        vars_format_value(tab, item, buf, sizeof(buf));
-        Calc_NumberTextToExpr(buf, sizeof(buf));
+        snprintf(buf, sizeof(buf), "%s",
+                 Calc_SysVarName((CalcSysVar_t)((tab == 3 ? CALC_DIM_AROW : CALC_RNG_XMIN) + item)));
     }
     Platform_LvglLock();
     lv_obj_add_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);

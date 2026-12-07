@@ -1538,6 +1538,43 @@ static void test_stat_variables(void)
     TEST_ASSERT_EQUAL_INT(CALC_ERR_UNDEFINED, r.error);
 }
 
+/* Dim{x} is 4 and each RANGE variable its index; with sys_get NULL they
+ * are ERROR 08. */
+static bool test_sys_get(CalcSysVar_t v, double *out)
+{
+    *out = (v == CALC_DIM_X) ? 4.0 : (double)v;
+    return true;
+}
+
+/* The VARS DIM and RNG names are read when the line runs (p. 6-11, 3-17).
+ * A name is one symbol, before the letters it starts with: Arow is not A
+ * then row+(, Tmin is not the parametric T. */
+static void test_dim_and_range_variables(void)
+{
+    CalcContext_t *ctx    = CalcState_Get();
+    ctx->matrices[1].rows = 2;
+    ctx->matrices[1].cols = 5;
+    CalcResult_t r        = eval_expr("Brow*10+Bcol", 0, false, false);
+    TEST_ASSERT_EQUAL_INT(CALC_OK, r.error);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 25.0, r.value);
+    ctx->vars['A' - 'A'] = 7.0;
+    r                    = eval_expr("Arow+(1)", 0, false, false);   /* Arow + 1, [A] 3x3 */
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 4.0, r.value);
+
+    r = eval_expr("Xmin", 0, false, false);
+    TEST_ASSERT_EQUAL_INT(CALC_ERR_UNDEFINED, r.error);
+    ctx->sys_get = test_sys_get;
+    r            = eval_expr("Dim{x}+Tstep", 0, false, false);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 4.0 + CALC_RNG_TSTEP, r.value);
+    ParsedExpr_t p;
+    TEST_ASSERT_EQUAL_INT(CALC_OK, parse_expr("Tmin+T", 0, false, true, &p));   /* parametric */
+    r = eval_parsed(&p, 0.0, 100.0, false);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, CALC_RNG_TMIN + 100.0, r.value);
+    r = eval_expr("2Xres", 0, false, false);
+    TEST_ASSERT_DOUBLE_WITHIN(1e-12, 2.0 * CALC_RNG_XRES, r.value);
+    ctx->sys_get = NULL;
+}
+
 /* =========================================================================
  * Group [5f] — ° and r angle-override postfix operators (guidebook p. 2-3/2-5)
  * ====================================================================== */
@@ -1911,6 +1948,7 @@ int main(void)
     RUN_TEST(test_shade_expressions);
     RUN_TEST(test_list_access);
     RUN_TEST(test_stat_variables);
+    RUN_TEST(test_dim_and_range_variables);
     RUN_TEST(test_math_functions);
     RUN_TEST(test_comparison_operators);
     RUN_TEST(test_probability);

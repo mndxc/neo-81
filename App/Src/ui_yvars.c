@@ -5,13 +5,13 @@
  * Three-tab menu (guidebook p. 3-19 — Y is the centre/default tab):
  *   OFF —  8 items: All-Off, Y₁-Off … Y₄-Off, X₁t-Off … X₃t-Off.
  *   Y   — 10 items: Y₁–Y₄, X₁t, Y₁t, X₂t, Y₂t, X₃t, Y₃t; selecting one
- *          inserts an equation reference string into the expression buffer
- *          (or Y= editor if opened from there).  Scrolls when > 7 items are
- *          visible (overflow indicator ↓/↑ at row 7 / row 1).
+ *          copies its name to the cursor, on any line. Scrolls when > 7
+ *          items are visible (overflow indicator ↓/↑ at row 7 / row 1).
  *   ON  —  8 items: All-On, Y₁-On … Y₄-On, X₁t-On … X₃t-On.
  *   ON and OFF copy their instruction to the cursor; Yvars_TryExecute runs
  *   it on ENTER, from the Home screen or a program, selecting or
- *   unselecting functions and parametric pairs (p. 3-19).
+ *   unselecting functions and parametric pairs (p. 3-19). It also runs
+ *   "expression"→Yn, which defines and selects a function (p. 3-18).
  *
  * Font notes (see docs/GOTCHAS.md #14 and MENU_SPECS.md):
  *   ₁₂₃₄ = U+2081–2084 → \xE2\x82\x81 … \xE2\x82\x84
@@ -21,10 +21,8 @@
 #include "ui_menu_screen.h"
 #include "ui_shared.h"
 #include "calculator_core.h"
-#include "calc_history.h"
 #include "graph.h"
 #include "ui_palette.h"
-#include <stdio.h>
 #include "calc_store.h"   /* CALC_STORE_ARROW */
 #include <string.h>
 #include "app_common.h"
@@ -103,45 +101,17 @@ static const char *const yvars_on_names[YVARS_ON_ITEMS] = {
 
 static MenuScreen_t s_yvars_ms;
 
-/* STO→Yn context: set by Yvars_OpenForSto before opening the menu */
-static bool s_sto_context = false;
-static char s_sto_expr[MAX_EXPR_LEN];
-
 /*---------------------------------------------------------------------------
  * Actions
  *---------------------------------------------------------------------------*/
 
-/** Y tab: insert equation reference, or in STO context write expr to Y= slot. */
+/** Y tab: the function's name is copied to the cursor (p. 3-18). */
 static void yvars_do_y_insert(uint8_t idx)
 {
     Platform_LvglLock();
     lv_obj_add_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN);
     Platform_LvglUnlock();
-
-    if (s_sto_context && idx < 4) {
-        static const char *const ynames[4] = {
-            "Y\xE2\x82\x81", "Y\xE2\x82\x82",
-            "Y\xE2\x82\x83", "Y\xE2\x82\x84"};
-        char *eq_buf = Graph_GetEquationBuf(idx);
-        strncpy(eq_buf, s_sto_expr, 63);
-        eq_buf[63] = '\0';
-
-        char expr_hist[MAX_EXPR_LEN + 12];
-        snprintf(expr_hist, sizeof(expr_hist), "\"%s\"" CALC_STORE_ARROW "%s", s_sto_expr, ynames[idx]);
-        CalcHistory_Commit(expr_hist, "Done", false, 0, 0, 0);
-        CalcHistory_ResetRecallOffset();
-
-        s_sto_context = false;
-        Calc_SetMode(MODE_NORMAL);
-        Platform_LvglLock();
-        CalcHistory_UpdateDisplay();
-        Ui_UpdateStatusBar();
-        Platform_LvglUnlock();
-        Ui_UpdateCalculatorDisplay();
-    } else {
-        s_sto_context = false;
-        Ui_MenuInsertText(yvars_y_insert[idx], &s_yvars_ms.nav.return_mode);
-    }
+    Ui_MenuInsertText(yvars_y_insert[idx], &s_yvars_ms.nav.return_mode);
 }
 
 /**
@@ -164,8 +134,34 @@ static void yvars_do_enable(uint8_t idx, bool enable)
     }
 }
 
-bool Yvars_TryExecute(const char *line)
+/* "expression"→Yn: store the expression's text to Yn and select it
+ * (p. 3-18). False if @p line is not one; ERROR 07 if the text is longer
+ * than a Y= function holds. */
+static bool yvars_define(const char *line, CalcError_t *err)
 {
+    const char *end = (line[0] == '"') ? strchr(line + 1, '"') : NULL;
+    if (end == NULL || strncmp(end + 1, CALC_STORE_ARROW, strlen(CALC_STORE_ARROW)) != 0) return false;
+    const char *name = end + 1 + strlen(CALC_STORE_ARROW);
+    for (uint8_t i = 0; i < GRAPH_NUM_EQ; i++) {
+        if (strcmp(name, yvars_y_insert[i]) != 0) continue;
+        size_t len = (size_t)(end - (line + 1));
+        char  *eq  = Graph_GetEquationBuf(i);
+        if (len >= sizeof(Graph_GetState()->equations[i])) {
+            *err = CALC_ERR_OVERFLOW;
+            return true;
+        }
+        memcpy(eq, line + 1, len);
+        eq[len] = '\0';
+        Graph_SetEquationEnabled(i, true);
+        Graph_InvalidateCache();
+        return true;
+    }
+    return false;
+}
+
+bool Yvars_TryExecute(const char *line, CalcError_t *err)
+{
+    *err = CALC_OK;
     for (uint8_t i = 0; i < YVARS_ON_ITEMS; i++) {
         if (strcmp(line, yvars_on_names[i] + 2) == 0) {
             yvars_do_enable(i, true);
@@ -176,7 +172,7 @@ bool Yvars_TryExecute(const char *line)
             return true;
         }
     }
-    return false;
+    return yvars_define(line, err);
 }
 
 /* ON/OFF: the item's instruction, without its "n:", is copied to the
@@ -283,18 +279,6 @@ bool Yvars_HandleKey(Token_t t) { return MenuScreen_HandleToken(&s_yvars_ms, t);
 /*---------------------------------------------------------------------------
  * Open / close helpers (called from Ui_MenuOpen / Ui_MenuClose in calculator_core.c)
  *---------------------------------------------------------------------------*/
-
-void Yvars_OpenForSto(const char *expr_to_store)
-{
-    if (expr_to_store) {
-        strncpy(s_sto_expr, expr_to_store, MAX_EXPR_LEN - 1);
-        s_sto_expr[MAX_EXPR_LEN - 1] = '\0';
-        s_sto_context                = true;
-    } else {
-        s_sto_context = false;
-    }
-    Yvars_MenuOpen(MODE_NORMAL);
-}
 
 void Yvars_MenuOpen(CalcMode_t return_to)
 {

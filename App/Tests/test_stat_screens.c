@@ -193,8 +193,7 @@ static void test_one_variable_example(void)
 {
     static const struct {
         const char *x, *freq;   /* freq NULL: ENTER keeps 1 */
-    } k[] = {{"76", NULL}, {"89", "2"}, {"88", NULL}, {"96", NULL},
-             {"90", "2"},  {"94", NULL}, {"84", NULL}, {"85", NULL}};
+    } k[] = {{"76", NULL}, {"89", "2"}, {"88", NULL}, {"96", NULL}, {"90", "2"}, {"94", NULL}, {"84", NULL}, {"85", NULL}};
     start();
     open_editor();
     for (size_t i = 0; i < sizeof k / sizeof k[0]; i++) {

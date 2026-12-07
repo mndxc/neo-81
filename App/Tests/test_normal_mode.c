@@ -37,6 +37,7 @@
 #include "calc_state.h"
 #include "prgm_exec.h"
 #include "graph.h"
+#include "calc_store.h"
 
 #define NEAR(a, b) (fabs((double)(a) - (double)(b)) < 1e-4)
 
@@ -724,14 +725,16 @@ static void test_sto_matrix_yvars(void)
     UiTest_Press("1 STO 2nd 1 ( 3 ALPHA . 1 ) ENTER");
     TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
 
-    /* Y-VARS after the arrow: choose the Y= slot for the expression */
+    /* Y-VARS after the arrow copies the name; ENTER runs the store (p. 3-18) */
     reset_state();
     UiTest_Press("1 + 1 STO 2nd VARS");
     TEST_ASSERT_EQUAL_INT(MODE_YVARS_MENU, UiTest_Mode());
-    TEST_ASSERT_EQUAL_INT(0, ExprEditor_GetLen());
+    UiTest_Press("1");
+    TEST_ASSERT_EQUAL_STRING("1+1" CALC_STORE_ARROW "Y\xE2\x82\x81", ExprEditor_GetBuf());
 }
 
-/* VARS types a value; one in E notation keeps its E, not the variable E. */
+/* VARS RNG copies Xmin's name, so a value in E notation is read whole when
+ * the line runs, never as the variable E. */
 static void test_vars_value_in_e_notation(void)
 {
     reset_state();

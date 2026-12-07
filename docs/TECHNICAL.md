@@ -57,8 +57,8 @@ App/                            ← Custom application code (never touched by Cu
     ui_prgm_mode.c              PRGM MODE sub-menu — NUMBER and GRAPH tabs; two MenuScreen_t instances with static label arrays
     menu_state.c                Shared MenuState_t navigation helpers (MoveUp/Down, PrevTab/NextTab, DigitToIndex; no LVGL/HAL)
     ui_draw.c                   DRAW menu UI and command dispatch (extracted module)
-    ui_vars.c                   VARS menu UI — 5-tab (XY/Σ/LR/DIM/RNG): statistics variable names, RegEQ, DIM/RNG values (extracted module; MenuState_t proof-of-concept)
-    ui_yvars.c                  Y-VARS menu UI — 3-tab (Y/ON/OFF) equation-reference insert and enable/disable menu (extracted module)
+    ui_vars.c                   VARS menu UI — 5-tab (XY/Σ/LR/DIM/RNG): copies a variable's name, or RegEQ's equation
+    ui_yvars.c                  Y-VARS menu UI — 3-tab (Y/ON/OFF): copies a name or instruction; runs ON/OFF and "expr"→Yn
     ui_param_yeq.c              Parametric Y= editor screen (X₁t/Y₁t … X₃t/Y₃t; extracted module)
     ui_brightness.c             [2nd][UP]/[2nd][DOWN] screen brightness: level 0–9, the upper-right digit, saved in persist
     ui_reset.c                  RESET confirmation screen (2nd++) — memory usage display, 1:No / 2:Reset handler
@@ -175,6 +175,7 @@ App/                            ← Custom application code (never touched by Cu
     test_instructions.c         STAT, Y-VARS ON/OFF and ClrDraw: the menus copy them, ENTER runs them, in programs too
     test_stat_screens.c         Guidebook chapter 7 key by key: DATA editor, both examples, {x}( store, plots
     test_matrix_screens.c       Guidebook chapter 6 key by key: MATRX edit screen, math, row operations, Ans, example
+    test_vars_screens.c         VARS and Y-VARS key by key: RNG and DIM names and stores, statistics results, RegEQ, "expr"→Yn
     test_menu_state.c           MenuState_t helpers: MoveUp/Down bounds, DigitToIndex, AbsoluteIndex
     test_guidebook.c            The guidebook's worked examples, key by key, on the whole calculator
     test_calc_history.c         History ring: screen-only CLEAR, long runs
@@ -465,7 +466,7 @@ Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Gr
 | `MODE_STAT_RESULTS`        | STAT calculation results readout                        |
 | `MODE_DRAW_MENU`           | DRAW 7-item menu (`2nd+PRGM`): ClrDraw, Line(, PT-On/Off/Chg(, DrawF, Shade( |
 | `MODE_GRAPH_DRAW_CURSOR`   | Interactive cursor-pick for on-graph DRAW (Line(, PT-On/Off/Chg() — two ENTERs for Line(, one per point for PT ops |
-| `MODE_VARS_MENU`           | VARS 5-tab menu (XY/Σ/LR/DIM/RNG) — inserts a variable's name (DIM/RNG: value) |
+| `MODE_VARS_MENU`           | VARS 5-tab menu (XY/Σ/LR/DIM/RNG) — inserts a variable's name |
 
 Pressing 2nd or ALPHA a second time cancels the modifier (toggle). `STO→`
 inserts `→` and enters ALPHA mode for one key, so the destination variable can
@@ -652,6 +653,7 @@ X and, in parametric mode, T stay placeholders.
 - **X** — `Calc_Evaluate` uses the stored X; `Calc_EvaluateAt` and `Calc_Eval` take it as an argument.
 - **Ans** — `ctx->ans`, or a matrix index when `ctx->ans_is_matrix` (then `Ans` tokenizes as a matrix, so `det Ans` chains after a matrix result). The engine never sets ANS: the caller decides (`CalcState_SetAnsValue` / `CalcState_SetAnsMatrix`).
 - **Matrices** — `ctx->matrices[]`: [A] [B] [C], and [3] for the last matrix result.
+- **VARS variables** — each is one symbol, matched before the letters it starts with, and read when the line runs: the statistics results (`Calc_StatVarName`, through `ctx->stat_var`; ERROR 08 if not calculated) and the DIM and RNG variables (`Calc_SysVarName`): Arow–Ccol from `ctx->matrices`, Dim{x} and Xmin–Tstep through `ctx->sys_get`. `calc_store.c` stores to the DIM and RNG ones: a dimension 1 to 6 itself, the rest through `ctx->sys_set` (`mode_dispatcher.c`: Xres 1 to 8, Dim{x} 0 to 150).
 
 ### Number formatting
 
@@ -1060,9 +1062,9 @@ must be met before mutating it, and which modules have read access.
 
 | Field group | Writers | Readers |
 |---|---|---|
-| `equations[]` / `enabled[]` | `graph_ui.c` (Y= editor), `ui_param_yeq.c` (parametric editor), `ui_yvars.c` (ON/OFF actions) | `graph.c` (render), `persist.c` (save/load) |
-| `x_min/x_max/y_min/y_max` | `graph_ui_range.c` (RANGE editor), `graph_ui.c` (ZOOM preset actions), `graph.c` (ZBox commit) | `graph.c` (render), `persist.c` (save/load) |
-| `t_min/t_max/t_step` | `graph_ui_range.c` (parametric RANGE editor) | `graph.c` (parametric render) |
+| `equations[]` / `enabled[]` | `graph_ui.c` (Y= editor), `ui_param_yeq.c` (parametric editor), `ui_yvars.c` (ON/OFF, "expr"→Yn) | `graph.c` (render), `persist.c` (save/load) |
+| `x_min/x_max/y_min/y_max` | `graph_ui_range.c` (RANGE editor), `graph_ui.c` (ZOOM preset actions), `graph.c` (ZBox commit), `mode_dispatcher.c` (→Xmin… stores) | `graph.c` (render), `persist.c` (save/load) |
+| `t_min/t_max/t_step` | `graph_ui_range.c` (parametric RANGE editor), `mode_dispatcher.c` (→Tmin… stores) | `graph.c` (parametric render) |
 | `param_mode` | `ui_mode.c` (MODE screen row 4) | All graph modules — branches function vs. parametric behaviour |
 | `grid_on` | `ui_mode.c` (MODE screen row 7) | `graph.c` |
 | `active` | `graph_ui.c` (GRAPH key handler) | `calculator_core.c`, `graph.c` |
@@ -1077,10 +1079,10 @@ Adding a new graph field: update this table and the ownership comment block in `
 | Field | Writers | Readers |
 |---|---|---|
 | `vars[]` | `calc_store.c` (STO, home screen and programs), `calc_stat.c` (regression results), `prgm_exec.c` (IS>, DS<, STO in programs), `graph.c` (trace cursor), `persist.c` (load) | engine, `ui_vars.c`, `persist.c` |
-| `matrices[]` | `ui_matrix.c` (editor), engine (`[3]`), `persist.c` | engine, `ui_matrix.c`, `persist.c` |
+| `matrices[]` | `ui_matrix.c` (editor), engine (`[3]`), `calc_store.c` (→[A], →Arow…), `persist.c` | engine, `ui_matrix.c`, `persist.c` |
 | `ans`, `ans_is_matrix` | `ui_main_display.c`, `prgm_exec.c`, `persist.c` | engine |
 | `degrees`, `decimal_mode`, `notation` | `ui_mode.c` (MODE), `prgm_exec.c` (mode commands), `persist.c` | engine, display |
-| `y_equations`, `param_x`, `param_y`, `stat_*` | `mode_dispatcher.c` at start-up | engine (Y₁–Y₄, X₁t–Y₃t, {x}(n), {y}(n)) |
+| `y_equations`, `param_x`, `param_y`, `stat_*`, `sys_get`, `sys_set` | `mode_dispatcher.c` at start-up | engine (Y₁–Y₄, X₁t–Y₃t, {x}(n), {y}(n), the VARS variables) |
 
 ### stat_data (`StatData_t`)
 
