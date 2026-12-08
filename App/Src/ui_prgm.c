@@ -12,6 +12,7 @@
  * Remaining: hardware validation (P10). Command reference: docs/PRGM_COMMANDS.md
  */
 #include "ui_prgm.h"
+#include "ui_busy.h"
 #include "ui_error.h"
 #include "prgm_editor.h"
 #include "ui_prgm_ctl.h"
@@ -630,6 +631,14 @@ static void hw_show_home(void)
     Platform_LvglUnlock();
 }
 
+static void hw_busy(bool on)
+{
+    Platform_LvglLock();
+    if (on) Busy_Show();
+    else Busy_Hide();
+    Platform_LvglUnlock();
+}
+
 static void hw_input_ready(void)
 {
     ExprEditor_Clear();
@@ -708,6 +717,7 @@ static const PrgmOutput_t k_hw_output = {
     .input_graph = hw_input_graph,
     .error       = hw_error,
     .running     = hw_running,
+    .busy        = hw_busy,
     .graph_mode  = hw_graph_mode,
     .instruction = Calc_TryInstruction,
 };

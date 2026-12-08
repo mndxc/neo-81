@@ -42,6 +42,7 @@
 #include "ui_yvars.h"
 #include "ui_reset.h"
 #include "ui_error.h"
+#include "ui_busy.h"
 #include "graph_ui.h"
 #include "graph_ui_range.h"
 #include "ui_graph_zoom.h"
@@ -296,7 +297,13 @@ void Calc_HandleHistoryKey(Token_t t)
             if (last == NULL) break;
             ExprEditor_LoadStr(last);
         }
+        Platform_LvglLock();
+        Busy_Show();   /* while it calculates (p. 1-6) */
+        Platform_LvglUnlock();
         history_enter_evaluate();
+        Platform_LvglLock();
+        Busy_Hide();
+        Platform_LvglUnlock();
         break;
 
     case TOKEN_ENTRY:

@@ -53,6 +53,7 @@
 #include <assert.h>
 #include <inttypes.h>
 #include <math.h>
+#include "ui_busy.h"
 #include "ui_brightness.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -702,6 +703,7 @@ void App_UiInit(void)
     Reset_Init();
     Error_Init();
     Brightness_Init();
+    Busy_Init();
     PrgmUi_Init();
     Zoom_UpdateDisplay();
     UiMode_UpdateDisplay();

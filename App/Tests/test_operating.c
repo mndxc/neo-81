@@ -21,6 +21,9 @@
 #include "expr_editor.h"
 #include "ui_error.h"
 #include "ui_reset.h"
+#include "ui_palette.h"
+#include "prgm_exec.h"
+#include "lvgl.h"
 
 #define STO        CALC_STORE_ARROW
 #define SQRT       "\xE2\x88\x9A"
@@ -86,6 +89,48 @@ static void test_second_and_alpha(void)
     UiTest_Press("ALPHA 5");
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
     TEST_ASSERT_EQUAL_STRING("ABC5", ExprEditor_GetBuf());
+}
+
+/* ---- The busy indicator (p. 1-6) --------------------------------------------- */
+
+/* A pixel inside the box in the upper right. */
+#define BUSY_X 312
+#define BUSY_Y 8
+
+static uint16_t busy_color(void) { return lv_color_to_u16(lv_color_hex(COLOR_AMBER)); }
+
+/* @p keys show the busy box while they work, and it is gone after. */
+static void assert_busy_during(const char *keys)
+{
+    UiTest_WatchPixel(BUSY_X, BUSY_Y, busy_color());
+    UiTest_Press(keys);
+    TEST_ASSERT_TRUE_MESSAGE(UiTest_WatchSeen(), keys);
+    TEST_ASSERT_NOT_EQUAL_MESSAGE(busy_color(), UiTest_Pixel(BUSY_X, BUSY_Y), keys);
+}
+
+static void test_busy_indicator(void)
+{
+    UiTest_Start();
+    /* Typing isn't calculating. */
+    UiTest_WatchPixel(BUSY_X, BUSY_Y, busy_color());
+    UiTest_Press("1 + 1");
+    TEST_ASSERT_FALSE_MESSAGE(UiTest_WatchSeen(), "typing");
+
+    assert_busy_during("ENTER");
+    assert_busy_during("Y= X|T GRAPH");          /* over the graph too */
+    UiTest_Press("2nd CLEAR");
+
+    /* A program: on while it runs, off while it waits at Input. */
+    Prgm_ClearSlot(0);
+    Prgm_SetBody(0, "1" STO "A\nInput B\nA+B" STO "C");
+    UiTest_WatchPixel(BUSY_X, BUSY_Y, busy_color());
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_TRUE_MESSAGE(Prgm_IsWaitingInput(), "at Input");
+    TEST_ASSERT_TRUE_MESSAGE(UiTest_WatchSeen(), "while the program ran");
+    TEST_ASSERT_NOT_EQUAL_MESSAGE(busy_color(), UiTest_Pixel(BUSY_X, BUSY_Y), "waiting at Input");
+    assert_busy_during("2 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(3.0, *var('C'));
+    TEST_ASSERT_FALSE(Prgm_IsRunning());
 }
 
 /* ---- The Equation Operating System (p. 1-8, 1-9) ------------------------------ */
@@ -441,6 +486,7 @@ int main(void)
 {
     UNITY_BEGIN();
     RUN_TEST(test_second_and_alpha);
+    RUN_TEST(test_busy_indicator);
     RUN_TEST(test_eos);
     RUN_TEST(test_one_minus_sign);
     RUN_TEST(test_entering_and_continuing);

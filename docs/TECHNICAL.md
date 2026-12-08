@@ -61,6 +61,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_yvars.c                  Y-VARS menu UI — 3-tab (Y/ON/OFF): copies a name or instruction; runs ON/OFF and "expr"→Yn
     ui_param_yeq.c              Parametric Y= editor screen (X₁t/Y₁t … X₃t/Y₃t; extracted module)
     ui_brightness.c             [2nd][UP]/[2nd][DOWN] screen brightness: level 0–9, the upper-right digit, saved in persist
+    ui_busy.c                   The busy indicator (p. 1-6): an upper-right box while it calculates, graphs or runs a program
     ui_reset.c                  RESET confirmation screen (2nd++) — memory usage display, 1:No / 2:Reset handler
     ui_error.c                  TI-81 error overlay screen — shows "ERROR nn type" title, 1:Goto Error / 2:Quit; Goto Error restores expression with cursor at fault offset
   Inc/
@@ -112,6 +113,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_yvars.h                  Y-VARS menu UI interface (YVarsMenuState_t, handler protos)
     ui_param_yeq.h              Parametric Y= editor interface (ParamYeq_Init, handler)
     ui_brightness.h             Brightness_Get/Set/HandleKey, BRIGHTNESS_DEFAULT
+    ui_busy.h                   Busy_Show/Hide (nesting), drawn at once
     ui_reset.h                  RESET screen interface (Reset_MenuOpen, Reset_HideScreen, Reset_HandleKey)
     ui_error.h                  Error overlay interface (Error_Open, Error_HideScreen, Error_HandleKey)
     ui_shared.h                 Lightweight shared UI constants used by modules outside the calc super-module

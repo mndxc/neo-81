@@ -8,6 +8,7 @@
 #include "graph_draw.h"
 #include "graph_raster.h"
 #include "ui_palette.h"
+#include "ui_busy.h"
 #include "calc_engine.h"
 #include "calculator_core.h"
 #include "lvgl.h"
@@ -330,8 +331,7 @@ static void format_graph_coord(double val, char *buf, size_t len)
 
 /**
  * @brief Clears the canvas to black and draws grid, axes, and ticks.
- *        Shared setup called at the start of plot_functions() and
- *        plot_parametric().
+ *        Called before plot_functions() or plot_parametric().
  */
 static void graph_render_setup(void)
 {
@@ -533,8 +533,11 @@ static bool graph_image_update(void)
 
     Graph_InvalidateCache();   /* parsing reads the variables' values */
     if (!check_selected()) return false;
+    graph_render_setup();
+    Busy_Show();   /* over the cleared graph, while it plots (p. 1-6) */
     if (graph_state.param_mode) plot_parametric();
     else plot_functions();
+    Busy_Hide();
     memcpy(graph_image, graph_buf, FRAME_BYTES);
     plot_inputs_capture(&s_plotted);   /* after: plotting may store to variables */
     s_image_valid = true;
@@ -618,8 +621,6 @@ void Graph_ClearDrawings(void) { s_image_valid = false; }
 /* Plot the selected Y= functions on the canvas. */
 static void plot_functions(void)
 {
-    graph_render_setup();
-
     /* One color per Y= slot */
     static const uint32_t eq_palette[GRAPH_NUM_EQ] = {
         COLOR_CURVE_Y1,   /* Y1 — white   */
@@ -673,8 +674,6 @@ void Graph_InvalidateCache(void)
 /* Plot the selected parametric pairs on the canvas. */
 static void plot_parametric(void)
 {
-    graph_render_setup();
-
     static const uint32_t pair_palette[GRAPH_NUM_PARAM] = {
         COLOR_CURVE_Y1,   /* Pair 1 — white  */
         COLOR_CURVE_Y2,   /* Pair 2 — cyan   */

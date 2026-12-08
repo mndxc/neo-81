@@ -866,7 +866,7 @@ static void report_error(void)
     if (s_out && s_out->error) s_out->error(err, prgm_run_idx, prgm_run_line, prgm_error_offset);
 }
 
-void Prgm_RunLoop(void)
+static void run_lines(void)
 {
     if (prgm_error == CALC_OK) prgm_run_active = true;
 
@@ -913,6 +913,20 @@ restart:
     prgm_run_active = false;
     set_running(false);
     if (s_out) s_out->prog_done();
+}
+
+/* The busy indicator is on while lines run: off once the program has
+ * ended, stopped on an error, or waits for a key. */
+static void set_busy(bool on)
+{
+    if (s_out && s_out->busy) s_out->busy(on);
+}
+
+void Prgm_RunLoop(void)
+{
+    set_busy(true);
+    run_lines();
+    set_busy(false);
 }
 
 /** Initialise executor state and start running program @p idx. */

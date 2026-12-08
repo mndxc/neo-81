@@ -50,4 +50,12 @@ CalcMode_t UiTest_Mode(void);
 /** The screen pixel at (x, y), RGB565, as last drawn. */
 uint16_t UiTest_Pixel(int x, int y);
 
+/** From now on, watch pixel (x, y) for @p color (RGB565): every refresh
+ *  counts, also those in the middle of a key's work, which UiTest_Pixel
+ *  can't see. */
+void UiTest_WatchPixel(int x, int y, uint16_t color);
+
+/** Whether a refresh since UiTest_WatchPixel() drew the watched pixel in its color. */
+bool UiTest_WatchSeen(void);
+
 #endif /* UI_TEST_H */

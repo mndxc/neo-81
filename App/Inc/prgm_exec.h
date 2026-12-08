@@ -125,6 +125,10 @@ typedef struct {
     /** on: a program starts (clear the entry line, keys go to the program).
      *  off: it has ended, called before prog_done or error. May be NULL. */
     void (*running)(bool on);
+    /** on: the program runs its lines; off: it has ended, stopped on an
+     *  error, or waits for a key (Pause, Input), called after prog_done or
+     *  error. The busy indicator (guidebook p. 1-6). May be NULL. */
+    void (*busy)(bool on);
     /** A MODE graph command (Param, Dot, Grid On…). May be NULL. */
     void (*graph_mode)(PrgmGraphSetting_t setting, bool on);
     /** A line no program command matches: run it if it is a Home screen

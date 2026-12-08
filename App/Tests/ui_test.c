@@ -19,14 +19,33 @@
 static uint32_t s_now_ms;
 static uint32_t now_ms(void) { return s_now_ms; }
 
+static uint16_t s_frame[320 * 240];   /* the screen, RGB565 */
+
+/* UiTest_WatchPixel: one pixel, the color looked for, whether a refresh drew it. */
+static struct {
+    int      x, y;
+    uint16_t color;
+    bool     seen;
+} s_watch = {-1, -1, 0, false};
+
 static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *px)
 {
-    (void)area;
     (void)px;
+    if (s_watch.x >= area->x1 && s_watch.x <= area->x2 && s_watch.y >= area->y1 && s_watch.y <= area->y2 &&
+        s_frame[s_watch.y * 320 + s_watch.x] == s_watch.color)
+        s_watch.seen = true;
     lv_display_flush_ready(display);
 }
 
-static uint16_t s_frame[320 * 240];   /* the screen, RGB565 */
+void UiTest_WatchPixel(int x, int y, uint16_t color)
+{
+    s_watch.x     = x;
+    s_watch.y     = y;
+    s_watch.color = color;
+    s_watch.seen  = false;
+}
+
+bool UiTest_WatchSeen(void) { return s_watch.seen; }
 
 uint16_t UiTest_Pixel(int x, int y) { return s_frame[y * 320 + x]; }
 
