@@ -4,7 +4,8 @@ name: CodeQL
 # watches the compiler, so it sees the code each build really compiles: the
 # host tests (the calculator's portable code), the calculator firmware (the
 # board drivers, built with the ARM toolchain) and the bring-up firmware.
-# Findings appear on the Security tab (Code scanning) and on pull requests.
+# Findings in our own code (vendored code is filtered out below) appear on
+# the Security tab (Code scanning) and on pull requests.
 
 on:
   push:
@@ -48,4 +49,18 @@ jobs:
           cmake -G Ninja -S bringup -B build/bringup -DCMAKE_TOOLCHAIN_FILE=$PWD/bringup/cmake/arm-gcc.cmake
           cmake --build build/bringup
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with: { category: "/language:c-cpp" }
+        with: { category: "/language:c-cpp", upload: never, output: sarif }
+      # The builds compile vendored code too (LVGL, FreeRTOS, ST's HAL and
+      # CubeMX output, CMSIS, TinyUSB, Unity). Its findings are upstream's to
+      # fix, so only our own code's reach the Security tab.
+      - name: Keep findings in our own code only
+        run: |
+          for f in sarif/*.sarif; do
+            jq '.runs[].results |= map(select(
+                  (.locations[0].physicalLocation.artifactLocation.uri // "")
+                  | test("^(Drivers|Middlewares|third_party|bringup/third_party|Core)/") | not))' \
+               "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+            jq -r '"\(input_filename): \([.runs[].results[]] | length) findings"' "$f"
+          done
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with: { sarif_file: sarif, category: "/language:c-cpp" }
