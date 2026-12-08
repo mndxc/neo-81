@@ -112,6 +112,23 @@ Each page starts simple and links down to the detail.
 
 **How complete is it?** About 95% of the guidebook works in the simulator and the host tests. The custom boards are in manufacture, so it hasn't run on them yet ([ROADMAP.md](ROADMAP.md)).
 
+## Related projects
+
+Other people have put new insides into old calculators, or built open graphing calculators from scratch. If you like Neo-81, these are worth a look:
+
+| Project | What it is |
+|---|---|
+| [TI83x](https://github.com/pjschinske/TI83x) | A new board for a TI-83 Plus case: ESP32-S3, a 2.8" colour touchscreen and USB-C charging (hardware only) |
+| [Pi84](https://www.cemetech.net/forum/viewtopic.php?t=14513) | A Raspberry Pi and a custom main board inside a TI-84+ case |
+| [TI-92 swap-in board](https://hackaday.io/project/175448-reviving-the-ti-92-calculator-into-a-rpi-pc) | A replacement board that turns a TI-92 into a Raspberry Pi computer with a colour screen |
+| [EPGC10](https://github.com/ramez-hammad/EPGC10) | An ESP32 graphing calculator with its own expression interpreter, an LVGL interface and a simulator in the browser |
+| [Graphite](https://github.com/moodoki/graphite_picocalc_gc) | Firmware modelled on the TI-83/84 for the ClockworkPi PicoCalc: graphing, statistics, matrices |
+| [NumWorks Epsilon](https://github.com/numworks/epsilon) | The operating system of the NumWorks graphing calculator (STM32); [Upsilon](https://github.com/UpsilonNumworks/Upsilon) is a community fork |
+| [NeoCalculator](https://github.com/El-EnderJ/NeoCalculator) | An ESP32-S3 graphing calculator with a colour screen and its own board |
+| [OpenRPNCalc](https://github.com/apoluekt/OpenRPNCalc) | An open-hardware scientific RPN calculator on an STM32 |
+| [TCalc](https://github.com/tylertian123/TCalc) | An STM32 graphing calculator with its own hardware |
+| [PX41C](https://www.tindie.com/products/hobbystone/px41c-an-hp41c-hardware-emulator/) | A kit that replaces the insides of an HP-41C |
+
 ## What's not in this repo
 
 Some reference material can't be published (TI's or the part vendors' copyright) or is too big to be useful in git. It all lives in one local folder, `_reference/`, which `.gitignore` excludes as a whole.
