@@ -326,7 +326,7 @@ static bool get_result_line(const char *src, int line_idx, char *buf, int buf_si
         else return false;
     }
     int len = 0;
-    while (p[len] && p[len] != '\n' && len < buf_size - 1)
+    while (len < buf_size - 1 && p[len] && p[len] != '\n')
         len++;
     memcpy(buf, p, (size_t)len);
     buf[len] = '\0';

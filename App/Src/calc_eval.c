@@ -309,7 +309,7 @@ static bool eval_trig(MathTokenType_t type, double x, double *out)
             *out = cos_q[quarter];
             return true;
         }
-        if (quarter % 2 == 1) return false;                   /* tan of an odd multiple of 90° */
+        if (quarter % 2 != 0) return false;                   /* tan of an odd multiple of 90° */
         *out = 0.0;
         return true;
     }

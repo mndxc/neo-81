@@ -21,6 +21,11 @@
 #include "graph_ui_range.h"   /* ZoomFactors_GetX, ZoomFactors_Set */
 #include "ui_stat.h"          /* Stat_GetData, Stat_GetResults, Stat_SetData */
 
+/* The saved variables are copied whole to and from the engine's: the two
+ * arrays must stay the same size (a change is a new PERSIST_VERSION). */
+_Static_assert(sizeof(((PersistBlock_t *)0)->calc_variables) == CALC_VAR_COUNT * sizeof(double),
+               "PersistBlock_t.calc_variables must match the engine's CALC_VAR_COUNT");
+
 uint32_t Persist_Checksum(const PersistBlock_t *b)
 {
     return Crc32_Compute(b, offsetof(PersistBlock_t, checksum));
@@ -196,7 +201,7 @@ void Persist_BuildBlock(PersistBlock_t *out)
 {
     memset(out, 0, sizeof(*out));
 
-    memcpy(out->calc_variables, CalcState_Get()->vars, sizeof(CalcState_Get()->vars));
+    memcpy(out->calc_variables, CalcState_Get()->vars, sizeof(out->calc_variables));
     out->ans = CalcState_Get()->ans;
 
     out->graph_ver  = GRAPH_PERSIST_VERSION;
@@ -220,7 +225,7 @@ void Persist_BuildBlock(PersistBlock_t *out)
  */
 void Persist_ApplyBlock(const PersistBlock_t *block)
 {
-    memcpy(CalcState_Get()->vars, block->calc_variables, sizeof(CalcState_Get()->vars));
+    memcpy(CalcState_Get()->vars, block->calc_variables, sizeof(block->calc_variables));
     CalcState_SetAnsValue(block->ans);
     UiMode_RestoreCommittedArray(block->mode.committed, MODE_ROW_COUNT);
 

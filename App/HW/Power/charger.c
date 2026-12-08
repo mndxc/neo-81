@@ -246,6 +246,7 @@ bool Charger_ReadRegs(uint8_t first, uint8_t *out, uint8_t n)
     /* No timeout: the task writes into out, so this mustn't return first.
      * The HAL's own timeouts end the read. */
     (void)osSemaphoreAcquire(s_regs_done, osWaitForever);
+    s_regs.out = NULL;   /* out is the caller's: keep no pointer to it */
     return s_regs.ok;
 }
 

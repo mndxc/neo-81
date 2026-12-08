@@ -56,7 +56,11 @@ static void format_sci(double value, int fix_decimals, char *buf, size_t buf_len
     char tmp[40];
     snprintf(tmp, sizeof(tmp), "%.*e", dec, value);
     char *e = strchr(tmp, 'e');
-    char  exponent[8];
+    if (e == NULL) {   /* inf/NaN: callers turn those into ERROR 01 first */
+        snprintf(buf, buf_len, "%s", tmp);
+        return;
+    }
+    char exponent[8];
     snprintf(exponent, sizeof(exponent), "%s", e);
     *e = '\0';
     if (fix_decimals < 0) trim_trailing_zeros(tmp);
