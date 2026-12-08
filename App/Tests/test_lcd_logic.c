@@ -125,17 +125,35 @@ static void test_signature_clashes(void)
 /* Fill a whole logical screen through the rotation and return what the
  * panel's GRAM would hold, so each pixel's landing place can be checked. */
 static uint16_t s_gram[LCD_NATIVE_H][LCD_NATIVE_W];
+static bool     s_hit[LCD_NATIVE_H][LCD_NATIVE_W]; /* written since gram_clear() */
 
-static void flush_to_gram(lcd_rect_t l, const uint16_t *px, lcd_rot_t rot)
+static void gram_clear(uint8_t fill)
+{
+    memset(s_gram, fill, sizeof s_gram);
+    memset(s_hit, 0, sizeof s_hit);
+}
+
+static unsigned gram_written(void)
+{
+    unsigned n = 0;
+    for (unsigned y = 0; y < LCD_NATIVE_H; y++)
+        for (unsigned x = 0; x < LCD_NATIVE_W; x++)
+            n += s_hit[y][x];
+    return n;
+}
+
+static void flush_to_gram(lcd_rect_t l, const uint16_t *px, lcd_rot_t rot, unsigned stride)
 {
     static uint16_t stream[LCD_LOGICAL_W * LCD_LOGICAL_H];
     lcd_rect_t      n = lcd_native_rect(l, rot);
-    lcd_rotate_copy(px, l, rot, stream, 1);
+    lcd_rotate_copy(px, stride, l, rot, stream, 1);
     /* RAMWR fills the window row by row, columns inner. */
     unsigned i = 0;
     for (unsigned y = n.y0; y <= n.y1; y++)
-        for (unsigned x = n.x0; x <= n.x1; x++)
+        for (unsigned x = n.x0; x <= n.x1; x++) {
             s_gram[y][x] = stream[i++];
+            s_hit[y][x]  = true;
+        }
 }
 
 static uint16_t tag(unsigned x, unsigned y) { return (uint16_t)(y * LCD_LOGICAL_W + x); }
@@ -149,20 +167,16 @@ static void check_rotation(lcd_rot_t rot)
     for (unsigned y = 0; y < 3; y++)
         for (unsigned x = 0; x < 7; x++)
             px[y * 7 + x] = tag(100 + x, 50 + y);
-    memset(s_gram, 0xFF, sizeof s_gram);
-    flush_to_gram(l, px, rot);
+    gram_clear(0xFF);
+    flush_to_gram(l, px, rot, 7);
 
-    unsigned written = 0;
     for (unsigned y = 50; y <= 52; y++)
         for (unsigned x = 100; x <= 106; x++) {
             unsigned nx = rot == LCD_ROT_CCW ? y : LCD_NATIVE_W - 1u - y;
             unsigned ny = rot == LCD_ROT_CCW ? LCD_NATIVE_H - 1u - x : x;
             TEST_ASSERT_EQUAL_UINT16(tag(x, y), s_gram[ny][nx]);
         }
-    for (unsigned y = 0; y < LCD_NATIVE_H; y++)
-        for (unsigned x = 0; x < LCD_NATIVE_W; x++)
-            if (s_gram[y][x] != 0xFFFF) written++;
-    TEST_ASSERT_EQUAL_UINT_MESSAGE(21u, written, "only the strip's 21 pixels written");
+    TEST_ASSERT_EQUAL_UINT_MESSAGE(21u, gram_written(), "only the strip's 21 pixels written");
 }
 
 static void test_rotation_ccw(void) { check_rotation(LCD_ROT_CCW); }
@@ -185,8 +199,8 @@ static void test_ccw_matches_the_prototype(void)
     /* The prototype's flush: logical (x, y) -> framebuffer[(319 - x) * 240 + y]. */
     lcd_rect_t l  = {0, 0, 0, 0};
     uint16_t   px = 0xABCD;
-    memset(s_gram, 0, sizeof s_gram);
-    flush_to_gram(l, &px, LCD_ROT_CCW);
+    gram_clear(0);
+    flush_to_gram(l, &px, LCD_ROT_CCW, 1);
     TEST_ASSERT_EQUAL_HEX16(0xABCD, s_gram[319][0]);
 }
 
@@ -196,8 +210,101 @@ static void test_fifo_destination_gets_every_pixel_in_order(void)
     lcd_rect_t        l     = {10, 20, 12, 20};
     uint16_t          px[3] = {1, 2, 3};
     volatile uint16_t reg   = 0;
-    lcd_rotate_copy(px, l, LCD_ROT_CCW, &reg, 0);
+    lcd_rotate_copy(px, 3, l, LCD_ROT_CCW, &reg, 0);
     TEST_ASSERT_EQUAL_UINT16_MESSAGE(1, reg, "CCW writes logical x high to low: x = 10 last");
+}
+
+/* ── The full frame (Lcd_FlushFrame) ────────────────────────────────────── */
+
+static void test_logical_rect_inverts_native_rect(void)
+{
+    static const lcd_rect_t rects[] = {
+        {0, 0, LCD_LOGICAL_W - 1u, LCD_LOGICAL_H - 1u},
+        {0, 0, 0, 0},
+        {319, 239, 319, 239},
+        {100, 50, 106, 52},
+        {7, 200, 300, 201},
+    };
+    for (int r = 0; r < 2; r++)
+        for (size_t i = 0; i < sizeof rects / sizeof rects[0]; i++) {
+            lcd_rect_t back = lcd_logical_rect(lcd_native_rect(rects[i], (lcd_rot_t)r), (lcd_rot_t)r);
+            TEST_ASSERT_EQUAL_MEMORY(&rects[i], &back, sizeof back);
+        }
+}
+
+/* A whole logical frame, each pixel tagged with its place. */
+static uint16_t s_frame[LCD_LOGICAL_H][LCD_LOGICAL_W];
+
+typedef struct {
+    lcd_rot_t  rot;
+    uint32_t   max_px;
+    unsigned   chunks;
+    lcd_rect_t first, last; /* the first window, and the one before, to check the order */
+} chunk_check_t;
+
+/* What lcd.c does with each window: rotate that part of the frame into a
+ * buffer in RAMWR order, and the panel takes it. */
+static void send_chunk(lcd_rect_t n, void *ctx)
+{
+    chunk_check_t *c = ctx;
+    uint32_t       w = n.x1 - n.x0 + 1u, h = n.y1 - n.y0 + 1u;
+    TEST_ASSERT_TRUE_MESSAGE(w * h <= c->max_px || h == 1u, "a chunk fits the buffer, or is one row");
+    if (c->chunks > 0) {
+        TEST_ASSERT_EQUAL_UINT16_MESSAGE(c->last.y1 + 1u, n.y0, "rows in the panel's scan order, none skipped");
+        TEST_ASSERT_EQUAL_UINT16(c->last.x0, n.x0);
+        TEST_ASSERT_EQUAL_UINT16(c->last.x1, n.x1);
+    }
+    if (c->chunks == 0) c->first = n;
+    c->last = n;
+    c->chunks++;
+
+    lcd_rect_t l = lcd_logical_rect(n, c->rot);
+    flush_to_gram(l, &s_frame[l.y0][l.x0], c->rot, LCD_LOGICAL_W);
+}
+
+static void check_frame_region(lcd_rot_t rot, lcd_rect_t l, uint32_t max_px)
+{
+    for (unsigned y = 0; y < LCD_LOGICAL_H; y++)
+        for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
+            s_frame[y][x] = tag(x, y);
+    gram_clear(0xFF);
+
+    lcd_rect_t    n = lcd_native_rect(l, rot);
+    chunk_check_t c = {rot, max_px, 0, {0, 0, 0, 0}, {0, 0, 0, 0}};
+    lcd_native_chunks(n, max_px, send_chunk, &c);
+    TEST_ASSERT_NOT_EQUAL_UINT(0u, c.chunks);
+    TEST_ASSERT_EQUAL_UINT16_MESSAGE(n.y0, c.first.y0, "from the window's first row");
+    TEST_ASSERT_EQUAL_UINT16(n.x0, c.first.x0);
+    TEST_ASSERT_EQUAL_UINT16(n.x1, c.first.x1);
+    TEST_ASSERT_EQUAL_UINT16_MESSAGE(n.y1, c.last.y1, "to its last");
+
+    TEST_ASSERT_EQUAL_UINT_MESSAGE((l.x1 - l.x0 + 1u) * (l.y1 - l.y0 + 1u), gram_written(), "the region, nothing else");
+    for (unsigned y = l.y0; y <= l.y1; y++)
+        for (unsigned x = l.x0; x <= l.x1; x++) {
+            unsigned nx = rot == LCD_ROT_CCW ? y : LCD_NATIVE_W - 1u - y;
+            unsigned ny = rot == LCD_ROT_CCW ? LCD_NATIVE_H - 1u - x : x;
+            TEST_ASSERT_EQUAL_UINT16(tag(x, y), s_gram[ny][nx]);
+        }
+}
+
+/* Any region of the frame reaches the panel whole, in its rows' order. */
+static void test_frame_regions_reach_the_panel(void)
+{
+    static const lcd_rect_t rects[] = {
+        {0, 0, LCD_LOGICAL_W - 1u, LCD_LOGICAL_H - 1u}, /* the whole screen */
+        {37, 11, 301, 200},                             /* most of it */
+        {308, 2, 317, 15},                              /* the busy box */
+        {5, 239, 5, 239},                               /* one pixel */
+    };
+    for (int r = 0; r < 2; r++)
+        for (size_t i = 0; i < sizeof rects / sizeof rects[0]; i++)
+            check_frame_region((lcd_rot_t)r, rects[i], 3200u);
+}
+
+/* A buffer smaller than one row still sends one row at a time. */
+static void test_chunks_of_one_row(void)
+{
+    check_frame_region(LCD_ROT_CCW, (lcd_rect_t){0, 0, 319, 239}, 100u);
 }
 
 /* ── Test pattern ───────────────────────────────────────────────────────── */
@@ -259,13 +366,13 @@ static void test_pattern_through_the_rotation_lands_in_the_panels_corners(void)
      * native (0, 0) for CCW, bottom-left for CW. */
     static uint16_t strip[LCD_LOGICAL_W * LCD_PATTERN_STRIP];
     for (int r = 0; r < 2; r++) {
-        memset(s_gram, 0, sizeof s_gram);
+        gram_clear(0);
         for (unsigned y0 = 0; y0 < LCD_LOGICAL_H; y0 += LCD_PATTERN_STRIP) {
             for (unsigned y = 0; y < LCD_PATTERN_STRIP; y++)
                 for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
                     strip[y * LCD_LOGICAL_W + x] = lcd_pattern_px(x, y0 + y);
             lcd_rect_t l = {0, (uint16_t)y0, LCD_LOGICAL_W - 1u, (uint16_t)(y0 + LCD_PATTERN_STRIP - 1u)};
-            flush_to_gram(l, strip, (lcd_rot_t)r);
+            flush_to_gram(l, strip, (lcd_rot_t)r, LCD_LOGICAL_W);
         }
         uint16_t at_origin = s_gram[5][5];
         TEST_ASSERT_EQUAL_HEX16_MESSAGE(r == LCD_ROT_CCW ? 0x07E0 : 0x001F, at_origin,
@@ -291,6 +398,9 @@ int main(void)
     RUN_TEST(test_full_screen_window_is_the_whole_panel);
     RUN_TEST(test_ccw_matches_the_prototype);
     RUN_TEST(test_fifo_destination_gets_every_pixel_in_order);
+    RUN_TEST(test_logical_rect_inverts_native_rect);
+    RUN_TEST(test_frame_regions_reach_the_panel);
+    RUN_TEST(test_chunks_of_one_row);
     RUN_TEST(test_pattern_corners_and_frame);
     RUN_TEST(test_pattern_every_strip_differs_from_the_two_before);
     RUN_TEST(test_pattern_through_the_rotation_lands_in_the_panels_corners);

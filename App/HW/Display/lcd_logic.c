@@ -113,24 +113,52 @@ lcd_rect_t lcd_native_rect(lcd_rect_t l, lcd_rot_t rot)
     return n;
 }
 
-void lcd_rotate_copy(const uint16_t *src, lcd_rect_t l, lcd_rot_t rot, volatile uint16_t *dst, int dst_step)
+lcd_rect_t lcd_logical_rect(lcd_rect_t n, lcd_rot_t rot)
+{
+    lcd_rect_t l;
+    if (rot == LCD_ROT_CCW) {
+        l.x0 = (uint16_t)(LCD_NATIVE_H - 1u - n.y1);
+        l.x1 = (uint16_t)(LCD_NATIVE_H - 1u - n.y0);
+        l.y0 = n.x0;
+        l.y1 = n.x1;
+    } else {
+        l.x0 = n.y0;
+        l.x1 = n.y1;
+        l.y0 = (uint16_t)(LCD_NATIVE_W - 1u - n.x1);
+        l.y1 = (uint16_t)(LCD_NATIVE_W - 1u - n.x0);
+    }
+    return l;
+}
+
+void lcd_rotate_copy(const uint16_t *src, unsigned stride, lcd_rect_t l, lcd_rot_t rot,
+                     volatile uint16_t *dst, int dst_step)
 {
     /* Native rows outer, native columns inner (the panel's RAMWR order). */
-    int w = l.x1 - l.x0 + 1;
     if (rot == LCD_ROT_CCW) {
         /* native row 319 - x rises as x falls; native column = y */
         for (int x = l.x1; x >= l.x0; x--)
             for (int y = l.y0; y <= l.y1; y++) {
-                *dst = src[(y - l.y0) * w + (x - l.x0)];
+                *dst = src[(unsigned)(y - l.y0) * stride + (unsigned)(x - l.x0)];
                 dst += dst_step;
             }
     } else {
         /* native row = x; native column 239 - y rises as y falls */
         for (int x = l.x0; x <= l.x1; x++)
             for (int y = l.y1; y >= l.y0; y--) {
-                *dst = src[(y - l.y0) * w + (x - l.x0)];
+                *dst = src[(unsigned)(y - l.y0) * stride + (unsigned)(x - l.x0)];
                 dst += dst_step;
             }
+    }
+}
+
+void lcd_native_chunks(lcd_rect_t n, uint32_t max_px, void (*each)(lcd_rect_t window, void *ctx), void *ctx)
+{
+    uint32_t rows = max_px / (uint32_t)(n.x1 - n.x0 + 1u);
+    if (rows == 0) rows = 1;
+    for (uint32_t y = n.y0; y <= n.y1; y += rows) {
+        uint32_t   last = y + rows - 1u < n.y1 ? y + rows - 1u : n.y1;
+        lcd_rect_t w    = {n.x0, (uint16_t)y, n.x1, (uint16_t)last};
+        each(w, ctx);
     }
 }
 

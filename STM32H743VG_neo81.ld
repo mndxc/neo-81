@@ -10,12 +10,14 @@
  * (-O0) one does not. Flash the ELF or HEX, never one .bin (it would span the hole).
  * Saved data lives on the W25Q128, so no flash sector is reserved for it.
  *
- * RAM (no DMA anywhere, so placement is by size and speed only):
+ * RAM (the MDMA reads only the display's chunk buffers, in .bss, cleaned
+ * from the D-cache before each transfer; otherwise placement is by size and
+ * speed only):
  *   DTCM   128 KB  .dtcm: the FreeRTOS heap (every task stack) and
  *                  PLATFORM_FAST_RAM; then the newlib heap, which CubeMX's
  *                  sysmem.c grows up to the main stack at the top
  *   AXI    512 KB  .data, .bss (including the plot and clean graph frames)
- *   D2     288 KB  .ram_d2: the LVGL heap and the DRAW graph frame (NOLOAD,
+ *   D2     288 KB  .ram_d2: the LVGL heap and the display frame (NOLOAD,
  *                  clocks enabled by Board_EarlyInit)
  */
 

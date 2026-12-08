@@ -2,34 +2,48 @@
  * @file    lv_port_disp.c
  * @brief   LVGL display port for the main board's panel.
  *
- * Logical canvas 320 × 240 landscape, RGB565, rendered in partial strips of
- * 10 rows in internal RAM and written to the panel by Lcd_Flush(), which
- * rotates each strip into the panel's native order and hands it to the
- * MDMA (App/HW/Display). Each refresh starts on the panel's vertical blank.
+ * LVGL draws the logical 320 × 240 landscape screen, RGB565, straight into
+ * the driver's whole frame (direct mode: only what changed is redrawn).
+ * Once a refresh's last area is drawn, the rectangle around all of them
+ * goes to the panel from TE in its native row order (Lcd_FlushFrame), so
+ * no refresh tears (TECHNICAL "Display"). The flush ends before it returns,
+ * so a refresh may run from any task that holds the LVGL lock (GOTCHAS #16).
  */
 
 #include "lv_port_disp.h"
 #include "lcd.h"
 
-#define LOG_W          320
-#define LOG_H          240
-#define BYTE_PER_PIXEL (LV_COLOR_FORMAT_GET_SIZE(LV_COLOR_FORMAT_RGB565))
+#define LOG_W 320
+#define LOG_H 240
+
+/* The rectangle around this refresh's areas so far. */
+static lv_area_t s_dirty;
+static bool      s_any;
 
 static void disp_flush(lv_display_t *disp, const lv_area_t *area, uint8_t *px_map)
 {
-    static bool first = true; /* the next strip starts a refresh */
-    if (first) Lcd_WaitVBlank();
-    first = lv_display_flush_is_last(disp);
-    Lcd_Flush(area->x1, area->y1, area->x2, area->y2, (const uint16_t *)(const void *)px_map);
+    (void)px_map; /* the frame itself */
+    if (!s_any) {
+        s_dirty = *area;
+        s_any   = true;
+    } else {
+        if (area->x1 < s_dirty.x1) s_dirty.x1 = area->x1;
+        if (area->y1 < s_dirty.y1) s_dirty.y1 = area->y1;
+        if (area->x2 > s_dirty.x2) s_dirty.x2 = area->x2;
+        if (area->y2 > s_dirty.y2) s_dirty.y2 = area->y2;
+    }
+    if (lv_display_flush_is_last(disp)) {
+        Lcd_FlushFrame(s_dirty.x1, s_dirty.y1, s_dirty.x2, s_dirty.y2);
+        s_any = false;
+    }
     lv_display_flush_ready(disp);
 }
 
 void lv_port_disp_init(void)
 {
     lv_display_t *disp = lv_display_create(LOG_W, LOG_H);
+    lv_display_set_color_format(disp, LV_COLOR_FORMAT_RGB565);
     lv_display_set_flush_cb(disp, disp_flush);
-
-    /* 4-byte aligned, so the cast to uint16_t pixels is safe. */
-    static uint8_t buf[LCD_FLUSH_MAX_PX * BYTE_PER_PIXEL] __attribute__((aligned(4)));
-    lv_display_set_buffers(disp, buf, NULL, sizeof(buf), LV_DISPLAY_RENDER_MODE_PARTIAL);
+    lv_display_set_buffers(disp, Lcd_Frame(), NULL, LCD_FRAME_PX * sizeof(uint16_t),
+                           LV_DISPLAY_RENDER_MODE_DIRECT);
 }

@@ -211,7 +211,7 @@ Needs the display FFC fitted (power off to plug it in).
 
 ### Then in the calculator firmware
 
-Bring-up writes every pixel by CPU, in the panel's own order. The calculator also rotates each 10-row strip, sends it from two buffers by MDMA after cleaning the D-cache over it, and starts each refresh on TE (TECHNICAL "Display"). Once `LCD_ROTATION` is set and the calculator firmware is flashed, check that path from its USB console (same `screen` command):
+Bring-up writes every pixel by CPU, in the panel's own order. The calculator also draws into a whole frame, starts each refresh on TE, and sends it in chunks of 13 native rows, each rotated into one of two buffers and sent by MDMA after cleaning the D-cache over it (TECHNICAL "Display"). Once `LCD_ROTATION` is set and the calculator firmware is flashed, check that path from its USB console (same `screen` command):
 
 - `info` should say `panel answering, TE seen, MDMA`.
 - `lcd pattern` draws this through the whole path:
@@ -223,7 +223,7 @@ Bring-up writes every pixel by CPU, in the panel's own order. The calculator als
 
 | If you see | Then |
 |---|---|
-| Right with `lcd cpu`, wrong with MDMA (broken staircase, bands repeated or out of order, speckles) | The MDMA or the cache clean in `Lcd_Flush` (`App/HW/Display/lcd.c`). A step that sits 22 pixels left of its place is a buffer sent before the CPU's copy reached RAM. The calculator runs fine on `lcd cpu` meanwhile, a little slower (it lasts until a restart). |
+| Right with `lcd cpu`, wrong with MDMA (broken staircase, a 13-pixel-wide vertical slice repeated or out of place, speckles) | The MDMA or the cache clean in `send()` (`App/HW/Display/lcd.c`). A slice that shows the picture from 26 pixels away is a buffer sent before the CPU's copy reached RAM. The calculator runs fine on `lcd cpu` meanwhile, a little slower (it lasts until a restart). |
 | Wrong both ways, the same way | The drawing side: the rotation or the window commands, not the DMA |
 | Squares in the wrong corners | `LCD_ROTATION`, or the mirror rows in the table above |
 | Red and blue swapped, cyan instead of yellow | BGR in MADCTL |

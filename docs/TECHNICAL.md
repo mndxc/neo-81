@@ -162,7 +162,7 @@ App/                            ← Custom application code (never touched by Cu
       keypad_map.h              Token_t enum and lookup table declaration
   Display/
     lv_conf.h                   LVGL configuration
-    lv_port_disp.c/h            LVGL display port — 320×240 partial strips, flushed through Lcd_Flush()
+    lv_port_disp.c/h            LVGL display port — draws into the 320×240 frame (direct mode); each refresh through Lcd_FlushFrame()
     lv_port_indev.c/h           LVGL input device port — keypad registration
   Tests/
     CMakeLists.txt              Host test build (see docs/TESTING.md for suite list and counts)
@@ -320,34 +320,37 @@ drives it; every rule is in IC_GUIDE §8.
   sequence (`lcd_init_seq`: the vendor's power and gamma, 8080 interface,
   COLMOD 55h, TEON), Sleep Out 120 ms after the reset, a black frame,
   Display On. ≈ 130 ms.
-- **Drawing:** LVGL renders a 320 × 240 landscape canvas in 10-row strips;
-  `Lcd_Flush()` rotates each strip into the panel's native 240 × 320 order
-  (`lcd_rotate_copy`) in one of two 6.4 KB buffers in AXI SRAM, cleans the
-  D-cache over it, writes the window commands and starts MDMA channel 0
-  (halfwords to the fixed data register; rule 6). While that runs (0.24 ms
-  per strip), LVGL draws the next strip, so drawing and the bus overlap and
-  the render task sleeps instead of spinning on the FMC. One transfer at a
-  time: the next strip's commands wait for the last one. A transfer that
-  fails or takes over 10 ms is written again by CPU, and the CPU writes from
-  then on. `LCD_ROTATION` in `lcd.c` picks which way round (checked at
-  first light).
-- **TE** (rule 7): `lv_port_disp.c` calls `Lcd_WaitVBlank()` before a
-  refresh's first strip. It unmasks EXTI6 (PD6, rising) and waits up to
-  20 ms for the start of the vertical blank (70 Hz, 14.3 ms); the handler
-  masks it again. After three misses in a row it stops waiting (no TE: a
-  loose cable, or a panel that doesn't drive it). The console's `info`
-  shows both (`TE seen` / `no TE`, `MDMA` / `CPU writes`); `lcd cpu`
+- **Drawing:** LVGL draws the 320 × 240 landscape screen straight into the
+  driver's frame (`Lcd_Frame()`, 150 KB in D2 SRAM; LVGL's direct mode, so
+  only what changed is redrawn). When a refresh's last area is drawn,
+  `lv_port_disp.c` sends the rectangle around all of them with
+  `Lcd_FlushFrame()`: it waits for TE, then cuts the rectangle's native
+  window into chunks of whole native rows (`lcd_native_chunks`, at most
+  13 rows of 240), rotates each out of the frame (`lcd_rotate_copy`) into
+  one of two 6.4 KB buffers in AXI SRAM, cleans the D-cache over it, writes
+  the window commands and starts MDMA channel 0 (halfwords to the fixed
+  data register; rule 6). While that runs (0.24 ms per chunk) the CPU
+  rotates the next. One transfer at a time: the next chunk's commands wait
+  for the last one. A transfer that fails or takes over 10 ms is written
+  again by CPU, and the CPU writes from then on. `LCD_ROTATION` in `lcd.c`
+  picks which way round (checked at first light). The flush returns once
+  the frame has been read, before LVGL goes on, so `lv_refr_now()` is safe
+  from any task holding the lock (the busy indicator uses it, GOTCHAS #16).
+- **TE** (rule 7): `Lcd_FlushFrame()` waits up to 20 ms for the start of
+  the vertical blank (70 Hz, 14.3 ms): it unmasks EXTI6 (PD6, rising) and
+  the handler masks it again. After three misses in a row it stops waiting
+  (no TE: a loose cable, or a panel that doesn't drive it). The console's
+  `info` shows both (`TE seen` / `no TE`, `MDMA` / `CPU writes`); `lcd cpu`
   turns the MDMA off to compare, and `lcd pattern` draws a test picture
   through the whole path (USB "Console" below).
-- **What TE buys, and what it can't:** the panel scans its 320 native rows,
-  which are the landscape screen's columns, while each 10-row landscape
-  strip covers every native row. So only a refresh written within the
-  ≈ 1 ms blank (a few strips: a cursor, one text row) is tear-free. A
-  bigger one can show, for one 14 ms frame, a staircase where later strips
-  appear a frame late on part of the screen. Removing that needs the whole
-  refresh rendered first and written in native row order from TE: a
-  150 KB framebuffer. D2 SRAM has room for it (160 KB free since the DRAW
-  frame went, 2026-12-05); that is the next display step (ROADMAP).
+- **Why no refresh tears:** the panel scans its 320 native rows (the
+  landscape screen's columns) once per 14.3 ms frame, and the whole refresh
+  goes out from TE in that order: 240 pixels per native row at 75 ns is
+  18 µs against the scan's 45 µs, so every row is written before the scan
+  reaches it (5.8 ms for the whole screen). Until 2026-12-08 LVGL drew
+  10-row landscape strips, each covering every native row, so a big
+  refresh could lag a frame on part of the screen. At first light: scroll
+  a long history or switch screens and look for a diagonal edge.
 - **Off:** `Lcd_Sleep()` / `Lcd_Wake()` (Display Off + Sleep In, GRAM kept;
   the 120 ms spacing enforced) for the low-power off.
 
@@ -890,10 +893,10 @@ FLASH2  bank 2  512 KB @ 0x08100000   .bank2: LVGL code and constants      (≈ 
 DTCM            128 KB @ 0x20000000   .dtcm: FreeRTOS heap 64 KB, PLATFORM_FAST_RAM (program store ≈ 38 KB);
                                       newlib heap; main stack at the top − 16 B
 AXI SRAM        512 KB @ 0x24000000   .data, .bss: PLATFORM_FRAME_PLOT and _IMAGE (150 KB each), the rest
-D2 SRAM         288 KB @ 0x30000000   .ram_d2: LVGL heap 128 KB (NOLOAD); 160 KB free
+D2 SRAM         288 KB @ 0x30000000   .ram_d2 (NOLOAD): LVGL heap 128 KB, the display frame 150 KB; 10 KB free
 ```
 
-The display's MDMA reads its strip buffers in AXI SRAM, cleaned from the
+The display's MDMA reads its chunk buffers in AXI SRAM, cleaned from the
 D-cache before each transfer (`lcd.c`), so no region needs to be
 non-cacheable except the FMC window (MPU region 1, Device).
 
@@ -1021,8 +1024,8 @@ the baud rate is ignored). Commands:
 | `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi |
 | `bq` | BQ25895 registers 00h–14h, except 0Ch: reading it clears the faults the 1 s poll watches for |
 | `lcd` | the panel: answering, `TE seen` / `no TE`, `MDMA` / `CPU writes` |
-| `lcd pattern` | a test pattern (`lcd_pattern_px`) sent as a full refresh is, from TE in 10-row strips through `Lcd_Flush`, under the LVGL lock; `lcd redraw` invalidates the screen to put the calculator back. What each part shows: bring-up README, Program 4 |
-| `lcd cpu` / `lcd dma` | strips by CPU writes, or by MDMA again (`Lcd_UseDma`), then a full redraw: tells a DMA or cache fault from a drawing one |
+| `lcd pattern` | a test pattern (`lcd_pattern_px`) drawn into the frame and sent as a full refresh is (`Lcd_FlushFrame`: from TE, in native-row chunks), under the LVGL lock; `lcd redraw` invalidates the screen to put the calculator back. What each part shows: bring-up README, Program 4 |
+| `lcd cpu` / `lcd dma` | refreshes by CPU writes, or by MDMA again (`Lcd_UseDma`), then a full redraw: tells a DMA or cache fault from a drawing one |
 | `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
 | `dfu` | the same restart into the bootloader as `dfu-util -e` (below) |
 

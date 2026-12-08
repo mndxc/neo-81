@@ -101,25 +101,19 @@ static void bq(void)
     }
 }
 
-/* The test pattern exactly as LVGL sends a full refresh: from TE, in 10-row
- * strips through Lcd_Flush, under the LVGL lock so no refresh interleaves.
- * The strip is borrowed from LVGL's heap, not kept for a rare command. */
-static bool draw_pattern(void)
+/* The test pattern exactly as LVGL sends a full refresh: drawn into the
+ * frame and sent from TE in native-row chunks (Lcd_FlushFrame), under the
+ * LVGL lock so no refresh interleaves. It stays in the frame until LVGL
+ * redraws over it (lcd redraw). */
+static void draw_pattern(void)
 {
     Platform_LvglLock();
-    uint16_t *strip = lv_malloc(LCD_LOGICAL_W * LCD_PATTERN_STRIP * sizeof *strip);
-    if (strip != NULL) {
-        Lcd_WaitVBlank();
-        for (unsigned y0 = 0; y0 < LCD_LOGICAL_H; y0 += LCD_PATTERN_STRIP) {
-            for (unsigned y = 0; y < LCD_PATTERN_STRIP; y++)
-                for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
-                    strip[y * LCD_LOGICAL_W + x] = lcd_pattern_px(x, y0 + y);
-            Lcd_Flush(0, (int)y0, (int)LCD_LOGICAL_W - 1, (int)(y0 + LCD_PATTERN_STRIP - 1u), strip);
-        }
-        lv_free(strip); /* Lcd_Flush has copied the last strip */
-    }
+    uint16_t *frame = Lcd_Frame();
+    for (unsigned y = 0; y < LCD_LOGICAL_H; y++)
+        for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
+            frame[y * LCD_LOGICAL_W + x] = lcd_pattern_px(x, y);
+    Lcd_FlushFrame(0, 0, (int)LCD_LOGICAL_W - 1, (int)LCD_LOGICAL_H - 1);
     Platform_LvglUnlock();
-    return strip != NULL;
 }
 
 static void redraw(void)
@@ -137,10 +131,7 @@ static void lcd(console_lcd_t what)
     }
     switch (what) {
     case CONSOLE_LCD_PATTERN:
-        if (!draw_pattern()) {
-            Console_Printf("lcd: no room in LVGL's heap for a strip\r\n");
-            return;
-        }
+        draw_pattern();
         Console_Printf("pattern drawn by %s. Red top-left, green top-right, blue bottom-left, yellow\r\n"
                        "bottom-right; a white frame; a white staircase on grey bands. lcd redraw: back\r\n",
                        Lcd_DmaOk() ? "MDMA" : "CPU writes");

@@ -9,15 +9,20 @@
  * included. The MPU makes the bank Device memory (MPU_Config, region 1)
  * [rule 3].
  *
- * Pixels go out by MDMA channel 0 [rule 6]: each strip is rotated into one
- * of two buffers in AXI SRAM (the D-cache cleaned over it), and while the
- * MDMA writes one to the data register, LVGL draws the next strip and the
- * CPU rotates it into the other. Only one transfer runs at a time, and the
- * CPU writes the window commands between transfers, so the bus never
- * interleaves the two. The MPU region doesn't apply to the MDMA; its
- * halfword writes are what the bank wants.
+ * LVGL draws into the whole frame (s_frame, 150 KB in D2 SRAM). A refresh
+ * waits for TE, then sends the changed rectangle in the panel's native row
+ * order, in chunks of whole native rows [rule 7]: each chunk is rotated out
+ * of the frame into one of two buffers in AXI SRAM (the D-cache cleaned
+ * over it), and while the MDMA writes one to the data register [rule 6],
+ * the CPU rotates the next into the other. The write outruns the scan
+ * (5.8 ms for the whole screen against the panel's 14.3 ms frame), so no
+ * refresh tears. Only one transfer runs at a time, and the CPU writes the
+ * window commands between transfers, so the bus never interleaves the two.
+ * The MPU region doesn't apply to the MDMA; its halfword writes are what
+ * the bank wants. The MDMA never reads the frame, so LVGL may draw into it
+ * as soon as Lcd_FlushFrame returns.
  *
- * TE: EXTI6 is unmasked only while Lcd_WaitVBlank waits [rule 4].
+ * TE: EXTI6 is unmasked only while wait_vblank waits [rule 4].
  */
 
 #include "lcd.h"
@@ -37,7 +42,8 @@
 #define TE_LINE     LCD_TE_Pin /* EXTI6's bit */
 #define TE_WAIT_MS  20u        /* one frame is 14.3 ms at 70 Hz */
 #define TE_MAX_MISS 3u
-#define DMA_WAIT_MS 10u /* a strip takes 0.24 ms */
+#define DMA_WAIT_MS 10u /* a chunk takes 0.24 ms */
+#define CHUNK_PX    (LCD_LOGICAL_W * 10u) /* each MDMA buffer: 13 native rows */
 
 static bool     s_present;
 static uint32_t s_sleep_in_tick;
@@ -56,8 +62,12 @@ static bool               s_dma_on = true; /* the console's "lcd cpu" clears it 
 static bool               s_dma_busy; /* a transfer was started and not yet waited for */
 static lcd_rect_t         s_dma_rect; /* its native window, to redo it by CPU */
 static const uint16_t    *s_dma_src;
-static uint16_t           s_buf[2][LCD_FLUSH_MAX_PX] __attribute__((aligned(32)));
+static uint16_t           s_buf[2][CHUNK_PX] __attribute__((aligned(32)));
 static unsigned           s_next_buf;
+
+/* The frame LVGL draws into. Not zeroed (.ram_d2 is NOLOAD): LVGL's first
+ * refresh draws all of it. */
+static uint16_t s_frame[LCD_FRAME_PX] __attribute__((section(".ram_d2"), aligned(32)));
 
 static void cmd(uint8_t c) { LCD_CMD = c; }
 static void dat(uint16_t d) { LCD_DAT = d; }
@@ -216,18 +226,20 @@ bool Lcd_IsPresent(void)
     return s_present;
 }
 
-void Lcd_Flush(int x0, int y0, int x1, int y1, const uint16_t *pixels)
-{
-    if (!s_present) return;
-    lcd_rect_t l     = {(uint16_t)x0, (uint16_t)y0, (uint16_t)x1, (uint16_t)y1};
-    lcd_rect_t n     = lcd_native_rect(l, LCD_ROTATION);
-    uint32_t   count = (uint32_t)(x1 - x0 + 1) * (uint32_t)(y1 - y0 + 1);
+uint16_t *Lcd_Frame(void) { return s_frame; }
 
-    if (!s_dma_ok || !s_dma_on || count > LCD_FLUSH_MAX_PX) {
+/* A logical rectangle (src its top-left pixel, rows stride pixels apart)
+ * to the panel: rotated into the free buffer and sent by MDMA, or by CPU. */
+static void send(lcd_rect_t l, const uint16_t *src, unsigned stride)
+{
+    lcd_rect_t n     = lcd_native_rect(l, LCD_ROTATION);
+    uint32_t   count = (uint32_t)(l.x1 - l.x0 + 1u) * (uint32_t)(l.y1 - l.y0 + 1u);
+
+    if (!s_dma_ok || !s_dma_on || count > CHUNK_PX) {
         dma_wait();
         set_window(n);
         cmd(0x2C); /* RAMWR */
-        lcd_rotate_copy(pixels, l, LCD_ROTATION, &LCD_DAT, 0);
+        lcd_rotate_copy(src, stride, l, LCD_ROTATION, &LCD_DAT, 0);
         __DSB();
         return;
     }
@@ -236,7 +248,7 @@ void Lcd_Flush(int x0, int y0, int x1, int y1, const uint16_t *pixels)
      * transfer is waited for before the next starts). */
     uint16_t *buf = s_buf[s_next_buf];
     s_next_buf ^= 1u;
-    lcd_rotate_copy(pixels, l, LCD_ROTATION, buf, 1);
+    lcd_rotate_copy(src, stride, l, LCD_ROTATION, buf, 1);
     SCB_CleanDCache_by_Addr((uint32_t *)buf, (int32_t)((count * 2u + 31u) & ~31u));
 
     dma_wait();
@@ -259,9 +271,20 @@ void Lcd_Flush(int x0, int y0, int x1, int y1, const uint16_t *pixels)
     }
 }
 
-void Lcd_WaitVBlank(void)
+/* One chunk of native rows, from the frame. */
+static void send_chunk(lcd_rect_t native, void *ctx)
 {
-    if (!s_present || !s_te_ok) return;
+    (void)ctx;
+    lcd_rect_t l = lcd_logical_rect(native, LCD_ROTATION);
+    send(l, &s_frame[l.y0 * LCD_LOGICAL_W + l.x0], LCD_LOGICAL_W);
+}
+
+/* Wait (≤ 20 ms) for TE's rising edge, the start of the vertical blank. At
+ * once after three misses in a row (no TE: the cable, or a panel that
+ * doesn't drive it). */
+static void wait_vblank(void)
+{
+    if (!s_te_ok) return;
     dma_wait(); /* the last refresh's tail, so the new one starts clean */
     (void)osSemaphoreAcquire(s_te, 0);
     uint32_t primask = __get_PRIMASK();
@@ -277,6 +300,14 @@ void Lcd_WaitVBlank(void)
     __set_PRIMASK(primask);
     s_te_misses = seen ? 0u : s_te_misses + 1u;
     if (s_te_misses >= TE_MAX_MISS) s_te_ok = false;
+}
+
+void Lcd_FlushFrame(int x0, int y0, int x1, int y1)
+{
+    if (!s_present) return;
+    lcd_rect_t l = {(uint16_t)x0, (uint16_t)y0, (uint16_t)x1, (uint16_t)y1};
+    wait_vblank();
+    lcd_native_chunks(lcd_native_rect(l, LCD_ROTATION), CHUNK_PX, send_chunk, NULL);
 }
 
 void Lcd_TeFromIsr(void)

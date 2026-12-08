@@ -66,11 +66,11 @@ const lcd_init_cmd_t *lcd_init_find(uint8_t cmd);
 
 /* ── Landscape rotation ────────────────────────────────────────────────────
  * The panel is 240 × 320 portrait and always scans its 320 rows in native
- * order; the calculator draws 320 × 240 landscape. Rotating in software and
- * writing in native order keeps each strip's write ahead of the scan, which
- * MADCTL rotation would not; a refresh of many strips can still lag a frame
- * on part of the screen (TECHNICAL "Display") [IC_GUIDE §8 Gotchas "Write
- * in the panel's scan order", Firmware rule 7].
+ * order; the calculator draws 320 × 240 landscape into a whole frame.
+ * Rotating in software and writing the changed part in native row order
+ * from TE keeps the write ahead of the scan, so no refresh tears; MADCTL
+ * rotation would write across the scan (TECHNICAL "Display") [IC_GUIDE §8
+ * Gotchas "Write in the panel's scan order", Firmware rule 7].
  *   LCD_ROT_CCW  logical (x, y) -> native (y, 319 - x)   (the prototype's)
  *   LCD_ROT_CW   logical (x, y) -> native (239 - y, x)
  * Which one suits the board's mounting is checked at first light. */
@@ -89,25 +89,36 @@ typedef struct {
 /* The native window (CASET x0..x1, PASET y0..y1) a logical rectangle covers. */
 lcd_rect_t lcd_native_rect(lcd_rect_t logical, lcd_rot_t rot);
 
-/* Copy a logical rectangle's pixels (row-major, src) to dst in the order the
- * panel's RAMWR wants for lcd_native_rect(). dst advances by dst_step per
- * pixel: 0 for the FMC data register, 1 to fill an array (the tests). */
-void lcd_rotate_copy(const uint16_t *src, lcd_rect_t logical, lcd_rot_t rot,
+/* The logical rectangle a native window shows (lcd_native_rect's inverse). */
+lcd_rect_t lcd_logical_rect(lcd_rect_t native, lcd_rot_t rot);
+
+/* Copy a logical rectangle's pixels to dst in the order the panel's RAMWR
+ * wants for lcd_native_rect(). src is the rectangle's top-left pixel, its
+ * rows src_stride pixels apart (the width for a packed strip, LCD_LOGICAL_W
+ * in the whole frame). dst advances by dst_step per pixel: 0 for the FMC
+ * data register, 1 to fill an array. */
+void lcd_rotate_copy(const uint16_t *src, unsigned src_stride, lcd_rect_t logical, lcd_rot_t rot,
                      volatile uint16_t *dst, int dst_step);
 
+/* Cut a native window into windows of whole native rows, top to bottom,
+ * each at most max_px pixels (one row if a row is longer), and call each()
+ * on them in turn: the order the panel scans. */
+void lcd_native_chunks(lcd_rect_t native, uint32_t max_px, void (*each)(lcd_rect_t window, void *ctx),
+                       void *ctx);
+
 /* ── Test pattern (the console's "lcd pattern") ────────────────────────────
- * A logical 320 × 240 picture, drawn through the whole path (TE, 10-row
- * strips, rotation, the two MDMA buffers, the D-cache clean). Each part
- * shows a different fault:
+ * A logical 320 × 240 picture, drawn through the whole path (the frame, TE,
+ * native-row chunks, rotation, the two MDMA buffers, the D-cache clean).
+ * Each part shows a different fault:
  *   - corners: a 24 × 24 square in each, red top-left, green top-right,
  *     blue bottom-left, yellow bottom-right. Squares in the wrong corners =
  *     rotation or mirror; red and blue swapped and cyan for yellow = BGR.
  *   - a 1-pixel white frame on the outermost pixels: a window off by one.
- *   - strips: each 10-row band is one of three greys in turn and holds a
+ *   - bands: each 10-row band is one of three greys in turn and holds a
  *     10 × 10 white step 11 pixels right of the band above's. A lost,
- *     repeated or stale strip (a buffer sent before the cache was cleaned)
- *     breaks the staircase and the shading. */
-#define LCD_PATTERN_STRIP 10u
+ *     repeated or stale chunk (13 native rows: a slice 13 pixels wide; a
+ *     buffer sent before the cache was cleaned) breaks the staircase. */
+#define LCD_PATTERN_STRIP 10u /* the bands' height */
 uint16_t lcd_pattern_px(unsigned x, unsigned y);
 
 #endif

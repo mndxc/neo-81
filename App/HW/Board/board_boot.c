@@ -68,7 +68,7 @@ static int          s_crs_started;
 
 void Board_EarlyInit(void)
 {
-    /* The D2 SRAMs hold the LVGL heap and one graph frame (.ram_d2):
+    /* The D2 SRAMs hold the LVGL heap and the display frame (.ram_d2):
      * their clocks are off after reset [RM0433 RCC_AHB2ENR]. */
     __HAL_RCC_D2SRAM1_CLK_ENABLE();
     __HAL_RCC_D2SRAM2_CLK_ENABLE();
