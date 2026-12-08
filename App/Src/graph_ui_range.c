@@ -589,6 +589,14 @@ bool Range_HandleKey(Token_t t)
         Platform_LvglUnlock();
         return true;
 
+    case TOKEN_MATRX:
+    case TOKEN_STAT:   /* on to the matrix or data edit screens (p. 1-25), from Home */
+        range_commit_field();
+        range_field_reset();
+        Calc_SetMode(MODE_NORMAL);
+        Ui_MenuOpen(t, MODE_NORMAL);   /* hides this screen */
+        return true;
+
     case TOKEN_ZOOM:
     case TOKEN_Y_EQUALS:
     case TOKEN_TRACE:
@@ -641,6 +649,14 @@ bool ZoomFactors_HandleKey(Token_t t)
         Zoom_ShowScreen();
         Zoom_UpdateDisplay();
         Platform_LvglUnlock();
+        return true;
+
+    case TOKEN_MATRX:
+    case TOKEN_STAT:   /* on to the matrix or data edit screens (p. 1-25), from Home */
+        zoom_factors_commit_field();
+        zoom_factors_reset();
+        Calc_SetMode(MODE_NORMAL);
+        Ui_MenuOpen(t, MODE_NORMAL);   /* hides this screen */
         return true;
 
     case TOKEN_Y_EQUALS:

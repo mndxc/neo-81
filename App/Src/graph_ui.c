@@ -590,22 +590,16 @@ bool Yeq_HandleKey(Token_t t)
         return true;
     }
 
-    /* Menu-open tokens handled inline */
-    if (t == TOKEN_MATH) {
-        Ui_MenuOpen(TOKEN_MATH, MODE_GRAPH_YEQ);
+    switch (t) {
+    case TOKEN_MATH:
+    case TOKEN_TEST:
+    case TOKEN_VARS:
+    case TOKEN_Y_VARS:   /* the menus copy to the cursor (p. 3-4) */
+    case TOKEN_MATRX:
+    case TOKEN_STAT:     /* and lead on to their edit screens (p. 1-25) */
+        Ui_MenuOpen(t, MODE_GRAPH_YEQ);
         return true;
-    }
-    if (t == TOKEN_TEST) {
-        Ui_MenuOpen(TOKEN_TEST, MODE_GRAPH_YEQ);
-        return true;
-    }
-    if (t == TOKEN_VARS) {
-        Ui_MenuOpen(TOKEN_VARS, MODE_GRAPH_YEQ);
-        return true;
-    }
-    if (t == TOKEN_Y_VARS) {
-        Ui_MenuOpen(TOKEN_Y_VARS, MODE_GRAPH_YEQ);
-        return true;
+    default: break;
     }
 
     yeq_edit(t);

@@ -206,6 +206,7 @@ neo81_ui_test(prgm_control)
 neo81_ui_test(math_screens)
 neo81_ui_test(param_screens)
 neo81_ui_test(applications)
+neo81_ui_test(operating)
 
 # --- Board drivers: the pure logic under each H743 driver (no HAL) ----------
 set(HW ${APP}/HW)

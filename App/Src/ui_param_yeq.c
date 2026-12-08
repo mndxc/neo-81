@@ -285,6 +285,8 @@ bool ParamYeq_HandleKey(Token_t t)
     case TOKEN_TEST:
     case TOKEN_VARS:
     case TOKEN_Y_VARS:   /* the menus copy to the cursor, as on p. 3-4 */
+    case TOKEN_MATRX:
+    case TOKEN_STAT:     /* and lead on to their edit screens (p. 1-25) */
         Ui_MenuOpen(t, MODE_GRAPH_PARAM_YEQ);
         return true;
 

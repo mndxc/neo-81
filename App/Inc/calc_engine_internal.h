@@ -119,11 +119,6 @@ static inline int precedence(MathTokenType_t t)
     }
 }
 
-static inline bool is_right_assoc(MathTokenType_t t)
-{
-    return t == MATH_OP_POW;
-}
-
 /*---------------------------------------------------------------------------
  * calc_parse.c — string to postfix: tokenize, insert implied ×, shunting-yard
  *--------------------------------------------------------------------------*/

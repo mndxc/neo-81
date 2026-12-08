@@ -5,14 +5,14 @@
  * Part of the UI super-module.
  *
  * Rows and their committed[] index meanings:
- *   Row 0: Normal / Sci / Eng       (output format)
+ *   Row 0: Norm / Sci / Eng         (output format)
  *   Row 1: Float / 0–9              (decimal places)
- *   Row 2: Radian / Degree          (angle mode)
- *   Row 3: Func / Param             (graph type)
+ *   Row 2: Rad / Deg                (angle mode)
+ *   Row 3: Function / Param         (graph type)
  *   Row 4: Connected / Dot          (graph style)
- *   Row 5: Sequential / Simul       (graph draw order)
- *   Row 6: Grid off / Grid on       (grid visibility)
- *   Row 7: Rect / Pol               (coordinate display: Rectangular vs Polar)
+ *   Row 5: Sequence / Simul         (graph draw order)
+ *   Row 6: Grid Off / Grid On       (grid visibility)
+ *   Row 7: Rect / Polar             (coordinate display: Rectangular vs Polar)
  */
 
 #include "ui_shared.h"
@@ -66,20 +66,20 @@ static lv_obj_t *ui_mode_screen = NULL;
 
 /* MODE screen option strings */
 static const char *const mode_options[MODE_ROW_COUNT][MODE_MAX_COLS] = {
-    {"Normal", "Sci", "Eng", NULL},
+    {"Norm", "Sci", "Eng", NULL},
     {"Float", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"},
-    {"Radian", "Degree", NULL},
-    {"Func", "Param", NULL},
+    {"Rad", "Deg", NULL},
+    {"Function", "Param", NULL},
     {"Connected", "Dot", NULL},
-    {"Sequential", "Simul", NULL},
-    {"Grid off", "Grid on", NULL},
-    {"Rect", "Pol", NULL},
+    {"Sequence", "Simul", NULL},
+    {"Grid Off", "Grid On", NULL},
+    {"Rect", "Polar", NULL},
 };
 
 static const uint8_t mode_option_count[MODE_ROW_COUNT] = {3, 11, 2, 2, 2, 2, 2, 2};
 
 /* x-pixel start position for each option within its row: the two-choice rows
- * share one second column, right of the longest first choice ("Sequential"). */
+ * share one second column, right of the longest first choice ("Connected"). */
 static const int16_t mode_option_x[MODE_ROW_COUNT][MODE_MAX_COLS] = {
     {4, 112, 215, 0, 0, 0, 0, 0, 0, 0, 0},
     {4, 80, 104, 128, 152, 176, 200, 224, 248, 272, 296},

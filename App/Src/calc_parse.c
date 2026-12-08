@@ -576,7 +576,8 @@ static CalcError_t sy_push(const MathToken_t *tok, MathToken_t *op_stack, int *o
 }
 
 /* An infix operator first moves to the output every stacked operator or
- * prefix function that binds tighter (or as tight, when left-associative).
+ * prefix function that binds as tight or tighter: every infix operator, ^
+ * too, groups left to right (guidebook p. 1-8: 2^3^2 is 64).
  * A prefix operator has nothing to its left yet, so it is only pushed. */
 static CalcError_t sy_handle_operator(const MathToken_t *tok,
                                       MathToken_t *op_stack, int *op_top,
@@ -588,7 +589,7 @@ static CalcError_t sy_handle_operator(const MathToken_t *tok,
             MathTokenType_t top = op_stack[*op_top].type;
             if (!is_operator(top) && !is_prefix(top)) break;   /* '(' or a call function */
             int top_prec = precedence(top);
-            if (top_prec < prec || (top_prec == prec && is_right_assoc(tok->type))) break;
+            if (top_prec < prec) break;
             CalcError_t err = sy_emit(out, op_stack[(*op_top)--]);
             if (err != CALC_OK) return err;
         }

@@ -22,6 +22,8 @@
 #include "ui_stat.h"
 #include "ui_palette.h"
 #include "calc_history.h"
+#include "ui_prgm.h"
+#include "ui_mode.h"
 #include <stdlib.h>   /* srand */
 #include <stdio.h>
 
@@ -117,17 +119,27 @@ void Reset_MenuOpen(CalcMode_t return_to)
  * Token handler
  *---------------------------------------------------------------------------*/
 
+/* 1:No returns to the screen RESET was pressed on (p. 1-28): the Y=,
+ * RANGE, ZOOM and MODE screens and the program editor; from any other
+ * (a graph, a data or matrix editor) the Home screen (DEVIATIONS). */
 static void reset_cancel(void)
 {
-    /* TOKEN_RESET already hid all screens; the safest cancel is to return
-     * to the home screen rather than attempting to restore arbitrarily complex
-     * editor state (Y=, RANGE, graph canvas, etc.). */
-    Calc_SetMode(MODE_NORMAL);
-    Calc_SetReturnMode(MODE_NORMAL);
     Platform_LvglLock();
     Reset_HideScreen();
     Platform_LvglUnlock();
-    Ui_UpdateCalculatorDisplay();
+    Calc_SetReturnMode(MODE_NORMAL);
+    switch (s_return_mode) {
+    case MODE_GRAPH_YEQ:
+    case MODE_GRAPH_PARAM_YEQ:
+    case MODE_GRAPH_RANGE:
+    case MODE_GRAPH_ZOOM: Ui_NavTo(s_return_mode); return;
+    case MODE_PRGM_EDITOR: PrgmUi_ReturnToEditor(ui_reset_screen); return;
+    case MODE_MODE_SCREEN: UiMode_Open(); return;
+    default:
+        Calc_SetMode(MODE_NORMAL);
+        Ui_UpdateCalculatorDisplay();
+        return;
+    }
 }
 
 static void reset_confirm_and_apply(void)

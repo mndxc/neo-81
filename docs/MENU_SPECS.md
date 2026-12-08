@@ -28,14 +28,14 @@ No title text. The full screen is filled with option rows; no tab bar.
 
 | Row | Options | Wired? |
 |-----|---------|--------|
-| 1 | Normal \| Sci \| Eng | Yes — `mode_committed[0]`, `CalcState_Get()->notation` |
+| 1 | Norm \| Sci \| Eng | Yes — `mode_committed[0]`, `CalcState_Get()->notation` |
 | 2 | Float \| 0 1 2 3 4 5 6 7 8 9 | Yes — `mode_committed[1]`, `CalcState_Get()->decimal_mode` |
-| 3 | Radian \| Degree | Yes — `mode_committed[2]`, `angle_degrees` |
+| 3 | Rad \| Deg | Yes — `mode_committed[2]`, `angle_degrees` |
 | 4 | Function \| Param | Yes — `mode_committed[3]`, `graph_state.param_mode`, `Graph_SetParamMode()` |
 | 5 | Connected \| Dot | Yes — `mode_committed[4]`, `graph_state.plot_connected`, `Graph_SetConnectedMode()` |
-| 6 | Sequential \| Simul | Yes — `mode_committed[5]`, `graph_state.plot_sequential`, `Graph_SetSequentialMode()` |
-| 7 | Grid off \| Grid on | Yes — `mode_committed[6]`, `graph_state.grid_on` |
-| 8 | Rect \| Pol | Yes — `mode_committed[7]`, `graph_state.polar_display`, `Graph_SetPolarDisplay()`; switches graph cursor and TRACE readout between X/Y and R/θ |
+| 6 | Sequence \| Simul | Yes — `mode_committed[5]`, `graph_state.plot_sequential`, `Graph_SetSequentialMode()` |
+| 7 | Grid Off \| Grid On | Yes — `mode_committed[6]`, `graph_state.grid_on` |
+| 8 | Rect \| Polar | Yes — `mode_committed[7]`, `graph_state.polar_display`, `Graph_SetPolarDisplay()`; switches graph cursor and TRACE readout between X/Y and R/θ |
 
 - LEFT/RIGHT moves the selection within a row. UP/DOWN changes the active row.
 - ENTER commits the highlighted selection and stays on the MODE screen.

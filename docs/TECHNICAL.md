@@ -175,6 +175,7 @@ App/                            ← Custom application code (never touched by Cu
     test_instructions.c         STAT, Y-VARS ON/OFF and ClrDraw: the menus copy them, ENTER runs them, in programs too
     test_stat_screens.c         Guidebook chapter 7 key by key: DATA editor, both examples, {x}( store, plots
     test_matrix_screens.c       Guidebook chapter 6 key by key: MATRX edit screen, math, row operations, Ans, example
+    test_operating.c            Guidebook chapter 1 key by key: 2nd/ALPHA, EOS, MODE, menus, STO, Ans, ENTRY, errors, RESET
     test_math_screens.c         Guidebook chapter 2 key by key: MATH, NUM, HYP, PRB and TEST menus, every example, Rand's seed
     test_applications.c         Guidebook chapter 9 key by key: the five programs typed and run, the linear system, the graphs
     test_param_screens.c        Guidebook chapter 4 key by key: parametric Y= screen, selecting, menus, RANGE, the examples
