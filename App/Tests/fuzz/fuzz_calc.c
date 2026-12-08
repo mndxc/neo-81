@@ -34,8 +34,11 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
     if (r.error == CALC_OK && !r.has_matrix) {
         char out[32];
         Calc_FormatResult(CalcState_Get(), r.value, out, sizeof(out));
+        size_t chars = 0;   /* characters, not bytes: a negation sign is 3 */
+        for (const char *c = out; *c != '\0'; c++)
+            chars += ((unsigned char)*c & 0xC0u) != 0x80u;
         if (!isfinite(r.value) || fabs(r.value) >= 1e100 ||
-            strlen(out) > 16) {           /* "-1.234567891E-99" is the widest */
+            chars > 16) {                 /* "-1.234567891E-99" is the widest */
             fprintf(stderr, "bad result for \"%s\" (mode %u): %.17g \"%s\"\n",
                     expr, data[0] & 3u, r.value, out);
             abort();

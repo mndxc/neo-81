@@ -33,6 +33,11 @@ typedef enum {
     LE_TEXT_NAME,     /**< letters, digits, '.' and θ (a program's name, p. 8-4) */
 } LineEditText_t;
 
+/** A number editor's line (RANGE, matrix, STAT data): 15 characters, the
+ *  negation sign one of them; its buffer holds them with a 3-byte sign. */
+#define LE_NUMBER_CHARS 15
+#define LE_NUMBER_BUF   24
+
 typedef struct {
     LineEditText_t text;
     const char    *x_t;        /**< what X|T types ("X" or "T"); NULL: not handled */
@@ -64,7 +69,7 @@ bool LineEdit_Type(LineEdit_t *le, const char *s, bool insert_mode);
  *  False if it did not fit. */
 bool LineEdit_Insert(LineEdit_t *le, const char *s);
 
-/** (-) in a number: remove the leading '-', or put one in front. The cursor
+/** (-) in a number: remove the leading negation sign (CALC_SYM_NEG), or put one in front. The cursor
  *  stays on the same character. False if the line is full. */
 bool LineEdit_ToggleSign(LineEdit_t *le);
 

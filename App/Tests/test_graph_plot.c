@@ -91,7 +91,7 @@ static const FunctionCase k_functions[] = {
     {"open box (p. 9-7)", "(11-2X)(8.5-2X)X", f_box, {0, 4.25, 0, 100, 1, 10}, false},
     {"Y=X+1, axes off screen", "X+1", f_line, {2, 12, 2, 12, 1, 1}, false},
     {"Y=X, window far from origin", "X", f_x, {1000, 1010, 1000, 1010, 1, 1}, false},
-    {"Y=1E-7X, tiny window", "1" CALC_SYM_EE "-7X", f_tiny, {-1, 1, -1e-7, 1e-7, 0.5, 5e-8}, false},
+    {"Y=1E-7X, tiny window", "1" CALC_SYM_EE CALC_SYM_NEG "7X", f_tiny, {-1, 1, -1e-7, 1e-7, 0.5, 5e-8}, false},
     {"Y=1E6X^2, huge window", "1" CALC_SYM_EE "6X^2", f_big, {-1000, 1000, -1e12, 1e12, 100, 1e11}, false},
 };
 #define N_FUNCTIONS (int)(sizeof k_functions / sizeof k_functions[0])
@@ -219,7 +219,7 @@ static void test_circle(void)
 {
     GraphProbe_Reset();
     GraphProbe_SetY(0, SQRT "(100-X^2)");
-    GraphProbe_SetY(1, "-" Y1);
+    GraphProbe_SetY(1, CALC_SYM_NEG Y1);
     UiTest_Press("GRAPH");
     GraphProbe_Begin();
     GraphProbe_ExpectFunction(0, f_circle_top);

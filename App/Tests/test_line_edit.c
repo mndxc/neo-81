@@ -5,7 +5,7 @@
  */
 #include "unity.h"
 #include "line_edit.h"
-#include "calc_engine.h"   /* CALC_SYM_INV */
+#include "calc_engine.h"   /* CALC_SYM_INV, CALC_SYM_NEG */
 #include <string.h>
 
 static char       buf[96];
@@ -227,7 +227,7 @@ static void test_toggle_sign_keeps_the_cursor_on_its_character(void)
 {
     set("12", 1);
     TEST_ASSERT_TRUE(LineEdit_ToggleSign(&le));
-    check("-12", 2);
+    check(CALC_SYM_NEG "12", 4);   /* the sign is 3 bytes */
     TEST_ASSERT_TRUE(LineEdit_ToggleSign(&le));
     check("12", 1);
     char small[3] = "12";

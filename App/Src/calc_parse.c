@@ -30,7 +30,7 @@ static CalcError_t emit(TokenList_t *out, const char **p, size_t len,
 }
 
 /* Bytes in the number literal at s (0 if none), its value in *val: digits
- * with at most one '.', then optionally the E of [EE], a '-' and the
+ * with at most one '.', then optionally the E of [EE], a negation sign and the
  * exponent's digits (guidebook p. 1-17). "E3" alone is 1E3. Only these
  * characters: a letter E is the variable E, and "0X" is 0 times X. */
 static size_t scan_number(const char *s, double *val)
@@ -43,27 +43,32 @@ static size_t scan_number(const char *s, double *val)
     }
     if (digits == 0 && i != 0) return 0;   /* a lone '.' */
     size_t mant = i, exp_at = 0, exp_len = 0;
-    size_t ee = strlen(CALC_SYM_EE);
+    bool   exp_neg = false;
+    size_t ee      = strlen(CALC_SYM_EE);
     if (strncmp(s + i, CALC_SYM_EE, ee) == 0) {
-        exp_at   = i + ee;
-        size_t d = exp_at + (s[exp_at] == '-');
-        size_t k = d;
+        exp_at     = i + ee;
+        size_t neg = strncmp(s + exp_at, CALC_SYM_NEG, strlen(CALC_SYM_NEG)) == 0 ? strlen(CALC_SYM_NEG) : 0;
+        size_t d   = exp_at + neg;
+        size_t k   = d;
         while (isdigit((unsigned char)s[k]))
             k++;
         if (k == d) return 0;   /* no exponent: not a number */
-        exp_len = k - exp_at;
+        exp_neg = neg != 0;
+        exp_at  = d;
+        exp_len = k - d;
         i       = k;
     } else if (digits == 0) {
         return 0;
     }
     char text[CALC_EXPR_MAX_LEN];
-    if (mant + exp_len + 3 > sizeof(text)) return 0;   /* "1" for "E3", 'e', NUL */
+    if (mant + exp_len + 4 > sizeof(text)) return 0;   /* "1" for "E3", 'e', '-', NUL */
     size_t n = 0;
     if (digits == 0) text[n++] = '1';   /* "E3" is 1E3 */
     memcpy(text + n, s, mant);
     n += mant;
     if (exp_len) {
         text[n++] = 'e';
+        if (exp_neg) text[n++] = '-';
         memcpy(text + n, s + exp_at, exp_len);
         n += exp_len;
     }
@@ -74,15 +79,17 @@ static size_t scan_number(const char *s, double *val)
 
 /* A number literal at *p: the 10 of [10^x], plain, or after '^' with its sign folded in, so
  * shunting-yard never tries to pop '^' before its right operand is ready
- * (2^-3 → tokens [2, ^, -3] rather than [2, ^, NEG, 3]). *matched is false
+ * (2^⁻3 → tokens [2, ^, -3] rather than [2, ^, NEG, 3]). *matched is false
  * if *p is not a number. */
 static CalcError_t try_tokenize_number(const char **p, TokenList_t *out, bool *matched)
 {
     *matched = false;
     if (strncmp(*p, CALC_SYM_TEN, strlen(CALC_SYM_TEN)) == 0)
         return emit(out, p, strlen(CALC_SYM_TEN), MATH_NUMBER, 10.0, matched);
-    bool   neg = **p == '-' && out->count > 0 &&
-                 out->tokens[out->count - 1].type == MATH_OP_POW;
+    size_t neg = (strncmp(*p, CALC_SYM_NEG, strlen(CALC_SYM_NEG)) == 0 && out->count > 0 &&
+                  out->tokens[out->count - 1].type == MATH_OP_POW)
+                     ? strlen(CALC_SYM_NEG)
+                     : 0;
     double val;
     size_t n = scan_number(*p + neg, &val);
     if (n == 0) return CALC_OK;
@@ -393,6 +400,13 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
     return CALC_OK;
 }
 
+/* True if a token of type @p t ends a value, so an operator may follow it:
+ * anything but an operator, a function, a '(' or a ','. */
+static bool ends_value(MathTokenType_t t)
+{
+    return !(is_operator(t) || is_function(t) || t == MATH_PAREN_LEFT || t == MATH_COMMA);
+}
+
 /* Try to tokenize an operator at *p.
  * Covers UTF-8 multi-byte comparison operators and single-character operators.
  * Returns CALC_OK with *matched==true on success, CALC_OK with *matched==false
@@ -400,6 +414,15 @@ static CalcError_t try_tokenize_identifier(const CalcContext_t *ctx,
 static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool *matched)
 {
     *matched = false;
+
+    /* [(-)] negates and [-] subtracts: a value can't follow the one, nor a
+     * value be missing before the other (ERROR 06, guidebook p. 1-9) */
+    bool after_value = out->count > 0 && ends_value(out->tokens[out->count - 1].type);
+    if (strncmp(*p, CALC_SYM_NEG, strlen(CALC_SYM_NEG)) == 0) {
+        if (after_value) return CALC_ERR_SYNTAX;
+        return emit(out, p, strlen(CALC_SYM_NEG), MATH_OP_NEG, 0.0, matched);
+    }
+    if (**p == '-' && !after_value) return CALC_ERR_SYNTAX;
 
     /* Multi-byte UTF-8 operators first: the degree mark ° (p. 2-3), x² x³
      * x⁻¹ and ≠ ≥ ≤ */
@@ -432,19 +455,7 @@ static CalcError_t try_tokenize_operator(const char **p, TokenList_t *out, bool 
     case '=': op_type = MATH_OP_EQ; break;
     case '>': op_type = MATH_OP_GT; break;
     case '<': op_type = MATH_OP_LT; break;
-    case '-':
-        /* Unary negation at the start, or after an operator, a left paren,
-         * a comma or a prefix function ("abs -1.2", guidebook p. 2-2) */
-        if (out->count == 0 ||
-            is_operator(out->tokens[out->count - 1].type) ||
-            is_function(out->tokens[out->count - 1].type) ||
-            out->tokens[out->count - 1].type == MATH_PAREN_LEFT ||
-            out->tokens[out->count - 1].type == MATH_COMMA) {
-            op_type = MATH_OP_NEG;
-        } else {
-            op_type = MATH_OP_SUB;
-        }
-        break;
+    case '-': op_type = MATH_OP_SUB; break;
     case '*': op_type = MATH_OP_MUL; break;
     case '/': op_type = MATH_OP_DIV; break;
     case '^': op_type = MATH_OP_POW; break;

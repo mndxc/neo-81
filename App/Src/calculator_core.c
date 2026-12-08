@@ -240,10 +240,9 @@ void Calc_HandleHistoryKey(Token_t t)
                 uint8_t widths[CALC_MATRIX_MAX_DIM] = {0};
                 for (int r = 0; r < (int)m->rows; r++) {
                     for (int c = 0; c < (int)m->cols; c++) {
-                        char cell[12];
-                        Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
-                        cell[8]     = '\0';
-                        uint8_t len = (uint8_t)strlen(cell);
+                        char cell[CALC_CELL_BUF];
+                        Calc_FormatCell(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
+                        uint8_t len = (uint8_t)ExprUtil_Utf8ByteToGlyph(cell, (uint32_t)strlen(cell));
                         if (len > widths[c]) widths[c] = len;
                     }
                 }

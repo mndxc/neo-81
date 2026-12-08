@@ -49,7 +49,7 @@ static void test_parse_eval_basic(void)
         {"abs(9)", 0.0},
         {"X^2+1", 3.0},
         {"(X+1)*(X-1)", 5.0},
-        {"abs(-7)", 0.0},
+        {"abs(" CALC_SYM_NEG "7)", 0.0},
     };
 
     for (int i = 0; i < (int)(sizeof cases / sizeof cases[0]); i++) {

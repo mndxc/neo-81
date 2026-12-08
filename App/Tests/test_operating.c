@@ -139,7 +139,7 @@ static void test_eos(void)
 {
     UiTest_Start();
     /* Negation is below squaring: -9² is -81; (-9)² is 81 (p. 1-9). */
-    home("(-) 9 x^2", "-81");
+    home("(-) 9 x^2", CALC_SYM_NEG "81");
     home("( (-) 9 ) x^2", "81");
     /* Implied multiplication (p. 1-9). */
     home("( 1 + 2 ) 4", "12");
@@ -159,15 +159,28 @@ static void test_eos(void)
     home("2 ^ 3 ^ 2", "64");
 }
 
-/* "[-] for a negative number" and "[(-)] following a number" are ERROR 06
- * SYNTAX on the TI-81 (p. 1-9). Here both keys type the same '-' and its
- * place decides: a negation after an operator, a subtraction after a value
- * (DEVIATIONS: one minus sign). */
-static void test_one_minus_sign(void)
+/* [(-)] and [-] type different signs: "[-] for a negative number" and
+ * "[(-)] following a number" are ERROR 06 SYNTAX (p. 1-9). */
+static void syntax_error(const char *keys)
+{
+    UiTest_Press("CLEAR");
+    UiTest_Press(keys);
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_ERROR_SCREEN, UiTest_Mode(), keys);
+    assert_screen_has("ERROR 06 SYNTAX", keys);
+    UiTest_Press("2");   /* Quit */
+}
+
+static void test_two_minus_signs(void)
 {
     UiTest_Start();
-    home("9 * - 7", "-63");
-    home("9 (-) 7", "2");
+    typed("(-) 7 - 2", CALC_SYM_NEG "7-2");
+    syntax_error("9 * - 7");
+    syntax_error("9 (-) 7");
+    syntax_error("2 ( - 3 )");
+    home("9 * (-) 7", CALC_SYM_NEG "63");
+    home("9 - 7", "2");
+    home("1 EE (-) 2", ".01");
 }
 
 /* ---- Entering and continuing expressions (p. 1-10, 1-11) ---------------------- */
@@ -179,7 +192,7 @@ static void test_entering_and_continuing(void)
     UiTest_Press("3 . 7 6 /");
     TEST_ASSERT_EQUAL_STRING("3.76/", ExprEditor_GetBuf());
     UiTest_Press("( (-) 7 . 9 + 2nd x^2 5 )");
-    TEST_ASSERT_EQUAL_STRING("3.76/(-7.9+" SQRT "5)", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_STRING("3.76/(" CALC_SYM_NEG "7.9+" SQRT "5)", ExprEditor_GetBuf());
     UiTest_Press("+ 2 LOG 4 5 ENTER");
     TEST_ASSERT_EQUAL_STRING("2.642575252", UiTest_LastResult());
 
@@ -226,7 +239,7 @@ static void test_notation_and_decimals(void)
     UiTest_Start();
     home("1 2 3 4 5 . 6 7", "12345.67");
     /* Normal switches to scientific below .001 (p. 1-15, Note). */
-    home(". 0 0 0 1 2", "1.2E-4");
+    home(". 0 0 0 1 2", "1.2E" CALC_SYM_NEG "4");
     home(". 0 0 1 2", ".0012");
 
     UiTest_Press("MODE RIGHT ENTER 2nd CLEAR");                /* Sci */
@@ -249,11 +262,11 @@ static void test_notation_and_decimals(void)
 static void test_scientific_entry(void)
 {
     UiTest_Start();
-    typed("(-) . 1 2 3 4", "-.1234");
+    typed("(-) . 1 2 3 4", CALC_SYM_NEG ".1234");
     UiTest_Press("EE (-) 5");
-    TEST_ASSERT_EQUAL_STRING("-.1234" CALC_SYM_EE "-5", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_STRING(CALC_SYM_NEG ".1234" CALC_SYM_EE CALC_SYM_NEG "5", ExprEditor_GetBuf());
     UiTest_Press("ENTER");
-    TEST_ASSERT_EQUAL_STRING("-1.234E-6", UiTest_LastResult());
+    TEST_ASSERT_EQUAL_STRING(CALC_SYM_NEG "1.234E" CALC_SYM_NEG "6", UiTest_LastResult());
     /* An exponent entry doesn't change the notation of results. */
     home("1 EE 3", "1000");
 }
@@ -361,7 +374,7 @@ static void test_storing(void)
 static void test_last_answer(void)
 {
     UiTest_Start();
-    home("(-) 7 . 9 + 2nd x^2 5", "-5.663932023");
+    home("(-) 7 . 9 + 2nd x^2 5", CALC_SYM_NEG "5.663932023");
     typed("3 . 7 6 / 2nd (-)", "3.76/" CALC_SYM_ANS);
     UiTest_Press("+ 2 LOG 4 5 ENTER");
     TEST_ASSERT_EQUAL_STRING("2.642575252", UiTest_LastResult());
@@ -488,7 +501,7 @@ int main(void)
     RUN_TEST(test_second_and_alpha);
     RUN_TEST(test_busy_indicator);
     RUN_TEST(test_eos);
-    RUN_TEST(test_one_minus_sign);
+    RUN_TEST(test_two_minus_signs);
     RUN_TEST(test_entering_and_continuing);
     RUN_TEST(test_mode_screen);
     RUN_TEST(test_notation_and_decimals);

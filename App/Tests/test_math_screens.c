@@ -198,9 +198,9 @@ static void test_conversions(void)
 {
     start();
     home("MATH 1 (-) 1 ALPHA . 0 ) ", "1");
-    assert_entry_shown(CALC_SYM_R_TO_P "(-1,0)");
+    assert_entry_shown(CALC_SYM_R_TO_P "(" CALC_SYM_NEG "1,0)");
     home("ALPHA 3", "3.141592654");   /* θ */
-    home("MATH 2 1 ALPHA . 2nd ^ )", "-1");
+    home("MATH 2 1 ALPHA . 2nd ^ )", CALC_SYM_NEG "1");
     UiTest_Press("CLEAR ALPHA");
     UiTest_PressAlphaKeys("Y");
     UiTest_Press("ENTER");
@@ -251,13 +251,13 @@ static void test_nderiv(void)
 static void test_num_examples(void)
 {
     start();
-    home("MATH RIGHT 1 (-) 2 3 . 4 5 ALPHA . 1 )", "-23.5");
-    assert_entry_shown("Round(-23.45,1)");
-    home("MATH RIGHT 2 (-) 2 3 . 4 5", "-23");
-    assert_entry_shown("IPart -23.45");
-    home("MATH RIGHT 3 (-) 2 3 . 4 5", "-.45");
-    home("MATH RIGHT 4 (-) 2 3 . 4 5", "-24");
-    assert_entry_shown("Int -23.45");
+    home("MATH RIGHT 1 (-) 2 3 . 4 5 ALPHA . 1 )", CALC_SYM_NEG "23.5");
+    assert_entry_shown("Round(" CALC_SYM_NEG "23.45,1)");
+    home("MATH RIGHT 2 (-) 2 3 . 4 5", CALC_SYM_NEG "23");
+    assert_entry_shown("IPart " CALC_SYM_NEG "23.45");
+    home("MATH RIGHT 3 (-) 2 3 . 4 5", CALC_SYM_NEG ".45");
+    home("MATH RIGHT 4 (-) 2 3 . 4 5", CALC_SYM_NEG "24");
+    assert_entry_shown("Int " CALC_SYM_NEG "23.45");
     home("MATH RIGHT 4 2 3 . 4 5", "23");
     home("MATH RIGHT 2 2 3 . 4 5", "23");
 

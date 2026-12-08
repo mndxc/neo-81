@@ -120,7 +120,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_palette.h                Named colour constants (COLOR_BLACK, COLOR_YELLOW, etc.)
   Fonts/
     JetBrainsMono-Regular.ttf        Source font (Apache 2.0)
-    JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄), U+E001 (⁻¹) and U+E002–E00A (E, 1, 0, ³ for EE, 10^, ³√; n, a, b, r, ² for the statistics variables); required for font regeneration
+    JetBrainsMono-Regular-Custom.ttf Source font with PUA glyphs U+E000 (x̄), U+E001 (⁻¹), U+E002–E00A (E, 1, 0, ³ for EE, 10^, ³√; n, a, b, r, ² for the statistics variables) and U+E00B (negation sign); required for font regeneration
     jetbrains_mono_24.c              LVGL bitmap font 24px (generated from Custom TTF)
     jetbrains_mono_20.c              LVGL bitmap font 20px (generated from Custom TTF)
   HW/                           Board drivers: a HAL wrapper plus the pure logic it uses (host-tested)
@@ -409,7 +409,7 @@ void Ui_UpdateCalculatorDisplay(void);  // call after any keypress that changes 
 
 ### Font Regeneration
 
-The LVGL bitmap font files are generated from `App/Fonts/JetBrainsMono-Regular-Custom.ttf` using `lv_font_conv`. Always use the **Custom TTF** — it adds Private Use Area code points not in the stock JetBrains Mono: **U+E000** (x̄, xbar) and **U+E001** (⁻¹, superscript negative one), drawn for them, and **U+E002–E00A**, mapped to the existing glyphs of E, 1, 0, ³, n, a, b, r and ². Those draw like the plain characters but are different text, so EE's E, the 10 of 10^, the ³ of ³√ and the statistics variables n, a, b, r and the ² of Σx²/Σy² (VARS) are never mistaken for typed characters (`CALC_SYM_*` in `calc_engine.h`). They were added with fontTools by adding cmap entries to the existing glyphs.
+The LVGL bitmap font files are generated from `App/Fonts/JetBrainsMono-Regular-Custom.ttf` using `lv_font_conv`. Always use the **Custom TTF** — it adds Private Use Area code points not in the stock JetBrains Mono: **U+E000** (x̄, xbar) and **U+E001** (⁻¹, superscript negative one) and **U+E00B** (the negation sign of [(-)], a raised short minus), drawn for them, and **U+E002–E00A**, mapped to the existing glyphs of E, 1, 0, ³, n, a, b, r and ². Those draw like the plain characters but are different text, so EE's E, the 10 of 10^, the ³ of ³√ and the statistics variables n, a, b, r and the ² of Σx²/Σy² (VARS) are never mistaken for typed characters (`CALC_SYM_*` in `calc_engine.h`). They were added with fontTools by adding cmap entries to the existing glyphs; U+E00B is its own outline (one rectangle, x 170–430, y 470–545 in font units, above the hyphen at y 290–370).
 
 Install: `npm i -g lv_font_conv`
 
@@ -421,7 +421,7 @@ lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
   -r 0x03A3,0x03B8,0x03C0,0x03C3 \
   -r 0x2081-0x2084 \
   -r 0x2192 -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
-  -r 0xE000-0xE00A \
+  -r 0xE000-0xE00B \
   --size 24 --format lvgl --bpp 4 -o App/Fonts/jetbrains_mono_24.c --no-compress
 
 lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
@@ -431,11 +431,11 @@ lv_font_conv --font App/Fonts/JetBrainsMono-Regular-Custom.ttf \
   -r 0x03A3,0x03B8,0x03C0,0x03C3 \
   -r 0x2081-0x2084 \
   -r 0x2192 -r 0x221A -r 0x25B6 -r 0x2191,0x2193 -r 0x2260,0x2264,0x2265 \
-  -r 0xE000-0xE00A \
+  -r 0xE000-0xE00B \
   --size 20 --format lvgl --bpp 4 -o App/Fonts/jetbrains_mono_20.c --no-compress
 ```
 
-Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Greek), ₁₂₃₄ (U+2081–2084), → √ ▶ ↑↓, ≠≤≥, U+E000 x̄ / U+E001 ⁻¹ / U+E002–E00A E 1 0 ³ n a b r ² (PUA).
+Current Unicode ranges: ASCII (0x20–0x7E), °²³¹, ȳ (U+0233), Σθπσ (Greek), ₁₂₃₄ (U+2081–2084), → √ ▶ ↑↓, ≠≤≥, U+E000 x̄ / U+E001 ⁻¹ / U+E002–E00A E 1 0 ³ n a b r ² / U+E00B negation sign (PUA).
 
 **Not in custom TTF** (requires further font editing before use): ᵀ U+1D40 (superscript T), ⁻ U+207B (superscript minus alone), ₜ U+209C (subscript t).
 
@@ -556,7 +556,11 @@ the engine reads. Consider `"2+sin 3^2"` (Radian mode).
 #### Stage 1: Tokenizer
 `tokenize()` scans the UTF-8 string into `MathToken_t`s; `implicit_mul_pass()`
 then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
-`2(1+2)`).
+`2(1+2)`). `[(-)]` types the negation sign `CALC_SYM_NEG` (U+E00B, drawn as a
+raised short minus) and `[-]` types `-`: the sign only negates and `-` only
+subtracts, so `9*-7` and `9⁻7` are ERROR 06 (guidebook p. 1-9). Results and the
+number editors show the sign too (`⁻63`, `1E⁻5`); `Calc_NumberTextValue()`
+reads such text back.
 
 `2+sin 3^2` → `NUMBER 2`, `ADD`, `FUNC_SIN`, `NUMBER 3`, `POW`, `NUMBER 2`.
 
@@ -569,7 +573,7 @@ then inserts implied multiplication between adjacent factors (`2π`, `3log 4`,
 | — | postfix `x²` `x⁻¹` `!` `°` `r` `T`: applied at once to the value before them |
 | 7 | `^` (right to left) |
 | 6 | implied multiplication before a number, variable or matrix: `2π`, `4B` |
-| 5 | prefix functions and negation: `sin`, `√`, `log`, `abs`, `det`, `-` (right to left) |
+| 5 | prefix functions and negation: `sin`, `√`, `log`, `abs`, `det`, `⁻` (right to left) |
 | 4 | other implied multiplication: `3log 4`, `2(1+2)` |
 | 3 | `nPr` `nCr` |
 | 2 | `*` `/` |

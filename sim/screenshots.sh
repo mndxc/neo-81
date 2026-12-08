@@ -13,6 +13,6 @@ shot() {   # name, keys
 }
 # Guidebook p. 1-2: the first worked example
 shot home  "3 . 7 6 / ( (-) 7 . 9 + 2nd x^2 5 ) + 2 LOG 4 5 ENTER"
-shot graph "Y= SIN X|T ENTER X|T x^2 / 4 (-) 2 GRAPH"
+shot graph "Y= SIN X|T ENTER X|T x^2 / 4 - 2 GRAPH"
 shot math  "MATH"
 rm -rf "$TMP"

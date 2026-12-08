@@ -415,7 +415,7 @@ static void test_general_expr(void)
     } k_errors[] = {
         {"If 1/0\n1→A", CALC_ERR_DIV_ZERO},
         {"IS>(A,ln 0)\n1→A", CALC_ERR_DOMAIN},
-        {"Disp \xE2\x88\x9A(-1)", CALC_ERR_IMAGINARY},
+        {"Disp \xE2\x88\x9A(" CALC_SYM_NEG "1)", CALC_ERR_IMAGINARY},
         {"5→[A](9,9)", CALC_ERR_INVALID},
         {"IS>(A)", CALC_ERR_SYNTAX},
     };

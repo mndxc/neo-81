@@ -721,8 +721,11 @@ static void draw_cursor(int32_t px, int32_t py, int32_t arm, uint32_t rgb)
 /* One readout: "<name>=<value>", or "<name>=" when the value is blank. */
 static void readout_value(lv_obj_t *lbl, const char *name, double v, bool defined)
 {
-    char num[16] = "", text[24];
-    if (defined) format_graph_coord(v, num, sizeof num);
+    char num[24] = "", text[32];
+    if (defined) {
+        format_graph_coord(v, num, sizeof num);
+        Calc_ShowNegSigns(num, sizeof num);   /* as the TI-81 shows them */
+    }
     snprintf(text, sizeof text, "%s=%s", name, num);
     readout_set(lbl, text);
 }

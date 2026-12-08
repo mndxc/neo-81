@@ -198,11 +198,10 @@ static void test_arithmetic_op(void)
     Input_HandleKey(TOKEN_R_PAR);
     TEST_ASSERT_TRUE_MESSAGE(strcmp(ExprEditor_GetBuf(), "(2)") == 0, "arith: R_PAR inserts ')'");
 
-    /* 11. NEG inserts '-' without ANS prepend */
+    /* 11. NEG inserts the negation sign without ANS prepend */
     reset_state();
     Input_HandleKey(TOKEN_NEG);
-    TEST_ASSERT_TRUE_MESSAGE(ExprEditor_GetBuf()[0] == '-' && strncmp(ExprEditor_GetBuf(), "Ans", 3) != 0,
-                             "arith: NEG inserts '-' without Ans");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE(CALC_SYM_NEG, ExprEditor_GetBuf(), "arith: NEG inserts its sign without Ans");
 
     /* 12. Cursor advances correctly after operator insert */
     reset_state();

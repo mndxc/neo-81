@@ -5,6 +5,7 @@
 #include "line_edit.h"
 #include "expr_util.h"
 #include "key_text.h"
+#include "calc_engine.h"   /* CALC_SYM_NEG */
 #include <string.h>
 
 void LineEdit_Attach(LineEdit_t *le, char *buf, uint8_t cap)
@@ -70,13 +71,14 @@ void LineEdit_Clear(LineEdit_t *le)
 bool LineEdit_ToggleSign(LineEdit_t *le)
 {
     uint8_t cursor = le->cursor;
-    bool    neg    = le->buf[0] == '-';
+    uint8_t ns     = (uint8_t)strlen(CALC_SYM_NEG);
+    bool    neg    = strncmp(le->buf, CALC_SYM_NEG, ns) == 0;
     le->cursor     = 0;
-    if (!replace_at_cursor(le, neg ? 1 : 0, neg ? "" : "-")) {
+    if (!replace_at_cursor(le, neg ? ns : 0, neg ? "" : CALC_SYM_NEG)) {
         le->cursor = cursor;
         return false;
     }
-    le->cursor = neg ? (uint8_t)(cursor ? cursor - 1 : 0) : (uint8_t)(cursor + 1);
+    le->cursor = neg ? (uint8_t)(cursor >= ns ? cursor - ns : 0) : (uint8_t)(cursor + ns);
     return true;
 }
 

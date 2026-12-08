@@ -16,6 +16,7 @@
 #include "ui_stat.h"
 #include "calc_stat.h"
 #include "calc_engine.h"
+#include "expr_util.h"
 #include "calculator_core.h"
 #include "line_edit.h"
 #include "ui_shared.h"
@@ -52,12 +53,12 @@ static uint8_t    stat_edit_row    = 0;
 static uint8_t    stat_edit_col    = 0;       /* 0 = X, 1 = Y */
 static bool       stat_edit_on_eq  = false;   /* over the value's = sign (p. 7-5) */
 static uint8_t    stat_edit_scroll = 0;
-static char       stat_edit_buf[16];          /* as a matrix cell's */
+static char       stat_edit_buf[LE_NUMBER_BUF];          /* as a matrix cell's */
 static LineEdit_t stat_edit_value = {stat_edit_buf, sizeof(stat_edit_buf), 0, 0};
 static bool       stat_edit_fresh = false;   /* the value as loaded: typing replaces it (p. 7-5) */
 static bool       stat_edit_dirty = false;   /* the value was changed: store it on leaving */
 
-static const LineEditOptions_t k_value_opt = {.text = LE_TEXT_NUMBER};
+static const LineEditOptions_t k_value_opt = {.text = LE_TEXT_NUMBER, .max_chars = LE_NUMBER_CHARS};
 
 /* LVGL objects */
 static lv_obj_t *stat_edit_title_lbl = NULL;
@@ -108,7 +109,7 @@ static void stat_edit_commit(void)
     if (!stat_edit_dirty || stat_edit_value.len == 0) return;
     stat_edit_dirty = false;
 
-    double v = strtod(stat_edit_buf, NULL);
+    double v = Calc_NumberTextValue(stat_edit_buf);
 
     StatData_t tmp;
     memcpy(&tmp, Stat_GetData(), sizeof(tmp));
@@ -201,7 +202,7 @@ void Stat_UpdateEditCursor(void)
         return;
     }
     uint32_t eq_col = (stat_edit_col == 0) ? STAT_X_EQ_COL : stat_edit_y_eq_col;
-    uint32_t glyph  = stat_edit_on_eq ? eq_col : eq_col + 1u + stat_edit_value.cursor;
+    uint32_t glyph  = stat_edit_on_eq ? eq_col : eq_col + 1u + ExprUtil_Utf8ByteToGlyph(stat_edit_buf, stat_edit_value.cursor);
     Ui_RenderCursor(stat_edit_cursor_box, stat_edit_cursor_in, stat_edit_row_labels[vis_idx],
                     glyph, Calc_GetCursorVisible(), Calc_GetMode(),
                     !stat_edit_on_eq && Calc_GetInsertMode());
@@ -230,7 +231,7 @@ void Stat_UpdateEditDisplay(void)
             continue;
         }
 
-        char xbuf[20], ybuf[20];
+        char xbuf[24], ybuf[24];
         if (row < (int)d->list_len) {
             stat_fmt(d->list_x[row], xbuf, sizeof(xbuf));
             stat_fmt(d->list_y[row], ybuf, sizeof(ybuf));
@@ -242,12 +243,13 @@ void Stat_UpdateEditDisplay(void)
         bool is_cursor_row = (row == (int)stat_edit_row);
         if (is_cursor_row) {   /* the value being edited, as typed */
             snprintf(stat_edit_col == 0 ? xbuf : ybuf, sizeof(xbuf), "%s", stat_edit_buf);
-            size_t xlen        = strlen(xbuf);
+            size_t xlen        = ExprUtil_Utf8ByteToGlyph(xbuf, (uint32_t)strlen(xbuf));
             stat_edit_y_eq_col = STAT_X_EQ_COL + 1u + (xlen > STAT_VALUE_WIDTH ? (uint32_t)xlen : STAT_VALUE_WIDTH);
         }
 
-        char line[50];
-        snprintf(line, sizeof(line), "%3d=%-*s=%s", row + 1, STAT_VALUE_WIDTH, xbuf, ybuf);
+        char line[60];   /* pad X by characters: a sign is 3 bytes */
+        int  pad = STAT_VALUE_WIDTH + (int)strlen(xbuf) - (int)ExprUtil_Utf8ByteToGlyph(xbuf, (uint32_t)strlen(xbuf));
+        snprintf(line, sizeof(line), "%3d=%-*s=%s", row + 1, pad, xbuf, ybuf);
 
         lv_obj_set_style_text_color(stat_edit_row_labels[i],
                                     is_cursor_row ? lv_color_hex(COLOR_YELLOW) : lv_color_hex(COLOR_WHITE), 0);

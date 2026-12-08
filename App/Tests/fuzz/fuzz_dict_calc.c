@@ -5,7 +5,7 @@
 
 const char *const k_fuzz_seeds[] = {
     "\0"
-    "3.76/(-7.9+\xE2\x88\x9A"
+    "3.76/(" CALC_SYM_NEG "7.9+\xE2\x88\x9A"
     "5)+2log 45",
     "\2"
     "sin 45\xC2\xB0+cos(\xCF\x80/2)r",
@@ -18,7 +18,7 @@ const char *const k_fuzz_seeds[] = {
     "\0"
     "det [A]",
     "\0"
-    "round(-23.45,1)",
+    "round(" CALC_SYM_NEG "23.45,1)",
     "\0"
     "R▶P(3,4)",
     "\0"
@@ -28,7 +28,7 @@ const char *const k_fuzz_seeds[] = {
     "\0"
     "10^99*10",
     "\0"
-    "1" CALC_SYM_EE "-99/1" CALC_SYM_EE "10",
+    "1" CALC_SYM_EE CALC_SYM_NEG "99/1" CALC_SYM_EE "10",
     "\0"
     "((((((((((1",
     "\0"
@@ -50,6 +50,7 @@ const char *const k_fuzz_dict[] = {
     ".",
     "E",
     "-",
+    CALC_SYM_NEG,
     "+",
     "*",
     "/",
@@ -112,7 +113,7 @@ const char *const k_fuzz_dict[] = {
     "Y\xE2\x82\x81",
     "Y\xE2\x82\x84",
     "1" CALC_SYM_EE "99",
-    "1" CALC_SYM_EE "-99",
+    "1" CALC_SYM_EE CALC_SYM_NEG "99",
     "99999999999",
     "→",
     "→A",

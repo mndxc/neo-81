@@ -104,7 +104,7 @@ static void vars_format_regeq(char *buf, size_t len)
         snprintf(buf, len, "0");
         return;
     }
-    char abuf[16], bbuf[16];
+    char abuf[24], bbuf[24];
     Calc_FormatResult(CalcState_Get(), sr->reg_a, abuf, (uint8_t)sizeof(abuf));
     Calc_FormatResult(CalcState_Get(), sr->reg_b, bbuf, (uint8_t)sizeof(bbuf));
     switch (sr->last_model) {

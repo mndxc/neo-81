@@ -31,7 +31,7 @@
  *---------------------------------------------------------------------------*/
 
 #define PERSIST_MAGIC   0xCA1CC0DEU   /* Marker — "calc code" */
-#define PERSIST_VERSION 10U           /* v10: numbers stored as double, CRC-32 checksum */
+#define PERSIST_VERSION 11U           /* v11: [(-)] is CALC_SYM_NEG in Y= text (v10: doubles, CRC-32) */
 
 /* Per-section versions — increment when the corresponding sub-struct layout changes.
  * Future Persist_Load() migration paths key on these independently of PERSIST_VERSION. */

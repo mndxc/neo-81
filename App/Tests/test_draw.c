@@ -489,7 +489,7 @@ static void test_program_draws(void)
     setup();
     UiTest_Press("GRAPH");
     TEST_ASSERT_NOT_EQUAL(0, at(5, 0));
-    run_program("Line(-5,-5,5,5)\nPT-On(2,-3)\nPT-Off(5,0)\nPT-Chg(-4,6)\nDrawF X²");
+    run_program("Line(" CALC_SYM_NEG "5," CALC_SYM_NEG "5,5,5)\nPT-On(2," CALC_SYM_NEG "3)\nPT-Off(5,0)\nPT-Chg(" CALC_SYM_NEG "4,6)\nDrawF X²");
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(-5, -5), "Line(");
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(2, -3), "PT-On(");
     TEST_ASSERT_EQUAL_HEX16_MESSAGE(0, at(5, 0), "PT-Off( on the axis");

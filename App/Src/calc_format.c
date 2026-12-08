@@ -85,6 +85,36 @@ static void format_eng(double value, int fix_decimals, char *buf, size_t buf_len
     snprintf(buf, buf_len, "%sE%d", tmp, eng_exp);
 }
 
+void Calc_ShowNegSigns(char *buf, size_t buf_len)
+{
+    size_t ns = strlen(CALC_SYM_NEG);
+    for (char *m = strchr(buf, '-'); m != NULL; m = strchr(m + ns, '-')) {
+        size_t tail = strlen(m + 1) + 1;   /* with the NUL */
+        if ((size_t)(m - buf) + ns + tail > buf_len) {
+            *m = '\0';
+            return;
+        }
+        memmove(m + ns, m + 1, tail);
+        memcpy(m, CALC_SYM_NEG, ns);
+    }
+}
+
+double Calc_NumberTextValue(const char *s)
+{
+    char   text[40];
+    size_t n = 0, ns = strlen(CALC_SYM_NEG);
+    while (*s != '\0' && n < sizeof(text) - 1) {
+        if (strncmp(s, CALC_SYM_NEG, ns) == 0) {
+            text[n++] = '-';
+            s += ns;
+        } else {
+            text[n++] = *s++;
+        }
+    }
+    text[n] = '\0';
+    return strtod(text, NULL);
+}
+
 void Calc_NumberTextToExpr(char *buf, size_t buf_len)
 {
     size_t ee = strlen(CALC_SYM_EE);
@@ -111,7 +141,7 @@ void Calc_NumberTextToExpr(char *buf, size_t buf_len)
  * Float shows up to 10 significant digits with trailing zeros trimmed;
  * Fix N shows exactly N decimals in all three formats.
  */
-void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len)
+static void format_result(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len)
 {
     int fix_decimals = (ctx->decimal_mode > 0) ? (int)ctx->decimal_mode - 1 : -1;
 
@@ -148,6 +178,21 @@ void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_
     snprintf(buf, buf_len, "%s", tmp);
 }
 
+void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len)
+{
+    format_result(ctx, value, buf, buf_len);
+    Calc_ShowNegSigns(buf, buf_len);
+}
+
+void Calc_FormatCell(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len)
+{
+    Calc_FormatResult(ctx, value, buf, buf_len);
+    size_t i = 0;   /* past CALC_CELL_CHARS characters: lead bytes, not continuations */
+    for (int chars = 0; buf[i] != '\0'; i++)
+        if (((unsigned char)buf[i] & 0xC0u) != 0x80u && chars++ == CALC_CELL_CHARS) break;
+    buf[i] = '\0';
+}
+
 /*---------------------------------------------------------------------------
  * CalcResult_t string formatting — no ANS side-effect
  *--------------------------------------------------------------------------*/
@@ -167,9 +212,8 @@ void Calc_FormatResultStr(const CalcContext_t *ctx, const CalcResult_t *r, char 
             if (row > 0 && pos < buf_size - 1) buf[pos++] = '\n';
             if (pos < buf_size - 1) buf[pos++] = '[';
             for (int col = 0; col < (int)m->cols; col++) {
-                char cell[12];
-                Calc_FormatResult(ctx, m->data[row][col], cell, sizeof(cell));
-                cell[8] = '\0';  /* Limit cell width to 8 chars */
+                char cell[CALC_CELL_BUF];
+                Calc_FormatCell(ctx, m->data[row][col], cell, sizeof(cell));
                 if (col > 0 && pos < buf_size - 1) buf[pos++] = ' ';
                 int cl = (int)strlen(cell);
                 if (pos + cl < buf_size - 1) {

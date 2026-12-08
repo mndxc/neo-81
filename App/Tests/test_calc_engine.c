@@ -92,23 +92,23 @@ static void test_negation(void)
 {
     CalcResult_t r;
 
-    r = eval_expr("-3", 0, false, false);
+    r = eval_expr(CALC_SYM_NEG "3", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == -3.0, "-3=-3");
 
     /* TI-81 convention: unary minus has lower precedence than ^ */
-    r = eval_expr("-3^2", 0, false, false);
+    r = eval_expr(CALC_SYM_NEG "3^2", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == -9.0, "-3^2=-9 (TI precedence)");
 
     /* Critical tokenizer edge case: '-' after '^' before digit is a negative literal */
-    r = eval_expr("2^-3", 0, false, false);
+    r = eval_expr("2^" CALC_SYM_NEG "3", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.125), "2^-3=0.125");
 
     /* Parenthesised negative base — (-3)^2 should be 9 */
-    r = eval_expr("(-3)^2", 0, false, false);
+    r = eval_expr("(" CALC_SYM_NEG "3)^2", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 9.0, "(-3)^2=9");
 
     /* Unary minus after a binary operator */
-    r = eval_expr("3*-2", 0, false, false);
+    r = eval_expr("3*" CALC_SYM_NEG "2", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == -6.0, "3*-2=-6");
 }
 
@@ -204,7 +204,7 @@ static void test_trig_degrees(void)
     r = eval_expr("asin(1)", 0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 90.0), "asin(1)=90 in degrees");
 
-    r = eval_expr("acos(-1)", 0, false, true);
+    r = eval_expr("acos(" CALC_SYM_NEG "1)", 0, false, true);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 180.0), "acos(-1)=180 in degrees");
 }
 
@@ -266,7 +266,7 @@ static void test_hyp_functions(void)
     r = eval_expr("atanh(1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "atanh(1) domain error");
 
-    r = eval_expr("atanh(-1)", 0, false, false);
+    r = eval_expr("atanh(" CALC_SYM_NEG "1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "atanh(-1) domain error");
 
     /* HYP menu insert strings (engine receives asinh/acosh/atanh keywords) */
@@ -298,7 +298,7 @@ static void test_math_functions(void)
     r = eval_expr("\xE2\x88\x9A(2)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 1.41421), "sqrt(2)~1.41421");
 
-    r = eval_expr("abs(-5)", 0, false, false);
+    r = eval_expr("abs(" CALC_SYM_NEG "5)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 5.0, "abs(-5)=5");
 
     r = eval_expr("abs(3)", 0, false, false);
@@ -328,21 +328,21 @@ static void test_math_functions(void)
     r = eval_expr("iPart(3.7)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 3.0, "iPart(3.7)=3");
 
-    r = eval_expr("iPart(-3.7)", 0, false, false);
+    r = eval_expr("iPart(" CALC_SYM_NEG "3.7)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == -3.0, "iPart(-3.7)=-3 (toward zero)");
 
     /* fPart = fractional part, preserves sign */
     r = eval_expr("fPart(3.7)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.7), "fPart(3.7)~0.7");
 
-    r = eval_expr("fPart(-3.7)", 0, false, false);
+    r = eval_expr("fPart(" CALC_SYM_NEG "3.7)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, -0.7), "fPart(-3.7)~-0.7");
 
     /* int = floor */
     r = eval_expr("int(3.7)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 3.0, "int(3.7)=3 (floor)");
 
-    r = eval_expr("int(-3.7)", 0, false, false);
+    r = eval_expr("int(" CALC_SYM_NEG "3.7)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == -4.0, "int(-3.7)=-4 (floor, not truncate)");
 }
 
@@ -547,13 +547,13 @@ static void test_errors(void)
     r = eval_expr("1/0", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DIV_ZERO, "1/0 → DIV_ZERO");
 
-    r = eval_expr("\xE2\x88\x9A(-1)", 0, false, false);
+    r = eval_expr("\xE2\x88\x9A(" CALC_SYM_NEG "1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_IMAGINARY, "sqrt(-1) → ERROR 03 (imaginary root)");
 
-    r = eval_expr("ln(-1)", 0, false, false);
+    r = eval_expr("ln(" CALC_SYM_NEG "1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "ln(-1) → DOMAIN");
 
-    r = eval_expr("log(-1)", 0, false, false);
+    r = eval_expr("log(" CALC_SYM_NEG "1)", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "log(-1) → DOMAIN");
 
     r = eval_expr("asin(2)", 0, false, false);
@@ -574,7 +574,7 @@ static void test_errors(void)
     r = eval_expr("\xE2\x88\x9A(4", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 2.0, "√(4 → 2 (implicit close after sqrt)");
 
-    r = eval_expr("abs(-3", 0, false, false);
+    r = eval_expr("abs(" CALC_SYM_NEG "3", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 3.0, "abs(-3 → 3 (implicit close)");
 
     r = eval_expr("(1+(2+3", 0, false, false);
@@ -605,7 +605,7 @@ static void test_format_result(void)
     TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "0") == 0, "0.0 → \"0\"");
 
     Calc_FormatResult(CalcState_Get(), -7.0, buf, sizeof(buf));
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "-7") == 0, "-7.0 → \"-7\"");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, CALC_SYM_NEG "7") == 0, "-7.0 → \"-7\"");
 
     /* Non-integers: trailing zeros trimmed */
     Calc_FormatResult(CalcState_Get(), 3.5, buf, sizeof(buf));
@@ -1002,7 +1002,7 @@ static void test_boundary(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.value == 120.0, "5! = 120");
 
     /* Factorial of negative (via parenthesis) → DOMAIN */
-    r = eval_expr("(-1)!", 0, false, false);
+    r = eval_expr("(" CALC_SYM_NEG "1)!", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_DOMAIN, "(-1)! → DOMAIN");
 
     /* Factorial: 10! = 3628800 */
@@ -1097,7 +1097,7 @@ static void test_tokenizer_coverage(void)
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 5.0), "rand*0+5 = 5");
 
     /* 2^-.5 — '-' after '^' before '.' (decimal negative literal) */
-    r = eval_expr("4^-.5", 0, false, false);
+    r = eval_expr("4^" CALC_SYM_NEG ".5", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR(r.value, 0.5), "4^-.5 = 0.5");
 
     /* Operator between ( and , in a function call — exercises shunting_yard
@@ -1230,11 +1230,11 @@ static void test_notation_modes(void)
 
     /* 0.001 → mantissa 1.0, exponent -3 → "1E-3" */
     Calc_FormatResult(CalcState_Get(), 0.001, buf, sizeof(buf));
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "1E-3") == 0, "Sci: 0.001 → \"1E-3\"");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "1E" CALC_SYM_NEG "3") == 0, "Sci: 0.001 → \"1E-3\"");
 
     /* Negative value */
     Calc_FormatResult(CalcState_Get(), -1000.0, buf, sizeof(buf));
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "-1E3") == 0, "Sci: -1000 → \"-1E3\"");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, CALC_SYM_NEG "1E3") == 0, "Sci: -1000 → \"-1E3\"");
 
     /* Value with significant decimal digits — check uppercase E present */
     Calc_FormatResult(CalcState_Get(), 12345.678, buf, sizeof(buf));
@@ -1281,11 +1281,11 @@ static void test_notation_modes(void)
 
     /* 0.001: exp10=-3, mod3=0, eng_exp=-3, mantissa=1 → "1E-3" */
     Calc_FormatResult(CalcState_Get(), 0.001, buf, sizeof(buf));
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "1E-3") == 0, "Eng: 0.001 → \"1E-3\"");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "1E" CALC_SYM_NEG "3") == 0, "Eng: 0.001 → \"1E-3\"");
 
     /* 0.000001: exp10=-6, mod3=0, eng_exp=-6, mantissa=1 → "1E-6" */
     Calc_FormatResult(CalcState_Get(), 0.000001, buf, sizeof(buf));
-    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "1E-6") == 0, "Eng: 0.000001 → \"1E-6\"");
+    TEST_ASSERT_TRUE_MESSAGE(strcmp(buf, "1E" CALC_SYM_NEG "6") == 0, "Eng: 0.000001 → \"1E-6\"");
 
     /* Exponent is always a multiple of 3 */
     static const double eng_vals[] = {
@@ -1391,12 +1391,12 @@ static void test_num_names_and_round(void)
         const char *expr;
         double      value;
     } cases[] = {
-        {"IPart -2.5", -2.0},
-        {"iPart -2.5", -2.0},
-        {"FPart -2.5", -0.5},
-        {"fPart -2.5", -0.5},
-        {"Int -2.5", -3.0},
-        {"int -2.5", -3.0},
+        {"IPart " CALC_SYM_NEG "2.5", -2.0},
+        {"iPart " CALC_SYM_NEG "2.5", -2.0},
+        {"FPart " CALC_SYM_NEG "2.5", -0.5},
+        {"fPart " CALC_SYM_NEG "2.5", -0.5},
+        {"Int " CALC_SYM_NEG "2.5", -3.0},
+        {"int " CALC_SYM_NEG "2.5", -3.0},
         {"Round(2.25,1)", 2.3},
         {"Round(1/3)", 0.3333333333},
         {"Round(123456.7890123)", 123456.789},
@@ -1740,7 +1740,7 @@ static void test_matrix_invert_sq_neg(void)
     }
 
     /* -[A] → [[-1,-2],[-3,-4]] */
-    r = eval_expr("-[A]", 0, false, false);
+    r = eval_expr(CALC_SYM_NEG "[A]", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && r.has_matrix, "-[A] → matrix result");
     if (r.has_matrix && r.matrix_idx < CALC_MATRIX_COUNT) {
         CalcMatrix_t *m = &CalcState_Get()->matrices[r.matrix_idx];
@@ -1758,7 +1758,7 @@ static void test_matrix_invert_sq_neg(void)
     CalcState_Get()->matrices[1].data[0][1] = 2.0;
     CalcState_Get()->matrices[1].data[1][0] = 2.0;
     CalcState_Get()->matrices[1].data[1][1] = 4.0;
-    r                                       = eval_expr("[B]^-1", 0, false, false);
+    r                                       = eval_expr("[B]^" CALC_SYM_NEG "1", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "singular [B]^-1 → MATRIX_OP");
 
     /* Unsupported exponent [A]^3 → CALC_ERR_DOMAIN */
@@ -1836,17 +1836,17 @@ static void test_precision_and_range(void)
     } cases[] = {
         {"123456789+1", "123456790"},
         {"2/3", ".6666666667"},
-        {"-1/4", "-.25"},
+        {CALC_SYM_NEG "1/4", CALC_SYM_NEG ".25"},
         {"1/3*3", "1"},
         {".1+.2", ".3"},
         {"2^.5", "1.414213562"},
         {"10^50", "1E50"},
         {"10^99*9", "9E99"},
-        {"10^-99/10", "0"},   /* underflow to 0 */
+        {"10^" CALC_SYM_NEG "99/10", "0"},   /* underflow to 0 */
         {"sinh .5", ".5210953055"},   /* guidebook */
         {"cosh .5", "1.127625965"},   /* guidebook */
         {"tanh .5", ".4621171573"},   /* guidebook */
-        {"Round(-23.45,1)", "-23.5"},   /* guidebook */
+        {"Round(" CALC_SYM_NEG "23.45,1)", CALC_SYM_NEG "23.5"},   /* guidebook */
         {"69!", "1.711224524E98"},
     };
     char buf[32];
@@ -1876,15 +1876,15 @@ static void test_precision_and_range(void)
         {"(10^9) nCr (5*10^8)", CALC_ERR_RESULT_OVERFLOW},  /* stops once past 1E100 */
         {"(10^9) nPr (10^9)", CALC_ERR_RESULT_OVERFLOW},
         {"2.5!", CALC_ERR_DOMAIN},           /* integers only (p. B-17) */
-        {"-3!", CALC_OK},                   /* -(3!) */
+        {CALC_SYM_NEG "3!", CALC_OK},                   /* -(3!) */
         {".1+.2=.3", CALC_OK},
-        {"(-3)!", CALC_ERR_DOMAIN},
+        {"(" CALC_SYM_NEG "3)!", CALC_ERR_DOMAIN},
         {"5 nCr 2.5", CALC_ERR_DOMAIN},
         {"RowSwap([A],10^50,1)", CALC_ERR_DOMAIN},           /* huge index: no UB cast */
-        {"\xE2\x88\x9A-4", CALC_ERR_IMAGINARY},        /* ERROR 03: root with imaginary result */
-        {"(-8)^.5", CALC_ERR_IMAGINARY},
-        {"0^-1", CALC_ERR_DIV_ZERO},
-        {CALC_SYM_CBRT "(-8)", CALC_OK},              /* real cube root of a negative */
+        {"\xE2\x88\x9A" CALC_SYM_NEG "4", CALC_ERR_IMAGINARY},        /* ERROR 03: root with imaginary result */
+        {"(" CALC_SYM_NEG "8)^.5", CALC_ERR_IMAGINARY},
+        {"0^" CALC_SYM_NEG "1", CALC_ERR_DIV_ZERO},
+        {CALC_SYM_CBRT "(" CALC_SYM_NEG "8)", CALC_OK},              /* real cube root of a negative */
     };
     for (size_t i = 0; i < sizeof(hazards) / sizeof(hazards[0]); i++) {
         CalcResult_t h = eval_expr(hazards[i].expr, 0, false, false);
@@ -1910,7 +1910,7 @@ static void test_precision_and_range(void)
         {"sin 2^2", -0.7568024953079282},   /* sin(4) */
         {"sin (2)^2", -0.7568024953079282},   /* parentheses only group */
         {"(sin 2)^2", 0.8268218104318059},
-        {"-2^2", -4.0},
+        {CALC_SYM_NEG "2^2", -4.0},
         {"\xE2\x88\x9A"
          "4^2",
          4.0},              /* √(4²) */
@@ -1918,12 +1918,12 @@ static void test_precision_and_range(void)
         {"3log 100", 6.0},                   /* 3·log 100 */
         {"6/2(1+2)", 1.0},                   /* implied × before ÷ */
         {"6/2*(1+2)", 9.0},
-        {"abs -1.2+1", 2.2},
+        {"abs " CALC_SYM_NEG "1.2+1", 2.2},
         {"sin cos 0", 0.8414709848078965},    /* right to left */
         {"2^3!", 64.0},                   /* ! before ^ */
         {"5 nCr 2*2", 20.0},                   /* nCr before * */
         {CALC_SYM_CBRT "(125", 5.0},          /* guidebook p. 2-4 */
-        {CALC_SYM_CBRT "(-8)", -2.0},
+        {CALC_SYM_CBRT "(" CALC_SYM_NEG "8)", -2.0},
     };
     for (size_t i = 0; i < sizeof(eos) / sizeof(eos[0]); i++) {
         CalcResult_t e = eval_expr(eos[i].expr, 0, false, false);
@@ -1956,17 +1956,17 @@ static void test_key_symbols(void)
         double      value;
     } k[] = {
         {"2^3" CALC_SYM_SQUARE, 512.0},          /* 2^(3²): x² before ^ */
-        {"-9" CALC_SYM_SQUARE, -81.0},           /* p. 1-9 */
+        {CALC_SYM_NEG "9" CALC_SYM_SQUARE, -81.0},           /* p. 1-9 */
         {"2" CALC_SYM_CUBE, 8.0},
         {"4" CALC_SYM_INV, 0.25},
         {"A" CALC_SYM_SQUARE "N", 12.0},         /* A²·N */
-        {"-.1234" CALC_SYM_EE "-5", -.1234e-5},  /* p. 1-17 */
+        {CALC_SYM_NEG ".1234" CALC_SYM_EE CALC_SYM_NEG "5", -.1234e-5},  /* p. 1-17 */
         {"1.5" CALC_SYM_EE "3+1", 1501.0},
         {CALC_SYM_EE "2", 100.0},                /* E2 alone is 1E2 */
         {"2" CALC_SYM_EE "2" CALC_SYM_SQUARE, 40000.0},   /* (2E2)² */
         {"2E3", 30.0},                           /* the letter E: 2·E·3 */
         {"2" CALC_SYM_TEN "^3", 2000.0},         /* 2·10^3, not 210^3 */
-        {CALC_SYM_TEN "^-2", .01},
+        {CALC_SYM_TEN "^" CALC_SYM_NEG "2", .01},
         {CALC_SYM_ANS "+1", 43.0},
         {"ANS", 42.0},                           /* A·N·S */
         {"0X", 0.0},                             /* 0·X, not hexadecimal */

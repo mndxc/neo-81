@@ -13,6 +13,7 @@
 
 #include "graph_ui_range.h"
 #include "ui_shared.h"
+#include "expr_util.h"
 #include "calculator_core.h"
 #include "calc_engine.h"
 #include "calc_state.h"
@@ -31,7 +32,7 @@
 
 typedef struct {
     uint8_t field;     /* 0=Xmin 1=Xmax 2=Xscl 3=Ymin 4=Ymax 5=Yscl 6=Xres */
-    char    buf[16];   /* In-progress edit buffer */
+    char    buf[LE_NUMBER_BUF];   /* In-progress edit buffer */
     uint8_t len;       /* Current length of buf */
     uint8_t cursor;    /* Insertion point within buf */
 } RangeEditorState_t;
@@ -39,7 +40,7 @@ typedef struct {
 typedef struct {
     double  x_fact, y_fact;    /* XFact / YFact zoom multipliers (persisted) */
     uint8_t field;             /* 0=XFact, 1=YFact */
-    char    buf[16];           /* In-progress edit buffer */
+    char    buf[LE_NUMBER_BUF];           /* In-progress edit buffer */
     uint8_t len;
     uint8_t cursor;
 } ZoomFactorsState_t;
@@ -124,7 +125,7 @@ static bool field_take(const char *buf, uint8_t len, double *val)
 {
     if (!s_field_dirty || len == 0) return false;
     s_field_dirty = false;
-    *val          = strtod(buf, NULL);
+    *val          = Calc_NumberTextValue(buf);
     return true;
 }
 
@@ -359,8 +360,8 @@ static void range_update_highlight(void)
 void Range_UpdateDisplay(void)
 {
     uint8_t count = Graph_GetState()->param_mode ? RANGE_ROW_COUNT_PARAM : RANGE_ROW_COUNT_FUNC;
-    char    row_buf[32];
-    char    val_buf[16];
+    char    row_buf[40];
+    char    val_buf[24];
     for (int i = 0; i < count; i++) {
         if (ui_lbl_range_rows[i] == NULL) continue;
         if (i == (int)s_range.field && s_range.len > 0) {
@@ -378,7 +379,8 @@ void Range_UpdateDisplay(void)
 void Range_UpdateCursor(void)
 {
     if (range_cursor_box == NULL || ui_lbl_range_rows[s_range.field] == NULL) return;
-    uint32_t char_pos = (uint32_t)strlen(range_field_names[s_range.field]) + s_range.cursor;
+    uint32_t char_pos = (uint32_t)strlen(range_field_names[s_range.field]) +
+                        ExprUtil_Utf8ByteToGlyph(s_range.buf, s_range.cursor);
     Ui_RenderCursor(range_cursor_box, range_cursor_inner,
                     ui_lbl_range_rows[s_range.field], char_pos,
                     Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
@@ -445,14 +447,14 @@ static void zoom_factors_update_highlight(void)
 
 void ZoomFactors_UpdateDisplay(void)
 {
-    char   buf[32];
+    char   buf[40];
     double vals[2] = {s_zf.x_fact, s_zf.y_fact};
     for (int i = 0; i < 2; i++) {
         if (ui_lbl_zoom_factors_rows[i] == NULL) continue;
         if (i == (int)s_zf.field && s_zf.len > 0) {
             snprintf(buf, sizeof(buf), "%s%s", zoom_factors_names[i], s_zf.buf);
         } else {
-            char val_str[16];
+            char val_str[24];
             field_format(vals[i], val_str, sizeof(val_str));
             snprintf(buf, sizeof(buf), "%s%s", zoom_factors_names[i], val_str);
         }
@@ -464,7 +466,8 @@ void ZoomFactors_UpdateCursor(void)
 {
     if (zoom_factors_cursor_box == NULL) return;
     if (ui_lbl_zoom_factors_rows[s_zf.field] == NULL) return;
-    uint32_t char_pos = (uint32_t)strlen(zoom_factors_names[s_zf.field]) + s_zf.cursor;
+    uint32_t char_pos = (uint32_t)strlen(zoom_factors_names[s_zf.field]) +
+                        ExprUtil_Utf8ByteToGlyph(s_zf.buf, s_zf.cursor);
     Ui_RenderCursor(zoom_factors_cursor_box, zoom_factors_cursor_inner,
                     ui_lbl_zoom_factors_rows[s_zf.field], char_pos,
                     Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
@@ -509,7 +512,7 @@ void ZoomFactors_Set(double x_fact, double y_fact)
  * screen leaves). */
 static bool field_editor_handle(Token_t t, const FieldEditor_t *fe)
 {
-    static const LineEditOptions_t opt = {.text = LE_TEXT_NUMBER};
+    static const LineEditOptions_t opt = {.text = LE_TEXT_NUMBER, .max_chars = LE_NUMBER_CHARS};
     if (t == TOKEN_UP || t == TOKEN_DOWN || t == TOKEN_ENTER) {
         fe->commit();
         if (t == TOKEN_UP ? *fe->field > 0 : *fe->field < fe->last_field())

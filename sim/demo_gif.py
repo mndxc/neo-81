@@ -24,7 +24,7 @@ DEMO = [
     # Two functions on the graph screen, then TRACE along the first
     ("Y=", 500),
     ("SIN X|T ENTER", 400),
-    ("X|T x^2 / 4 (-) 2", 1000),
+    ("X|T x^2 / 4 - 2", 1000),
     ("GRAPH", 1500),
     ("TRACE", 600),
     ("RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT", 300),

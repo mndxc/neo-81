@@ -37,7 +37,7 @@
  *---------------------------------------------------------------------------*/
 
 #define PRGM_MAGIC   0xCA1C512EU   /**< "calc p12e" — unique from persist */
-#define PRGM_VERSION 3U            /**< v3: CRC-32 checksum (v2: XOR) */
+#define PRGM_VERSION 4U            /**< v4: [(-)] is CALC_SYM_NEG (v3: CRC-32 checksum) */
 
 /*---------------------------------------------------------------------------
  * Data structures

@@ -24,7 +24,7 @@ import zlib
 SHOTS = {
     # Guidebook p. 1-2: the first worked example
     "home":  "3 . 7 6 / ( (-) 7 . 9 + 2nd x^2 5 ) + 2 LOG 4 5 ENTER",
-    "graph": "Y= SIN X|T ENTER X|T x^2 / 4 (-) 2 GRAPH",
+    "graph": "Y= SIN X|T ENTER X|T x^2 / 4 - 2 GRAPH",
     "trace": "Y= X|T x^2 TRACE RIGHT RIGHT RIGHT",
     "math":  "MATH",
     "range": "RANGE",

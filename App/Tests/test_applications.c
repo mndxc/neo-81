@@ -387,7 +387,7 @@ static void test_function_table(void)
     answer("2 1");
     TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_PRGM_RUNNING, UiTest_Mode(), "DispGraph, Pause");
     UiTest_Press("ENTER");
-    assert_screen_has("[-10.00 -96.00]", "the first point");
+    assert_screen_has("[" CALC_SYM_NEG "10.00 " CALC_SYM_NEG "96.00]", "the first point");
     for (int i = 0; i < 21; i++)
         UiTest_Press("ENTER");
     TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
@@ -511,9 +511,9 @@ static const char *const k_guess[] = {
     "\"Csin DX\"" STO "Y" SUB2,
     "0" STO "C",
     "0" STO "D",
-    "-2" PI_SYM STO "Xmin",
+    CALC_SYM_NEG "2" PI_SYM STO "Xmin",
     "2" PI_SYM STO "Xmax",
-    "-10" STO "Ymin",
+    CALC_SYM_NEG "10" STO "Ymin",
     "10" STO "Ymax",
     PI_SYM "/2" STO "Xscl",
     "DispGraph",

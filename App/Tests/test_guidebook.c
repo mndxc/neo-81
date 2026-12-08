@@ -11,6 +11,7 @@
 #include "unity.h"
 #include <stdio.h>
 #include "ui_test.h"
+#include "calc_engine.h"   /* CALC_SYM_NEG */
 
 /* -------------------------------------------------------------------------
  * The examples
@@ -40,10 +41,10 @@ static const GuidebookCase_t k_cases[] = {
     {"2-4", "6 MATH 5 ENTER", "720"},
     {"2-4", "SIN 4 5 MATH 6 ENTER", ".7071067812"},
     {"2-4", "SIN 2 MATH 7 ENTER", ".9092974268"},
-    {"2-6", "MATH RIGHT 1 (-) 2 3 . 4 5 ALPHA . 1 ) ENTER", "-23.5"},
-    {"2-6", "MATH RIGHT 2 (-) 2 3 . 4 5 ENTER", "-23"},
-    {"2-6", "MATH RIGHT 3 (-) 2 3 . 4 5 ENTER", "-.45"},
-    {"2-6", "MATH RIGHT 4 (-) 2 3 . 4 5 ENTER", "-24"},
+    {"2-6", "MATH RIGHT 1 (-) 2 3 . 4 5 ALPHA . 1 ) ENTER", CALC_SYM_NEG "23.5"},
+    {"2-6", "MATH RIGHT 2 (-) 2 3 . 4 5 ENTER", CALC_SYM_NEG "23"},
+    {"2-6", "MATH RIGHT 3 (-) 2 3 . 4 5 ENTER", CALC_SYM_NEG ".45"},
+    {"2-6", "MATH RIGHT 4 (-) 2 3 . 4 5 ENTER", CALC_SYM_NEG "24"},
     {"2-7", "MATH RIGHT RIGHT 1 . 5 ENTER", ".5210953055"},
     {"2-7", "MATH RIGHT RIGHT 2 . 5 ENTER", "1.127625965"},
     {"2-7", "MATH RIGHT RIGHT 3 . 5 ENTER", ".4621171573"},

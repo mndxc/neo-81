@@ -341,10 +341,9 @@ static void matrix_col_widths(const CalcMatrix_t *m,
         widths[c] = 0;
     for (int r = 0; r < (int)m->rows; r++) {
         for (int c = 0; c < (int)m->cols; c++) {
-            char cell[12];
-            Calc_FormatResult(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
-            cell[8]     = '\0';
-            uint8_t len = (uint8_t)strlen(cell);
+            char cell[CALC_CELL_BUF];
+            Calc_FormatCell(CalcState_Get(), m->data[r][c], cell, sizeof(cell));
+            uint8_t len = (uint8_t)ExprUtil_Utf8ByteToGlyph(cell, (uint32_t)strlen(cell));
             if (len > widths[c]) widths[c] = len;
         }
     }
@@ -356,7 +355,7 @@ static void matrix_col_widths(const CalcMatrix_t *m,
  * display_cols: number of character columns visible (typically expr_chars_per_row).
  * Shows '>' at the right edge when more content is to the right.
  * Shows '<' at the left edge when scrolled past content.
- * buf must be at least display_cols + 2 bytes.
+ * buf must hold display_cols characters + 2: a negation sign is 3 bytes.
  */
 static void matrix_format_row(const CalcMatrix_t *m, int row_idx,
                               int scroll_offset, int display_cols,
@@ -365,22 +364,34 @@ static void matrix_format_row(const CalcMatrix_t *m, int row_idx,
     uint8_t widths[CALC_MATRIX_MAX_DIM];
     matrix_col_widths(m, widths);
 
-    char full[80];
-    int  pos    = 0;
-    full[pos++] = '[';
+    /* The row in characters (a negation sign is one character of 3 bytes):
+     * full holds the text, full_len counts its characters. */
+    char full[160];
+    int  pos      = 0;
+    int  full_len = 0;
+    full[pos++]   = '[';
+    full_len++;
     for (int c = 0; c < (int)m->cols && pos < (int)sizeof(full) - 2; c++) {
-        if (c > 0) full[pos++] = ' ';
-        char cell[12];
-        Calc_FormatResult(CalcState_Get(), m->data[row_idx][c], cell, sizeof(cell));
-        cell[8] = '\0';
-        int cl  = (int)strlen(cell);
-        int cw  = (int)widths[c];
-        for (int p = 0; p < cw && pos < (int)sizeof(full) - 1; p++)
-            full[pos++] = (p < cl) ? cell[p] : ' ';
+        if (c > 0) {
+            full[pos++] = ' ';
+            full_len++;
+        }
+        char cell[CALC_CELL_BUF];
+        Calc_FormatCell(CalcState_Get(), m->data[row_idx][c], cell, sizeof(cell));
+        int bytes = (int)strlen(cell);
+        int chars = (int)ExprUtil_Utf8ByteToGlyph(cell, (uint32_t)bytes);
+        if (pos + bytes + (int)widths[c] - chars >= (int)sizeof(full) - 1) break;
+        memcpy(full + pos, cell, (size_t)bytes);
+        pos += bytes;
+        for (int p = chars; p < (int)widths[c]; p++)
+            full[pos++] = ' ';
+        full_len += (int)widths[c];
     }
-    if (pos < (int)sizeof(full) - 1) full[pos++] = ']';
-    full[pos]    = '\0';
-    int full_len = pos;
+    if (pos < (int)sizeof(full) - 1) {
+        full[pos++] = ']';
+        full_len++;
+    }
+    full[pos] = '\0';
 
     bool clip_left  = (scroll_offset > 0);
     bool clip_right = (scroll_offset + display_cols < full_len);
@@ -391,8 +402,16 @@ static void matrix_format_row(const CalcMatrix_t *m, int row_idx,
 
     int out = 0;
     if (clip_left && out < buf_size - 1) buf[out++] = '<';
-    for (int src = src_start; src < src_end && out < buf_size - 2; src++)
-        buf[out++] = full[src];
+    const char *src = full;
+    for (int ch = 0; ch < src_end && *src != '\0'; ch++) {
+        int n = (int)ExprUtil_Utf8CharSize(src);
+        if (ch >= src_start) {
+            if (out + n >= buf_size - 1) break;
+            memcpy(buf + out, src, (size_t)n);
+            out += n;
+        }
+        src += n;
+    }
     if (clip_right && out < buf_size - 1) buf[out++] = '>';
     buf[out] = '\0';
 }

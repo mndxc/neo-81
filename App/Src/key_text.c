@@ -50,7 +50,7 @@ const char *KeyText_Insert(Token_t t)
     case TOKEN_DECIMAL: return ".";
     case TOKEN_ADD: return "+";
     case TOKEN_SUB: return "-";
-    case TOKEN_NEG: return "-";      /* the engine tells negation from subtraction by position */
+    case TOKEN_NEG: return CALC_SYM_NEG;   /* not [-]: p. 1-9 */
     case TOKEN_MULT: return "*";
     case TOKEN_DIV: return "/";
     case TOKEN_POWER: return "^";

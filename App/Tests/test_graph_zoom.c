@@ -129,7 +129,7 @@ static void test_square(void)
     GraphProbe_Reset();
     Graph_SetWindow(w[0], w[1], w[2], w[3], 0.5, 2, 2);
     GraphProbe_SetY(0, SQRT "(100-X^2)");
-    GraphProbe_SetY(1, "-" SQRT "(100-X^2)");
+    GraphProbe_SetY(1, CALC_SYM_NEG SQRT "(100-X^2)");
     UiTest_Press("ZOOM 5");
 
     char what[96];   /* room for four %g (GCC's -Wformat-truncation) */

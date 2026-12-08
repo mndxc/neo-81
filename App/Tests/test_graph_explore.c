@@ -253,7 +253,7 @@ static void test_trace_polar(void)
         GraphProbe_Reset();
         Graph_SetPolarDisplay(true);
         CalcState_Get()->degrees = deg;
-        GraphProbe_SetY(0, "-X");
+        GraphProbe_SetY(0, CALC_SYM_NEG "X");
         UiTest_Press("TRACE");
         press_n("LEFT", 40);
         double x = GraphProbe_X(middle_col(1) - 40), y = -x;

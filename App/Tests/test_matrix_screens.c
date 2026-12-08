@@ -259,7 +259,7 @@ static void test_math_functions(void)
         check_matrix(ans(), 2, 2, k[i].expect, k[i].what);
     }
     home("MATRX 5 2nd 1");
-    TEST_ASSERT_EQUAL_STRING("-2", UiTest_LastResult());
+    TEST_ASSERT_EQUAL_STRING(CALC_SYM_NEG "2", UiTest_LastResult());
 }
 
 /* Dimensions that don't suit the operation are ERROR 05 MATH, which

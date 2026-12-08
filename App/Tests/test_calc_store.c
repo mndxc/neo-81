@@ -22,7 +22,7 @@ static CalcResult_t run(const char *text) { return CalcStore_Execute(&ctx, text)
 static void test_find(void)
 {
     TEST_ASSERT_NULL(CalcStore_Find("2+3"));
-    TEST_ASSERT_NULL(CalcStore_Find("2>-3"));            /* a relation, not an arrow */
+    TEST_ASSERT_NULL(CalcStore_Find("2>" CALC_SYM_NEG "3"));            /* a relation, not an arrow */
     const char *t = "A*3→A";
     TEST_ASSERT_EQUAL_PTR(t + 3, CalcStore_Find(t));
 }
@@ -129,7 +129,7 @@ static void test_dimensions_and_range(void)
     TEST_ASSERT_EQUAL_DOUBLE(3.0, s_set_value);
     TEST_ASSERT_EQUAL(CALC_OK, run("0→Dim{x}").error);
     TEST_ASSERT_EQUAL_INT(CALC_DIM_X, s_set_var);
-    TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run("-1→Ymax").error);
+    TEST_ASSERT_EQUAL(CALC_ERR_INVALID, run(CALC_SYM_NEG "1→Ymax").error);
 }
 
 static void test_errors(void)

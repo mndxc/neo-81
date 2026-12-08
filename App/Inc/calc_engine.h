@@ -27,12 +27,14 @@
  * Each symbol a key types as a group is written so that no sequence of
  * single keys types the same text: the editors step over it and delete it
  * whole (guidebook p. 1-13), and the engine never mistakes typed letters
- * for it (A, N, S is A*N*S, not Ans). U+E001-E00A are private-use glyphs in
- * the display font: ⁻¹ is drawn for it, the others look like E, 1, 0, ³ and
- * (the statistics variables' n, a, b, r and ²) n, a, b, r, ².
+ * for it (A, N, S is A*N*S, not Ans). U+E001-E00B are private-use glyphs in
+ * the display font: ⁻¹ and the negation sign are drawn for them, the others
+ * look like E, 1, 0, ³ and (the statistics variables' n, a, b, r and ²)
+ * n, a, b, r, ².
  *--------------------------------------------------------------------------*/
 
 #define CALC_SYM_ANS    "Ans"                         /* [2nd][ANS] */
+#define CALC_SYM_NEG    "\xEE\x80\x8B"                /* [(-)]: a raised short minus, not [-] (p. 1-9) */
 #define CALC_SYM_SQUARE "\xC2\xB2"                    /* ² [x²] */
 #define CALC_SYM_CUBE   "\xC2\xB3"                    /* ³ MATH 3 */
 #define CALC_SYM_INV    "\xEE\x80\x81"                /* ⁻¹ [x⁻¹], also in sin⁻¹ */
@@ -370,9 +372,28 @@ CalcResult_t Calc_Eval(CalcContext_t *ctx, const ParsedExpr_t *parsed,
 
 /**
  * @brief A number as the TI-81 shows it in the context's MODE: 10 digits,
- *        leading zero dropped (.5), Sci/Eng/Fix as set (guidebook p. 1-15).
+ *        leading zero dropped (.5), Sci/Eng/Fix as set (guidebook p. 1-15),
+ *        its signs CALC_SYM_NEG (⁻5, 1E⁻5). Needs up to 24 bytes.
  */
 void Calc_FormatResult(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len);
+
+/** A matrix cell shows at most this many characters; CALC_CELL_BUF holds one. */
+#define CALC_CELL_CHARS 8
+#define CALC_CELL_BUF   24
+
+/** @brief Calc_FormatResult cut to CALC_CELL_CHARS characters, for a matrix cell. */
+void Calc_FormatCell(const CalcContext_t *ctx, double value, char *buf, uint8_t buf_len);
+
+/**
+ * @brief Each '-' in the number text @p buf (@p buf_len bytes) becomes
+ *        CALC_SYM_NEG, as the TI-81 shows a negative number (p. 1-9).
+ *        Calc_FormatResult does this itself. Truncates if it does not fit.
+ */
+void Calc_ShowNegSigns(char *buf, size_t buf_len);
+
+/** @brief The value of number text as Calc_FormatResult writes it, or as a
+ *         number editor holds it (CALC_SYM_NEG for its signs). */
+double Calc_NumberTextValue(const char *s);
 
 /**
  * @brief Make formatted numbers in @p buf (@p buf_len bytes) expression text:

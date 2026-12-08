@@ -9,6 +9,7 @@
 
 #include "ui_matrix.h"
 #include "line_edit.h"
+#include "expr_util.h"
 #include "ui_menu_screen.h"
 #include "ui_palette.h"
 #include "ui_shared.h"
@@ -36,14 +37,14 @@ static lv_obj_t *ui_matrix_edit_screen = NULL;
 
 static MenuScreen_t s_matrix_ms;
 
-static uint8_t    matrix_edit_idx       = 0;   /* 0=[A], 1=[B], 2=[C] */
-static int16_t    matrix_edit_cursor    = 0;   /* flat cell index; -1 = dim mode */
-static int16_t    matrix_edit_scroll    = 0;   /* first visible cell */
-static uint8_t    matrix_edit_dim_field = 0;   /* 0=rows, 1=cols (dim mode only) */
-static char       matrix_edit_buf[16]   = {0};
-static LineEdit_t matrix_edit_value     = {matrix_edit_buf, sizeof(matrix_edit_buf), 0, 0};
-static bool       matrix_edit_fresh     = false;   /* the value as loaded: typing replaces it (p. 6-4) */
-static bool       matrix_edit_dirty     = false;   /* the value was changed: store it on leaving */
+static uint8_t    matrix_edit_idx                = 0;   /* 0=[A], 1=[B], 2=[C] */
+static int16_t    matrix_edit_cursor             = 0;   /* flat cell index; -1 = dim mode */
+static int16_t    matrix_edit_scroll             = 0;   /* first visible cell */
+static uint8_t    matrix_edit_dim_field          = 0;   /* 0=rows, 1=cols (dim mode only) */
+static char       matrix_edit_buf[LE_NUMBER_BUF] = {0};
+static LineEdit_t matrix_edit_value              = {matrix_edit_buf, sizeof(matrix_edit_buf), 0, 0};
+static bool       matrix_edit_fresh              = false;   /* the value as loaded: typing replaces it (p. 6-4) */
+static bool       matrix_edit_dirty              = false;   /* the value was changed: store it on leaving */
 
 static lv_obj_t *matrix_edit_title_lbl = NULL;
 static lv_obj_t *matrix_list_labels[7]; /* MATRIX_LIST_VISIBLE is 7 */
@@ -91,7 +92,8 @@ void Matrix_UpdateEditCursor(void)
             lv_obj_add_flag(matrix_edit_cursor_box, LV_OBJ_FLAG_HIDDEN);
             return;
         }
-        uint32_t char_pos = MATRIX_CELL_VALUE_COL_BASE + (uint32_t)matrix_edit_value.cursor;
+        uint32_t char_pos = MATRIX_CELL_VALUE_COL_BASE +
+                            ExprUtil_Utf8ByteToGlyph(matrix_edit_buf, matrix_edit_value.cursor);
         Ui_RenderCursor(matrix_edit_cursor_box, matrix_edit_cursor_inner,
                         matrix_list_labels[vis_idx], char_pos,
                         Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
@@ -126,7 +128,7 @@ static void matrix_edit_commit(void)
     CalcMatrix_t *m   = matrix_edit_matrix();
     int           r   = matrix_edit_cursor / m->cols;
     int           c   = matrix_edit_cursor % m->cols;
-    m->data[r][c]     = strtod(matrix_edit_buf, NULL);
+    m->data[r][c]     = Calc_NumberTextValue(matrix_edit_buf);
 }
 
 /*---------------------------------------------------------------------------
@@ -311,7 +313,7 @@ void Matrix_UpdateEditDisplay(void)
         int  row_1b    = cell_idx / (int)m->cols + 1;
         int  col_1b    = cell_idx % (int)m->cols + 1;
         bool is_cursor = (matrix_edit_cursor >= 0 && cell_idx == (int)matrix_edit_cursor);
-        char val_str[16];
+        char val_str[24];
         if (is_cursor && matrix_edit_value.len > 0) {
             snprintf(val_str, sizeof(val_str), "%s", matrix_edit_buf);
         } else {
@@ -322,7 +324,7 @@ void Matrix_UpdateEditDisplay(void)
         bool show_up   = (more_above && i == 0);
         char sep       = (show_down || show_up) ? ' ' : '=';
 
-        char row_buf[32];
+        char row_buf[40];
         snprintf(row_buf, sizeof(row_buf), "%d,%d%c%s", row_1b, col_1b, sep, val_str);
         lv_label_set_text(matrix_list_labels[i], row_buf);
         lv_obj_set_style_text_color(matrix_list_labels[i],
@@ -343,7 +345,7 @@ bool Matrix_HandleKey(Token_t t)
     return MenuScreen_HandleToken(&s_matrix_ms, t);
 }
 
-static const LineEditOptions_t k_cell_opt = {.text = LE_TEXT_NUMBER};
+static const LineEditOptions_t k_cell_opt = {.text = LE_TEXT_NUMBER, .max_chars = LE_NUMBER_CHARS};
 
 static void matrix_edit_redraw(void)
 {

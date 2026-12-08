@@ -5,6 +5,7 @@
 
 #include "graph_probe.h"
 
+#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,6 +16,7 @@
 #include "graph_ui_range.h"
 #include "ui_palette.h"
 #include "calc_state.h"
+#include "calc_engine.h"   /* CALC_SYM_NEG, Calc_NumberTextValue */
 #include "platform.h"
 
 #define W GRAPH_W
@@ -696,9 +698,10 @@ double GraphProbe_ReadoutValue(GraphReadout_t which)
     const char *t  = GraphProbe_Readout(which);
     const char *eq = strchr(t, '=');
     if (eq == NULL || eq[1] == '\0') return (double)NAN;
-    char  *end;
-    double v = strtod(eq + 1, &end);
-    return end == eq + 1 ? (double)NAN : v;
+    const char *v      = eq + 1;   /* a digit, '.' or the negation sign */
+    bool        number = isdigit((unsigned char)*v) || *v == '.' ||
+                         strncmp(v, CALC_SYM_NEG, strlen(CALC_SYM_NEG)) == 0;
+    return number ? Calc_NumberTextValue(v) : (double)NAN;
 }
 
 void GraphProbe_AssertReadout(GraphReadout_t which, const char *name, double value)
