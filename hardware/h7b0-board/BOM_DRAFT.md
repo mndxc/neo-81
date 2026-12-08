@@ -190,17 +190,7 @@ Safety analysis, placement, trace widths and open checks for this block: [IC_GUI
 
 ⚠️ **The divider draws 21 µA all the time** (4.2 V / 200 kΩ): ~0.5 mAh/day, so ~5 years to drain a 1000 mAh cell by itself. It's acceptable, but it's the biggest Stop-mode load after the MCU. If it matters later, put the bottom resistor through a GPIO-switched N-FET.
 
-**LiPo size: about 48 × 50 × 8 mm of usable space** in the old 4×AAA section, estimated from photos (`../enclosure/CASE_MEASUREMENTS.md`, "Battery compartment"; the coin cell and AAA pitch agree on the scale). The ribs between the AAA cradles have to be cut flat. The BOM assumes a **2-wire cell with a built-in protection circuit (PCM)** and no NTC. **Recommended: an 804040-class cell (8 × 40 × 40 mm, ~1000–1200 mAh)**: with its PCM it's ~44 mm long, leaving ~4–6 mm margin each way. **The user plans to Dremel out all the old battery structure** (including the coin-cell wall), which gives ~70 × 48 × 8–9 mm: then a **50 × 60 mm footprint cell at 8 mm (e.g. 805060-class, ~2000–2500 mAh, ICHG ~1 A)** fits with its PCM (~64 mm long). Charging at 1 A needs IINLIM raised from the CC reading; on a 500 mA USB port it charges more slowly, which is harmless. **Depth measured 2026-11-28: 10.5 mm from the board's back to the case, and the cell faces the board's parts (the bays are open on the board side), so the cell is 8 mm thick at most** (`../enclosure/CASE_MEASUREMENTS.md`, "Depth under the main board"): 103040 and 104050 (10 mm) are out. Capacities are typical listings, not checked:
-
-| Cell code | Size (T × W × L, mm) | Typical capacity | ICHG at 0.5 C |
-|---|---|---|---|
-| 802540 | 8 × 25 × 40 | ~800 mAh | 400 mA |
-| 103040 | 10 × 30 × 40 | ~1000–1200 mAh | 500 mA |
-| 603450 | 6 × 34 × 50 | ~1000–1100 mAh | 500 mA |
-| 104050 | 10 × 40 × 50 | ~2000 mAh | 1000 mA |
-| **804040** (recommended) | 8 × 40 × 40 | ~1000–1200 mAh | 500 mA |
-
-802540 and 804040 fit the ~48 × 50 × 8 mm space; 103040 and 104050 are too thick (10 mm); 603450 and 104050 are too long (50 mm + PCM) for the ~52 mm bay unless the coin-cell wall is removed.
+**LiPo cell** (rewritten 2026-12-08; this paragraph used to recommend an 804040 cell in "48 × 50 × 8 mm" from the photo estimate, before the case model existed). The BOM assumes a **2-wire cell with a built-in protection circuit (PCM)**, no NTC, and a JST PH plug. The space comes from the enclosure model (`../enclosure/model/README.md`, "Battery space"): the cell faces the board's parts, so it keeps 0.8 mm under them, and **J4 over the top end of the bay sets the length**: 71.8 mm for a 7.0 mm cell, 68.5 mm at 7.3 mm, only 51.8 mm at 8.0 mm. The bay is ≈ 52 mm wide inside (photo estimate, ±2 mm). **The choice, with running times and the bench checks: [IC_GUIDE "Battery life and choosing the cell"](IC_GUIDE.md#battery-life-and-choosing-the-cell)**: Adafruit #328 (2500 mAh, 60 × 50 × 7.3 mm) if the bay measures ≥ 51 mm wide, otherwise Adafruit #2011 (2000 mAh, 60 × 36 × 7 mm). ICHG at 0.5 C is 1.0–1.25 A (firmware starts at 500 mA). ⚠️ Check the plug's polarity against J3 (pin 1 = cell +) before connecting; a reversed plug can be re-pinned by lifting the housing's latches.
 
 ## 8. Display backlight driver
 
@@ -311,7 +301,7 @@ Physical choices are yours; nothing below has been picked silently.
 
 | # | Decision | Default in this draft |
 |---|---|---|
-| 1 | **LiPo cell size**: ~48 × 50 × 8 mm usable (photo estimate, 2026-11-27); ~70 × 48 × 8–9 mm once the old battery structure is Dremeled out | 804040-class, or 805060-class after the Dremel work, 2-wire with PCM, no NTC; ICHG 500 mA. Confirm the depth with a ruler before buying |
+| 1 | **LiPo cell size**: ~48 × 50 × 8 mm usable (photo estimate, 2026-11-27); ~70 × 48 × 8–9 mm once the old battery structure is Dremeled out | 804040-class, or 805060-class after the Dremel work, 2-wire with PCM, no NTC; ICHG 500 mA. Confirm the depth with a ruler before buying. **Superseded 2026-12-08:** Adafruit #328 or #2011 (block 7, "LiPo cell") |
 | 2 | **Thermistor** | **Decided 2026-11-27: no NTC**, 2-wire cell with PCM, ICHG ≤ 0.5 C. TS fixed by 68 k / 100 k (59.5 %, correction 15), so no temperature cut-off |
 | 3 | **QON / true power-off** | **Decided 2026-11-27: ON key → QON** through D2 (block 2). Firmware can enter ship mode for "storage off"; hold ON ~3 s to wake (t_SHIPMODE 1.25–2.25 s) |
 | 4 | **FFC cable type and J4 pin mapping** (block 9) | **Frozen at the default 2026-11-27:** Type A cable, J4 wired mirrored (pin n = carrier pin 51 − n since the 50-pin change, 2026-11-28) |

@@ -14,7 +14,7 @@ Details of every part live in `h7b0-board/BOM_DRAFT.md`; per-IC limits in `h7b0-
 | **Display** | ER-TFT028A2-4, 2.8" 240 × 320, on the display carrier fixed to the case's original 2 posts; 8080 16-bit bus over FMC; 50-pin 0.5 mm FFC (one connector part for all three FFC connectors), type A cable, J4 mirrored; TE line | BOM_DRAFT block 9, `display-carrier/README.md` |
 | **Backlight** | AW9364 constant-current driver, pulse-count dimming from PD12; **user-adjustable brightness in firmware** (`[2nd][UP/DOWN]`, in place of the TI-81's contrast; no hardware change) | BOM_DRAFT block 8, IC_GUIDE §6 |
 | **Keypad** | 50 pads (49 matrix + ON) under the reused original TI-81 rubber mat; positions traced from the original board (neo81-v1); ENIG finish | BOM_DRAFT block 10 |
-| **Battery** | 1-cell LiPo in the Dremeled-out AAA compartment, ~805060 class (~2000–2500 mAh), 2-wire with protection board, **no NTC**; JST PH connector | BOM_DRAFT block 7, `enclosure/CASE_MEASUREMENTS.md` |
+| **Battery** | 1-cell LiPo in the Dremeled-out AAA compartment, 2000–2500 mAh, ≤ 7.3 mm thick (J4 limits a thicker cell's length), 2-wire with protection board, **no NTC**; JST PH connector. Choice (2026-12-08): Adafruit #328 (60 × 50 × 7.3) if the bay is ≥ 51 mm wide, else #2011 (60 × 36 × 7) | BOM_DRAFT block 7, IC_GUIDE "Battery life and choosing the cell", `enclosure/model/README.md` |
 | **Charging and power path** | BQ25895 (its OTG boost unused): USB-C charging, runs from USB while charging, input current set from the USB-C CC reading, hardware input ceiling ~2.7–3.2 A (ILIM 120 Ω); charge current ≤ 0.5 C | BOM_DRAFT block 2 |
 | **On / off** | ON key wakes the MCU (PA0) **and** drives the charger's QON (D2): true off (ship mode, ~33 µA: the charger's 12 µA plus the battery divider) for storage, hold ON ~3 s to wake (exit needs 1.25–2.25 s); hold ON 12–18 s on battery = hardware hard reset | BOM_DRAFT block 2, decision 3 |
 | **3.3 V rail** | RT8059 buck from SYS | BOM_DRAFT block 3 |
@@ -36,7 +36,7 @@ All of BOM_DRAFT's open decisions are now settled for rev 1:
 
 | # | Decision | Frozen as |
 |---|---|---|
-| 1 | LiPo size | ~805060 class after the Dremel work (~70 × 48 mm); **8 mm thick maximum** (depth measured 2026-11-28: 10.5 mm board → case, and the parts over the cell need ~1.7 mm; CASE_MEASUREMENTS). Before buying: check where the recess starts relative to J4 |
+| 1 | LiPo size | ~805060 class after the Dremel work (~70 × 48 mm); **8 mm thick maximum** (depth measured 2026-11-28: 10.5 mm board → case, and the parts over the cell need ~1.7 mm; CASE_MEASUREMENTS). Before buying: check where the recess starts relative to J4. **Updated 2026-12-08** from the case model: at 8 mm the cell can only be 51.8 mm long (J4), so the choice is a 7–7.3 mm cell, Adafruit #328 or #2011 (IC_GUIDE "Battery life and choosing the cell") |
 | 2 | NTC | None (2-wire cell) |
 | 3 | True power-off | ON key → QON through D2 |
 | 4 | FFC cable / J4 mapping | Type A, J4 mirrored |

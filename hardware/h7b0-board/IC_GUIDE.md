@@ -4,7 +4,7 @@
 
 **Written 2026-11-27**, from the datasheet revisions listed under [References](#references). Before trusting a number for a design decision, open the cited table, because vendors revise datasheets.
 
-Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-and-power-path) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V boost](#4-tps61023-pi-zero-2-w-5-v-boost) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [USB protection](#7-tpd4e05u06-usb-protection) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
+Contents: [Power tree](#power-tree-and-how-the-ics-interact) · [STM32H743](#1-stm32h743vgt6--mcu) · [BQ25895](#2-bq25895-charger-and-power-path) · [RT8059](#3-rt8059--33-v-buck) · [Pi 5 V boost](#4-tps61023-pi-zero-2-w-5-v-boost) · [W25Q128JV](#5-w25q128jv--qspi-nor-flash) · [AW9364](#6-aw9364--backlight-driver) · [USB protection](#7-tpd4e05u06-usb-protection) · [ILI9341](#8-ili9341-on-the-panel--display-controller) · [ON key](#9-on-key-the-power-button) · [USB-C connection](#10-usb-c-connection-subsystem) · [Battery life](#battery-life-and-choosing-the-cell) · [Cross-IC checklist](#cross-ic-checklist) · [References](#references)
 
 ---
 
@@ -1180,13 +1180,13 @@ All from **[TI-BQ5 §7.6, T_J −10 to +60 °C]**:
 
 | State | What's running | How you get there | How ON gets you out | Battery drain |
 |---|---|---|---|---|
-| **On** | Everything | — | — | tens of mA (MCU, panel) plus the backlight (§6) |
+| **On** | Everything | — | — | **≈ 190 mA typ from the cell (≈ 0.72 W)** at full brightness, Pi off: MCU ≈ 110 mA at 400 MHz on +3V3, through the buck, plus the backlight's 65 mA from SYS. ≈ 160 mA at the default brightness (level 6). Breakdown and running times: [Battery life](#battery-life-and-choosing-the-cell) 🔶 *(corrected 2026-12-08; this row said "tens of mA")* |
 | **Off, Stop** (`2nd` + `ON`, as on the TI-81) | +3V3 stays up (the RT8059 has no enable); MCU in **Stop**, RAM and GPIO states kept; panel in Sleep In, backlight off, flash powered down | Firmware | **Any press**: falling edge on PA0 → EXTI0 → the MCU resumes; firmware wakes the panel (§8) | MCU **1.27 mA typ, 6.3 mA max at 25 °C** (SVOS5, flash off) **[ST-DS T133]** + charger 32 µA + buck ≥ 78 µA + panel ≤ 100 µA → **≈ 1.5 mA typ, up to ≈ 6.5 mA** 🔶 |
 | **Off, Standby** (option, Firmware rule 3) | +3V3 up; MCU in **Standby** (RAM lost except the 4 KB backup SRAM; I/Os high-Z); panel, flash and backlight as above | Firmware saves state, then enters Standby with WKUP pin 1 (PA0) armed | **Any press** → reset → boot → state restored | MCU **≈ 4.3 µA typ** (backup SRAM + RTC on, 3 V) **[ST-DS T135]** + the same ≈ 0.2 mA of other loads → **≈ 0.2 mA** 🔶 |
 | **Storage off** (ship mode) | Nothing: the BQ25895 opens its BATFET, SYS and +3V3 fall | Firmware sets BATFET_DLY = 1, then BATFET_DIS = 1 (REG09, read-modify-write); power goes 10–15 s later | **Hold ON ≥ 2.25 s** (fresh press), or plug in USB; the MCU cold-boots | **≈ 33 µA typ / 44 µA max**: the charger's 12 / 23 µA **[TI-BQ5 §7.5]** plus ≈ 21 µA in the VBAT_SENSE divider (R20/R21 sit on the cell side and are never switched off; corrected 2026-11-30) |
 | **Hard reset** | — | **Hold ON 12–18 s on battery** (no USB) | Automatic: BATFET off for 350–550 ms, then on; the MCU cold-boots | — |
 
-What that means on the frozen ≈ 2000–2500 mAh cell 🔶: **Off in Stop ≈ 2 months typ, but only ≈ 2 weeks on a worst-case MCU**; Off in Standby **≈ a year**; ship mode is limited by the cell's own self-discharge. *Correction 2026-11-29: §1 Limits gave 6.3 mA as the 85 °C figure; DS12110 Table 133 gives it as the **25 °C maximum** (85 °C max is 42.5 mA).*
+What that means on the frozen ≈ 2000–2500 mAh cell 🔶: **Off in Stop ≈ 2 months typ, but only ≈ 2 weeks on a worst-case MCU**; Off in Standby **≈ a year**; ship mode is limited by the cell's own self-discharge. Running time with the calculator on (and with the Pi): [Battery life](#battery-life-and-choosing-the-cell). *Correction 2026-11-29: §1 Limits gave 6.3 mA as the 85 °C figure; DS12110 Table 133 gives it as the **25 °C maximum** (85 °C max is 42.5 mA).*
 
 ### Gotchas
 
@@ -1380,6 +1380,84 @@ A track may neck down to the pad width for the last ~1 mm into a QFN or SOT-23 p
 
 ---
 
+## Battery life and choosing the cell
+
+**What this section is:** how long a charge lasts with the calculator on, with and without the Pi, worked out from the datasheets and published Pi measurements, plus the cell choice that follows from it and the bench steps that replace the estimates. Written 2026-12-08. **Nothing here is measured on the board yet** 🔶. The off states (Stop, Standby, ship mode) are in §9 "Power states".
+
+### Loads, from the cell's side
+
+Every load is converted to watts drawn from the cell, through the part that feeds it (Power tree, top of this file). VBAT is taken as **3.8 V**, about the average of a LiPo between full (4.2 V) and the 3.6 V low-battery warning.
+
+| Load | At the load | Path to the cell | From the cell | Source |
+|---|---|---|---|---|
+| STM32H743, running (firmware: **400 MHz, VOS1**, code from flash with cache; h743/README "Clocks") | **80 mA typ** with all peripherals off, **175 mA typ** with all on; the firmware uses a few (FMC, QUADSPI, USB, I²C, UARTs, timers), so **≈ 110 mA** | +3V3 | — | [ST-DS T130] |
+| STM32H743, in Sleep between events (WFI; **not done yet**: the FreeRTOS idle hook is empty, so the core never sleeps) | 35 mA typ (all off) to 98 mA (all on) at 400 MHz VOS1 → **≈ 45 mA** | +3V3 | — | [ST-DS T134] |
+| Panel logic, W25Q128 (mostly powered down), I/O | ≈ 10 + 2 + 8 = **≈ 20 mA** | +3V3 | — | BOM block 3 |
+| **+3V3 total**, as built / with WFI idle | ≈ 130 mA × 3.15 V = **0.41 W** / ≈ 65 mA → **0.20 W** | RT8059 buck, ≈ 87 % at 0.1 A 🔶 (the efficiency curve has no 3.15 V-out line) | **0.47 W** / **0.24 W** | [RT-8059 efficiency curve] |
+| Backlight, n = 4 (user level 9, the cap: 4 × 16.25 mA) | 65 mA | The AW9364 is a linear sink: the cell supplies I × VBAT, the headroom above the LEDs' Vf is burnt in the chip | 65 mA × 3.8 V = **0.25 W** | §6; [AW] |
+| Backlight, n = 10 (user level 6, the default) / n = 8 (level 7) | 35 / 45 mA | same | **0.13 / 0.17 W** | §6; `backlight_seq.c` maps levels 0–9 to n = 16 … 4 |
+| Pi Zero 2 W, headless, idle, WiFi connected, HDMI off | **100–130 mA at 5 V (0.5–0.65 W)**; 280 mA in one review with a different setup | U8 boost, **≈ 90 %** (94 % at 1.5 A per TI; lower in PFM at light load) 🔶 | 0.65 / 0.9 = **0.72 W** | [RPI-PWR]; [TI-61023 §6.6] |
+| Pi, light use (SSH, small scripts, some WiFi traffic) | **≈ 1.0 W** 🔶 (between the idle and stress figures; nobody publishes this case) | U8 | **1.11 W** | — |
+| Pi, all four cores busy (`stress-ng`) | **370–580 mA at 5 V (1.9–2.9 W)**; take 2.5 W | U8 | **2.78 W** | [RPI-PWR] |
+| Charger quiescent, battery divider R20/R21, U8 off | 32 µA + 21 µA + 0.2 µA | — | ≈ 0.2 mW: ignored | §2, BOM block 7 |
+
+**Series resistance** between the cell and SYS: cell ≈ 50–80 mΩ 🔶 + protection board ≈ 30–50 mΩ 🔶 + plug and wires ≈ 20 mΩ 🔶 + BATFET **11 mΩ typ** [TI-BQ5 §7.5 RON(BATFET)] ≈ **0.15 Ω**. The loss is I² × R with I = P / 3.8 V: **≈ 1 % at 0.19 A, ≈ 2 % at 0.4 A, ≈ 4 % at 0.9 A** (Pi busy).
+
+**Usable energy:** rated capacity × 3.7 V × **0.85**. The 0.85 is the share of a LiPo's charge above 3.6 V at the light loads here (≤ 0.5 C) 🔶; the firmware stops saving and shuts the Pi down at 3.6 V (`CHARGER_LOW_BATTERY_MV`), so that's where a charge counts as used up, not at the cell's 2.8–3.0 V cut-out. That's **6.3 Wh** for a 2000 mAh cell, **7.9 Wh** for 2500 mAh.
+
+### Running time
+
+`hours = usable Wh / (P_loads + I² × 0.15 Ω)`, with I = P_loads / 3.8 V. Example, calculator at full brightness plus an idle Pi on the 2500 mAh cell: P = 0.47 + 0.25 + 0.72 = 1.44 W; I = 0.379 A; loss 0.022 W; 7.86 Wh / 1.46 W = **5.4 h**.
+
+| Scenario | From the cell | Current | 2000 mAh | 2500 mAh |
+|---|---|---|---|---|
+| Calculator on, as built, brightest (level 9, n = 4) | 0.72 W | 190 mA | **8.7 h** | **10.9 h** |
+| Calculator on, as built, default brightness (level 6, n = 10) | 0.61 W | 160 mA | 10.4 h | 13.0 h |
+| Calculator on, WFI idle (firmware not written), level 7 (n = 8) | 0.41 W | 110 mA | 15.2 h | 19.0 h |
+| **+ Pi idle, WiFi connected** (as built, brightest) | 1.46 W | 380 mA | **4.3 h** | **5.4 h** |
+| + Pi idle, WiFi (as built, default brightness) | 1.34 W | 350 mA | 4.7 h | 5.9 h |
+| + Pi idle, WiFi (WFI idle, level 7) | 1.15 W | 300 mA | 5.5 h | 6.9 h |
+| + Pi idle, WiFi, **calculator Off** (APD after 5 min; the Pi keeps running, §4 rule 6) | 0.73 W | 190 mA | 8.6 h | 10.7 h |
+| + Pi light use (as built, brightest) | 1.86 W | 480 mA | 3.4 h | 4.2 h |
+| + Pi busy, four cores (as built, brightest) | 3.62 W | 920 mA | 1.7 h | 2.2 h |
+
+These are hours **of use**. Left alone, the calculator turns itself off after 5 minutes (APD, TECHNICAL "Power off") and then draws only the Off current (§9), so a charge lasts many days of normal use. **A running Pi is not turned off by APD** (§4 rule 6: it holds its own power through Stop), and with the MCU in Stop nothing polls the battery, so **rule 7's low-battery shutdown of the Pi can't happen while the calculator is off**: the Pi runs on until the cell's protection cuts out, an unclean power cut (ROADMAP §2 "Battery life"). What moves these most, in order: **the Pi** (it doubles the load even idle; turn it off when it's not in use: U8's shutdown is a true disconnect, §4), **the MCU never sleeping** (a WFI in the idle hook saves ≈ 0.23 W, a quarter of the calculator's draw; ROADMAP), and **brightness** (level 9 → the default level 6 saves 0.12 W; level 0 saves 0.23 W). Cold and an aged cell take 10–30 % off any row.
+
+### Choosing the cell
+
+Space (enclosure model, `../enclosure/model/README.md`, re-run 2026-12-08): the cell must keep 0.8 mm under the board's parts. **J4 (the display FFC connector) sits over the top end of the old battery bay**, so the thicker the cell, the shorter it must be: **7.0 mm → 71.8 mm** of length, **7.3 mm → 68.5 mm**, **8.0 mm → 51.8 mm**. Width is set by the bay, ≈ 52 mm inside **from photos only (±2 mm)**; anything wider means cutting the bay's side walls and trusting a floor that hasn't been measured outside it.
+
+| Cell | Size (mm) | Capacity | Fits | Runtime, brightest: calculator / + idle Pi | Price, 2026-12-08 |
+|---|---|---|---|---|---|
+| **Adafruit #2011** | 60 × 36 × 7 | 2000 mAh, protected, JST PH | **Yes, with room**: 60 of 71.8 along, 36 of ≈ 52 across | 8.7 h / 4.3 h | $12.50, in stock [ADA-2011] |
+| **Adafruit #328** | 60 × 50 × 7.3 | 2500 mAh, protected, JST PH | **Yes if the bay is ≥ 51 mm wide inside**: 60 of 68.5 along, 50 across leaves ≈ 1 mm a side at the photo's 52 | 10.9 h / 5.4 h | $14.95, in stock [ADA-328] |
+| 805050 (generic) | 8 × 50 × 50 + ≈ 4 protection board | 2200–2400 mAh (vendor listings) | Only turned sideways (54 across), so the bay walls must be cut; 8 mm leaves no room under J4 | ≈ 10 h / ≈ 5 h | various; unknown quality and plug wiring |
+| 706062 (generic) | 7 × 60 × 62 | "3500 mAh" (one eBay listing; the volume suggests ≈ 2600–2900) | Needs the bay widened to ≈ 62 and an unmeasured floor | — | not recommended for rev 1 |
+
+**Choice:** measure the bay's inside width with the caliper (after the Dremel work, at the middle and both ends). **≥ 51 mm: buy #328** (25 % more running time for $2.45). **< 51 mm: buy #2011**, which fits any plausible bay. Either way:
+
+- **Polarity:** Adafruit only says its plug "matches all Adafruit LiPoly/LiIon chargers and boards". J3 expects **pin 1 = cell +**: check with a meter before plugging in, and re-pin the housing if it's reversed (BOM block 7).
+- **Charge current:** ICHG ≤ 0.5 C (Firmware rule, §2) gives 1.0 A for #2011 and 1.25 A for #328, and Adafruit's own limit for #328 is 1.2 A. The firmware starts at 500 mA: a full charge then takes **≈ 4.5 h (#2011) / ≈ 5.5 h (#328)**, ≈ 2.5 / 3 h at 1 A.
+- **Thickness check on arrival:** the case model needs the cell's real thickness, swollen-pouch tolerance included. Measure it; above 7.5 mm the #328's available length drops to 66 mm (still enough for 60).
+
+### Checking it on the real board
+
+Do these in order once the board runs the calculator firmware (ROADMAP "When the boards arrive"). Each step replaces one 🔶 above; write the results into the tables here and drop the 🔶.
+
+1. **Load on a bench supply** (no cell, **USB unplugged**, so everything comes from J3): set the supply to **3.80 V, 1.5 A limit**, on J3 (polarity checked twice). Read the supply's current for:
+   - calculator on, home screen, at brightness levels 9, 6 and 0 (`[2nd]` + `[↑]`/`[↓]`; the level shows top right). Expect ≈ 190 / 160 / 130 mA;
+   - calculator busy (a long graph or `prgm` loop). Expect the same as idle until WFI goes in: that confirms the core never sleeps;
+   - Off (`[2nd]` + `[ON]`), on the supply's lowest range or a meter in series. Expect ≈ 1.5 mA (§9);
+   - repeat the first case at **3.6 V and 4.2 V**. P = V × I should stay about the same (the buck and boost hold their output power); the backlight's share rises with VBAT, since it's linear.
+2. **The Pi's share**, same set-up. Needs a way to turn the Pi on from the calculator or the console: only `Pi_Request(false)` is called today (`power.c`), so this waits for that firmware step. With the Pi headless (HDMI off, ACT LED off, `config.txt`), read the supply for: boot peak, idle with WiFi connected (≈ +190 mA expected), `scp` of a large file (light use), `stress-ng --cpu 4` (≈ +740 mA expected). Also check U8's temperature in the busy case (§4 Gotchas).
+3. **Series resistance**, with the real cell fitted: read VBAT at J3 (meter on the pads) with the Pi idle and then busy. R = ΔV / ΔI, using the currents from step 2. Expect ≈ 0.15 Ω; much more means a poor cell, plug or crimp.
+4. **A real discharge**, the number that counts. APD would turn the calculator off after 5 minutes without a key, so keep it on with a program that never ends (`:Lbl A` / `:Goto A`; APD never fires while a program runs), which is also the "as built" load. Charge to full (USB in until the charger reports charge done: `bq`, REG0B CHRG_STAT = 11), unplug, start a stopwatch, and run one scenario from the table. **With the Pi on**, let it log its own clock once a minute (`while true; do date >> ~/run.log; sync; sleep 60; done`): the firmware shuts it down cleanly at 3.6 V, so the last line is the table's running time even if nobody is watching. **Without the Pi** there's no low-battery warning on screen yet, so run until the calculator stops (+3V3 sags from VBAT ≈ 3.3 V, top of this file) and expect ≈ 1.1 × the table, since that uses almost all of the charge.
+5. **What went back in:** recharge through an inline USB-C meter and note the mAh (or Wh) it reads. Charge in ≈ energy used / ≈ 0.9 (the charger's efficiency): a cross-check on the cell's real capacity.
+
+If step 4 lands within ±15 % of the table, the estimate method is good enough for rev 2. If not, step 1's numbers show which row is wrong.
+
+---
+
 ## Cross-IC checklist
 
 | Check | Why | Source |
@@ -1428,5 +1506,8 @@ Local copies are in `_reference/datasheets/` (local-only, not in git; see CLAUDE
 | USB2 | Universal Serial Bus Specification **Revision 2.0** (bundle dated 2025-06-03): §7.2.1 (unit load, 100 mA until configured), §7.2.3 (suspend), §7.2.4.1 (inrush, 10 µF), T7-7; plus the ECNs **Device Capacitance** (C_RPB 1.0–10 µF) and **VBUS Max Limit** (5.5 V) | <https://www.usb.org/document-library/usb-20-specification> | `usb-specs/usb_20.pdf`, `usb-specs/Device Capacitance ECN.pdf`, `usb-specs/USB 2.0 ECN VBUS Max Limit.pdf` |
 | HRO | HRO (Korean Hroparts) TYPE-C-31-M-12 drawing (sheet 1 of 1, 2020-12-08): pinout, land pattern, notes 3–6 (current, voltage, cycles, temperature, reflow) | via LCSC C165948 | `HRO_TYPE-C-31-M-12_C165948.pdf` (added 2026-11-30; re-checked pad for pad against the placed J2) |
 | TAG | Tag-Connect TC2030-IDC-NL (footprint and pinout) | <https://www.tag-connect.com/product/tc2030-idc-nl> | — |
+| RPI-PWR | Pi Zero 2 W power, published bench measurements (read 2026-12-08): CNX Software, idle ≈ 120 mA at 5 V on Pi OS Lite; Jeff Geerling, idle 100 mA, `stress-ng` on four cores 370–460 mA; Tom's Hardware, 280 mA idle / 580 mA under stress (different set-up). Raspberry Pi's product brief gives only "5 V DC 2.5 A" | <https://www.cnx-software.com/2021/12/09/raspberry-pi-zero-2-w-power-consumption/> · <https://www.jeffgeerling.com/blog/2021/disabling-cores-reduce-pi-zero-2-ws-power-consumption-half/> · <https://www.tomshardware.com/uk/reviews/raspberry-pi-zero-2-w-review> | `RPi_Zero2W_product_brief.pdf` |
+| ADA-2011 | Adafruit product 2011, LiPo 3.7 V 2000 mAh: 60 × 36 × 7 mm, 34 g, protected, JST PH; charge ≤ 2 A (500 mA best). Page read 2026-12-08: $12.50, in stock | <https://www.adafruit.com/product/2011> | — |
+| ADA-328 | Adafruit product 328, LiPo 3.7 V 2500 mAh: **50 × 60 × 7.3 mm**, 50 g, protected (cuts out at ≈ 2.8 V), JST PH; charge ≤ 1200 mA. Page read 2026-12-08: $14.95, in stock | <https://www.adafruit.com/product/328> | — |
 
 The USB section and table numbers above were checked against the downloaded specifications on 2026-11-27 (Type-C R2.5, USB 2.0 + ECNs). Local copies are in `_reference/datasheets/usb-specs/`.
