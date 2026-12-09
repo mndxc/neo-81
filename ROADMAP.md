@@ -6,7 +6,7 @@ Where Neo-81 is, and what comes next. The first table is the whole picture; each
 
 | | Stage | Status |
 |---|---|---|
-| **Now** | [Rev 1 boards in manufacture](#1-rev-1-boards-arrive) | Display carrier rev A ordered 2026-11-30, main board rev 1 ordered 2026-12-01. Both frozen |
+| **Now** | [Rev 1 boards arrive](#1-rev-1-boards-arrive) | Main board rev 1 received 2026-12-09; display carrier rev A (ordered 2026-11-30) not yet. Both frozen |
 | **Next** | [Bring-up and fit check](#1-rev-1-boards-arrive) | Power, first flash over USB, display, keypad, then the case |
 | **Done** | [Refactor for clarity and testing](#0-refactor-for-clarity-and-testing) | All eight steps finished 2026-12-03 |
 | **Now** | [Port the firmware to the STM32H743](#2-firmware-port-to-the-stm32h743) | All eight drivers written (2026-12-03/04, USB last); verified by builds and host tests only until the boards arrive |
