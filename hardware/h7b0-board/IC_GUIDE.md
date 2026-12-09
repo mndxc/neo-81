@@ -56,7 +56,7 @@ Three behaviours drive most of the design:
 +3V3 ─┬─ VDD 11, 27, 50, 75, 100 ── 100 nF at each (C1–C5, C12) + C6 4.7 µF bulk
       ├─ VBAT 6 ── 100 nF                       (VDD33USB, VDDLDO bonded to VDD inside the package)
       └─ FB1 100 Ω@100 MHz ── VDDA 21 + VREF+ 20 (joined) ── C9 1 µF + C10, C11 100 nF ── TP32
-VCAP 48, 73 (joined) ── C7, C8 2.2 µF ── TP31 (≈ 1.2 V when the core LDO runs)
+VCAP 48, 73 (joined) ── C7, C8 2.2 µF ── TP31 (≈ 1.0 V at reset / in the bootloader, VOS3; ≈ 1.2 V at VOS1)
 NRST 14 ── C13 100 nF ─ GND;  also J6 pin 4      (internal 30–50 kΩ pull-up only)
 BOOT0 94 ── R1 10 k ─ GND;  JP1 (copper solder jumper) to +3V3 = ROM DFU at reset
 PH0/PH1 12/13 ── Y1 8 MHz ── C14, C15 30 pF ─ GND
@@ -168,7 +168,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 1. **Silicon revision** of the delivered parts (REV_ID on the first board): sets 400 vs 480 MHz and the rev Y workarounds.
 2. **Crystal strays** (5 pF HSE, 3 pF LSE assumed): measure both frequencies through MCO1 (J7 PA8); set the RTC calibration from the LSE reading.
 3. **ROM bootloader version** (step-by-step in [`FIRST_FLASH.md`](FIRST_FLASH.md); STM32CubeProgrammer, or the byte at 0x1FF1E7FE over SWD): V9.0 → extra NRST pulse after power-on and the PWR_CR3 lock; V9.1 → bank 2 erase workaround (Gotchas, DFU traps). **First-flash bring-up (simulated 2026-12-01):** no cell, JP1 bridged, USB-C data cable to the Mac; `dfu-util -l` should list 0483:df11 about 1.0–1.4 s after plug-in (most of that is the charger's 220 ms REGN delay plus 500 ms D+/D− timeout before SYS and +3V3 come up). A D± model of the routed pair (118 mm, 2 vias, 28–44 Ω driver, 4–20 ns edges, up to a 4 m cable, 20 pF host) stays monotonic, crosses at 1.65–1.68 V and peaks at +4.1 / −0.8 V worst case, inside USB 2.0 Fig 7-2's +4.6 / −1.0 V. The board changes the overshoot by < 10 mV; the cable and host capacitance set it.
-4. **TP31 reads ≈ 1.2 V** at first power-up (core LDO and VCAP caps OK) before trying SWD.
+4. **TP31 reads ≈ 1.0 V** at first power-up (VOS3 after reset; ≈ 1.2 V once firmware selects VOS1) (core LDO and VCAP caps OK) before trying SWD.
 5. **FFC over U1:** the cable must clear the 1.6 mm LQFP in the corridor (same check as U5).
 6. **Stock** at order time (65 orderable on 2026-11-28).
 

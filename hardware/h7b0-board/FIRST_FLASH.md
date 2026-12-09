@@ -22,7 +22,7 @@ How to get the first firmware onto a freshly assembled main board, and what to d
 5. Plug in. **Wait about 1.5 s**: the charger holds everything off for ≈ 0.9 s (220 ms REGN delay + a 500 ms D+/D− timeout) before +3V3 comes up. Expected: device listed **1.0–1.4 s** after plug-in.
 6. Run `dfu-util -l`. Expect a DFU device **0483:df11** with alt settings named "@Internal Flash …", "@Option Bytes …". macOS: System Information → USB also shows "DFU in FS Mode" (STMicroelectronics). No driver is needed.
 7. Current, if you have a meter: tens of mA. **Over ~200 mA with no cell: unplug** and look for a short.
-8. Measure: **TP5 (+3V3) 3.05–3.25 V** (3.15 V nominal; outside that range see IC_GUIDE §3), **TP31 (VCAP) ≈ 1.2 V**.
+8. Measure: **TP5 (+3V3) 3.05–3.25 V** (3.15 V nominal; outside that range see IC_GUIDE §3), **TP31 (VCAP) ≈ 1.0 V** in the bootloader: the core starts at VOS3 after reset; it rises to ≈ 1.2 V only once a firmware selects VOS1 (measured 1.003 V on the first board, 2026-12-09).
 9. **Note the bootloader version** once the bring-up firmware runs (step 11): its `info` prints the byte at **0x1FF1E7FE** (0x90, 0x91 or 0x92; STM32CubeProgrammer also shows it on connect, if you have it) and record it in IC_GUIDE §1 "Still to verify" 3. It decides which traps below apply.
 
 ## Flash a first test program
