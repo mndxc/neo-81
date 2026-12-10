@@ -75,7 +75,7 @@ The driver is written (`App/HW/Power/pi.c` over `pi_logic.c`, IC_GUIDE §4 rules
 Complexity is paid down as fast as it's added ([CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
 - **`bringup/` is a second firmware next to the calculator** (2026-12-02, ≈ 3 k lines plus vendored CMSIS). Its pure files already live in `App/HW/<area>/` with their tests in `App/Tests/`, so each hardware rule has one copy; its register-level drivers stay its own. Fix: once programs 3 and 4 have run (§2), retire `bringup/`, with its CI job.
-- **Screens the guidebook only mentions are thinly tested.** Every guidebook chapter has a key-by-key suite (TESTING.md), and they found most of the bugs fixed since 2026-12-05. Fix: measure with `-DCOVERAGE=ON` and give the least-covered screens a `neo81_ui_test` suite each.
+- **Screens the guidebook only mentions are thinly tested.** Every guidebook chapter has a key-by-key suite (TESTING.md), and they found most of the bugs fixed since 2026-12-05. Measured 2026-12-10 (`-DCOVERAGE=ON`): 94.6% of `App/Src` lines run, after `prgm_keys` and `graph_exits` covered the program and graph cursor screens. Fix: a suite each for the least covered now, `ui_yvars.c`, `ui_vars.c`, `ui_draw.c` and `ui_stat_edit.c` (80–89%), against the guidebook's chapters.
 - **`keys watch` adds bench-only state to the keypad task** (2026-12-09): `note()` / `Keypad_Watch()` / `Keypad_NextWatched()` in `App/HW/Keypad/keypad_scan.c`, a flag and a 32-deep queue read by `console_board.c`, only for checking keys without a display. Fix: once the keys have been seen on screen (§2), keep it only if it earns its place; otherwise remove it with its `console.c` part (`Console_KeyEvent`, the `watch` hook) and `kp_watch_t`.
 
 ## 6. Releases
