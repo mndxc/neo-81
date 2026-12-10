@@ -1,6 +1,6 @@
 # H743 CubeMX project
 
-The scripts around the main board's CubeMX project. The project itself, `Neo81-H743.ioc`, sits at the repo root, and its generated code is the firmware's `Core/`, `Drivers/`, FreeRTOS and `cmake/stm32cubemx/` ([firmware port](../ROADMAP.md#2-firmware-port-to-the-stm32h743)).
+The scripts around the main board's CubeMX project. The project itself, `Neo81-H743.ioc`, sits at the repo root, and its generated code is the firmware's `Core/`, `Drivers/`, FreeRTOS and `cmake/stm32cubemx/` ([TECHNICAL.md](../docs/TECHNICAL.md) "Build Configuration").
 
 | File | What it is |
 |---|---|

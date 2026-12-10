@@ -1,29 +1,13 @@
 # Hardware Validation Checklist
 
-Hardware: the rev 1 main board, once the H743 port runs (the STM32F429I-DISC1 is retired as a test platform, 2026-12-03). The steps were written on the Discovery; the key presses and expected screens still apply. Flash the latest build before running.
+Hardware: the rev 1 main board (the STM32F429I-DISC1 is retired as a test platform, 2026-12-03). The feature steps were written on the Discovery; the key presses and expected screens still apply. Flash the latest build before running.
 Mark each test ✅ PASS / ❌ FAIL / ⚠️ PARTIAL.
 
 ---
 
-## Open items
+Which features still wait for a test on the board: [ROADMAP.md](../ROADMAP.md) §3. When one passes, remove it there.
 
-Features still waiting for a test on the device (moved here from `CLAUDE.md` on 2026-11-29; when one passes, follow CLAUDE.md's rule for closing a priority item).
-
-| Item | Feature | Relevant files |
-|---|---|---|
-| P28 | Ui_RenderCursor() refactor | App/Src/calculator_core.c, App/Src/ui_input.c |
-| P10 | PRGM execution | this checklist, App/Src/ui_prgm.c, App/Src/prgm_exec.c |
-| — | Free-cursor + TRACE toggle | App/Src/graph_ui_cursor.c, App/Src/graph.c |
-| — | `Input` no-arg graph exploration | App/Src/prgm_exec.c, App/Src/graph_ui_cursor.c, App/Src/ui_prgm.c |
-| P33h | Connected/Dot mode | App/Src/graph.c, App/Src/ui_mode.c |
-| P35h | Parametric graphing | App/Src/graph_ui.c, App/Src/graph.c, App/Src/calculator_core.c |
-| P38h | Sequential/Simultaneous | App/Src/graph.c, App/Src/ui_mode.c |
-| P40h | Polar coordinate display | App/Src/graph.c, App/Src/ui_mode.c, App/Src/calc_engine.c, App/Src/ui_input.c |
-| — | Interactive DRAW cursor-pick | App/Src/graph_ui.c, App/Src/ui_draw.c, App/Src/graph.c |
-| P29h | DRAW menu | App/Src/ui_draw.c, App/Src/graph.c, App/Src/calculator_core.c |
-| P30h | STAT | App/Src/ui_stat.c, App/Src/calc_stat.c, App/Src/graph.c |
-| P31h | VARS menu | App/Src/ui_vars.c, App/Inc/ui_vars.h |
-| P32h | Y-VARS menu | App/Src/ui_yvars.c, App/Inc/ui_yvars.h |
+---
 
 ## Contents
 
