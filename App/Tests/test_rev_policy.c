@@ -52,6 +52,8 @@ static void test_crs_values(void)
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(33u, felim, "LSE: ceil(46875 x 0.14 % / 2)");
     TEST_ASSERT_TRUE_MESSAGE(reload > 128u * felim, "RELOAD > 128 x FELIM (RM0433 caution)");
     TEST_ASSERT_EQUAL_HEX32(0x3022BB7Fu, crs_cfgr_value(CRS_SYNC_USB_SOF));
+    /* SYNCSRC 01 [29:28], SYNCDIV 101 [26:24], FELIM 33 [23:16], RELOAD 46874 [15:0] (RM0433 CRS_CFGR) */
+    TEST_ASSERT_EQUAL_HEX32(0x1521B71Au, crs_cfgr_value(CRS_SYNC_LSE));
 }
 
 static void test_bootloader_notes(void)

@@ -38,6 +38,7 @@ static void test_timing_registers(void)
     TEST_ASSERT_EQUAL_UINT32(8u, btr & 0xFu);
     TEST_ASSERT_EQUAL_UINT32(29u, (btr >> 8) & 0xFFu);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(0u, (btr >> 28) & 3u, "read ACCMOD A");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(0xFFu, (btr >> 20) & 0xFFu, "BTR CLKDIV and DATLAT at reset values");
     TEST_ASSERT_EQUAL_UINT32(2u, bwtr & 0xFu);
     TEST_ASSERT_EQUAL_UINT32(3u, (bwtr >> 8) & 0xFFu);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(0u, (bwtr >> 28) & 3u, "write ACCMOD A");

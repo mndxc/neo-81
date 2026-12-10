@@ -247,7 +247,11 @@ The survivors that matter, each checked in the code:
 4. **Register decoders and timing are sampled, not checked field by field:**
    `bq25895_regs.c` (TS %, VREG, a status bit), `i2c_timing.c` (SCLDEL),
    `lcd_logic.c` (an FMC timing shift, an init-table byte count),
-   `rev_policy.c` (an IWDG field, a deleted `break`).
+   `rev_policy.c` (CRS_CFGR's SYNCDIV shift; its deleted `break` is the switch's last, so
+   harmless).
+   *Closed:* `test_describe_matches_the_datasheet` (expected values from SLUSC88C),
+   exact I2C_TIMINGR fields, BTR's CLKDIV/DATLAT, and the LSE CRS_CFGR word. The
+   init-table byte count is left: a test would only copy the table.
 5. **Pi power** (`pi_logic.c`): the force-off condition's `&&` → `||` and `>=` → `>` both pass.
 6. **Smaller ones:**
    - `CalcMatrix_Invert` accepts a non-square matrix if its check is flipped.

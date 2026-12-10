@@ -54,6 +54,27 @@ static void test_status_and_adc_decode(void)
     TEST_ASSERT_NOT_NULL(strstr(line, "Unknown adapter"));
 }
 
+/* The console's register dump, field by field. Expected values are worked
+ * from the datasheet (SLUSC88C §9.5), not from the decoder's own formulas. */
+static void test_describe_matches_the_datasheet(void)
+{
+    static const struct {
+        uint8_t     reg, v;
+        const char *want;
+    } cases[] = {
+        {0x06, 0x5E, "VREG=4208 mV"},                     /* 3.840 V + 23 × 16 mV: the power-up 4.208 V */
+        {0x10, 0x52, "TS=59.13 %"},                       /* 21 % + 82 × 0.465 % */
+        {0x0C, 0x08, "BAT_FAULT=1"},                      /* REG0C bit 3 */
+        {0x0C, 0x10, "BAT_FAULT=0"},                      /* bit 4 is CHRG_FAULT's */
+        {0x14, 0x39, "PN=111 (BQ25895) DEV_REV=1"},
+    };
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        char line[160];
+        bq_describe(cases[i].reg, cases[i].v, line, sizeof line);
+        TEST_ASSERT_NOT_NULL_MESSAGE(strstr(line, cases[i].want), cases[i].want);
+    }
+}
+
 static void test_i2c_timing_is_standard_mode_with_margin(void)
 {
     i2c_timing_t t = i2c_timing_decode(I2C1_TIMINGR, I2C1_KERNEL_HZ);
@@ -61,6 +82,14 @@ static void test_i2c_timing_is_standard_mode_with_margin(void)
     TEST_ASSERT_TRUE(t.t_high_ns >= 4000);
     TEST_ASSERT_TRUE(t.f_scl_max_hz <= 100000);
     TEST_ASSERT_TRUE_MESSAGE(t.t_scldel_ns >= 250 + 300, "setup covers tSU;DAT + the ≈ 0.3 µs rise");
+    /* Each field decoded exactly (RM0433 I2C_TIMINGR): PRESC 1 at 100 MHz gives
+     * tPRESC = 20 ns; tSCLDEL = (SCLDEL + 1) x tPRESC, tSDADEL = SDADEL x tPRESC,
+     * tSCLH = (SCLH + 1) x tPRESC, tSCLL = (SCLL + 1) x tPRESC. */
+    i2c_timing_t f = i2c_timing_decode((1u << 28) | (4u << 20) | (2u << 16) | (9u << 8) | 19u, 100000000u);
+    TEST_ASSERT_EQUAL_UINT32(100, f.t_scldel_ns);
+    TEST_ASSERT_EQUAL_UINT32(40, f.t_sdadel_ns);
+    TEST_ASSERT_EQUAL_UINT32(200, f.t_high_ns);
+    TEST_ASSERT_EQUAL_UINT32(400, f.t_low_ns);
     /* Why CubeMX's own value is replaced at start-up. */
     i2c_timing_t cube = i2c_timing_decode(0x10C0ECFFu, I2C1_KERNEL_HZ);
     TEST_ASSERT_TRUE_MESSAGE(cube.t_scldel_ns < 250 + 300, "CubeMX's 0x10C0ECFF lacks the setup margin");
@@ -165,6 +194,7 @@ int main(void)
     RUN_TEST(test_power_up_defaults_decode);
     RUN_TEST(test_start_up_register_values);
     RUN_TEST(test_status_and_adc_decode);
+    RUN_TEST(test_describe_matches_the_datasheet);
     RUN_TEST(test_i2c_timing_is_standard_mode_with_margin);
     RUN_TEST(test_cc_thresholds);
     RUN_TEST(test_cc_bands_survive_the_vdda_tolerance);
