@@ -31,6 +31,7 @@ void Yvars_HideScreen(void);
  *---------------------------------------------------------------------------*/
 
 /** Initialises Y-VARS menu state and shows the screen. Called under Platform_LvglLock(). */
+/* From Ui_MenuOpen() only, which holds Platform_LvglLock(). */
 void Yvars_MenuOpen(CalcMode_t return_to);
 
 /** Resets Y-VARS menu state and returns the saved return mode. Called from Ui_MenuClose(). */

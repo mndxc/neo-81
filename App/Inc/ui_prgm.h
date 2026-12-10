@@ -48,6 +48,7 @@ bool PrgmUi_HandleRunningKey(Token_t t);
 void PrgmUi_ReturnToEditor(lv_obj_t *hide_screen);
 void PrgmUi_SwitchSubmenuTab(lv_obj_t *hide_screen, CalcMode_t to_mode);
 
+/* From Ui_MenuOpen() only, which holds Platform_LvglLock(). */
 void       PrgmUi_MenuOpen(CalcMode_t return_to);
 CalcMode_t PrgmUi_MenuClose(void);
 void       PrgmUi_UpdateNameCursor(void);

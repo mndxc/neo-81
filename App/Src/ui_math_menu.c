@@ -281,20 +281,16 @@ void Math_MenuOpen(CalcMode_t return_to)
 {
     s_math_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_MATH_MENU);
-    Platform_LvglLock();
-    lv_obj_clear_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_math_ms.screen, LV_OBJ_FLAG_HIDDEN); /* Ui_MenuOpen holds the LVGL lock */
     MenuScreen_ResetAndShow(&s_math_ms);
-    Platform_LvglUnlock();
 }
 
 void Test_MenuOpen(CalcMode_t return_to)
 {
     s_test_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_TEST_MENU);
-    Platform_LvglLock();
-    lv_obj_clear_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_test_ms.screen, LV_OBJ_FLAG_HIDDEN); /* Ui_MenuOpen holds the LVGL lock */
     MenuScreen_ResetAndShow(&s_test_ms);
-    Platform_LvglUnlock();
 }
 
 CalcMode_t Math_MenuClose(void)

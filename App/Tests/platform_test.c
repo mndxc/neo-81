@@ -1,9 +1,16 @@
 /**
  * @file    platform_test.c
  * @brief   platform.h for host tests: storage in memory, a token FIFO, no
- *          tasks (the lock and delays do nothing).
+ *          tasks (delays do nothing).
+ *
+ * The LVGL lock is the board's non-recursive mutex: taking it while it is
+ * held deadlocks the board, and giving it back unheld is a bug too. Here
+ * either one stops the test at once, with the reason.
  */
 
+#include <execinfo.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "platform_test.h"
 
@@ -64,8 +71,27 @@ void PlatformTest_Reset(void)
 
 int PlatformTest_PowerOffCount(void) { return s_power_offs; }
 
-void       Platform_LvglLock(void) {}
-void       Platform_LvglUnlock(void) {}
+static bool s_lvgl_locked;
+void        Platform_LvglLock(void)
+{
+    if (s_lvgl_locked) {
+        fprintf(stderr, "Platform_LvglLock: already held (the board deadlocks here)\n");
+        {
+            void *b[12];
+            backtrace_symbols_fd(b, backtrace(b, 12), 2);
+        }
+        abort();
+    }
+    s_lvgl_locked = true;
+}
+void Platform_LvglUnlock(void)
+{
+    if (!s_lvgl_locked) {
+        fprintf(stderr, "Platform_LvglUnlock: not held\n");
+        abort();
+    }
+    s_lvgl_locked = false;
+}
 void       Platform_Delay(uint32_t ms) { (void)ms; }
 void       Platform_PowerOff(void) { s_power_offs++; }
 static int s_brightness = -1;

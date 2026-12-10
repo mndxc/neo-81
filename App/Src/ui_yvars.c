@@ -284,10 +284,8 @@ void Yvars_MenuOpen(CalcMode_t return_to)
 {
     s_yvars_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_YVARS_MENU);
-    Platform_LvglLock();
-    lv_obj_clear_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN); /* Ui_MenuOpen holds the LVGL lock */
     MenuScreen_ResetAndShow(&s_yvars_ms);
-    Platform_LvglUnlock();
 }
 
 CalcMode_t Yvars_MenuClose(void)

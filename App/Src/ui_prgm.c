@@ -517,8 +517,8 @@ void PrgmUi_ReturnToEditor(lv_obj_t *hide_screen)
     Platform_LvglLock();
     lv_obj_add_flag(hide_screen, LV_OBJ_FLAG_HIDDEN);
     lv_obj_clear_flag(PrgmEditor_GetScreen(), LV_OBJ_FLAG_HIDDEN);
-    PrgmEditor_RefreshDisplay();
     Platform_LvglUnlock();
+    PrgmEditor_RefreshDisplay(); /* takes the lock itself */
 }
 
 void PrgmUi_SwitchSubmenuTab(lv_obj_t *hide_screen, CalcMode_t to_mode)
@@ -788,10 +788,8 @@ void PrgmUi_MenuOpen(CalcMode_t return_to)
 {
     s_prgm_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_PRGM_MENU);
-    Platform_LvglLock();
-    lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN); /* Ui_MenuOpen holds the LVGL lock */
     MenuScreen_ResetAndShow(&s_prgm_ms);
-    Platform_LvglUnlock();
 }
 
 CalcMode_t PrgmUi_MenuClose(void)

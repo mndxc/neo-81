@@ -254,10 +254,8 @@ void Vars_MenuOpen(CalcMode_t return_to)
 {
     s_vars_ms.nav.return_mode = return_to;
     Calc_SetMode(MODE_VARS_MENU);
-    Platform_LvglLock();
-    lv_obj_clear_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_clear_flag(s_vars_ms.screen, LV_OBJ_FLAG_HIDDEN); /* Ui_MenuOpen holds the LVGL lock */
     MenuScreen_ResetAndShow(&s_vars_ms);
-    Platform_LvglUnlock();
 }
 
 CalcMode_t Vars_MenuClose(void)
