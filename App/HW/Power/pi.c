@@ -4,7 +4,7 @@
  *
  * USART2 isn't in the .ioc: it is brought up here only while the Pi is on,
  * and PA2/PA3 go back to analog when it is off, so the TX pin never feeds
- * an unpowered Pi [IC_GUIDE §4 Firmware, ROADMAP "Pi Zero 2 W"].
+ * an unpowered Pi [IC_GUIDE §4 Firmware, ROADMAP "Before the Pi goes in"].
  */
 
 #include "pi.h"

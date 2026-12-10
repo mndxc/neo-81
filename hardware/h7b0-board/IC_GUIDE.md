@@ -1442,7 +1442,7 @@ Space (enclosure model, `../enclosure/model/README.md`, re-run 2026-12-08): the 
 
 ### Checking it on the real board
 
-Do these in order once the board runs the calculator firmware (ROADMAP "When the boards arrive"). Each step replaces one 🔶 above; write the results into the tables here and drop the 🔶.
+Do these in order once the board runs the calculator firmware (ROADMAP §1 "Battery life"). Each step replaces one 🔶 above; write the results into the tables here and drop the 🔶.
 
 1. **Load on a bench supply** (no cell, **USB unplugged**, so everything comes from J3; **J6 unplugged and the board power-cycled** after any OpenOCD session, whose DBGMCU settings keep the clocks running in Sleep and Stop): set the supply to **3.80 V, 1.5 A limit**, on J3 (polarity checked twice). Read the supply's current for:
    - calculator on, home screen, at brightness levels 9, 6 and 0 (`[2nd]` + `[↑]`/`[↓]`; the level shows top right). Expect ≈ 190 / 160 / 130 mA;

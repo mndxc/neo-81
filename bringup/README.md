@@ -1,6 +1,6 @@
 # Main board bring-up firmware (rev 1, STM32H743VGT6)
 
-A small test firmware for the first days with the rev 1 main board. It is **separate from the calculator firmware**: its own folder, its own CMake build, no HAL, no LVGL. It covers the six bring-up programs in [ROADMAP.md](../ROADMAP.md) §1 "Before the boards arrive".
+A small test firmware for the first days with the rev 1 main board. It is **separate from the calculator firmware**: its own folder, its own CMake build, no HAL, no LVGL. It has six bring-up programs, one per part of the board (below); what is left to run is in [ROADMAP.md](../ROADMAP.md) §2.
 
 **Status: running on the first rev 1 board (2026-12-09).** Programs 1 (`info`), 2 (`bq`), 5 (`key`, 50 of 50) and 6 (`qspi`, `qspi test`) pass; 3 and 4 wait for the display carrier. The first image never enumerated: it was built without `-fno-strict-aliasing`, which TinyUSB needs (GOTCHAS #23). Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
 
@@ -128,7 +128,7 @@ Commands:
 - `bq`: decodes every register now, one line each.
 - `bq boot`: shows what the charger said before the firmware changed anything.
 - `bq init`: re-applies the rules.
-- `bq chg off` / `bq chg on`: clears/sets CHG_CONFIG. Use **`bq chg off` before a bench supply goes on J3** (ROADMAP: "Power for the first tests").
+- `bq chg off` / `bq chg on`: clears/sets CHG_CONFIG. Use **`bq chg off` before a bench supply goes on J3** (ROADMAP §1, "Bench supply on J3").
 - `bq adc`: starts one ADC conversion and prints VBAT, VSYS, VBUS, ICHG and TS.
 
 **You should see**, with USB only and no cell:

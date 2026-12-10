@@ -92,7 +92,7 @@ void board_pins_init(void)
     /* Every unused pin in analog mode, no pull: PC13 never toggles (ES0392
      * 2.2.30, it disturbs the LSE), PB15 is never pulled low (the ROM
      * bootloader then won't connect) [IC_GUIDE §1 Firmware rules 2 and 7;
-     * PIN_PLAN "Spare GPIO"; ROADMAP "Unused pins"]. PA15/PB4 leave their
+     * PIN_PLAN "Spare GPIO"]. PA15/PB4 leave their
      * JTAG reset state (SWD on PA13/PA14 and SWO on PB3 are untouched). */
     gpio_analog_mask(GPIOA, UNUSED_PORTA);
     gpio_analog_mask(GPIOB, UNUSED_PORTB);
