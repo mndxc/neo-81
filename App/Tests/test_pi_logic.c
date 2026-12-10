@@ -113,6 +113,31 @@ static void test_hung_pi_is_forced_off(void)
     TEST_ASSERT_EQUAL_INT(PI_OFF, pi.state);
 }
 
+/* Forcing off holds PB0 low for the full PI_FORCE_LOW_MS, and ends only once
+ * EN reads low too [rule 4]: a Pi that drops EN at once still gets the whole
+ * pulse, and one whose EN stays high is never reported off. */
+static void test_force_off_pulse_is_held_until_en_drops(void)
+{
+    pi_t pi;
+    pi_boot(&pi, true);
+    pi_inputs_t in = idle();
+    in.en_high     = true;
+    in.want_off    = true;
+    run(&pi, &in, PI_STOP_TIMEOUT_MS + 10);
+    TEST_ASSERT_EQUAL_INT(PI_FORCING_OFF, pi.state);
+
+    in.en_high       = false; /* EN falls at once */
+    pi_outputs_t out = run(&pi, &in, PI_FORCE_LOW_MS - 10);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(PB0_LOW, out.pb0, "the pulse isn't cut short");
+    run(&pi, &in, 10);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(PI_OFF, pi.state, "off at PI_FORCE_LOW_MS exactly");
+
+    pi_boot(&pi, true);
+    in.en_high = true;
+    run(&pi, &in, PI_STOP_TIMEOUT_MS + 10 + PI_FORCE_LOW_MS * 3);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(PI_FORCING_OFF, pi.state, "EN still high: not off");
+}
+
 static void test_low_battery_shuts_it_down_but_an_unknown_reading_does_not(void)
 {
     pi_t pi;
@@ -154,6 +179,7 @@ int main(void)
     RUN_TEST(test_no_start_without_power);
     RUN_TEST(test_shutdown_asks_then_waits_for_the_pi);
     RUN_TEST(test_hung_pi_is_forced_off);
+    RUN_TEST(test_force_off_pulse_is_held_until_en_drops);
     RUN_TEST(test_low_battery_shuts_it_down_but_an_unknown_reading_does_not);
     RUN_TEST(test_pi_that_halts_by_itself);
     RUN_TEST(test_charger_condition_for_the_pi);

@@ -253,6 +253,7 @@ The survivors that matter, each checked in the code:
    exact I2C_TIMINGR fields, BTR's CLKDIV/DATLAT, and the LSE CRS_CFGR word. The
    init-table byte count is left: a test would only copy the table.
 5. **Pi power** (`pi_logic.c`): the force-off condition's `&&` → `||` and `>=` → `>` both pass.
+   *Closed:* `test_force_off_pulse_is_held_until_en_drops`.
 6. **Smaller ones:**
    - `CalcMatrix_Invert` accepts a non-square matrix if its check is flipped.
    - The history-recall resets in `calculator_core.c` and `ui_error.c` can be deleted.
