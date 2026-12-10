@@ -273,6 +273,10 @@ The survivors that matter, each checked in the code:
    `APD_MS` itself, so any value passed. *Closed:* `test_apd_after_five_minutes_unless_a_program_runs`
    now checks 300 000 ms. That `app_init.c` feeds it milliseconds is board-only.
 
+**Rerun after the fixes** (same seed, the same 501 bugs): **292 caught, 156 survived**, 53
+didn't compile: 65% caught. 29 more caught, none lost. Most survivors left are the
+layout and styling ones above.
+
 Eight bugs per file is a sample: expect more gaps of the same kinds.
 
 ---
