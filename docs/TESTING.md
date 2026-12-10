@@ -243,6 +243,7 @@ The survivors that matter, each checked in the code:
 3. **Keypad ghosting.** The 4-corner rule `popcount(shared) >= 2` can become `>= 3`
    (`keypad_logic.c`), so no test presses a rectangle of four keys. The event bound
    `n < max_ev` can become `<=`.
+   *Closed:* `test_ghost_risk` checks four corners; `test_events_capped_at_max_ev` the bound.
 4. **Register decoders and timing are sampled, not checked field by field:**
    `bq25895_regs.c` (TS %, VREG, a status bit), `i2c_timing.c` (SCLDEL),
    `lcd_logic.c` (an FMC timing shift, an init-table byte count),

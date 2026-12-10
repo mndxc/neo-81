@@ -76,6 +76,23 @@ static void test_every_position_maps_to_the_key_its_label_names(void)
     TEST_ASSERT_EQUAL_UINT8(0, kp_key_id(0, KP_COLS));
 }
 
+/* More changes in one scan than the caller has room for: it gets max_ev
+ * events and nothing is written past them. */
+static void test_events_capped_at_max_ev(void)
+{
+    kp_state_t s;
+    kp_init(&s);
+    uint8_t raw[KP_ROWS] = {0};
+    raw[1]               = 0x07; /* three keys at once */
+    kp_event_t ev[3];
+    memset(ev, 0xA5, sizeof ev);
+    int n = 0;
+    for (int i = 0; i < KP_DEBOUNCE_SCANS; i++)
+        n += kp_update(&s, raw, ev, 2);
+    TEST_ASSERT_EQUAL_INT(2, n);
+    TEST_ASSERT_EQUAL_HEX8_MESSAGE(0xA5, ev[2].row, "nothing past max_ev");
+}
+
 static void test_ghost_risk(void)
 {
     uint8_t rows[KP_ROWS] = {0};
@@ -83,6 +100,8 @@ static void test_ghost_risk(void)
     TEST_ASSERT_FALSE(kp_ghost_risk(rows));
     rows[4] = 0x01; /* a third at a rectangle's corner */
     TEST_ASSERT_TRUE(kp_ghost_risk(rows));
+    rows[4] = 0x03; /* all four corners of the rectangle */
+    TEST_ASSERT_TRUE_MESSAGE(kp_ghost_risk(rows), "four corners");
     memset(rows, 0, sizeof rows);
     rows[KP_ON_ROW] = 0x03; /* ON (not in the matrix) and 0 */
     rows[2]         = 0x01;
@@ -162,6 +181,7 @@ int main(void)
     RUN_TEST(test_bounce_shorter_than_three_scans_ignored);
     RUN_TEST(test_every_position_maps_to_the_key_its_label_names);
     RUN_TEST(test_ghost_risk);
+    RUN_TEST(test_events_capped_at_max_ev);
     RUN_TEST(test_repeat_after_400_ms_then_every_80);
     RUN_TEST(test_repeat_stops_on_release_and_follows_the_newest_key);
     RUN_TEST(test_held_2nd_up_keeps_stepping_brightness);
