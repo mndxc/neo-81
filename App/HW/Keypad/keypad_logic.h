@@ -53,6 +53,21 @@ typedef struct {
     uint32_t next_ms;                      /* held_ms at which the next repeat is due */
 } kp_repeat_t;
 
+/* What the scan did with a key, for the console's keys watch (one per
+ * press or repeat, alongside the call that hands it to the calculator). */
+typedef enum {
+    KP_WATCH_PRESS,   /* to the calculator: Dispatch_HardwareKey, or Calc_PressOn for ON */
+    KP_WATCH_REPEAT,  /* Dispatch_RepeatKey, for the newest key held */
+    KP_WATCH_GHOST,   /* not sent: it leaves three keys on a rectangle's corners */
+    KP_WATCH_ON_HELD, /* not sent: ON held since start-up or the off, until released */
+} kp_watch_what_t;
+
+typedef struct {
+    uint32_t ms;       /* the kernel tick */
+    uint8_t  row, col; /* 0-based matrix position; the ON slot for ON */
+    uint8_t  what;     /* kp_watch_what_t */
+} kp_watch_t;
+
 void kp_repeat_press(kp_repeat_t *r, int row, int col);    /* a new key: track it */
 void kp_repeat_release(kp_repeat_t *r, int row, int col);  /* stops if it's the tracked key */
 /* Advance by dt_ms; true when a repeat is due (at most one per call). */

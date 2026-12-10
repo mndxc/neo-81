@@ -5,6 +5,8 @@
  * Output goes only to an open terminal (DTR set); with none, it is dropped
  * rather than left to fill the CDC buffer. Key scripts run on the keypad
  * task (Keypad_RunKeys); this task keeps answering the host meanwhile.
+ * keys watch: the keypad task notes each key it hands on (Keypad_Watch),
+ * and each poll here prints what has come since.
  */
 
 #include "console_board.h"
@@ -159,7 +161,7 @@ static void keys(const char *k)
 }
 
 static const console_hooks_t s_hooks = {
-    .write = cdc_write, .info = info, .bq = bq, .keys = keys, .lcd = lcd, .dfu = App_RequestDfu};
+    .write = cdc_write, .info = info, .bq = bq, .keys = keys, .watch = Keypad_Watch, .lcd = lcd, .dfu = App_RequestDfu};
 
 void ConsoleBoard_Init(void) { Console_Init(&s_hooks); }
 
@@ -167,7 +169,15 @@ void ConsoleBoard_Poll(void)
 {
     bool open = tud_cdc_connected();
     if (open && !s_open) Console_Printf("Neo-81 console (help lists the commands)\r\n> ");
+    if (!open && s_open) { /* the terminal went: a watch stops with it */
+        Keypad_Watch(false);
+        Console_Init(&s_hooks);
+    }
     s_open = open;
+
+    kp_watch_t w;
+    while (Keypad_NextWatched(&w))
+        Console_KeyEvent(&w);
 
     char buf[64];
     while (tud_cdc_available()) {

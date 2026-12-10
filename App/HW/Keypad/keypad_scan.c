@@ -22,7 +22,11 @@
 #define SCAN_MS   5u
 #define SETTLE_US 20u /* a ≈ 40 kΩ pull-up into tens of pF of key track: a few µs */
 
-static volatile bool s_on_disarm;
+#define WATCH_QUEUE_LEN 32u /* the USB task drains it every 20 ms at most */
+
+static volatile bool      s_on_disarm;
+static volatile bool      s_watching;
+static osMessageQueueId_t s_watch_q;
 
 typedef struct {
     GPIO_TypeDef *port;
@@ -72,6 +76,16 @@ static void scan(uint8_t raw[KP_ROWS])
     if (on_down()) raw[KP_ON_ROW] |= (uint8_t)(1u << KP_ON_COL);
 }
 
+/* keys watch: what the scan did with a key, beside the call that hands it
+ * on, so the console sees exactly what the calculator gets. Never blocks;
+ * a full queue drops the note. */
+static void note(kp_watch_what_t what, uint8_t row, uint8_t col)
+{
+    if (!s_watching) return;
+    const kp_watch_t w = {.ms = osKernelGetTickCount(), .row = row, .col = col, .what = (uint8_t)what};
+    (void)osMessageQueuePut(s_watch_q, &w, 0, 0);
+}
+
 static void on_event(const kp_state_t *st, kp_repeat_t *rep, const kp_event_t *e, bool *on_armed)
 {
     bool is_on = e->row == KP_ON_ROW && e->col == KP_ON_COL;
@@ -83,12 +97,17 @@ static void on_event(const kp_state_t *st, kp_repeat_t *rep, const kp_event_t *e
     if (is_on) {
         /* ON held through boot (it is the power key) isn't a key press
          * until it has been let go once [IC_GUIDE §9 Firmware rule 2]. */
+        note(*on_armed ? KP_WATCH_PRESS : KP_WATCH_ON_HELD, e->row, e->col);
         if (*on_armed) Calc_PressOn();
         return;
     }
     /* No diodes: three keys held across two rows make a fourth corner read
      * as closed. A press that leaves such a pattern may be that phantom. */
-    if (kp_ghost_risk(st->stable)) return;
+    if (kp_ghost_risk(st->stable)) {
+        note(KP_WATCH_GHOST, e->row, e->col);
+        return;
+    }
+    note(KP_WATCH_PRESS, e->row, e->col);
     Dispatch_HardwareKey(kp_key_id(e->row, e->col));
     kp_repeat_press(rep, e->row, e->col);
 }
@@ -104,6 +123,19 @@ static void wait_calc_idle(void)
 void Keypad_RunKeys(const char *keys) { s_keys = keys; }
 bool Keypad_KeysDone(void) { return s_keys == NULL; }
 
+void Keypad_Watch(bool on)
+{
+    kp_watch_t stale;
+    if (on) /* none left over from an earlier watch */
+        while (Keypad_NextWatched(&stale)) {}
+    s_watching = on && s_watch_q != NULL;
+}
+
+bool Keypad_NextWatched(kp_watch_t *w)
+{
+    return s_watch_q != NULL && osMessageQueueGet(s_watch_q, w, NULL, 0) == osOK;
+}
+
 void Keypad_IgnoreOnUntilReleased(void)
 {
     s_on_disarm = true;
@@ -116,6 +148,7 @@ void Keypad_Task(void *argument)
     kp_repeat_t rep      = {0};
     bool        on_armed = !on_down();
     kp_init(&st);
+    s_watch_q = osMessageQueueNew(WATCH_QUEUE_LEN, sizeof(kp_watch_t), NULL);
 
     for (;;) {
         uint8_t    raw[KP_ROWS];
@@ -128,7 +161,10 @@ void Keypad_Task(void *argument)
         }
         for (int i = 0; i < n; i++)
             on_event(&st, &rep, &ev[i], &on_armed);
-        if (kp_repeat_tick(&rep, SCAN_MS)) Dispatch_RepeatKey();
+        if (kp_repeat_tick(&rep, SCAN_MS)) {
+            note(KP_WATCH_REPEAT, rep.row, rep.col);
+            Dispatch_RepeatKey();
+        }
         if (s_keys != NULL) { /* the hardware keys wait meanwhile */
             (void)KeyNames_PressAll(s_keys, wait_calc_idle);
             s_keys = NULL;

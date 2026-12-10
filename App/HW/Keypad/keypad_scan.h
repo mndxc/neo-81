@@ -14,6 +14,7 @@
 #define KEYPAD_SCAN_H
 
 #include <stdbool.h>
+#include "keypad_logic.h"
 
 /** The keypad task's body (created by App_RTOS_Init). Never returns. */
 void Keypad_Task(void *argument);
@@ -25,6 +26,13 @@ void Keypad_Task(void *argument);
  *  console. */
 void Keypad_RunKeys(const char *keys);
 bool Keypad_KeysDone(void);
+
+/** keys watch (the USB console): while on, the scan notes each press,
+ *  repeat and ignored press (kp_watch_t) as it hands it on, or not, to the
+ *  calculator; the keys still work. On empties what an earlier watch left. */
+void Keypad_Watch(bool on);
+/** The oldest note not yet taken; false if none. From the USB task only. */
+bool Keypad_NextWatched(kp_watch_t *w);
 
 /** The next ON press isn't a key press, only its release re-arms ON: for
  *  the press that wakes the calculator from Off. */

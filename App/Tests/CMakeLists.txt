@@ -226,7 +226,7 @@ neo81_test(pi_logic       SOURCES ${HW}/Power/pi_logic.c ${HW}/Power/charger_log
 target_include_directories(test_pi_logic PRIVATE ${HW}/Power)
 neo81_test(power_logic    SOURCES ${HW}/Power/power_logic.c)
 target_include_directories(test_power_logic PRIVATE ${HW}/Power)
-neo81_test(console        SOURCES ${HW}/Usb/console.c ${HW}/Keypad/key_names.c ${HW}/Keypad/keypad_map.c)
+neo81_test(console        SOURCES ${HW}/Usb/console.c ${HW}/Keypad/key_names.c ${HW}/Keypad/keypad_map.c ${HW}/Keypad/keypad_logic.c)
 target_include_directories(test_console PRIVATE ${HW}/Usb)
 
 # --- Fuzzing ------------------------------------------------------------------

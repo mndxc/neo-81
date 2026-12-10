@@ -6,7 +6,8 @@
  *
  * Commands: help; info (board, power, USB); bq (the charger's registers);
  * keys NAME... (press keys by their printed names, as the simulator's
- * --keys does: "keys 2nd x^2 2 ENTER"); lcd [pattern|redraw|cpu|dma] (the
+ * --keys does: "keys 2nd x^2 2 ENTER"); keys watch (print each key the
+ * keypad scan sends the calculator, until any input); lcd [pattern|redraw|cpu|dma] (the
  * display's state, a test pattern through the whole drawing path, and the
  * MDMA on or off, for first light); dfu (save, then restart into the ROM
  * USB bootloader, as dfu-util -e does).
@@ -17,6 +18,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include "keypad_logic.h"
 
 typedef enum {
     CONSOLE_LCD_STATUS,  /* lcd */
@@ -31,6 +33,7 @@ typedef struct {
     void (*info)(void);
     void (*bq)(void);
     void (*keys)(const char *keys);          /* every name already checked */
+    void (*watch)(bool on);                  /* keys watch: start, or stop on input */
     void (*lcd)(console_lcd_t what);
     void (*dfu)(void);                       /* restart into the ROM bootloader */
 } console_hooks_t;
@@ -45,6 +48,10 @@ void Console_Input(const char *buf, size_t n);
 
 /** Formatted output, for the hooks. Lines end in "\r\n". */
 void Console_Printf(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/** One key from the keypad scan, printed while keys watch runs (else
+ *  nothing): time, matrix position (R1C1 top left), name, TI-81 key ID. */
+void Console_KeyEvent(const kp_watch_t *k);
 
 /** The names in keys that aren't keys: NULL if all are, else the first. */
 const char *Console_BadKey(const char *keys);

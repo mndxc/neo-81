@@ -313,8 +313,10 @@ are unchanged by the new matrix.
 - **Ghosts:** the matrix has no diodes; a press that leaves three keys on
   the corners of a rectangle is ignored, since it may be the phantom fourth.
 - **Labels:** `kp_label()`'s names, and so the map, come from switch
-  positions on the board file, not a schematic field: the bring-up keypad
-  scan confirms them at first light.
+  positions on the board file, not a schematic field. Confirmed on the
+  first board (2026-12-09): bring-up's `key`, then the calculator's own
+  scan with the console's `keys watch` (all 50 keys and ON, repeat,
+  debounce, the ghost check).
 
 `Dispatch_HardwareKey()` in `calculator_core.c`:
 - Translates raw key ID → `Token_t` using `TI81_LookupTable` in `keypad_map.c`
@@ -1051,7 +1053,16 @@ the baud rate is ignored). Commands:
 | `lcd pattern` | a test pattern (`lcd_pattern_px`) drawn into the frame and sent as a full refresh is (`Lcd_FlushFrame`: from TE, in native-row chunks), under the LVGL lock; `lcd redraw` invalidates the screen to put the calculator back. What each part shows: bring-up README, Program 4 |
 | `lcd cpu` / `lcd dma` | refreshes by CPU writes, or by MDMA again (`Lcd_UseDma`), then a full redraw: tells a DMA or cache fault from a drawing one |
 | `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
+| `keys watch` | prints each key the keypad scan hands the calculator, until any input: time, matrix position (`R2C4`, row 1 at the top), name, TI-81 key ID; `repeat` for each auto-repeat (offered for the newest key held; the calculator acts on it only for the arrows and brightness), `ignored: may be a ghost`, and `ignored: held since start or off` for ON. The keys still work meanwhile |
 | `dfu` | the same restart into the bootloader as `dfu-util -e` (below) |
+
+`keys watch` observes; it isn't a second path: the keypad task notes each
+key (`kp_watch_t`) at the point where it calls `Dispatch_HardwareKey`,
+`Calc_PressOn` or `Dispatch_RepeatKey` (or decides not to), onto a
+32-deep queue only while watching (`Keypad_Watch`), and each USB poll
+prints what has come (`Keypad_NextWatched` → `Console_KeyEvent`). Closing
+the terminal stops it. Injected `keys NAME...` presses don't show: only the
+scan's.
 
 Keys run on the keypad task (`Keypad_RunKeys`), through the same
 `Dispatch_HardwareKey` as a real press; before each, it waits until the

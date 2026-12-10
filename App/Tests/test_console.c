@@ -15,6 +15,7 @@ void Calc_PressOn(void) {}
 
 static char s_out[4096];
 static int  s_info, s_bq, s_dfu;
+static int  s_watch; /* the last watch hook's argument, -1 for none */
 static int  s_lcd; /* the last lcd hook's argument, -1 for none */
 static char s_keys[CONSOLE_LINE_MAX];
 
@@ -31,14 +32,16 @@ static void bq(void) { s_bq++; }
 static void keys(const char *k) { strcpy(s_keys, k); }
 static void dfu(void) { s_dfu++; }
 static void lcd(console_lcd_t what) { s_lcd = (int)what; }
+static void watch(bool on) { s_watch = on; }
 
-static const console_hooks_t hooks = {.write = out, .info = info, .bq = bq, .keys = keys, .lcd = lcd, .dfu = dfu};
+static const console_hooks_t hooks = {
+    .write = out, .info = info, .bq = bq, .keys = keys, .watch = watch, .lcd = lcd, .dfu = dfu};
 
 void setUp(void)
 {
     s_out[0] = s_keys[0] = '\0';
     s_info = s_bq = s_dfu = 0;
-    s_lcd                 = -1;
+    s_lcd = s_watch = -1;
     Console_Init(&hooks);
 }
 void tearDown(void) {}
@@ -140,6 +143,55 @@ static void test_keys_with_a_bad_name_press_nothing(void)
     TEST_ASSERT_NOT_NULL(strstr(s_out, "give key names"));
 }
 
+/* keys watch: each key the scan produces is printed, by the matrix
+ * position, the key's name and its TI-81 key ID, until any input stops it. */
+static void test_keys_watch_prints_scanned_keys_until_stopped(void)
+{
+    type("keys watch\r");
+    TEST_ASSERT_EQUAL_INT(1, s_watch);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("", s_keys, "watch isn't a key name to press");
+    TEST_ASSERT_NULL_MESSAGE(strstr(s_out, "> "), "no prompt while watching");
+
+    s_out[0]                  = '\0';
+    const kp_watch_t up       = {.ms = 1234, .row = 1, .col = 3, .what = KP_WATCH_PRESS};
+    const kp_watch_t up_again = {.ms = 1634, .row = 1, .col = 3, .what = KP_WATCH_REPEAT};
+    const kp_watch_t on       = {.ms = 2000, .row = KP_ON_ROW, .col = KP_ON_COL, .what = KP_WATCH_PRESS};
+    const kp_watch_t ghost    = {.ms = 2100, .row = 4, .col = 1, .what = KP_WATCH_GHOST};
+    const kp_watch_t held_on  = {.ms = 5, .row = KP_ON_ROW, .col = KP_ON_COL, .what = KP_WATCH_ON_HELD};
+    Console_KeyEvent(&up);
+    TEST_ASSERT_EQUAL_STRING("    1234 ms  R2C4   UP     key 26\r\n", s_out);
+    s_out[0] = '\0';
+    Console_KeyEvent(&up_again);
+    TEST_ASSERT_EQUAL_STRING("    1634 ms  R2C4   UP     key 26  repeat\r\n", s_out);
+    s_out[0] = '\0';
+    Console_KeyEvent(&on);
+    TEST_ASSERT_EQUAL_STRING("    2000 ms  R10C1  ON     (PA0)\r\n", s_out);
+    s_out[0] = '\0';
+    Console_KeyEvent(&ghost);
+    TEST_ASSERT_EQUAL_STRING("    2100 ms  R5C2   SIN    key 36  ignored: may be a ghost\r\n", s_out);
+    s_out[0] = '\0';
+    Console_KeyEvent(&held_on);
+    TEST_ASSERT_EQUAL_STRING("       5 ms  R10C1  ON     (PA0)  ignored: held since start or off\r\n", s_out);
+
+    s_out[0] = '\0';
+    type("info\r");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_watch, "any input stops the watch");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_info, "and is not a command");
+    TEST_ASSERT_NOT_NULL(strstr(s_out, "> "));
+    s_out[0] = '\0';
+    Console_KeyEvent(&up);
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("", s_out, "nothing printed once stopped");
+    type("info\r");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_info, "commands run again");
+
+    setUp();
+    type("keys watch\r");
+    type("\n");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, s_watch, "the LF of the command's CR LF, read apart, doesn't stop it");
+    type("\n");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, s_watch, "a second one does");
+}
+
 static void test_bad_key_check(void)
 {
     TEST_ASSERT_NULL(Console_BadKey("1 + 1 ENTER"));
@@ -171,6 +223,7 @@ int main(void)
     RUN_TEST(test_help_lists_commands);
     RUN_TEST(test_keys_pass_through_when_all_names_are_keys);
     RUN_TEST(test_keys_with_a_bad_name_press_nothing);
+    RUN_TEST(test_keys_watch_prints_scanned_keys_until_stopped);
     RUN_TEST(test_bad_key_check);
     RUN_TEST(test_long_line_is_cut_not_overrun);
     return UNITY_END();
