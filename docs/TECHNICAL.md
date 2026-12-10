@@ -1056,12 +1056,14 @@ for 500 mA.
 
 **Console** (`console.c`, pure and host-tested; `console_board.c` on the
 USB task). Open the port in any terminal (`screen /dev/tty.usbmodem* 115200`;
-the baud rate is ignored). Commands:
+the baud rate is ignored), or run commands from a script with
+`scripts/console.py info bq @120:"keys watch"` (`@SECONDS:` waits longer).
+Commands:
 
 | Command | Does |
 |---|---|
 | `help` | lists them |
-| `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi |
+| `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi; the MCU die temperature, VDDA and whether charging is allowed |
 | `bq` | BQ25895 registers 00h–14h, except 0Ch: reading it clears the faults the 1 s poll watches for |
 | `lcd` | the panel: answering, `TE seen` / `no TE`, `MDMA` / `CPU writes` |
 | `lcd pattern` | a test pattern (`lcd_pattern_px`) drawn into the frame and sent as a full refresh is (`Lcd_FlushFrame`: from TE, in native-row chunks), under the LVGL lock; `lcd redraw` invalidates the screen to put the calculator back. What each part shows: bring-up README, Program 4 |
