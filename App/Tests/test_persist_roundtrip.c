@@ -325,6 +325,50 @@ static void test_state_survives_power_cycle(void)
     TEST_ASSERT_EQUAL_DOUBLE(7.0, b->data[1][1]);
 }
 
+/* Param mode, its equations and Grid On survive a power cycle too (MODE p. 1-16,
+ * parametric Y= p. 4-2): with any of them left out of the save or the restore,
+ * the calculator wakes in Function mode or with the pairs blank. */
+static void test_param_and_grid_survive_power_cycle(void)
+{
+    UiTest_Press("MODE DOWN DOWN DOWN RIGHT ENTER 2nd CLEAR");                  /* Param */
+    UiTest_Press("MODE DOWN DOWN DOWN DOWN DOWN DOWN RIGHT ENTER 2nd CLEAR");   /* Grid On */
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->param_mode, "MODE selects Param");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->grid_on, "MODE selects Grid On");
+    strcpy(Graph_GetParamEquationXBuf(1), "2cos T");
+    strcpy(Graph_GetParamEquationYBuf(1), "3sin T");
+
+    static PersistBlock_t block;
+    Persist_BuildBlock(&block);
+    TEST_ASSERT_TRUE(Persist_Save(&block));
+
+    /* Power off: the live state is gone */
+    Graph_GetParamEquationXBuf(1)[0] = '\0';
+    Graph_GetParamEquationYBuf(1)[0] = '\0';
+    Graph_SetParamMode(false);
+    Graph_SetGridOn(false);
+    UiMode_SetRow(3, 0);
+    UiMode_SetRow(6, 0);
+
+    const PersistBlock_t *saved = Persist_Load();
+    TEST_ASSERT_NOT_NULL(saved);
+    Persist_ApplyBlock(saved);
+
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->param_mode, "Param mode");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->grid_on, "Grid On");
+    TEST_ASSERT_EQUAL_STRING("2cos T", Graph_GetParamEquationXBuf(1));
+    TEST_ASSERT_EQUAL_STRING("3sin T", Graph_GetParamEquationYBuf(1));
+    uint8_t rows[MODE_ROW_COUNT];
+    UiMode_GetCommittedArray(rows, MODE_ROW_COUNT);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(1, rows[3], "MODE's fourth row shows Param");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(0, rows[4], "the row below is untouched");
+
+    /* Back to Function, Grid Off for the tests after this one */
+    UiTest_Press("MODE DOWN DOWN DOWN LEFT ENTER 2nd CLEAR");
+    UiTest_Press("MODE DOWN DOWN DOWN DOWN DOWN DOWN LEFT ENTER 2nd CLEAR");
+    TEST_ASSERT_FALSE(Graph_GetState()->param_mode);
+    TEST_ASSERT_FALSE(Graph_GetState()->grid_on);
+}
+
 /* RESET (guidebook p. 1-28): variables 0, MODE all first column (Radian),
  * the standard RANGE, and the defaults saved so they survive a power cycle. */
 static void test_reset_restores_defaults(void)
@@ -371,6 +415,7 @@ int main(void)
     RUN_TEST(test_every_bit_flip_detected);
     RUN_TEST(test_interrupted_and_old_saves_rejected);
     RUN_TEST(test_state_survives_power_cycle);
+    RUN_TEST(test_param_and_grid_survive_power_cycle);
     RUN_TEST(test_reset_restores_defaults);
     return UNITY_END();
 }

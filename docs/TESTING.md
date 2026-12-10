@@ -235,7 +235,8 @@ The survivors that matter, each checked in the code:
 1. **Parametric equations aren't covered by a save test.** Deleting the copy of the X/Y
    parametric equations into the save block (`persist.c` `build_graph_state`), or the restore
    of grid on/off and of MODE's parametric row (`apply_graph_state`), fails nothing.
-   `test_persist_roundtrip.c` checks the block's layout, not a save and restore of graph state.
+   `test_persist_roundtrip.c` checked the block's layout, not a save and restore of graph state.
+   *Closed:* `test_param_and_grid_survive_power_cycle` fails on all four.
 2. **A one-sided check.** `Error_IsVisible()` can return false always: its only test use
    (`test_operating.c`) asserts the error screen is *not* showing.
 3. **Keypad ghosting.** The 4-corner rule `popcount(shared) >= 2` can become `>= 3`
