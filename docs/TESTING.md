@@ -238,7 +238,8 @@ The survivors that matter, each checked in the code:
    `test_persist_roundtrip.c` checked the block's layout, not a save and restore of graph state.
    *Closed:* `test_param_and_grid_survive_power_cycle` fails on all four.
 2. **A one-sided check.** `Error_IsVisible()` can return false always: its only test use
-   (`test_operating.c`) asserts the error screen is *not* showing.
+   (`test_operating.c`) asserted the error screen is *not* showing.
+   *Closed:* `test_errors` now also checks it shows.
 3. **Keypad ghosting.** The 4-corner rule `popcount(shared) >= 2` can become `>= 3`
    (`keypad_logic.c`), so no test presses a rectangle of four keys. The event bound
    `n < max_ev` can become `<=`.

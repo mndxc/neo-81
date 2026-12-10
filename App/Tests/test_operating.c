@@ -460,6 +460,7 @@ static void test_errors(void)
     for (int i = 0; i < 2; i++) {
         UiTest_Press("CLEAR Y= 2nd CLEAR 1 / 0 ENTER");
         TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+        TEST_ASSERT_TRUE_MESSAGE(Error_IsVisible(), "the error screen shows");
         UiTest_Press(leave[i]);
         TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), leave[i]);
         TEST_ASSERT_FALSE_MESSAGE(Error_IsVisible(), leave[i]);
