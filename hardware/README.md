@@ -14,6 +14,7 @@ Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of th
 | | |
 |---|---|
 | [REV1_SCOPE.md](REV1_SCOPE.md) | What rev 1 includes, every decision frozen for it, and the rev 2 ideas parked for later |
+| [THERMAL.md](THERMAL.md) | Thermal estimate for the sealed case: inside, cell, IC and display temperatures for each use, and what to do about the hot cases |
 | [PRICING.md](PRICING.md) | What the boards and parts cost, estimated and actual |
 | [KICAD_CONVENTIONS.md](KICAD_CONVENTIONS.md) | How the KiCad projects are set up (symbols, fields, rules, libraries) and the pre-order checklist |
 | [`libs/`](libs/) | The project's own KiCad libraries: LCSC/EasyEDA parts with 3D models, the USB-C connector, symbols drawn from datasheets, the keypad pad footprints |
