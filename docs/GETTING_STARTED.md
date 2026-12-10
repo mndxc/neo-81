@@ -12,7 +12,7 @@ The firmware was developed on an STM32F429I-DISC1 with a TI-81 keypad wired to i
 
 | Item | Notes |
 |---|---|
-| The main board and the display carrier, rev 1 | [hardware/](../hardware/README.md) |
+| The main board (rev 1) and the display carrier (rev A) | [hardware/](../hardware/README.md) |
 | A USB-C cable that carries data | Power and flashing over the chip's own USB DFU bootloader |
 | Optional: a 3.3 V USB-UART adapter and a 1 × 8 header on J6 | The SWD and serial fallback ([FIRST_FLASH.md](../hardware/h7b0-board/FIRST_FLASH.md)) |
 

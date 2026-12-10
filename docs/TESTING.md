@@ -154,10 +154,12 @@ brightness levels; `test_qspi_logic.c`: the W25Q128's ID and status decode;
 cut at every step of a save; `test_charger.c`: the BQ25895 registers and
 start-up rules, the I²C timing, the USB-C CC thresholds and input limit;
 `test_pi_logic.c`: the Pi's power state machine; `test_power_logic.c`:
-APD, wakes from Stop, the drop to Standby, the boot kind).
-These files are shared with the bring-up firmware, which has no tests of
-its own. The HAL
-wrappers are checked by the firmware build only, until the board arrives.
+APD, wakes from Stop, the drop to Standby, the boot kind;
+`test_thermal_logic.c`: the temperature sensor's calibration and the
+charging limits; `test_console.c`: the USB console's line editing and
+commands). The bring-up firmware builds the register, timing and decode
+files among them from here, so they are tested once for both. The HAL wrappers are checked by the firmware build, and
+on the board by the hardware checklist's "Main Board" section.
 
 ### Adding a test
 

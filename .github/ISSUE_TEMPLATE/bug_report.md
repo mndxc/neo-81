@@ -12,7 +12,7 @@ A clear and concise description of what the bug is.
 
 **Hardware Setup**
 - **Hardware Revision:** (e.g., main board rev 1, or the desktop simulator)
-- **Wiring Patch:** (e.g., standard ribbon setup, custom breadboard)
+- **Firmware:** (release or commit, e.g. `v0.2.0` or `c265cfb`)
 - **Power Source:** (e.g., USB, LiPo battery)
 
 **To Reproduce**

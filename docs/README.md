@@ -6,7 +6,7 @@ Start at the top; each step goes one level deeper. Hardware (the custom boards) 
 
 | Doc | What's in it |
 |---|---|
-| [GETTING_STARTED.md](GETTING_STARTED.md) | Wire a TI-81 keypad to the development board, build, flash, run the tests, troubleshoot |
+| [GETTING_STARTED.md](GETTING_STARTED.md) | Build the firmware, flash the main board over USB, run the tests and the simulator, troubleshoot |
 | [TESTING.md](TESTING.md) | The host test suites (no board needed), and how to add one |
 
 ## Understand it

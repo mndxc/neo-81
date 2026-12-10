@@ -21,7 +21,7 @@ The firmware sits at the repo root (`App/`, `Core/`, `Drivers/`…) because Cube
 ## Standing rules
 
 - **The guidebook is the behavioural spec.** Read its chapter before planning or implementing a feature. Any deviation goes in [docs/DEVIATIONS.md](docs/DEVIATIONS.md): an unrecorded deviation is a defect.
-- **Both rev 1 boards are FROZEN** (in manufacture): don't edit `hardware/h7b0-board/` or `hardware/display-carrier/` design files (`.kicad_*`, `place/`, `route/`, `schgen/`, `fab-outputs/`) or re-run their scripts. Board changes go to each README's rev 2 / rev B parking lot. Docs can still be corrected.
+- **Both rev 1 boards are FROZEN** (the files match the boards as built): don't edit `hardware/h7b0-board/` or `hardware/display-carrier/` design files (`.kicad_*`, `place/`, `route/`, `schgen/`, `fab-outputs/`) or re-run their scripts. Board changes go to each README's rev 2 / rev B parking lot. Docs can still be corrected.
 - **Every commit ends with a `Complexity:` footer** (neutral / increase / decrease). An `increase` adds an item to ROADMAP "Code health" naming the file, the function and the fix; three open items is a signal to pay one down first (a guideline: the user makes the call).
 - **Open work lives in [ROADMAP.md](ROADMAP.md)**, one short entry in the right section, details below it or in the area's own doc. Remove an entry when it's done; if it was a milestone, add a line to [docs/DEVLOG.md](docs/DEVLOG.md).
 - **A behaviour change comes with a test that fails without it** (CONTRIBUTING rule 2): press the keys in a `neo81_ui_test`, check the screen, and see the test fail on the old code first.

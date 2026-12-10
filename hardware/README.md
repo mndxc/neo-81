@@ -1,13 +1,13 @@
 # Neo-81 hardware
 
-Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of the original circuit board, and a **display carrier** that holds the new screen where the old one sat. Both are rev 1 designs, ordered from JLCPCB in December 2026. The firmware is at the repo root; until these boards arrive it runs on an STM32F429 Discovery board (see [docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
+Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of the original circuit board, and a **display carrier** that holds the new screen where the old one sat. Both were ordered from JLCPCB at the start of December 2026. The firmware is at the repo root ([docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
 
 | Board | What it is | Status |
 |---|---|---|
-| [**Main board**](h7b0-board/README.md) | STM32H743, USB-C charging for a LiPo cell, 16 MB flash, the 50 keypad contacts on its front, optional Pi Zero 2 W power. 6 layers, 84 parts | Rev 1 ordered 2026-12-01; frozen (tag `main-board-rev-1`) |
+| [**Main board**](h7b0-board/README.md) | STM32H743, USB-C charging for a LiPo cell, 16 MB flash, the 50 keypad contacts on its front, optional Pi Zero 2 W power. 6 layers, 84 parts | Rev 1 ordered 2026-12-01, received 2026-12-09, in bring-up; frozen (tag `main-board-rev-1`) |
 | [**Display carrier**](display-carrier/README.md) | Holds the 2.8" ILI9341 panel on the case's display posts and links it to the main board by a 50-way flat cable. 2 layers, no active parts | Rev A ordered 2026-11-30; frozen (tag `display-carrier-rev-A`) |
 
-**Frozen** means the design files match the boards being built, so they don't change. Anything found when the boards arrive goes into each board's rev 2 / rev B parking lot. What happens next: [ROADMAP.md](../ROADMAP.md).
+**Frozen** means the design files match the boards as built, so they don't change. Anything found at bring-up goes into each board's rev 2 / rev B parking lot. What happens next: [ROADMAP.md](../ROADMAP.md).
 
 ## Also here
 

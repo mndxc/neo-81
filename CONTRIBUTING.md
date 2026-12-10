@@ -100,7 +100,7 @@ Datasheets, the TI-81 Guidebook, teardown photos and downloaded KiCad libraries 
 
 ## Hardware
 
-The rev 1 boards are frozen while they're being built: a change to them is a rev 2 suggestion, so open an issue rather than a PR against the design files. See [hardware/README.md](hardware/README.md).
+The rev 1 boards are frozen (the design files match the boards as built): a change to them is a rev 2 suggestion, so open an issue rather than a PR against the design files. See [hardware/README.md](hardware/README.md).
 
 ## Questions
 

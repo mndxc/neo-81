@@ -22,9 +22,9 @@ The originals are now over 30 years old and their displays are failing. Rather t
 
 | | |
 |---|---|
-| **Firmware** | About 95% of the TI-81 Guidebook works today on the prototype: the calculator, graphing, matrices, statistics and programs. Every feature is checked against the original manual; the few deliberate differences are [listed](docs/DEVIATIONS.md) |
-| **Hardware** | Two custom boards that fit inside the original case. Rev 1 of both was ordered in December 2026 and is being made |
-| **Next** | Bring up the boards, then move the firmware from the prototype to them ([roadmap](ROADMAP.md)) |
+| **Firmware** | About 95% of the TI-81 Guidebook works: the calculator, graphing, matrices, statistics and programs. Every feature is checked against the original manual; the few deliberate differences are [listed](docs/DEVIATIONS.md) |
+| **Hardware** | Two custom boards that fit inside the original case. The main board (rev 1) arrived in December 2026 and runs the calculator firmware, in the case, with its keypad, USB and charger working; the display carrier is still on its way |
+| **Next** | First light on the display, then every feature tried on the real board ([roadmap](ROADMAP.md)) |
 
 ## What it does
 
@@ -46,11 +46,11 @@ The originals are now over 30 years old and their displays are failing. Rather t
 | [**Main board**](hardware/h7b0-board/README.md) | Cut to the TI-81's own outline. STM32H743 (Cortex-M7, 400 MHz), USB-C charging for a LiPo cell, 16 MB flash for user data, power for an optional Raspberry Pi Zero 2 W. 6 layers, 84 parts, all assembled by JLCPCB |
 | [**Display carrier**](hardware/display-carrier/README.md) | Holds a 2.8" 240 × 320 panel on the case's original screen posts and links it to the main board by a flat cable |
 
-The firmware was developed on an **STM32F429I-DISC1** development board with a TI-81 keypad wired to it, as in the photo above. That prototype is retired: the firmware now targets the main board's STM32H743, and until the boards arrive it runs in the host tests and the desktop simulator. Everything about the hardware: [hardware/](hardware/README.md).
+The firmware was developed on an **STM32F429I-DISC1** development board with a TI-81 keypad wired to it, as in the photo above. That prototype is retired: the firmware now runs on the main board's STM32H743, and on any computer in the host tests and the desktop simulator. Everything about the hardware: [hardware/](hardware/README.md).
 
 ## How the firmware is built
 
-C on FreeRTOS, with LVGL for the display and CMake with GCC for the build. About 26,000 lines of application code in `App/`.
+C on FreeRTOS, with LVGL for the display and CMake with GCC for the build. About 27,000 lines of application code in `App/`.
 
 - **Three tasks:** one scans the keypad, one runs the calculator, one draws the screen. Key presses reach the calculator as tokens over a queue, and every drawing call goes through one lock.
 - **One file per board.** Everything board- or OS-specific (storage, the key queue, the drawing lock, delays, graph memory) sits behind `platform.h`: one implementation for the board, one for the tests and one for the [desktop simulator](sim/README.md).
@@ -102,7 +102,7 @@ Each page starts simple and links down to the detail.
 
 **Why not just buy a newer TI?** A newer calculator does more for less effort, and that isn't the point. Neo-81 keeps a well-made machine in use instead of in a drawer or a landfill: the same case and keys, with working insides. It's a restoration, not a replacement.
 
-**Can I build one?** Yes. Everything is open source under the MIT license: the firmware, the board designs, and the fabrication files attached to each board's [release](https://github.com/mndxc/neo-81/releases). One caution for now: rev 1 of the boards is still being made and hasn't been tested, so waiting for bring-up ([ROADMAP.md](ROADMAP.md)) is the safer choice.
+**Can I build one?** Yes. Everything is open source under the MIT license: the firmware, the board designs, and the fabrication files attached to each board's [release](https://github.com/mndxc/neo-81/releases). One caution for now: rev 1 is still being brought up (the display hasn't been tried yet, and the case needs one post trimmed), so waiting for bring-up to finish ([ROADMAP.md](ROADMAP.md)) is the safer choice.
 
 **Will there be kits?** There are no plans for kits. If you'd be interested in one, [open an issue](https://github.com/mndxc/neo-81/issues/new/choose) and say so: enough interest could change that.
 
@@ -110,7 +110,7 @@ Each page starts simple and links down to the detail.
 
 **What do I need from an original TI-81?** The case and the rubber keypad. The two boards replace everything inside, including the display.
 
-**How complete is it?** About 95% of the guidebook works in the simulator and the host tests. The custom boards are in manufacture, so it hasn't run on them yet ([ROADMAP.md](ROADMAP.md)).
+**How complete is it?** About 95% of the guidebook works in the simulator and the host tests. On the main board, everything but the display has been checked so far ([ROADMAP.md](ROADMAP.md)).
 
 ## Related projects
 

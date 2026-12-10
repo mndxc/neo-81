@@ -2,7 +2,7 @@
 
 The board that replaces the TI-81's insides. It sits in the original case on the original outline, with the keypad contacts on its front under the original rubber keypad, and every part on its back.
 
-> **Frozen.** Rev 1 was ordered from JLCPCB on 2026-12-01 (git tag `main-board-rev-1`). The design files here (`.kicad_*`, `place/`, `route/`, `schgen/`) match the boards being built, so they don't change and their scripts aren't re-run. Anything found at bring-up goes in the [rev 2 parking lot](#rev-2-parking-lot) below. The docs can still be corrected.
+> **Frozen.** Rev 1 was ordered from JLCPCB on 2026-12-01 and received on 2026-12-09 (git tag `main-board-rev-1`). The design files here (`.kicad_*`, `place/`, `route/`, `schgen/`) match the boards as built, so they don't change and their scripts aren't re-run. Anything found at bring-up goes in the [rev 2 parking lot](#rev-2-parking-lot) below. The docs can still be corrected.
 >
 > The folder is still called `h7b0-board/` after the first MCU choice (STM32H7B0), changed to the STM32H743 on 2026-11-27.
 
