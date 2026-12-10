@@ -2,7 +2,7 @@
 
 A small test firmware for the first days with the rev 1 main board. It is **separate from the calculator firmware**: its own folder, its own CMake build, no HAL, no LVGL. It covers the six bring-up programs in [ROADMAP.md](../ROADMAP.md) §1 "Before the boards arrive".
 
-**Status: running on the first rev 1 board (2026-12-09).** Programs 1 (`info`), 2 (`bq`) and 6 (`qspi`, `qspi test`) pass; 5 (`key`) is next; 3 and 4 wait for the display carrier. The first image never enumerated: it was built without `-fno-strict-aliasing`, which TinyUSB needs (GOTCHAS #23). Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
+**Status: running on the first rev 1 board (2026-12-09).** Programs 1 (`info`), 2 (`bq`), 5 (`key`, 50 of 50) and 6 (`qspi`, `qspi test`) pass; 3 and 4 wait for the display carrier. The first image never enumerated: it was built without `-fno-strict-aliasing`, which TinyUSB needs (GOTCHAS #23). Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
 
 Read [FIRST_FLASH.md](../hardware/h7b0-board/FIRST_FLASH.md) first. It covers the checks before the first plug-in, putting the board into DFU (JP1), and what to do when no DFU device appears. This README starts where FIRST_FLASH.md step 11 says "flash a first test program".
 
@@ -245,7 +245,7 @@ Needs the keypad mat in place over the board's pads.
 
 **You should see:** one `down` and one `up` line per key, e.g. `down R7C3  8 (KeyRow7 x KeyCol3) [12/50 keys seen]`. Then `50 of 50 keys seen`.
 
-The **labels** come from the switch positions on the board file and the calculator's key layout. They aren't checked on the real board, so report any key whose label is wrong. The row and column numbers come from PIN_PLAN and are what matters for the port.
+The **labels** come from the switch positions on the board file and the calculator's key layout. **Checked on the first board (2026-12-09):** with the bare keypad mat laid on the board and each key pressed by hand, column by column, all 50 came through in TI-81 order, each as one clean down and up, with no ghosts or bounces. The row and column numbers come from PIN_PLAN and are what matters for the port.
 
 | If you see | Check |
 |---|---|
