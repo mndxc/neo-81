@@ -70,4 +70,4 @@ Rev 1 is frozen (ordered 2026-12-01). Anything found at fit check or bring-up th
 
 | Date | Change | Reason |
 |---|---|---|
-| | *(none yet)* | |
+| 2026-12-09 | **Battery thermometer.** Replace the fixed TS divider (R2/R3, IC_GUIDE §charger) with a 10 k NTC network on the BQ25895's TS pin. The thermistor is either built into the cell (a 3-wire cell, 3-pin battery connector) or a separate NTC taped to the cell on a lead. Pick the divider values from TI's TS network for the chosen NTC. | Rev 1 has no NTC, so there's no temperature protection while charging (only the charger's die-temperature limit). It also gives the firmware a real battery temperature for free through the charger's ADC (TS reading over I²C). |

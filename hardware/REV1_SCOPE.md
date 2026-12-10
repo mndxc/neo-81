@@ -64,7 +64,7 @@ None of these add features; they finish the frozen design.
 Ideas and known improvements that are **not** in rev 1:
 
 - SPI or a shutdown-request line to the Pi, if UART isn't enough.
-- NTC / 3-wire cell support.
+- NTC / 3-wire cell support: a thermometer at the battery, either a cell with a built-in NTC or a separate one taped to it (main board parking lot, 2026-12-09).
 - Exact-match 7 pF 32 kHz crystal (+$3.07 per order).
 - Series resistors on the key lines, if any pad turns out exposed at the case gap.
 - Switch the VBAT_SENSE divider (23 µA standing drain) through a GPIO FET.
