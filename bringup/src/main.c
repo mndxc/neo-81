@@ -51,7 +51,9 @@ static void print_info(void)
                c->lse_ok ? "running" : (c->lse_wait_timed_out ? "NOT READY (timed out)" : "not ready yet"));
     if (c->lse_ok) con_printf("               ready %lu ms after boot\n", (unsigned long)c->lse_ready_ms);
     con_printf("  USB        : USB33DEN set, USB33RDY %u; HSI48 %u; CRS %s, TRIM %lu, ISR 0x%08lX\n", c->usb33rdy,
-               c->hsi48_ok, c->crs_running ? (c->crs_on_lse ? "synced to LSE" : "synced to USB SOF") : "not running",
+               c->hsi48_ok, !c->crs_running                      ? "not running"
+               : (clock_crs_isr() & CRS_ISR_SYNCOKF) ? (c->crs_on_lse ? "synced to LSE" : "synced to USB SOF")
+                                                     : (c->crs_on_lse ? "on LSE, NO SYNC yet" : "on USB SOF, NO SYNC yet"),
                (unsigned long)clock_crs_trim(), (unsigned long)clock_crs_isr());
     con_printf("               mounted %u, terminal open %u\n", con_usb_mounted(), con_usb_connected());
     if (!c->usb33rdy)

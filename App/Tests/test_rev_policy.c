@@ -43,14 +43,15 @@ static void test_crs_values(void)
     crs_params(CRS_SYNC_USB_SOF, &reload, &felim, &div, &src);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(47999u, reload, "SOF: 48 MHz / 1 kHz - 1 (reset value)");
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(34u, felim, "SOF: FELIM reset value");
-    TEST_ASSERT_EQUAL_UINT32_MESSAGE(2u, src, "SYNCSRC 10 = USB SOF");
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(3u, src,
+                                     "SYNCSRC 11 = USB2 (OTG_FS, PA11/PA12) SOF; 10 is OTG_HS, never synced on the board");
 
     crs_params(CRS_SYNC_LSE, &reload, &felim, &div, &src);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(5u, div, "LSE: SYNCDIV 101 = /32");
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(46874u, reload, "LSE: 48 MHz / 1024 Hz - 1");
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(33u, felim, "LSE: ceil(46875 x 0.14 % / 2)");
     TEST_ASSERT_TRUE_MESSAGE(reload > 128u * felim, "RELOAD > 128 x FELIM (RM0433 caution)");
-    TEST_ASSERT_EQUAL_HEX32(0x2022BB7Fu, crs_cfgr_value(CRS_SYNC_USB_SOF));
+    TEST_ASSERT_EQUAL_HEX32(0x3022BB7Fu, crs_cfgr_value(CRS_SYNC_USB_SOF));
 }
 
 static void test_bootloader_notes(void)

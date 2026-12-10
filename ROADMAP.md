@@ -54,7 +54,7 @@ Neither design changes now: anything found on the real boards goes into each boa
   4. [x] Display init over the FMC and a test pattern (IC_GUIDE §8). (`lcd`, `lcd bus`)
   5. [x] Keypad scan: print each of the 50 keys, ON on PA0. (`key`)
   6. [x] W25Q128 read/write over QUADSPI (IC_GUIDE §5). (`qspi`, `qspi test`)
-  - **Still open for bring-up:** programs 2–6 on the board (`lcd` and `bl` wait for the display carrier); record the panel's orientation; the CRS never reports a sync (ISR 0, TRIM 32) though USB works: check what clocks the CRS from USB SOF on the H7; confirm the key labels (inferred from the board file); FIRST_FLASH.md should link back to bringup/README.md, but hardware/ is frozen, so that waits until it reopens.
+  - **Still open for bring-up:** programs 2–6 on the board (`lcd` and `bl` wait for the display carrier); record the panel's orientation; confirm the key labels (inferred from the board file); FIRST_FLASH.md should link back to bringup/README.md, but hardware/ is frozen, so that waits until it reopens.
 - **Power for the first tests:** USB only, no cell. Then a bench supply on J3 (3.6–4.2 V, about 0.5 A limit, polarity checked twice, never at the same time as a DFU flash). The Pi waits for a real cell.
 
 **When the boards arrive:**

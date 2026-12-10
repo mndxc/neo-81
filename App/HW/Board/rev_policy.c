@@ -52,7 +52,12 @@ void crs_params(enum crs_sync sync, uint32_t *reload, uint32_t *felim,
         *syncdiv_code = 5u;               /* 101: ÷32 */
         ratio_x1000   = (uint32_t)((48000000ull * 1000u * 32u) / 32768u); /* 46 875 000 */
     } else {
-        *syncsrc_code = 2u;               /* 10: USB SOF */
+        /* 11: USB2 = OTG_FS, our PA11/PA12 core. 10 is OTG_HS (USB1), which
+         * never runs here: the CRS then never syncs. RM0433 Table 87 says 00
+         * for USB2 SOF; that is wrong. On the board 00 never synced either and
+         * 11 synced at once, as the HAL's RCC_CRS_SYNC_SOURCE_USB2 says
+         * (measured 2026-12-09, GOTCHAS #24). */
+        *syncsrc_code = 3u;
         *syncdiv_code = 0u;
         ratio_x1000   = 48000u * 1000u;
     }
