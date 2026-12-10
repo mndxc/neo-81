@@ -249,6 +249,24 @@ second and when the charger's INT pulses; other tasks set a thread flag
 register dump). High so a USB suspend reaches HIZ within 10 ms. See
 "Charger" below.
 
+**Idle** (FreeRTOS's own task, priority 0)
+Its hook (`vApplicationIdleHook`, in a USER CODE block of CubeMX's
+`freertos.c`) calls `Power_Idle()` (`power.c`): DSB, WFI, ISB. The core
+sleeps (Sleep mode, every clock and peripheral running) whenever no task is
+ready, and any interrupt wakes it. Every wait in the firmware ends on one:
+the 1 ms ticks (SysTick for FreeRTOS, TIM6 for the HAL) end every
+`osDelay` and timeout, so the keypad's 5 ms scan, the render loop and the
+charger's 1 s poll run as before; OTG_FS, the charger's INT (PB5, EXTI)
+and the panel's TE (EXTI) wake it at once. No task is at idle priority,
+and every busy-wait (`Board_DelayUs`, HAL polling) runs inside a task, so
+none is cut short. No tickless idle: the tick costs little next to Sleep's
+≈ 45 mA, and the off already uses Stop. The H7's USB stops in Sleep if
+the OTG_FS ULPI clock stays on in sleep (`RCC_AHB1LPENR` bit 28);
+TinyUSB's `dwc2_phy_init` clears it for the FS PHY. **Current
+measurements** need J6 (SWD) unplugged and the board power-cycled after
+any OpenOCD session: OpenOCD sets DBGMCU's DBG_SLEEP/STOP/STANDBY, which
+keep the clocks running until power is cut.
+
 ### Synchronisation
 
 | Primitive           | Purpose                                                  |
@@ -953,6 +971,8 @@ number, length, CRC-32) and the data from the next page.
 - **Not yet:** ship mode (the low-power off), a battery display.
 
 ### Power off
+
+(Sleep while on, between events, is the idle hook's: "Architecture" above.)
 
 `App/HW/Power/power.c` over `power_logic.c` (host-tested); IC_GUIDE §9.
 User decision 2026-12-03: Stop first, Standby after a long off.

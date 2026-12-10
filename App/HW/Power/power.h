@@ -5,6 +5,10 @@
  *          rules are IC_GUIDE §9 Firmware (and §5, §6, §8 for what goes
  *          to sleep first).
  *
+ * While on, the core sleeps whenever no task is ready (Power_Idle, the
+ * FreeRTOS idle hook): Sleep mode, every clock running, so any interrupt
+ * wakes it (the 1 ms ticks, USB, the charger's INT, the panel's TE).
+ *
  * The off runs on the render task (Power_Poll), which owns the panel,
  * backlight, charger and Pi, so nothing else is mid-transfer on them; the
  * calculator task asks with Power_Off and waits.
@@ -12,6 +16,11 @@
 
 #ifndef POWER_H
 #define POWER_H
+
+/** The FreeRTOS idle hook (freertos.c): Sleep until the next interrupt.
+ *  No tickless idle: the SysTick (FreeRTOS) and TIM6 (HAL) ticks still
+ *  come every 1 ms, so every timed wait runs as before. */
+void Power_Idle(void);
 
 /** First thing on the render task. A boot that only the RTC caused (from
  *  Standby, ON not pressed) re-checks the charger and goes back to Standby

@@ -1391,7 +1391,7 @@ Every load is converted to watts drawn from the cell, through the part that feed
 | Load | At the load | Path to the cell | From the cell | Source |
 |---|---|---|---|---|
 | STM32H743, running (firmware: **400 MHz, VOS1**, code from flash with cache; h743/README "Clocks") | **80 mA typ** with all peripherals off, **175 mA typ** with all on; the firmware uses a few (FMC, QUADSPI, USB, I²C, UARTs, timers), so **≈ 110 mA** | +3V3 | — | [ST-DS T130] |
-| STM32H743, in Sleep between events (WFI; **not done yet**: the FreeRTOS idle hook is empty, so the core never sleeps) | 35 mA typ (all off) to 98 mA (all on) at 400 MHz VOS1 → **≈ 45 mA** | +3V3 | — | [ST-DS T134] |
+| STM32H743, in Sleep between events (WFI in the FreeRTOS idle hook since 2026-12-09, `Power_Idle`; not measured yet) | 35 mA typ (all off) to 98 mA (all on) at 400 MHz VOS1 → **≈ 45 mA** | +3V3 | — | [ST-DS T134] |
 | Panel logic, W25Q128 (mostly powered down), I/O | ≈ 10 + 2 + 8 = **≈ 20 mA** | +3V3 | — | BOM block 3 |
 | **+3V3 total**, as built / with WFI idle | ≈ 130 mA × 3.15 V = **0.41 W** / ≈ 65 mA → **0.20 W** | RT8059 buck, ≈ 87 % at 0.1 A 🔶 (the efficiency curve has no 3.15 V-out line) | **0.47 W** / **0.24 W** | [RT-8059 efficiency curve] |
 | Backlight, n = 4 (user level 9, the cap: 4 × 16.25 mA) | 65 mA | The AW9364 is a linear sink: the cell supplies I × VBAT, the headroom above the LEDs' Vf is burnt in the chip | 65 mA × 3.8 V = **0.25 W** | §6; [AW] |
@@ -1413,7 +1413,7 @@ Every load is converted to watts drawn from the cell, through the part that feed
 |---|---|---|---|---|
 | Calculator on, as built, brightest (level 9, n = 4) | 0.72 W | 190 mA | **8.7 h** | **10.9 h** |
 | Calculator on, as built, default brightness (level 6, n = 10) | 0.61 W | 160 mA | 10.4 h | 13.0 h |
-| Calculator on, WFI idle (firmware not written), level 7 (n = 8) | 0.41 W | 110 mA | 15.2 h | 19.0 h |
+| Calculator on, WFI idle (firmware since 2026-12-09), level 7 (n = 8) | 0.41 W | 110 mA | 15.2 h | 19.0 h |
 | **+ Pi idle, WiFi connected** (as built, brightest) | 1.46 W | 380 mA | **4.3 h** | **5.4 h** |
 | + Pi idle, WiFi (as built, default brightness) | 1.34 W | 350 mA | 4.7 h | 5.9 h |
 | + Pi idle, WiFi (WFI idle, level 7) | 1.15 W | 300 mA | 5.5 h | 6.9 h |
@@ -1421,7 +1421,7 @@ Every load is converted to watts drawn from the cell, through the part that feed
 | + Pi light use (as built, brightest) | 1.86 W | 480 mA | 3.4 h | 4.2 h |
 | + Pi busy, four cores (as built, brightest) | 3.62 W | 920 mA | 1.7 h | 2.2 h |
 
-These are hours **of use**. Left alone, the calculator turns itself off after 5 minutes (APD, TECHNICAL "Power off") and then draws only the Off current (§9), so a charge lasts many days of normal use. **A running Pi is not turned off by APD** (§4 rule 6: it holds its own power through Stop), and with the MCU in Stop nothing polls the battery, so **rule 7's low-battery shutdown of the Pi can't happen while the calculator is off**: the Pi runs on until the cell's protection cuts out, an unclean power cut (ROADMAP §2 "Battery life"). What moves these most, in order: **the Pi** (it doubles the load even idle; turn it off when it's not in use: U8's shutdown is a true disconnect, §4), **the MCU never sleeping** (a WFI in the idle hook saves ≈ 0.23 W, a quarter of the calculator's draw; ROADMAP), and **brightness** (level 9 → the default level 6 saves 0.12 W; level 0 saves 0.23 W). Cold and an aged cell take 10–30 % off any row.
+These are hours **of use**. Left alone, the calculator turns itself off after 5 minutes (APD, TECHNICAL "Power off") and then draws only the Off current (§9), so a charge lasts many days of normal use. **A running Pi is not turned off by APD** (§4 rule 6: it holds its own power through Stop), and with the MCU in Stop nothing polls the battery, so **rule 7's low-battery shutdown of the Pi can't happen while the calculator is off**: the Pi runs on until the cell's protection cuts out, an unclean power cut (ROADMAP §2 "Battery life"). What moves these most, in order: **the Pi** (it doubles the load even idle; turn it off when it's not in use: U8's shutdown is a true disconnect, §4), **the MCU's Sleep between events** (the WFI in the idle hook, 2026-12-09, saves ≈ 0.23 W, a quarter of the calculator's draw), and **brightness** (level 9 → the default level 6 saves 0.12 W; level 0 saves 0.23 W). Cold and an aged cell take 10–30 % off any row.
 
 ### Choosing the cell
 
@@ -1444,9 +1444,9 @@ Space (enclosure model, `../enclosure/model/README.md`, re-run 2026-12-08): the 
 
 Do these in order once the board runs the calculator firmware (ROADMAP "When the boards arrive"). Each step replaces one 🔶 above; write the results into the tables here and drop the 🔶.
 
-1. **Load on a bench supply** (no cell, **USB unplugged**, so everything comes from J3): set the supply to **3.80 V, 1.5 A limit**, on J3 (polarity checked twice). Read the supply's current for:
+1. **Load on a bench supply** (no cell, **USB unplugged**, so everything comes from J3; **J6 unplugged and the board power-cycled** after any OpenOCD session, whose DBGMCU settings keep the clocks running in Sleep and Stop): set the supply to **3.80 V, 1.5 A limit**, on J3 (polarity checked twice). Read the supply's current for:
    - calculator on, home screen, at brightness levels 9, 6 and 0 (`[2nd]` + `[↑]`/`[↓]`; the level shows top right). Expect ≈ 190 / 160 / 130 mA;
-   - calculator busy (a long graph or `prgm` loop). Expect the same as idle until WFI goes in: that confirms the core never sleeps;
+   - calculator busy (a long graph or `prgm` loop). Expect ≈ 65 mA more than idle on the home screen: the WFI idle sleeps only while no task runs, so the gap is what it saves;
    - Off (`[2nd]` + `[ON]`), on the supply's lowest range or a meter in series. Expect ≈ 1.5 mA (§9);
    - repeat the first case at **3.6 V and 4.2 V**. P = V × I should stay about the same (the buck and boost hold their output power); the backlight's share rises with VBAT, since it's linear.
 2. **The Pi's share**, same set-up. Needs a way to turn the Pi on from the calculator or the console: only `Pi_Request(false)` is called today (`power.c`), so this waits for that firmware step. With the Pi headless (HDMI off, ACT LED off, `config.txt`), read the supply for: boot peak, idle with WiFi connected (≈ +190 mA expected), `scp` of a large file (light use), `stress-ng --cpu 4` (≈ +740 mA expected). Also check U8's temperature in the busy case (§4 Gotchas).

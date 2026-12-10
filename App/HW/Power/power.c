@@ -113,6 +113,23 @@ static void rtc_wakeup_every(uint32_t seconds)
 }
 
 /*---------------------------------------------------------------------------
+ * Sleep while idle
+ *--------------------------------------------------------------------------*/
+
+/* WFI with interrupts on: an interrupt just before it runs first, and one
+ * that readies a task and yields switches away before the WFI. SLEEPDEEP
+ * is clear (HAL_PWR_EnterSTOPMode clears it after each Stop), so this is
+ * Sleep, not Stop. The RCC's sleep clock enables stay at their reset
+ * value, all on, except the OTG_FS ULPI clock, which TinyUSB turns off
+ * (dwc2_phy_init): with it on, USB stops in Sleep on the H7. */
+void Power_Idle(void)
+{
+    __DSB();
+    __WFI();
+    __ISB();
+}
+
+/*---------------------------------------------------------------------------
  * Stop and Standby
  *--------------------------------------------------------------------------*/
 
