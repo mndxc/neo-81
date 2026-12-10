@@ -51,9 +51,16 @@ dfu-util -a 0 -s 0x08000000 -D build/Debug/neo81-bank1.bin
 dfu-util -a 0 -s 0x08100000:leave -D build/Debug/neo81-bank2.bin
 ```
 
-Two steps on purpose: ROM bootloader V9.1 returns from a bank 2 erase before it has finished, so bank 2 gets its own command.
+Two steps on purpose: ROM bootloader V9.1 returns from a bank 2 erase before it has finished, so bank 2 gets its own command. Each takes about a minute (first board, 2026-12-09). The `Error during download get_status` after `Submitting leave request...` is normal: the bootloader starts the firmware before it answers.
 
-**Once the calculator firmware runs, JP1 isn't needed:** with the board on USB, `dfu-util -e` makes it save and restart into the ROM bootloader (or type `dfu` in its serial console). `dfu-util -l` lists `0483:df11` about a second later; then flash as above. JP1 stays the way in when the firmware won't start. Over SWD (J6), or with STM32CubeProgrammer, flash `neo81.elf` or `neo81.hex` in one go.
+**On macOS, each new USB device needs your OK:** the first time the calculator's serial port, and then the ROM bootloader (`0483:df11`), appear, macOS asks whether to allow the accessory to connect, and until you allow it the device is enumerated but nothing can open it (`dfu-util -l` lists nothing, no `/dev/cu.usbmodem*`). The popup is easy to miss.
+
+**Once the calculator firmware runs, JP1 isn't needed:** with the board on USB, `dfu-util -e` makes it save and restart into the ROM bootloader (or type `dfu` in its serial console). `dfu-util -l` lists `0483:df11` about a second later; then flash as above. JP1 stays the way in when the firmware won't start. Over SWD (J6), or with STM32CubeProgrammer, flash `neo81.elf` or `neo81.hex` in one go. With OpenOCD, set `DUAL_BANK` before the target file, or it knows only bank 1 and the verify fails (`no flash bank found for address 0x08100000`). With an HLA ST-LINK (such as the F429 Discovery's), don't use `transport select swd`:
+
+```bash
+openocd -f interface/stlink.cfg -c "adapter speed 400" -c "set DUAL_BANK 1" -f target/stm32h7x.cfg \
+        -c "reset_config none" -c init -c "program build/Debug/neo81.elf verify reset exit"
+```
 
 ---
 
