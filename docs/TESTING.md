@@ -209,6 +209,57 @@ cmake -S App/Tests -B build-cov  -DCOVERAGE=ON     # then: gcovr --root . --filt
 scripts/static_analysis.sh                         # cppcheck, fails on any finding
 ```
 
+### Mutation testing
+
+`scripts/mutate.py` checks the tests themselves. It plants one small bug at a time in a copy
+of the committed tree: a flipped comparison, `+` for `-`, a constant off by one, a deleted
+call. Then it rebuilds and runs every host suite. A bug that no test catches ("survived") is
+a check that's missing. It's slow (about 6 s per bug), so it runs by hand, not in CI:
+
+```bash
+scripts/mutate.py /tmp/mut 8 42          # 8 bugs per file, seed 42: about 500 bugs, an hour
+scripts/mutate.py /tmp/mut 20 1 persist  # only files whose path contains "persist"
+```
+
+Each line of `/tmp/mut/results.jsonl` is one bug: file, line, the change, and
+`killed` / `survived` / `compile_error`.
+
+**Run of 2026-12-10** (8 per file, seed 42, every `App/Src` file and the pure `App/HW`
+files): 501 bugs, **263 caught, 185 survived**, 53 didn't compile: 59% caught. About 50 of
+the survivors are layout and styling only (positions, colours, fonts, tab offsets), which
+the text-based screen tests don't see by design. Some more change nothing (`sizeof t[0]` to
+`t[1]`, a buffer one byte bigger). Tolerances are tight (1e-9 to 1e-13) and no test was
+found that passes whatever the code does: the weakness is missing checks, not fake ones.
+The survivors that matter, each checked in the code:
+
+1. **Parametric equations aren't covered by a save test.** Deleting the copy of the X/Y
+   parametric equations into the save block (`persist.c` `build_graph_state`), or the restore
+   of grid on/off and of MODE's parametric row (`apply_graph_state`), fails nothing.
+   `test_persist_roundtrip.c` checks the block's layout, not a save and restore of graph state.
+2. **A one-sided check.** `Error_IsVisible()` can return false always: its only test use
+   (`test_operating.c`) asserts the error screen is *not* showing.
+3. **Keypad ghosting.** The 4-corner rule `popcount(shared) >= 2` can become `>= 3`
+   (`keypad_logic.c`), so no test presses a rectangle of four keys. The event bound
+   `n < max_ev` can become `<=`.
+4. **Register decoders and timing are sampled, not checked field by field:**
+   `bq25895_regs.c` (TS %, VREG, a status bit), `i2c_timing.c` (SCLDEL),
+   `lcd_logic.c` (an FMC timing shift, an init-table byte count),
+   `rev_policy.c` (an IWDG field, a deleted `break`).
+5. **Pi power** (`pi_logic.c`): the force-off condition's `&&` → `||` and `>=` → `>` both pass.
+6. **Smaller ones:**
+   - `CalcMatrix_Invert` accepts a non-square matrix if its check is flipped.
+   - The history-recall resets in `calculator_core.c` and `ui_error.c` can be deleted.
+   - The error cursor for a bad store inside a program (`ui_prgm.c`, `r.error_offset - 1`)
+     is untested.
+   - The exact-match flags in `prgm_exec.c`'s command table (`ClrHome`, `Polar`) can be
+     flipped.
+   - Off-by-one bounds in `calc_parse.c` (the token limit), `expr_editor.c` and `calc_stat.c`
+     pass.
+7. **Auto power-down's five minutes** is one `#define` in `app_init.c`, which the host
+   doesn't build.
+
+Eight bugs per file is a sample: expect more gaps of the same kinds.
+
 ---
 
 ## Hardware Validation
