@@ -57,10 +57,9 @@ The hottest point of each IC is the inside temperature plus its own rise (power 
 
 In order of value:
 
-1. **Firmware temperature guard (rev 1, no hardware change).** The MCU's own sensor (ADC3 input 18, factory calibration points TS_CAL1 at 30 °C (0x1FF1E820) and TS_CAL2 at 110 °C (0x1FF1E840), [ST-DS §3.18, T93]) reads the die, which is ≈ 10–15 °C above the board while running. Subtract that offset, measured once on the bench, and you have a rough board and cell temperature. Rules:
-   - before charging and once a minute during it: **no charging above ≈ 43 °C**, and none below ≈ 2 °C (cold charging hurts a LiPo too). The charger's CHG_CONFIG bit turns the charge off;
-   - **ICHG ≤ 500 mA while the Pi is on**: that takes scenario 7 off the table;
-   - above ≈ 55 °C: ask the Pi to shut down, then dim the backlight.
+1. **Firmware temperature guard (rev 1, no hardware change).** The MCU's own sensor (ADC3 input 18, factory calibration TS_CAL1 at 30 °C, 0x1FF1E820, and TS_CAL2, 0x1FF1E840 [ST-DS §3.18, T93]) reads the die, which runs a few to ≈ 15 °C above the board while working. Subtract that offset, measured once on the bench, and you have a rough cell temperature. Rules:
+   - ✅ **Charging off at ≥ 45 °C or below 2 °C**, back on at ≤ 40 °C and ≥ 5 °C (cold charging hurts a LiPo too), checked every second by the charger poll through the CHG_CONFIG bit. In the firmware since 2026-12-09 (`App/HW/Power/thermal.c`, TECHNICAL "Charger"), with no offset yet, so it trips early. TS_CAL2's temperature is 110 °C in the datasheet but 130 °C on revision V in ST's HAL; the firmware uses 130, which reads high if the datasheet is right (≈ 4 °C at 45 °C), so it errs early too;
+   - later, with the Pi work: **ICHG ≤ 500 mA while the Pi is on** (takes scenario 7 off the table; today ICHG is fixed at 512 mA anyway), and **above ≈ 55 °C, ask the Pi to shut down**.
 2. **The rev 2 battery thermometer** (main board parking lot, 2026-12-09): an NTC on the cell, read by the charger's TS pin. The charger then stops the charge on its own, even if the firmware is hung.
 3. **Spread the heat into the shell** when the Pi goes in: a soft thermal pad from the Pi's SoC to the back shell, and if U8 runs hot on the bench, one from the board's back under U8. Keep the Pi away from the cell. Where the Pi sits isn't decided yet; it's the biggest unknown in this estimate.
 4. **Vents: low priority.** Slots at both ends would make some air flow through by convection. In an 18 mm case that's worth maybe 10–20 % less rise 🔶, and it lets in dust and spills. Consider them only if the bench test shows the guard trips during normal use.
@@ -72,6 +71,6 @@ Do this with the case closed, a cell fitted, the board on a desk, and a 25 °C r
 1. Scenario 2 for 1 hour: expect the cell ≈ 6 °C over the room. This calibrates the whole table: if the cell's rise is 9 °C, multiply every rise by 1.5.
 2. Scenario 4 (1 A charge with the calculator on) for 1 hour, after the 1 A charging heat check in IC_GUIDE §2 "Still to verify" 6.
 3. With the Pi, once it's in (ROADMAP "Before the Pi goes in"): scenario 6, `stress-ng --cpu 4` for an hour. Log `vcgencmd measure_temp` and `vcgencmd get_throttled` on the Pi, U8's case temperature, and the cell.
-4. Note each MCU reading next to the cell reading: that's the offset the firmware guard needs.
+4. Note each MCU reading (console `info`, the `temp` line) next to the cell reading: the difference is `THERMAL_DIE_OFFSET_C10` in `thermal_logic.h`. Also read `info` right after power-on in a known room temperature: the die then matches the room within a few degrees, which tells 110 from 130 °C for TS_CAL2.
 
 Write the results into the tables here and drop the 🔶.

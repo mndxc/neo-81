@@ -22,6 +22,7 @@
 #include "pi.h"
 #include "platform.h"
 #include "storage.h"
+#include "thermal.h"
 #include "tusb.h"
 
 /* The ROM bootloader's version byte [AN2606 Table 3, H74x/75x row]. */
@@ -88,6 +89,13 @@ static void info(void)
     }
     Console_Printf("usb      %s\r\n", bus_name(c.bus));
     Console_Printf("pi       %s\r\n", Pi_IsOn() ? "on" : "off");
+    int32_t  die;
+    uint32_t vdda;
+    if (Thermal_Last(&die, &vdda))
+        Console_Printf("temp     MCU die %s%ld.%ld C (VDDA %lu mV); charging %s\r\n", die < 0 ? "-" : "",
+                       (long)((die < 0 ? -die : die) / 10), (long)((die < 0 ? -die : die) % 10), (unsigned long)vdda,
+                       Thermal_ChargeAllowed() ? "allowed" : "BLOCKED by temperature");
+    else Console_Printf("temp     no reading\r\n");
 }
 
 static void bq(void)

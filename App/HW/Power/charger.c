@@ -10,12 +10,17 @@
  * the status. Other tasks set a flag and, for a refresh or a register read,
  * wait for its answer; they read what it stored without a lock (single
  * words). OTG (PB7) stays low as the .ioc leaves it [§2 rules 5, 9].
+ *
+ * The poll also runs the temperature guard (thermal.h): charging is off
+ * (CHG_CONFIG = 0) while the MCU's sensor says it is too hot or too cold
+ * for the cell; the board stays powered from VBUS meanwhile.
  */
 
 #include "charger.h"
 #include "bq25895_regs.h"
 #include "charger_logic.h"
 #include "i2c_timing.h"
+#include "thermal.h"
 #include "cmsis_os2.h"
 #include "main.h"
 
@@ -45,6 +50,7 @@ static charger_input_t    s_input;       /* last written; iinlim_ma 0 = not yet 
 static volatile cc_adv_t  s_adv;
 static volatile usb_bus_t s_bus;
 static volatile bool      s_cell_seen;
+static int8_t             s_charge_on = -1; /* CHG_CONFIG as last written; -1 = not since the rules */
 
 static osThreadId_t    s_task;
 static osSemaphoreId_t s_refreshed, s_regs_done;
@@ -87,6 +93,7 @@ static uint8_t f_input(uint8_t v, uint32_t arg)
     v = bq_r00_iinlim(v, arg & ~HIZ_FLAG);
     return (uint8_t)((arg & HIZ_FLAG) ? (v | BQ_R00_EN_HIZ) : (v & (uint8_t)~BQ_R00_EN_HIZ));
 }
+static uint8_t f_charge(uint8_t v, uint32_t on) { return bq_r03_charge(v, on != 0u); }
 static uint8_t f_adc_start(uint8_t v, uint32_t unused)
 {
     (void)unused;
@@ -128,6 +135,14 @@ static void update_input_limit(void)
     apply_input();
 }
 
+/* Charging on or off as the temperature guard says, if it changed. */
+static void apply_charge(void)
+{
+    bool on = Thermal_ChargeAllowed();
+    if (s_charge_on == (int8_t)on) return;
+    if (rmw(0x03, f_charge, on)) s_charge_on = (int8_t)on;
+}
+
 /* §2 rules 1–3, in that order: the charge current before anything can
  * raise the input current, the watchdog (whose expiry restores 2.048 A),
  * then detection off. */
@@ -135,6 +150,7 @@ static bool apply_rules(void)
 {
     s_iinlim_ma = 0;
     s_input     = (charger_input_t){0};
+    s_charge_on = -1; /* a watchdog expiry may have restored CHG_CONFIG */
     bool ok     = rmw(0x04, f_ichg, ICHG_CODE) && rmw(0x07, f_wd_off, 0) && rmw(0x02, f_det_off, 0);
     if (ok) update_input_limit();
     return ok;
@@ -161,6 +177,8 @@ static void poll(void)
     }
     s_adc_started = rmw(0x02, f_adc_start, 0); /* next second's reading */
     update_input_limit();
+    Thermal_Poll();
+    apply_charge();
 }
 
 static void charger_task(void *argument)
@@ -194,6 +212,7 @@ bool Charger_Init(void)
     hi2c1.Init.Timing = I2C1_TIMINGR;
     HAL_I2C_Init(&hi2c1);
     HAL_ADCEx_Calibration_Start(&hadc1, ADC_CALIB_OFFSET, ADC_SINGLE_ENDED);
+    Thermal_Init();
 
     uint8_t r14;
     s_present = rd(0x14, &r14) && bq_is_bq25895(r14) && apply_rules();

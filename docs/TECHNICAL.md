@@ -142,6 +142,8 @@ App/                            ← Custom application code (never touched by Cu
       pi_logic.c/h              The Pi's power state machine (start, hold, ask to halt, force off); pure
       power.c/h                 The low-power off: Stop, RTC check-ins, Standby, the boot that tells them apart
       power_logic.c/h           APD, wake reasons, Stop → Standby, boot kind; pure
+      thermal.c/h               The MCU's temperature sensor on ADC3 (set up here, not in the .ioc), read by the charger poll
+      thermal_logic.c/h         Sensor reading → °C (VREFINT-corrected), the charging window with hysteresis; pure
     Storage/
       storage.c/h               The two saved-data regions on the W25Q128: RAM copies loaded at boot, saves
       flash_store.c/h           Rotating slots with sequence numbers and CRC-32, pre-erased; pure (any NOR flash)
@@ -970,6 +972,18 @@ number, length, CRC-32) and the data from the next page.
   rules; VBUS_GD; a one-shot ADC for the battery voltage, read on the next
   poll. INT doesn't wake the chip from Stop; a pulse during the off is
   handled on the next wake.
+- **Temperature guard** (`thermal.c`, `thermal_logic.c`;
+  hardware/THERMAL.md): each poll also reads the MCU's own sensor
+  (ADC3 INP18, corrected for VDDA by VREFINT) as a stand-in for the cell,
+  which rev 1 can't measure. Charging is turned off (REG03 CHG_CONFIG = 0;
+  the board stays on VBUS) at ≥ 45 °C or < 2 °C and back on at ≤ 40 °C
+  and ≥ 5 °C. It's re-written after a watchdog fault. No reading (a blank
+  calibration, an ADC error) leaves charging as it was. The console's
+  `info` shows the reading and whether charging is blocked. The die runs
+  warmer than the cell, so it trips early until `THERMAL_DIE_OFFSET_C10`
+  is set from the bench test. TS_CAL2's temperature: the HAL's (130 °C on
+  revision V) over the datasheet's 110 °C, the choice that errs early.
+  The Pi isn't guarded: no Pi work until the rev 1 basics are proven.
 - **Not yet:** ship mode (the low-power off), a battery display.
 
 ### Power off

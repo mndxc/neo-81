@@ -224,6 +224,8 @@ neo81_test(charger        SOURCES ${HW}/Power/charger_logic.c ${HW}/Power/bq2589
 target_include_directories(test_charger PRIVATE ${HW}/Power)
 neo81_test(pi_logic       SOURCES ${HW}/Power/pi_logic.c ${HW}/Power/charger_logic.c ${HW}/Power/bq25895_regs.c)
 target_include_directories(test_pi_logic PRIVATE ${HW}/Power)
+neo81_test(thermal_logic  SOURCES ${HW}/Power/thermal_logic.c)
+target_include_directories(test_thermal_logic PRIVATE ${HW}/Power)
 neo81_test(power_logic    SOURCES ${HW}/Power/power_logic.c)
 target_include_directories(test_power_logic PRIVATE ${HW}/Power)
 neo81_test(console        SOURCES ${HW}/Usb/console.c ${HW}/Keypad/key_names.c ${HW}/Keypad/keypad_map.c ${HW}/Keypad/keypad_logic.c)

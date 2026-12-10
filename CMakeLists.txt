@@ -85,6 +85,8 @@ set(APP_SOURCES
     App/HW/Power/pi_logic.c
     App/HW/Power/power.c
     App/HW/Power/power_logic.c
+    App/HW/Power/thermal.c
+    App/HW/Power/thermal_logic.c
     App/HW/Storage/flash_store.c
     App/HW/Storage/qspi_logic.c
     App/HW/Storage/storage.c
