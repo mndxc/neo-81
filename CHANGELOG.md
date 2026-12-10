@@ -9,18 +9,32 @@ To release: move the Unreleased notes under a new version heading, commit, then 
 
 ### Added
 
+- **[(-)] types its own negation sign**, raised and shorter than the minus of [-], so `9*-7` typed with [-] is ERROR 06 as on the TI-81, and [(-)] gives -63 (p. 1-9).
+- **The busy indicator** in the upper right while the calculator works (p. 1-6).
+- **The firmware runs on the main board** (rev 1, without its display so far): USB serial console (`info`, `bq`, keys by name, `keys watch`), `dfu-util -e` to update without the boot jumper, a full framebuffer so the display can't tear, sleep between key presses, and charging stopped when the board is too hot or cold. Firmware images join the releases once the display has run.
 - Each release carries a `SHA256SUMS` file and a signed build-provenance attestation, so a download can be checked against what this repository's release workflow built (`gh attestation verify <file> --repo mndxc/neo-81`).
 
 ### Fixed
 
-Found by typing the guidebook's chapter 4 and chapter 9 examples in key by key:
+Found by typing the guidebook's chapters 1, 4, 8 and 9 in key by key:
 
+- `^` groups left to right: `2^3^2` is 64, not 512 (p. 1-8).
+- The MODE screen uses the guidebook's words (p. 1-14).
+- RESET's `1:No` returns to the screen it came from (p. 1-28; [DEVIATIONS.md](https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md) for the rest).
+- MATRX and STAT open their menus from the Y=, RANGE and ZOOM FACTORS screens (p. 1-25).
+- A program's output follows line after line: `Prgm1` and each `Disp` message no longer leave a blank line (p. 8-12).
+- A bare `Input` shows the graph with the free cursor instead of ERROR 06 (p. 8-13).
 - Parametric Y= screen: the = signs now show which pairs are selected, and MATH, TEST, VARS and Y-VARS open from it (so `X₂t=Y₁t` can be typed, p. 9-10).
 - MATRX pressed in the matrix edit screen shows the MATRX menu first, as the key always does, so MATRX, RIGHT and a number edit another matrix (p. 6-4, 9-2).
 - `Input` stores to any variable, such as `Input Xmin`; it used to store to X (p. 8-13, 9-16).
 - ENTER on a blank Home line runs a program again after it has shown messages (p. 9-13); after RESET there is no last entry to run.
 - Goto Error puts the cursor on the operator that is missing an operand (`2+*X`), or at the end of a line that stops short, on the Home screen, in Y= and in programs; it used to go to the start of the line (p. 1-26).
 - A key pressed while a graph drawn from the Home screen or a program is shown no longer types on a hidden Home line; see [DEVIATIONS.md](https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md) for what each key does.
+
+Found on the first board:
+
+- MATH, TEST, PRGM, VARS and Y-VARS no longer freeze the calculator (a lock taken twice; the host tests now catch it).
+- USB enumerates: the firmware is built with `-fno-strict-aliasing`, which TinyUSB needs, and the USB clock is trimmed against the right USB core.
 
 ## [0.2.0] - 2026-12-07
 
