@@ -161,17 +161,16 @@ static CalcError_t tokenize_nderiv(const CalcContext_t *ctx, const char **p,
 
     int commas = 0;
     scan_top_level(comma + 1, false, &commas);
-    if (out->count + 2 > CALC_MAX_TOKENS) return CALC_ERR_OVERFLOW;
-    const char *rest = comma + 1;
-    double      form = commas >= 2 ? 1.0 : 0.0;
+    double form = commas >= 2 ? 1.0 : 0.0;
     if (**p == 'N') {
         if (commas != 0) return CALC_ERR_SYNTAX;   /* two arguments */
         form = 2.0;
     }
-    emit(out, p, 0, MATH_FUNC_NDERIV, form, matched);
-    emit(out, p, 0, MATH_PAREN_LEFT, 0.0, matched);
-    *p = rest;
-    return CALC_OK;
+    /* Past CALC_MAX_TOKENS, emit's ERROR 07 */
+    err = emit(out, p, 0, MATH_FUNC_NDERIV, form, matched);
+    if (err == CALC_OK) err = emit(out, p, 0, MATH_PAREN_LEFT, 0.0, matched);
+    *p = comma + 1;
+    return err;
 }
 
 /* Named functions and keyword operators. A name that starts another must

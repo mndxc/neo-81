@@ -1348,6 +1348,28 @@ static void test_nderiv_long_argument(void)
     TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, r.error, "64 characters: too long");
 }
 
+/* NDeriv( takes two tokens of the CALC_MAX_TOKENS in its line (the function
+ * and its '('; the expression is compiled on its own) and ΔX a third. After
+ * 61 tokens it fits exactly: ⁻1+1+…+1+ is 61, NDeriv(X,1 three more. After
+ * 62 it is ERROR 07, never a token past the end. */
+static void test_nderiv_at_the_token_limit(void)
+{
+    char text[160] = CALC_SYM_NEG;
+    for (int i = 0; i < 30; i++)
+        strcat(text, "1+");               /* ⁻ and 60 more: 61 tokens */
+    strcat(text, "NDeriv(X,1");
+    CalcResult_t r = eval_expr(text, 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR_D(r.value, 29.0),
+                             "64 tokens: -1+29 ones+d/dX of X is 29");
+
+    strcpy(text, "1+");
+    for (int i = 0; i < 30; i++)
+        strcat(text, "1+");               /* 62 tokens */
+    strcat(text, "NDeriv(X,1");
+    r = eval_expr(text, 0, false, false);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_OVERFLOW, r.error, "65 tokens: ERROR 07");
+}
+
 static void test_nderiv(void)
 {
     CalcResult_t r;
@@ -2039,6 +2061,7 @@ int main(void)
     RUN_TEST(test_hyp_functions);
     RUN_TEST(test_nderiv);
     RUN_TEST(test_nderiv_long_argument);
+    RUN_TEST(test_nderiv_at_the_token_limit);
     RUN_TEST(test_nderiv_guidebook_form);
     RUN_TEST(test_num_names_and_round);
     RUN_TEST(test_shade_expressions);

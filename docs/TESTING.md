@@ -268,7 +268,10 @@ The survivors that matter, each checked in the code:
      pass. *Closed:* `test_load_keeps_what_fits`, `test_delete_row` (one past the end, and
      LinReg after a delete leaves stale values), and `test_nderiv_long_argument` (a 64-character
      argument is refused later anyway, so only the sanitizer build sees its one-byte overrun:
-     CI runs it). Left: the `nDeriv(` token-limit check, which needs a 62-token expression.
+     CI runs it). The `nDeriv(` token-limit check could not be caught: ΔX always needs one
+     more token, so past the limit the next `emit` failed anyway. It is gone, `emit`'s own
+     check now stops `nDeriv(` too, and `test_nderiv_at_the_token_limit` pins the limit
+     (64 tokens evaluate, 65 are ERROR 07).
 7. **Auto power-down's five minutes** (`APD_MS`, `power_logic.h`) was only tested against
    `APD_MS` itself, so any value passed. *Closed:* `test_apd_after_five_minutes_unless_a_program_runs`
    now checks 300 000 ms. That `app_init.c` feeds it milliseconds is board-only.
