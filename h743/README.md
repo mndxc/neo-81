@@ -19,7 +19,7 @@ The scripts around the main board's CubeMX project. The project itself, `Neo81-H
 - **MPU** (§8 rule 3): region 1 maps the FMC bank (`0x60000000`, 1 MB) as shared Device memory, no execute. Without it the first display write faults: CubeMX's default region 0 marks `0x60000000`–`0xDFFFFFFF` no-access.
 - **FreeRTOS**: CMSIS_V2 (the H7 package has no CMSIS_V1), TIM6 as the HAL timebase, a 64 KB heap, stack-overflow check 2, idle and malloc-failed hooks, a 4096-word default task.
 - **Project layout**: generated code in `Core/`, only the library files used copied (`generate.sh` sets both on `base`).
-- **Power and I/O**: I²C1 100 kHz; charger INT falling edge, OTG low; PI_EN an input; USB device-only without VBUS sensing; USART1 115200 for the console; ADC1 on the CC and battery pins; SWD + SWO.
+- **Power and I/O**: I²C1 100 kHz; charger INT falling edge, OTG low; PI_EN an input; USB device-only without VBUS sensing; USART1 115200 on J6 (the debug UART; the console is on USB); ADC1 on the CC and battery pins; SWD + SWO.
 - **Analog**: PC13 (ES0392 2.2.30), the spare pins, and PA2/PA3: USART2 to the Pi stays off until the Pi is powered.
 
 ## Changing the configuration
@@ -42,4 +42,4 @@ Rebuilding the `.ioc` from nothing:
 
 ## Left to firmware on purpose
 
-The REV_ID check and what depends on it (LSE drive level, CRS sync source), the LSE itself (a slow crystal must not block boot): `App/HW/Board/board_boot.c`. The D-cache (on; nothing uses DMA), the two-bank linker script (`STM32H743VG_neo81.ld`; the generated one only uses bank 1), and USART2 (initialised only once PI_EN is high). FMCEN is set by `HAL_SRAM_Init()` in FW_H7 V1.13.1; the display driver sets it again rather than rely on that. The ES0392 2.7.4 QUADSPI sequence runs in `Board_Init()`, before `MX_QUADSPI_Init()`. **I²C1's timing:** CubeMX computes `0x10C0ECFF` from "100 kHz", which gives only 260 ns of data setup; `Charger_Init()` loads the host-tested `I2C1_TIMINGR` (`App/HW/Power/i2c_timing.h`) over it. See the ROADMAP's hardware rules for the port.
+The REV_ID check and what depends on it (LSE drive level, CRS sync source), the LSE itself (a slow crystal must not block boot): `App/HW/Board/board_boot.c`. The D-cache (on; the display's MDMA buffers are cleaned before each transfer, TECHNICAL "Memory Layout"), the two-bank linker script (`STM32H743VG_neo81.ld`; the generated one only uses bank 1), and USART2 (initialised only once PI_EN is high). FMCEN is set by `HAL_SRAM_Init()` in FW_H7 V1.13.1; the display driver sets it again rather than rely on that. The ES0392 2.7.4 QUADSPI sequence runs in `Board_Init()`, before `MX_QUADSPI_Init()`. **I²C1's timing:** CubeMX computes `0x10C0ECFF` from "100 kHz", which gives only 260 ns of data setup; `Charger_Init()` loads the host-tested `I2C1_TIMINGR` (`App/HW/Power/i2c_timing.h`) over it. Every hardware rule the firmware follows is in [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md), with its datasheet reason.

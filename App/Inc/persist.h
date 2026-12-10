@@ -168,23 +168,20 @@ uint32_t Persist_Checksum(const PersistBlock_t *b);
 bool Persist_Validate(const PersistBlock_t *b);
 
 /**
- * @brief  Read saved state from FLASH sector 10.
- * @return The block in FLASH if magic, version and checksum pass; NULL if the
- *         sector is blank or corrupt (keep the defaults).
+ * @brief  Read saved state from storage (Platform_StoreRead).
+ * @return The stored block if magic, version and checksum pass; NULL if
+ *         storage is blank or corrupt (keep the defaults).
  *
- * Pure memory-mapped read — safe to call from any context.
+ * Validates in place, never copies; writes nothing.
  */
 const PersistBlock_t *Persist_Load(void);
 
 /**
- * @brief  Stamp the header and checksum into the block, then erase the
- *         persist sector and write the block to FLASH.
+ * @brief  Stamp the header and checksum into the block, then write it to
+ *         storage (Platform_StoreWrite).
  * @param  block  State to persist, in RAM. Modified in place (header and
  *                checksum); not copied, to keep the calling task's stack small.
  * @return true if the magic word reads back.
- *
- * Runs erase and write routines from RAM (.RamFunc) to avoid AHB stall
- * while FLASH is busy on this single-bank device.
  */
 bool Persist_Save(PersistBlock_t *block);
 

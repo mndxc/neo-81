@@ -3,12 +3,12 @@
  * @brief   Program storage (PLATFORM_STORE_PROGRAMS save/load) and execution engine
  *          (Prgm_RunStart, Prgm_RunLoop, prgm_execute_line).
  *
- * Mirrors persist.c in structure.  All routines that touch FLASH carry
- * __attribute__((section(".RamFunc"))) so they execute from RAM during
- * the AHB bus stall on this single-bank STM32F429.
+ * Mirrors persist.c in structure: storage is the platform's
+ * (Platform_StoreWrite / Platform_StoreRead).
  *
- * g_prgm_store lives in normal .bss (main RAM).  Prgm_Init() zeros it
- * then loads from FLASH, so no startup-copy dependency exists.
+ * g_prgm_store lives in fast RAM (PLATFORM_FAST_RAM, zeroed, not loaded).
+ * Prgm_Init() zeros it then loads from storage, so no startup-copy
+ * dependency exists.
  */
 
 #include "prgm_exec.h"

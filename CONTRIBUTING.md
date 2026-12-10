@@ -42,9 +42,8 @@ Thanks for your interest. Bug reports, features, tests and documentation fixes a
 
 - **LVGL only under the mutex.** Every LVGL call sits between `Platform_LvglLock()` and `Platform_LvglUnlock()`. Two tasks draw: without the lock the display corrupts.
 - **ISRs use the ISR APIs**, e.g. `xQueueSendFromISR`.
-- **Flash erase code runs from RAM** (`.RamFunc`): the CPU can't fetch from flash while erasing it.
 - **Every persist block has a magic number, version and checksum**, with a `_Static_assert` on `PersistBlock_t`'s size and alignment.
-- **Persist data lives in its own sector, never in the firmware's.** Erasing a firmware sector bricks the board until it's re-flashed.
+- **Saved data goes through `Platform_StoreWrite` / `Platform_StoreRead`, never to the MCU's flash.** On the board it lives on the W25Q128; nothing erases internal flash at run time, so a bad save can't touch the firmware.
 - **Errors are values.** Evaluation returns `CalcResult_t` with a `CalcError_t`; new error paths return a `CalcError_t`, never crash. Bounds are checked on token count, stack depth and matrix size.
 - **No module reaches into another's state.** Shared state sits behind accessor functions. Don't add new `extern` globals or circular includes.
 - **A seam needs two adapters.** A callback interface counts as a seam only when the firmware and the host tests both go through it, with no `#ifdef` shortcut around it.

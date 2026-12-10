@@ -1,12 +1,11 @@
 /**
  * @file    persist.c
- * @brief   FLASH erase/write and state load/save for persistent storage.
+ * @brief   The saved calculator state: build, validate, save and load the block.
  *
- * All routines that touch FLASH (erase, write, Persist_Save) carry
- * __attribute__((section(".RamFunc"))) so they execute from RAM during
- * the AHB bus stall caused by single-bank FLASH programming on STM32F429.
- *
- * Persist_Load is a plain memory-mapped read and needs no special placement.
+ * Storage itself is the platform's (Platform_StoreWrite / Platform_StoreRead):
+ * on the board the W25Q128's rotating slots (flash_store.c), in the tests and
+ * the simulator RAM or a file. Persist_Load validates the stored block in
+ * place and never copies it.
  */
 
 #include "persist.h"
@@ -177,7 +176,7 @@ bool Persist_Save(PersistBlock_t *block)
 }
 
 /**
- * @brief  Find valid saved state in the persist sector.
+ * @brief  Find valid saved state in storage.
  *
  * Validates magic, version, and checksum in place and returns a pointer into
  * storage, so the block is never copied. NULL on blank (0xFF) or corrupt

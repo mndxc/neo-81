@@ -911,11 +911,11 @@ LVGL is compiled with `-Os` in every build type.
 
 ## Memory Layout
 
-From `STM32H743VG_neo81.ld` (Debug build, 2026-12-03):
+From `STM32H743VG_neo81.ld` (Debug build, 2026-12-09):
 
 ```
-FLASH   bank 1  512 KB @ 0x08000000   vectors, App, HAL, FreeRTOS, fonts   (≈ 245 KB)
-FLASH2  bank 2  512 KB @ 0x08100000   .bank2: LVGL code and constants      (≈ 272 KB)
+FLASH   bank 1  512 KB @ 0x08000000   vectors, App, HAL, FreeRTOS, fonts   (≈ 326 KB)
+FLASH2  bank 2  512 KB @ 0x08100000   .bank2: LVGL code and constants      (≈ 273 KB)
 DTCM            128 KB @ 0x20000000   .dtcm: FreeRTOS heap 64 KB, PLATFORM_FAST_RAM (program store ≈ 38 KB);
                                       newlib heap; main stack at the top − 16 B
 AXI SRAM        512 KB @ 0x24000000   .data, .bss: PLATFORM_FRAME_PLOT and _IMAGE (150 KB each), the rest
