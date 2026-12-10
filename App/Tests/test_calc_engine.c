@@ -1328,6 +1328,26 @@ static void test_notation_modes(void)
  * (where cancellation is negligible near zero). */
 #define NEAR_D(a, b) (fabs((double)(a) - (double)(b)) < 5e-4)
 
+/* nDeriv('s first argument is copied into a CALC_EXPR_MAX_LEN buffer: one
+ * character short of it parses, a full one is ERROR 06, never an overrun. */
+static void test_nderiv_long_argument(void)
+{
+    char arg[CALC_EXPR_MAX_LEN + 1], text[CALC_EXPR_MAX_LEN + 16];
+    arg[0] = 'X';
+    for (int i = 1; i < CALC_EXPR_MAX_LEN; i++)
+        arg[i] = (i % 2) ? '+' : '0';
+    arg[CALC_EXPR_MAX_LEN - 1] = '\0';   /* 63 characters: X+0+0…+0 */
+    snprintf(text, sizeof text, "nDeriv(%s,X,1)", arg);
+    CalcResult_t r = eval_expr(text, 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_OK && NEAR_D(r.value, 1.0), "63 characters: d/dX of X is 1");
+
+    arg[CALC_EXPR_MAX_LEN - 1] = '0';
+    arg[CALC_EXPR_MAX_LEN]     = '\0';   /* 64 characters: …+00 */
+    snprintf(text, sizeof text, "nDeriv(%s,X,1)", arg);
+    r = eval_expr(text, 0, false, false);
+    TEST_ASSERT_EQUAL_INT_MESSAGE(CALC_ERR_SYNTAX, r.error, "64 characters: too long");
+}
+
 static void test_nderiv(void)
 {
     CalcResult_t r;
@@ -2018,6 +2038,7 @@ int main(void)
     RUN_TEST(test_angle_postfix);
     RUN_TEST(test_hyp_functions);
     RUN_TEST(test_nderiv);
+    RUN_TEST(test_nderiv_long_argument);
     RUN_TEST(test_nderiv_guidebook_form);
     RUN_TEST(test_num_names_and_round);
     RUN_TEST(test_shade_expressions);

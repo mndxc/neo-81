@@ -169,6 +169,20 @@ static void run(const char *keys, const char *const expect[EDITORS])
 
 /* ---- The key table ------------------------------------------------------------ */
 
+/* A line loaded into the editor (recall, Goto Error) keeps at most
+ * MAX_EXPR_LEN - 1 characters, leaving room for the NUL. */
+static void test_load_keeps_what_fits(void)
+{
+    char s[MAX_EXPR_LEN + 8];
+    for (size_t n = MAX_EXPR_LEN - 1; n <= MAX_EXPR_LEN + 1; n++) {
+        memset(s, '1', n);
+        s[n] = '\0';
+        ExprEditor_LoadStr(s);
+        TEST_ASSERT_EQUAL_size_t(MAX_EXPR_LEN - 1, strlen(ExprEditor_GetBuf()));
+    }
+    ExprEditor_Clear();
+}
+
 static void test_typing(void)
 {
     run("1 2 3", (const char *const[EDITORS]){"123", "123", "123", "123", "123", "123", "123", "123", "123"});
@@ -436,6 +450,7 @@ static void test_every_menu_item_is_one_symbol(void)
 int main(void)
 {
     UNITY_BEGIN();
+    RUN_TEST(test_load_keeps_what_fits);
     RUN_TEST(test_typing);
     RUN_TEST(test_typing_over);
     RUN_TEST(test_insert);

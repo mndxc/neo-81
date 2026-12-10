@@ -461,6 +461,17 @@ static void test_delete_row(void)
     fill_xy(&d4, xs, ys, 4);
     CalcStat_DeleteRow(&d4, 5);
     TEST_ASSERT_TRUE_MESSAGE(d4.list_len == 4, "delete_oob: no-op");
+    CalcStat_DeleteRow(&d4, 4);
+    TEST_ASSERT_TRUE_MESSAGE(d4.list_len == 4, "delete one past the end: no-op");
+
+    /* A deleted row's old values stay past list_len; LinReg never reads them */
+    double        xs5[4] = {1.0, 2.0, 3.0, 4.0}, ys5[4] = {3.0, 5.0, 7.0, 100.0};
+    StatData_t    d5 = {0};
+    StatResults_t r  = {0};
+    fill_xy(&d5, xs5, ys5, 4);
+    CalcStat_DeleteRow(&d5, 3);
+    TEST_ASSERT_EQUAL_INT(CALC_OK, CalcStat_ComputeLinReg(&d5, &r));
+    TEST_ASSERT_TRUE_MESSAGE(NEARF(r.reg_a, 1.0, 1e-9) && NEARF(r.reg_b, 2.0, 1e-9), "y = 1 + 2x, the deleted point unused");
 }
 
 /* --- main ----------------------------------------------------------------- */

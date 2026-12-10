@@ -265,7 +265,10 @@ The survivors that matter, each checked in the code:
    - The exact-match flags in `prgm_exec.c`'s command table (`ClrHome`, `Polar`) can be
      flipped. *Closed:* `test_no_argument_commands_take_nothing_after`, for every such command.
    - Off-by-one bounds in `calc_parse.c` (the token limit), `expr_editor.c` and `calc_stat.c`
-     pass.
+     pass. *Closed:* `test_load_keeps_what_fits`, `test_delete_row` (one past the end, and
+     LinReg after a delete leaves stale values), and `test_nderiv_long_argument` (a 64-character
+     argument is refused later anyway, so only the sanitizer build sees its one-byte overrun:
+     CI runs it). Left: the `nDeriv(` token-limit check, which needs a 62-token expression.
 7. **Auto power-down's five minutes** is one `#define` in `app_init.c`, which the host
    doesn't build.
 
