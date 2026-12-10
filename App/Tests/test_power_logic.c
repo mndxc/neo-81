@@ -12,8 +12,10 @@ void tearDown(void) {}
 
 static void test_apd_after_five_minutes_unless_a_program_runs(void)
 {
-    TEST_ASSERT_FALSE(apd_due(APD_MS - 1u, false));
-    TEST_ASSERT_TRUE(apd_due(APD_MS, false));
+    /* "about five minutes" (guidebook p. 1-4), as a number, not APD_MS: a
+     * test written in APD_MS passes whatever APD_MS is. */
+    TEST_ASSERT_FALSE(apd_due(5u * 60u * 1000u - 1u, false));
+    TEST_ASSERT_TRUE(apd_due(5u * 60u * 1000u, false));
     TEST_ASSERT_FALSE_MESSAGE(apd_due(APD_MS * 3u, true), "a running program keeps it on");
 }
 

@@ -269,8 +269,9 @@ The survivors that matter, each checked in the code:
      LinReg after a delete leaves stale values), and `test_nderiv_long_argument` (a 64-character
      argument is refused later anyway, so only the sanitizer build sees its one-byte overrun:
      CI runs it). Left: the `nDeriv(` token-limit check, which needs a 62-token expression.
-7. **Auto power-down's five minutes** is one `#define` in `app_init.c`, which the host
-   doesn't build.
+7. **Auto power-down's five minutes** (`APD_MS`, `power_logic.h`) was only tested against
+   `APD_MS` itself, so any value passed. *Closed:* `test_apd_after_five_minutes_unless_a_program_runs`
+   now checks 300 000 ms. That `app_init.c` feeds it milliseconds is board-only.
 
 Eight bugs per file is a sample: expect more gaps of the same kinds.
 
