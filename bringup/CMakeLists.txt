@@ -75,6 +75,8 @@ set(CPU_FLAGS -mcpu=cortex-m7 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard)
 target_compile_options(neo81_bringup PRIVATE
   ${CPU_FLAGS}
   -ffunction-sections -fdata-sections -fno-common
+  # TinyUSB requires it: without it GCC drops every USB event (docs/GOTCHAS.md)
+  -fno-strict-aliasing
   $<$<COMPILE_LANGUAGE:C>:-Wall -Wextra -Wno-unused-parameter>
 )
 # Third-party code: their warnings aren't ours to fix.

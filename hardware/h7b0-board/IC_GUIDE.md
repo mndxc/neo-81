@@ -165,9 +165,9 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 
 ### Still to verify ⚠️
 
-1. **Silicon revision** of the delivered parts (REV_ID on the first board): sets 400 vs 480 MHz and the rev Y workarounds.
+1. **Silicon revision** of the delivered parts (REV_ID on the first board): sets 400 vs 480 MHz and the rev Y workarounds. **First board (2026-12-09): REV_ID 0x2003, rev V** (DEV_ID 0x450); HSE 8 MHz and LSE both start (LSE ready 22 ms after boot).
 2. **Crystal strays** (5 pF HSE, 3 pF LSE assumed): measure both frequencies through MCO1 (J7 PA8); set the RTC calibration from the LSE reading.
-3. **ROM bootloader version** (step-by-step in [`FIRST_FLASH.md`](FIRST_FLASH.md); STM32CubeProgrammer, or the byte at 0x1FF1E7FE over SWD): V9.0 → extra NRST pulse after power-on and the PWR_CR3 lock; V9.1 → bank 2 erase workaround (Gotchas, DFU traps). **First-flash bring-up (simulated 2026-12-01):** no cell, JP1 bridged, USB-C data cable to the Mac; `dfu-util -l` should list 0483:df11 about 1.0–1.4 s after plug-in (most of that is the charger's 220 ms REGN delay plus 500 ms D+/D− timeout before SYS and +3V3 come up). A D± model of the routed pair (118 mm, 2 vias, 28–44 Ω driver, 4–20 ns edges, up to a 4 m cable, 20 pF host) stays monotonic, crosses at 1.65–1.68 V and peaks at +4.1 / −0.8 V worst case, inside USB 2.0 Fig 7-2's +4.6 / −1.0 V. The board changes the overshoot by < 10 mV; the cable and host capacitance set it.
+3. **ROM bootloader version** (**first board, 2026-12-09: 0x92 = V9.2**, neither V9.0 nor V9.1 trap applies; DFU enumerated first time with JP1 bridged) (step-by-step in [`FIRST_FLASH.md`](FIRST_FLASH.md); STM32CubeProgrammer, or the byte at 0x1FF1E7FE over SWD): V9.0 → extra NRST pulse after power-on and the PWR_CR3 lock; V9.1 → bank 2 erase workaround (Gotchas, DFU traps). **First-flash bring-up (simulated 2026-12-01):** no cell, JP1 bridged, USB-C data cable to the Mac; `dfu-util -l` should list 0483:df11 about 1.0–1.4 s after plug-in (most of that is the charger's 220 ms REGN delay plus 500 ms D+/D− timeout before SYS and +3V3 come up). A D± model of the routed pair (118 mm, 2 vias, 28–44 Ω driver, 4–20 ns edges, up to a 4 m cable, 20 pF host) stays monotonic, crosses at 1.65–1.68 V and peaks at +4.1 / −0.8 V worst case, inside USB 2.0 Fig 7-2's +4.6 / −1.0 V. The board changes the overshoot by < 10 mV; the cable and host capacitance set it.
 4. **TP31 reads ≈ 1.0 V** at first power-up (VOS3 after reset; ≈ 1.2 V once firmware selects VOS1) (core LDO and VCAP caps OK) before trying SWD.
 5. **FFC over U1:** the cable must clear the 1.6 mm LQFP in the corridor (same check as U5).
 6. **Stock** at order time (65 orderable on 2026-11-28).
@@ -309,7 +309,7 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ### Still to verify ⚠️
 
-1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. Also on a 1.5 A and a 3 A USB-C charger.
+1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. **First board, Mac USB-C port (2026-12-09): Unknown adapter, 500 mA**, as expected. With no cell, STAT (D1) flickers fast: the charger cycles between charge and done with nothing to charge. Also on a 1.5 A and a 3 A USB-C charger.
 2. **SYS capacitance:** fixed 2026-12-01 (C22, C23 → 22 µF 0805, BOM correction 16). **Bench:** scope SYS ripple at C22 and a load step (e.g. backlight on, Pi boost on) for ringing.
 3. ~~Boost on PMID under load~~: moot, the OTG boost is not used (2026-11-28). The Pi rail's bench check is in §4.
 4. ~~Is VBUS live while the boost runs?~~ Moot for the same reason (§10 item 6).

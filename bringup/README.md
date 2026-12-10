@@ -2,7 +2,7 @@
 
 A small test firmware for the first days with the rev 1 main board. It is **separate from the calculator firmware**: its own folder, its own CMake build, no HAL, no LVGL. It covers the six bring-up programs in [ROADMAP.md](../ROADMAP.md) §1 "Before the boards arrive".
 
-**Status: compile-verified only.** No line of it has run on hardware yet. Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
+**Status: running on the first rev 1 board (2026-12-09).** Program 1 (`info`, USB serial) passes; programs 2–6 not yet tried. The first image never enumerated: it was built without `-fno-strict-aliasing`, which TinyUSB needs (GOTCHAS #23). Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
 
 Read [FIRST_FLASH.md](../hardware/h7b0-board/FIRST_FLASH.md) first. It covers the checks before the first plug-in, putting the board into DFU (JP1), and what to do when no DFU device appears. This README starts where FIRST_FLASH.md step 11 says "flash a first test program".
 
@@ -22,7 +22,7 @@ The six programs are commands in one image, typed over the USB serial port:
 Why one image:
 - **Every program needs program 1 anyway.** Programs 2–6 report over the USB serial port, so each one would carry the same clock and USB code.
 - **One image means one flash.** With JP1 needing a bridge or a reset for each DFU entry, that saves five rounds. After the first flash, the `dfu` command reboots into the ROM bootloader with no JP1 at all.
-- **It stays small.** The image is **37.8 KB** (7 % of bank 1; RAM 7.5 KB of 128 KB DTCM).
+- **It stays small.** The image is **40.6 KB** (8 % of bank 1; RAM 7.6 KB of 128 KB DTCM).
 - **Nothing runs until you ask.** At boot only program 1 and the charger's start-up rules run (IC_GUIDE §2: they must run first on every boot). The backlight, display, keypad and flash wait for their commands. So a fault in one part can't stop you from testing the others.
 
 ## Build
@@ -45,8 +45,8 @@ Size at the last build:
 
 ```
    text    data     bss     dec     hex  filename
-  37632     140    7368   45140    b054  neo81_bringup.elf
-FLASH: 37780 B of 512 KB (7.21 %)   DTCM: 7500 B of 128 KB (5.72 %)
+  40456     140    7432   48028    bb9c  neo81_bringup.elf
+FLASH: 40604 B of 512 KB (7.74 %)   DTCM: 7564 B of 128 KB (5.77 %)
 ```
 
 **Host tests:** the pure logic (pulse-count timeline, keypad decode and debounce, charger register decode, I²C and FMC timing, CRS values, flash ID decode) is shared with the calculator firmware and lives in `App/HW/<area>/`; its tests are in the calculator's suite (`App/Tests`, [TESTING.md](../docs/TESTING.md) "Board drivers"). They need no ARM toolchain:

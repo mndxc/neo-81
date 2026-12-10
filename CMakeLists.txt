@@ -19,6 +19,9 @@ set(CMAKE_C_EXTENSIONS ON)
 
 # Increase warning level for app code
 add_compile_options(-Wall -Wextra)
+# TinyUSB requires it (osal_none.h / tusb_fifo.c copy structs as words); without
+# it GCC drops every USB event (found on the rev 1 board, docs/GOTCHAS.md).
+add_compile_options(-fno-strict-aliasing)
 
 # Define the build type
 if(NOT CMAKE_BUILD_TYPE)
