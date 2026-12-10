@@ -27,6 +27,7 @@ Features still waiting for a test on the device (moved here from `CLAUDE.md` on 
 
 ## Contents
 
+- [Main Board](#main-board) — MB
 - [Normal Mode / Home Screen](#normal-mode--home-screen) — NM
 - [MODE Menu](#mode-menu) — MD
 - [VARS Menu](#vars-menu) — V
@@ -49,6 +50,48 @@ Features still waiting for a test on the device (moved here from `CLAUDE.md` on 
 - Tab and item highlights are **yellow**. Scroll indicators are **amber**. Amber on a tab or item cursor is a regression.
 - All menus: CLEAR closes, digit keys are shortcuts where shown.
 - Power-cycle tests require full USB unplug/replug — SWD reset does not flush FLASH.
+
+---
+
+## Main Board
+
+Board-level checks run from the USB console (`scripts/console.py`, commands in TECHNICAL "Console"). They need no display. Last run 2026-12-09, after assembly into the case: rev 1 board, no battery, no display; firmware built from `7533d8a`.
+
+### MB01 — Host tests and firmware build
+`ctest` over `App/Tests` with `-DSANITIZE=ON`; build the firmware.
+RESULT: ✅ PASS — 52/52 suites; firmware builds (RAM_D2 96.5 %, DTCM 88.5 %, RAM 86.9 %).
+
+### MB02 — Re-flash without JP1
+`scripts/console.py dfu`, then the two `dfu-util` commands (GETTING_STARTED). Verify the ROM bootloader (`0483:df11`) appears, both banks download, and the board comes back as `Neo_81` (1209:0001).
+RESULT: ✅ PASS
+
+### MB03 — Board, clock and flash
+`info`. Verify `REV_ID 0x2003 (V)`, `CPU 400 MHz`, `flash answering`, `usb configured`. With no display, `panel not answering` is expected.
+RESULT: ✅ PASS — ROM bootloader 0x92.
+
+### MB04 — Charger
+`info` and `bq`. Verify `charger VBUS good`, CC and input limit, and that `bq` lists 00h–14h. With no battery: `cell not seen yet`, battery reads the charge voltage (4.20 V), charge current (12h) 0.
+RESULT: ✅ PASS — VBUS 5.3 V (11h 9B), CC 1.5 A, input 1500 mA, 0Bh B6. Repeat with a battery: the cell is seen and charges.
+
+### MB05 — Temperature guard
+`info`. Verify the `temp` line: a plausible MCU die temperature, VDDA ≈ 3.15 V (FIRST_FLASH step 8), `charging allowed`.
+RESULT: ✅ PASS — 26.5–30.4 °C in the closed case, VDDA 3170–3178 mV.
+
+### MB06 — Every key
+`scripts/console.py @150:"keys watch"`, then press each of the 50 keys once. Verify each prints once, with its own row, column, name and TI-81 key ID, and no `ignored: may be a ghost`.
+RESULT: ✅ PASS — all 50, ON as `R10C1 ON (PA0)`; no ghosts.
+
+### MB07 — Off and wake
+Press 2nd then ON. Verify the board leaves USB. Press ON. Verify it is back on USB within a few seconds.
+RESULT: ✅ PASS — back about 6 s after ON.
+
+### MB08 — Display path
+Needs the display carrier. `lcd`, then `lcd pattern` (bring-up README, Program 4), then `lcd redraw`.
+RESULT:
+
+### MB09 — Battery charging
+Needs a cell. `info` shows `cell seen` and the battery voltage; `bq` 12h shows a charge current; unplug USB and verify the board runs on the cell.
+RESULT:
 
 ---
 

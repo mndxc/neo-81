@@ -211,7 +211,7 @@ scripts/static_analysis.sh                         # cppcheck, fails on any find
 Since the UI and hardware peripheral interactions (FLASH, LCD, Keypad) cannot be easily mocked on the host, they are validated manually.
 
 ### Hardware Test Checklist
-All hardware validation (normal mode, MODE menu, VARS/Y-VARS, MATRIX, graphing, DRAW, STAT, PRGM) is in [docs/hardware_checklist.md](hardware_checklist.md).
+All hardware validation (the main board from its USB console, normal mode, MODE menu, VARS/Y-VARS, MATRIX, graphing, DRAW, STAT, PRGM) is in [docs/hardware_checklist.md](hardware_checklist.md).
 
 ### CI quality gate
 
