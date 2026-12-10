@@ -165,7 +165,7 @@ PC13 7 ── no-connect (ES0392 2.2.30);  every other spare pin ── J7 (PA8 
 
 ### Still to verify ⚠️
 
-1. **Silicon revision** of the delivered parts (REV_ID on the first board): sets 400 vs 480 MHz and the rev Y workarounds. **First board (2026-12-09): REV_ID 0x2003, rev V** (DEV_ID 0x450); HSE 8 MHz and LSE both start (LSE ready 22 ms after boot).
+1. **Silicon revision** of the delivered parts (REV_ID on the first board): sets 400 vs 480 MHz and the rev Y workarounds. **First board (2026-12-09): REV_ID 0x2003, rev V** (DEV_ID 0x450); HSE 8 MHz and LSE both start (LSE ready 22 ms after boot). The CRS syncs to USB SOF once SYNCSRC = 11 (OTG_FS); the first firmware used 10 (OTG_HS) and never synced (docs/GOTCHAS.md #24).
 2. **Crystal strays** (5 pF HSE, 3 pF LSE assumed): measure both frequencies through MCO1 (J7 PA8); set the RTC calibration from the LSE reading.
 3. **ROM bootloader version** (**first board, 2026-12-09: 0x92 = V9.2**, neither V9.0 nor V9.1 trap applies; DFU enumerated first time with JP1 bridged) (step-by-step in [`FIRST_FLASH.md`](FIRST_FLASH.md); STM32CubeProgrammer, or the byte at 0x1FF1E7FE over SWD): V9.0 → extra NRST pulse after power-on and the PWR_CR3 lock; V9.1 → bank 2 erase workaround (Gotchas, DFU traps). **First-flash bring-up (simulated 2026-12-01):** no cell, JP1 bridged, USB-C data cable to the Mac; `dfu-util -l` should list 0483:df11 about 1.0–1.4 s after plug-in (most of that is the charger's 220 ms REGN delay plus 500 ms D+/D− timeout before SYS and +3V3 come up). A D± model of the routed pair (118 mm, 2 vias, 28–44 Ω driver, 4–20 ns edges, up to a 4 m cable, 20 pF host) stays monotonic, crosses at 1.65–1.68 V and peaks at +4.1 / −0.8 V worst case, inside USB 2.0 Fig 7-2's +4.6 / −1.0 V. The board changes the overshoot by < 10 mV; the cable and host capacitance set it.
 4. **TP31 reads ≈ 1.0 V** at first power-up (VOS3 after reset; ≈ 1.2 V once firmware selects VOS1) (core LDO and VCAP caps OK) before trying SWD.
@@ -309,11 +309,11 @@ Run in this order at start-up, before anything else on I²C1 (PB8/PB9, **100 kHz
 
 ### Still to verify ⚠️
 
-1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. **First board, Mac USB-C port (2026-12-09): Unknown adapter, 500 mA**, as expected. With no cell, STAT (D1) flickers fast: the charger cycles between charge and done with nothing to charge. Also on a 1.5 A and a 3 A USB-C charger.
+1. **VBUS_STAT after the first plug-in** (D+/D− open): expect "Unknown adapter" or SDP, 500 mA. **First board, Mac USB-C port (2026-12-09): Unknown adapter, 500 mA**, as expected. With no cell, STAT (D1) flickers fast: the charger cycles between charge and done with nothing to charge. While it does, a one-shot ADC conversion never finishes (CONV_START also stays high "during input source detection", REG02): with charging off it finishes (VSYS 3664 mV, VBAT 0). Re-check with a cell. Also on a 1.5 A and a 3 A USB-C charger.
 2. **SYS capacitance:** fixed 2026-12-01 (C22, C23 → 22 µF 0805, BOM correction 16). **Bench:** scope SYS ripple at C22 and a load step (e.g. backlight on, Pi boost on) for ringing.
 3. ~~Boost on PMID under load~~: moot, the OTG boost is not used (2026-11-28). The Pi rail's bench check is in §4.
 4. ~~Is VBUS live while the boost runs?~~ Moot for the same reason (§10 item 6).
-5. **TS:** TP9 should read ≈ 59.5 % of TP8 (REGN) with VBUS present; no NTC faults (REG0C NTC_FAULT) at charge start.
+5. **TS:** TP9 should read ≈ 59.5 % of TP8 (REGN) with VBUS present; no NTC faults (REG0C NTC_FAULT) at charge start. **First board, no cell (2026-12-09): the charger's ADC reads TS 59.59 % of REGN, REG0C 0x00** (no fault). Re-check at charge start with a cell.
 6. **Heat:** U2 case temperature charging at 1 A; set ICHG from it.
 7. **Ship mode:** current draw (12 µA typ) and the exit hold time on the real ON key.
 8. **Thermal vias:** confirm JLCPCB fills and caps U2's in-pad vias on the order.
@@ -697,7 +697,7 @@ QUADSPI bank 1, indirect mode, SDR, 24-bit addresses (3-byte addressing covers a
 
 ### Still to verify ⚠️
 
-1. **ID and status at bring-up:** JEDEC ID EFh 40h 18h; Status-2 bit QE = 1; Status-3 DRV = 11 (confirms the -IQ part was fitted).
+1. ~~**ID and status at bring-up:** JEDEC ID EFh 40h 18h; Status-2 bit QE = 1; Status-3 DRV = 11 (confirms the -IQ part was fitted).~~ ✅ **First board (2026-12-09):** EF 40 18, SR1 00, SR2 02 (QE = 1), SR3 60 (DRV = 11): the -IQ part. Bring-up `qspi test` (erase, 02h and 32h page programs, reads in 03h, 6Bh and EBh) passes on the last sector at 50 MHz.
 2. **Logic analyser on TP23–TP28** at the chosen clock: /CS high ≥ 50 ns after erase/program, CLK duty, 6 dummy cycles on EBh.
 3. **Read margin:** write a pseudo-random 1 MB pattern and read it back at 50 MHz, then at 80 and 100 MHz with SSHIFT off and on, at room temperature and warm (MCU at 480 MHz in the closed case). Confirms the timing analysis and shows how much margin 50 MHz has.
 4. **Power-cut test:** start a save, cut the cell (bench supply on BAT) at random points over ≈ 50 tries, and check boot always finds a valid copy (rule 5). Repeat with a watchdog reset in place of the power cut (the flash keeps erasing: rule 2's BUSY wait).

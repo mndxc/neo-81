@@ -2,7 +2,7 @@
 
 A small test firmware for the first days with the rev 1 main board. It is **separate from the calculator firmware**: its own folder, its own CMake build, no HAL, no LVGL. It covers the six bring-up programs in [ROADMAP.md](../ROADMAP.md) §1 "Before the boards arrive".
 
-**Status: running on the first rev 1 board (2026-12-09).** Program 1 (`info`, USB serial) passes; programs 2–6 not yet tried. The first image never enumerated: it was built without `-fno-strict-aliasing`, which TinyUSB needs (GOTCHAS #23). Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
+**Status: running on the first rev 1 board (2026-12-09).** Programs 1 (`info`), 2 (`bq`) and 6 (`qspi`, `qspi test`) pass; 5 (`key`) is next; 3 and 4 wait for the display carrier. The first image never enumerated: it was built without `-fno-strict-aliasing`, which TinyUSB needs (GOTCHAS #23). Everything it does follows [PIN_PLAN.md](../hardware/h7b0-board/PIN_PLAN.md) and [IC_GUIDE.md](../hardware/h7b0-board/IC_GUIDE.md); each rule has the IC_GUIDE section next to it in the code.
 
 Read [FIRST_FLASH.md](../hardware/h7b0-board/FIRST_FLASH.md) first. It covers the checks before the first plug-in, putting the board into DFU (JP1), and what to do when no DFU device appears. This README starts where FIRST_FLASH.md step 11 says "flash a first test program".
 
@@ -144,6 +144,8 @@ Commands:
 | `WATCHDOG_FAULT seen` | The charger's own watchdog expired before boot and reset its registers. The firmware re-applies the rules. Harmless at the first boot (watchdog on is the power-up default); it shouldn't repeat while the firmware runs. |
 | A CHRG_FAULT or NTC fault with no cell | TS is wired for the cell's thermistor, and with no cell TS can read "cold" or "hot". Record it and check against IC_GUIDE §2 before fitting a cell. |
 | VBUS_STAT says DCP/HVDCP | Detection wasn't off in time at power-up. Re-check `bq boot`. |
+| `bq adc` says `conversion still running!` with no cell | Expected (first board, 2026-12-09): with nothing to charge the charger keeps re-detecting, and CONV_START stays high meanwhile. `bq chg off` first and it finishes (VSYS ≈ 3.66 V, VBAT 0). |
+| `bq boot` already shows 512 mA and the watchdog off | The charger runs from VBUS, so it keeps its registers through an MCU reset or reflash. Unplug USB for a true power-up snapshot. |
 
 The input current limit (IINLIM) stays at the charger's own value (500 mA after detection). The firmware doesn't change it in bring-up.
 
