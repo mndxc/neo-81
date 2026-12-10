@@ -12,6 +12,7 @@
  */
 
 #include "unity.h"
+#include "graph.h"
 #include <stdio.h>
 #include <string.h>
 #include "ui_test.h"
@@ -423,6 +424,33 @@ static void test_last_entry(void)
     TEST_ASSERT_EQUAL_STRING("A+1" STO "A", ExprEditor_GetBuf());
 }
 
+/* A recalled entry, once ENTER has run it, is finished with: DOWN on the new
+ * line then leaves what is typed alone (p. 1-23). Checked after an
+ * instruction (ClrStat, Done) and after Goto Error from a failed recall. */
+static void test_recall_ends_after_enter(void)
+{
+    UiTest_Start();
+    UiTest_Press("2nd MATRX LEFT 2 ENTER UP ENTER");   /* ClrStat, recalled and run again */
+    TEST_ASSERT_EQUAL_STRING("Done", UiTest_LastResult());
+    UiTest_Press("5 DOWN");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("5", ExprEditor_GetBuf(), "after an instruction");
+
+    /* A recalled instruction that now fails: Hist with 200 bars (ERROR 16, p. B-6) */
+    Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
+    UiTest_Press("CLEAR 2nd MATRX RIGHT 1 ENTER CLEAR");   /* Hist: the graph, then home */
+    Graph_SetWindow(-10, 10, -10, 10, 0.1, 1, 1);
+    UiTest_Press("UP ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    UiTest_Press("2 5 DOWN");                              /* Quit, type 5 */
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("5", ExprEditor_GetBuf(), "after a failed instruction");
+    Graph_SetWindow(-10, 10, -10, 10, 1, 1, 1);
+
+    UiTest_Press("CLEAR 2 + 3 ENTER UP + ENTER");      /* 2+3+: a syntax error */
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    UiTest_Press("1 DOWN");                            /* Goto Error */
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("2+3+", ExprEditor_GetBuf(), "after Goto Error");
+}
+
 /* ---- CLEAR (p. 1-24) ----------------------------------------------------------- */
 
 static void test_clear(void)
@@ -512,6 +540,7 @@ int main(void)
     RUN_TEST(test_storing);
     RUN_TEST(test_last_answer);
     RUN_TEST(test_last_entry);
+    RUN_TEST(test_recall_ends_after_enter);
     RUN_TEST(test_clear);
     RUN_TEST(test_errors);
     RUN_TEST(test_reset);

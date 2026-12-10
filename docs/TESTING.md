@@ -256,7 +256,10 @@ The survivors that matter, each checked in the code:
    *Closed:* `test_force_off_pulse_is_held_until_en_drops`.
 6. **Smaller ones:**
    - `CalcMatrix_Invert` accepts a non-square matrix if its check is flipped.
+     *Closed:* `test_matrix_invert_sq_neg`. (Its caller checks first, so a user never sees it.)
    - The history-recall resets in `calculator_core.c` and `ui_error.c` can be deleted.
+     *Closed:* `test_recall_ends_after_enter` (`ui_error.c`'s is a second reset after
+     `calculator_core.c`'s, so deleting it alone changes nothing).
    - The error cursor for a bad store inside a program (`ui_prgm.c`, `r.error_offset - 1`)
      is untested.
    - The exact-match flags in `prgm_exec.c`'s command table (`ClrHome`, `Polar`) can be

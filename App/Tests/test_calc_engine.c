@@ -16,6 +16,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "calc_engine.h"
+#include "calc_engine_internal.h"
 #include "calc_test_ctx.h"
 
 /* Near-equality with 1e-4 tolerance for double results. */
@@ -1703,7 +1704,9 @@ static void test_angle_postfix(void)
  *   - -[A] negates all elements element-wise.
  *   - Inverting a singular matrix returns CALC_ERR_MATRIX_OP (p. 6-7).
  *   - [A]^3 and other unsupported exponents return CALC_ERR_DOMAIN.
- *   - NOT tested: non-square matrix inversion, inversion of 1×1 matrix.      */
+ *   - Only a square matrix inverts (p. A-5: "square matrix (det ≠ 0)"): a 2×3 one
+ *     is CALC_ERR_MATRIX_OP, from the expression and from CalcMatrix_Invert itself.
+ *   - NOT tested: inversion of 1×1 matrix.      */
 static void test_matrix_invert_sq_neg(void)
 {
     CalcResult_t r;
@@ -1760,6 +1763,14 @@ static void test_matrix_invert_sq_neg(void)
     CalcState_Get()->matrices[1].data[1][1] = 4.0;
     r                                       = eval_expr("[B]^" CALC_SYM_NEG "1", 0, false, false);
     TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "singular [B]^-1 → MATRIX_OP");
+
+    /* Non-square [B] (2×3) ^-1 → CALC_ERR_MATRIX_OP */
+    CalcState_Get()->matrices[1].cols = 3;
+    r                                 = eval_expr("[B]^" CALC_SYM_NEG "1", 0, false, false);
+    TEST_ASSERT_TRUE_MESSAGE(r.error == CALC_ERR_MATRIX_OP, "non-square [B]^-1 → MATRIX_OP");
+    CalcMatrix_t inv;
+    TEST_ASSERT_FALSE_MESSAGE(CalcMatrix_Invert(&CalcState_Get()->matrices[1], &inv),
+                              "CalcMatrix_Invert refuses a non-square matrix");
 
     /* Unsupported exponent [A]^3 → CALC_ERR_DOMAIN */
     r = eval_expr("[A]^3", 0, false, false);
