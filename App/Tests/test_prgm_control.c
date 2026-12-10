@@ -52,6 +52,45 @@ static void run(const char *n)
     UiTest_Press(k);
 }
 
+/* A wrong entry at Input stops the program with the error, and Goto Error puts
+ * the cursor on the same character as for that entry on the Home screen
+ * (p. 1-27): the "(" Input adds around the entry doesn't move it. */
+static void test_input_error_cursor(void)
+{
+    start();
+    UiTest_Press("CLEAR 1 + 2 * * 3 ENTER 1");
+    int home_cursor = ExprEditor_GetCursor();
+
+    program(0, "Input A");
+    run("1");
+    UiTest_Press("1 + 2 * * 3 ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_ERROR_SCREEN, UiTest_Mode());
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "the program stops");
+    UiTest_Press("1");
+    TEST_ASSERT_EQUAL_STRING("1+2**3", ExprEditor_GetBuf());
+    TEST_ASSERT_EQUAL_INT_MESSAGE(home_cursor, ExprEditor_GetCursor(), "the cursor at the error");
+}
+
+/* A command that takes no argument, with something typed after it, is not that
+ * command: the line is an ERROR 06 SYNTAX, "misplaced arguments" (p. B-4). */
+static void test_no_argument_commands_take_nothing_after(void)
+{
+    static const char *const cmds[] = {"End", "Pause", "Stop", "ClrHome", "DispHome", "DispGraph",
+                                       "Input", "Norm", "Sci", "Eng", "Float", "Rad", "Deg",
+                                       "Function", "Param", "Connected", "Dot", "Sequence", "Simul",
+                                       "Grid Off", "Grid On", "Rect", "Polar"};
+    for (size_t i = 0; i < sizeof cmds / sizeof cmds[0]; i++) {
+        start();
+        char body[32];
+        snprintf(body, sizeof body, "%s1", cmds[i]);
+        program(0, body);
+        run("1");
+        TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_ERROR_SCREEN, UiTest_Mode(), cmds[i]);
+        TEST_ASSERT_EQUAL_STRING_MESSAGE("ERROR 06 SYNTAX", Error_GetText(), cmds[i]);
+        UiTest_Press("2");
+    }
+}
+
 /* Whether any pixel of Home row @p row between x0 and x1 is lit. */
 static bool ink(int row, int x0, int x1)
 {
@@ -406,5 +445,7 @@ int main(void)
     RUN_TEST(test_dispgraph_disphome);
     RUN_TEST(test_clrhome);
     RUN_TEST(test_calling);
+    RUN_TEST(test_input_error_cursor);
+    RUN_TEST(test_no_argument_commands_take_nothing_after);
     return UNITY_END();
 }

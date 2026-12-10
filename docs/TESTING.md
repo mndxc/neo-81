@@ -260,10 +260,10 @@ The survivors that matter, each checked in the code:
    - The history-recall resets in `calculator_core.c` and `ui_error.c` can be deleted.
      *Closed:* `test_recall_ends_after_enter` (`ui_error.c`'s is a second reset after
      `calculator_core.c`'s, so deleting it alone changes nothing).
-   - The error cursor for a bad store inside a program (`ui_prgm.c`, `r.error_offset - 1`)
-     is untested.
+   - The error cursor for a bad entry at a program's Input (`ui_prgm.c`, `r.error_offset - 1`)
+     is untested. *Closed:* `test_input_error_cursor`.
    - The exact-match flags in `prgm_exec.c`'s command table (`ClrHome`, `Polar`) can be
-     flipped.
+     flipped. *Closed:* `test_no_argument_commands_take_nothing_after`, for every such command.
    - Off-by-one bounds in `calc_parse.c` (the token limit), `expr_editor.c` and `calc_stat.c`
      pass.
 7. **Auto power-down's five minutes** is one `#define` in `app_init.c`, which the host
