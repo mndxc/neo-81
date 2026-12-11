@@ -8,6 +8,7 @@
  */
 
 #include "unity.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include "ui_test.h"
@@ -310,6 +311,43 @@ static void test_regeq_to_y_list(void)
     TEST_ASSERT_EQUAL_STRING("1+2X", gs()->equations[0]);
 }
 
+/* RegEQ for the other models: a+b*ln(X), a*b^X, a*X^b (p. 7-9). Data on
+ * Y = 1 + 2 ln X and Y = 2 * 3^X fit exactly. */
+static void test_regeq_other_models(void)
+{
+    StatData_t d = {0};
+    for (int i = 0; i < 3; i++) {
+        d.list_x[i] = exp(i);
+        d.list_y[i] = 1 + 2 * i;
+    }
+    d.list_len = 3;
+    start();
+    Stat_SetData(&d);
+    stat("2nd MATRX 3");   /* LnReg */
+    copies("VARS RIGHT RIGHT 4", "1+2*ln(X)");
+
+    for (int i = 0; i < 3; i++) {
+        d.list_x[i] = i;
+        d.list_y[i] = 2 * pow(3, i);
+    }
+    Stat_SetData(&d);
+    stat("2nd MATRX 4");   /* ExpReg */
+    copies("VARS RIGHT RIGHT 4", "2*3^X");
+}
+
+/* VARS again leaves the menu, as MATH does; from Y= CLEAR goes back to Y=
+ * (p. 1-18). */
+static void test_vars_leaving(void)
+{
+    start();
+    UiTest_Press("CLEAR 2 VARS VARS");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "VARS again leaves");
+    TEST_ASSERT_EQUAL_STRING("2", ExprEditor_GetBuf());
+    UiTest_Press("Y= VARS CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_YEQ, UiTest_Mode());
+    UiTest_Press("2nd CLEAR");
+}
+
 /* CLEAR leaves the menu and the line as it was. */
 static void test_clear_leaves_the_menu(void)
 {
@@ -329,6 +367,24 @@ static void test_y_menu_copies_the_name(void)
     copies("2nd VARS 3", Y3);
     copies("2nd VARS 5", X1T);
     copies("2nd VARS 0", "Y\xE2\x82\x83t");
+}
+
+/* Leaving Y-VARS without a selection (p. 1-18): CLEAR returns to the
+ * screen where you were, Y-VARS again leaves as MATH does, 2nd QUIT goes
+ * Home. */
+static void test_y_vars_leaving(void)
+{
+    start();
+    UiTest_Press("CLEAR 2 2nd VARS CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("2", ExprEditor_GetBuf());
+    UiTest_Press("2nd VARS 2nd VARS");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "Y-VARS again leaves");
+    TEST_ASSERT_EQUAL_STRING("2", ExprEditor_GetBuf());
+    UiTest_Press("Y= 2nd VARS CLEAR");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_GRAPH_YEQ, UiTest_Mode(), "CLEAR returns to Y=");
+    UiTest_Press("2nd VARS 2nd CLEAR");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_NORMAL, UiTest_Mode(), "QUIT goes Home");
 }
 
 /* "the value of the function at the current value of X is used" (p. 3-18). */
@@ -357,6 +413,29 @@ static void test_defining_a_function(void)
     TEST_ASSERT_EQUAL_STRING("X+2", gs()->equations[1]);
     TEST_ASSERT_TRUE_MESSAGE(gs()->enabled[1], "the function is selected");
     TEST_ASSERT_EQUAL_STRING("Done", UiTest_LastResult());
+}
+
+/* A Y= function holds 63 characters: a longer "expression"→Yn is ERROR 07
+ * MEMORY, and Yn is left as it was. */
+static void test_defining_too_long_a_function(void)
+{
+    char keys[512] = "CLEAR ALPHA +";
+    for (int i = 0; i < 31; i++)
+        strcat(keys, " X|T +");
+    strcat(keys, " X|T ALPHA + STO 2nd VARS 1 ENTER");   /* 63 characters */
+    start();
+    UiTest_Press(keys);
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_EQUAL_size_t(63, strlen(gs()->equations[0]));
+
+    UiTest_Press("2nd VARS LEFT 1 ENTER");   /* Y₁-Off */
+    char longer[512] = "CLEAR ALPHA +";
+    for (int i = 0; i < 32; i++)
+        strcat(longer, " X|T +");
+    strcat(longer, " ALPHA + STO 2nd VARS 1");   /* 64 characters */
+    home_error(longer, "ERROR 07 MEMORY");
+    TEST_ASSERT_EQUAL_size_t(63, strlen(gs()->equations[0]));
+    TEST_ASSERT_FALSE_MESSAGE(gs()->enabled[0], "not selected");
 }
 
 /* Defining a function is an instruction a program can run (p. 3-18 "on the
@@ -390,10 +469,14 @@ int main(void)
     RUN_TEST(test_results_cannot_be_stored_to);
     RUN_TEST(test_regeq);
     RUN_TEST(test_regeq_to_y_list);
+    RUN_TEST(test_regeq_other_models);
     RUN_TEST(test_clear_leaves_the_menu);
+    RUN_TEST(test_vars_leaving);
     RUN_TEST(test_y_menu_copies_the_name);
+    RUN_TEST(test_y_vars_leaving);
     RUN_TEST(test_function_as_a_variable);
     RUN_TEST(test_defining_a_function);
+    RUN_TEST(test_defining_too_long_a_function);
     RUN_TEST(test_defining_a_function_in_a_program);
     return UNITY_END();
 }

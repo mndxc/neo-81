@@ -186,6 +186,103 @@ static void test_leaving_the_editor(void)
     TEST_ASSERT_EQUAL_INT(MODE_STAT_MENU, UiTest_Mode());
 }
 
+/* On the = sign the cursor stays on = signs: DOWN and UP move it to the
+ * next and the previous point, where DEL deletes that point (p. 7-5); LEFT
+ * does nothing more, and a digit replaces the value. */
+static void test_moving_on_the_equal_sign(void)
+{
+    start();
+    const double x[4] = {1, 2, 3, 4}, y[4] = {10, 20, 30, 40};
+    set_points(4, x, y);
+    open_editor();
+    UiTest_Press("LEFT DOWN DEL");   /* point 2 */
+    TEST_ASSERT_EQUAL_UINT8(3, data()->list_len);
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(1, data()->list_x[0], "DOWN: point 1 kept");
+    TEST_ASSERT_EQUAL_DOUBLE(3, data()->list_x[1]);
+
+    UiTest_Press("ENTER DEL");   /* ENTER as DOWN: point 3, now (4, 40) */
+    TEST_ASSERT_EQUAL_UINT8(2, data()->list_len);
+    TEST_ASSERT_EQUAL_DOUBLE(3, data()->list_x[1]);
+
+    UiTest_Press("UP UP DEL");   /* point 1, and no further up */
+    TEST_ASSERT_EQUAL_UINT8(1, data()->list_len);
+    TEST_ASSERT_EQUAL_DOUBLE(3, data()->list_x[0]);
+
+    UiTest_Press("LEFT 7 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(7, data()->list_x[0], "LEFT stays; 7 replaces the value");
+    TEST_ASSERT_EQUAL_UINT8(1, data()->list_len);
+}
+
+/* DEL on the last point's = sign leaves the cursor on the new last point. */
+static void test_delete_the_last_point(void)
+{
+    start();
+    const double x[3] = {1, 2, 3}, y[3] = {10, 20, 30};
+    set_points(3, x, y);
+    open_editor();
+    UiTest_Press("UP UP LEFT DEL");   /* the empty point, then point 3's Y = */
+    TEST_ASSERT_EQUAL_UINT8(2, data()->list_len);
+    UiTest_Press("9 ENTER");
+    TEST_ASSERT_EQUAL_UINT8_MESSAGE(2, data()->list_len, "typed on point 2, not a new point");
+    TEST_ASSERT_EQUAL_DOUBLE(2, data()->list_x[1]);
+    TEST_ASSERT_EQUAL_DOUBLE(9, data()->list_y[1]);
+}
+
+/* Y typed first on the empty point makes a point whose X is blank (0), as
+ * ClrStat leaves it (p. 7-3). */
+static void test_y_first_on_the_empty_point(void)
+{
+    start();
+    open_editor();
+    UiTest_Press("ENTER 5 ENTER");
+    TEST_ASSERT_EQUAL_UINT8(1, data()->list_len);
+    TEST_ASSERT_EQUAL_DOUBLE(0, data()->list_x[0]);
+    TEST_ASSERT_EQUAL_DOUBLE(5, data()->list_y[0]);
+}
+
+/* CLEAR empties the value; on an empty value, or on the = sign, it goes back
+ * to the STAT menu, as on the RANGE screen. The value cleared but not
+ * retyped is kept. */
+static void test_clear_returns_to_the_menu(void)
+{
+    start();
+    const double x[1] = {5}, y[1] = {3};
+    set_points(1, x, y);
+    open_editor();
+    UiTest_Press("CLEAR");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_STAT_EDIT, UiTest_Mode(), "the first CLEAR empties the value");
+    UiTest_Press("CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_STAT_MENU, UiTest_Mode());
+    TEST_ASSERT_EQUAL_DOUBLE(5, data()->list_x[0]);
+
+    UiTest_Press("1 LEFT CLEAR");   /* Edit again, onto the = sign */
+    TEST_ASSERT_EQUAL_INT(MODE_STAT_MENU, UiTest_Mode());
+    TEST_ASSERT_EQUAL_UINT8(1, data()->list_len);
+}
+
+/* A list longer than the screen scrolls down with the cursor and back up
+ * again, the arrows on the side saying there is more. */
+static void test_long_list_scrolls(void)
+{
+    start();
+    double x[12], y[12];
+    for (int i = 0; i < 12; i++)
+        x[i] = i + 1, y[i] = 1;
+    set_points(12, x, y);
+    open_editor();
+    TEST_ASSERT_NOT_NULL(strstr(UiTest_ScreenText(), "  1=1"));
+    for (int i = 0; i < 11; i++)
+        UiTest_Press("ENTER ENTER");   /* to point 12 */
+    TEST_ASSERT_NULL_MESSAGE(strstr(UiTest_ScreenText(), "  1=1"), "scrolled down");
+    TEST_ASSERT_NOT_NULL(strstr(UiTest_ScreenText(), " 12=12"));
+    for (int i = 0; i < 11; i++)
+        UiTest_Press("UP UP");   /* back to point 1 */
+    TEST_ASSERT_NOT_NULL_MESSAGE(strstr(UiTest_ScreenText(), "  1=1"), "scrolled back up");
+    TEST_ASSERT_NULL(strstr(UiTest_ScreenText(), " 12=12"));
+    UiTest_Press("7 ENTER");
+    TEST_ASSERT_EQUAL_DOUBLE(7, data()->list_x[0]);
+}
+
 /* ---- The worked examples (p. 7-17, 7-18) ------------------------------------ */
 
 /* Quiz scores, 89 and 90 twice each: mean 88.1 (p. 7-17). */
@@ -311,6 +408,11 @@ int main(void)
     RUN_TEST(test_left_onto_the_y_equal_sign);
     RUN_TEST(test_enter_keeps_a_value_whole);
     RUN_TEST(test_leaving_the_editor);
+    RUN_TEST(test_moving_on_the_equal_sign);
+    RUN_TEST(test_delete_the_last_point);
+    RUN_TEST(test_y_first_on_the_empty_point);
+    RUN_TEST(test_clear_returns_to_the_menu);
+    RUN_TEST(test_long_list_scrolls);
     RUN_TEST(test_one_variable_example);
     RUN_TEST(test_two_variable_example);
     RUN_TEST(test_store_to_a_data_point);

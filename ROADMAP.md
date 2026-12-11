@@ -10,7 +10,7 @@ What's open, and in what order. Only open work is listed: when an item is done i
 | **Next** | [2. First light](#2-first-light-display-carrier-and-cell) | The checks that wait for the display carrier (rev A, ordered 2026-11-30, not yet here) and a cell |
 | **Then** | [3. Features on the board](#3-features-on-the-board) | A dozen features pass the host tests and the simulator but haven't been tried on the board |
 | **Later** | [4. Before the Pi goes in](#4-before-the-pi-goes-in) | The driver exists; nothing around it is ready. No Pi work until rev 1's basics are proven |
-| **Ongoing** | [5. Code health](#5-code-health) | Three items open (the guideline's limit) |
+| **Ongoing** | [5. Code health](#5-code-health) | Two items open |
 | **Ongoing** | [6. Releases](#6-releases) | Firmware joins the releases once it has run with the display |
 | **Rev 2** | [7. Rev 2](#7-rev-2) | Ideas and fixes wait in parking lots; nothing designed |
 
@@ -75,7 +75,6 @@ The driver is written (`App/HW/Power/pi.c` over `pi_logic.c`, IC_GUIDE §4 rules
 Complexity is paid down as fast as it's added ([CONTRIBUTING.md](CONTRIBUTING.md#complexity)). Open items:
 
 - **`bringup/` is a second firmware next to the calculator** (2026-12-02, ≈ 3 k lines plus vendored CMSIS). Its pure files already live in `App/HW/<area>/` with their tests in `App/Tests/`, so each hardware rule has one copy; its register-level drivers stay its own. Fix: once programs 3 and 4 have run (§2), retire `bringup/`, with its CI job.
-- **Screens the guidebook only mentions are thinly tested.** Every guidebook chapter has a key-by-key suite (TESTING.md), and they found most of the bugs fixed since 2026-12-05. Measured 2026-12-10 (`-DCOVERAGE=ON`): 94.6% of `App/Src` lines run, after `prgm_keys` and `graph_exits` covered the program and graph cursor screens. Fix: a suite each for the least covered now, `ui_yvars.c`, `ui_vars.c`, `ui_draw.c` and `ui_stat_edit.c` (80–89%), against the guidebook's chapters.
 - **`keys watch` adds bench-only state to the keypad task** (2026-12-09): `note()` / `Keypad_Watch()` / `Keypad_NextWatched()` in `App/HW/Keypad/keypad_scan.c`, a flag and a 32-deep queue read by `console_board.c`, only for checking keys without a display. Fix: once the keys have been seen on screen (§2), keep it only if it earns its place; otherwise remove it with its `console.c` part (`Console_KeyEvent`, the `watch` hook) and `kp_watch_t`.
 
 ## 6. Releases

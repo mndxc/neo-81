@@ -249,7 +249,6 @@ static const MenuScreenDesc_t s_desc = {
  * Screen show/hide
  *---------------------------------------------------------------------------*/
 
-void Yvars_ShowScreen(void) { lv_obj_clear_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 void Yvars_HideScreen(void) { lv_obj_add_flag(s_yvars_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------
