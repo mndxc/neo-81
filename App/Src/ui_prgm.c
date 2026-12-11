@@ -67,12 +67,6 @@ static bool    prgm_erase_confirm        = false;
 static uint8_t prgm_erase_confirm_slot   = 0;   /* actual slot index to erase */
 static uint8_t prgm_erase_confirm_choice = 0;   /* 0=do not erase, 1=erase */
 
-/* PRGM runtime Menu( screen — shown during program execution */
-static lv_obj_t *ui_prgm_menu_screen = NULL;
-static lv_obj_t *prgm_menu_title_lbl = NULL;
-static lv_obj_t *prgm_menu_item_labels[MENU_VISIBLE_ROWS];
-static lv_obj_t *prgm_menu_scroll_ind[2];
-
 /* PRGM menu / editor static data */
 static const char *const prgm_tab_names[PRGM_TAB_COUNT] = {"EXEC", "EDIT", "ERASE"};
 static const int         prgm_tab_x[PRGM_TAB_COUNT]     = {4, 80, 157};
@@ -187,40 +181,6 @@ static void ui_init_prgm_new_screen(void)
                        &prgm_new_cursor_box, &prgm_new_cursor_inner);
 }
 
-/* Creates the runtime Menu( overlay screen (hidden at startup). */
-static void ui_init_prgm_menu_screen(void)
-{
-    lv_obj_t *scr       = lv_scr_act();
-    ui_prgm_menu_screen = Ui_CreateScreen(scr);
-
-    prgm_menu_title_lbl = lv_label_create(ui_prgm_menu_screen);
-    lv_obj_set_pos(prgm_menu_title_lbl, 4, 4);
-    lv_obj_set_style_text_font(prgm_menu_title_lbl, &jetbrains_mono_24, 0);
-    lv_obj_set_style_text_color(prgm_menu_title_lbl, lv_color_hex(COLOR_YELLOW), 0);
-    lv_label_set_text(prgm_menu_title_lbl, "");
-
-    for (int i = 0; i < MENU_VISIBLE_ROWS; i++) {
-        prgm_menu_item_labels[i] = lv_label_create(ui_prgm_menu_screen);
-        lv_obj_set_pos(prgm_menu_item_labels[i], 4, 30 + i * 30);
-        lv_obj_set_style_text_font(prgm_menu_item_labels[i], &jetbrains_mono_24, 0);
-        lv_obj_set_style_text_color(prgm_menu_item_labels[i], lv_color_hex(COLOR_WHITE), 0);
-        lv_label_set_text(prgm_menu_item_labels[i], "");
-    }
-
-    for (int i = 0; i < 2; i++) {
-        int row                 = (i == 0) ? 0 : (MENU_VISIBLE_ROWS - 1);
-        prgm_menu_scroll_ind[i] = lv_label_create(ui_prgm_menu_screen);
-        lv_obj_set_pos(prgm_menu_scroll_ind[i], 18, 30 + row * 30);
-        lv_obj_set_style_text_font(prgm_menu_scroll_ind[i], &jetbrains_mono_24, 0);
-        lv_obj_set_style_text_color(prgm_menu_scroll_ind[i], lv_color_hex(COLOR_AMBER), 0);
-        lv_obj_set_style_bg_color(prgm_menu_scroll_ind[i], lv_color_hex(COLOR_BLACK), 0);
-        lv_obj_set_style_bg_opa(prgm_menu_scroll_ind[i], LV_OPA_COVER, 0);
-        lv_obj_set_style_pad_all(prgm_menu_scroll_ind[i], 0, 0);
-        lv_label_set_text(prgm_menu_scroll_ind[i], i == 0 ? "\xE2\x86\x91" : "\xE2\x86\x93");
-        lv_obj_add_flag(prgm_menu_scroll_ind[i], LV_OBJ_FLAG_HIDDEN);
-    }
-}
-
 /*===========================================================================
  * Slot & display utilities
  *===========================================================================*/
@@ -290,16 +250,6 @@ void PrgmUi_UpdateNameDisplay(void)
     Ui_RenderCursor(prgm_new_cursor_box, prgm_new_cursor_inner,
                     prgm_new_title_lbl, glyph_idx,
                     Calc_GetCursorVisible(), Calc_GetMode(), Calc_GetInsertMode());
-}
-
-/*===========================================================================
- * PrgmUi_FlattenToStore — declared in ui_prgm.h for sub-menu backward compat.
- * Delegates to prgm_editor.c.
- *===========================================================================*/
-
-void PrgmUi_FlattenToStore(void)
-{
-    PrgmEditor_FlattenToStore();
 }
 
 /*===========================================================================
@@ -540,42 +490,6 @@ void PrgmUi_SwitchSubmenuTab(lv_obj_t *hide_screen, CalcMode_t to_mode)
 }
 
 
-/** Show (or refresh) the runtime Menu( overlay.  Must be called under Platform_LvglLock(). */
-void PrgmUi_ShowMenu(const char *title,
-                     const char  texts[][PRGM_MAX_LINE_LEN],
-                     uint8_t count, uint8_t cursor, uint8_t scroll)
-{
-    lv_label_set_text(prgm_menu_title_lbl, title);
-    for (int i = 0; i < MENU_VISIBLE_ROWS; i++) {
-        int idx = (int)scroll + i;
-        if (idx < (int)count) {
-            char buf[PRGM_MAX_LINE_LEN + 4];
-            snprintf(buf, sizeof(buf), "%d:%s", idx + 1, texts[idx]);
-            lv_label_set_text(prgm_menu_item_labels[i], buf);
-            lv_obj_set_style_text_color(prgm_menu_item_labels[i],
-                                        lv_color_hex(idx == (int)cursor ? COLOR_YELLOW : COLOR_WHITE), 0);
-        } else {
-            lv_label_set_text(prgm_menu_item_labels[i], "");
-        }
-    }
-    if (scroll > 0)
-        lv_obj_clear_flag(prgm_menu_scroll_ind[0], LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(prgm_menu_scroll_ind[0], LV_OBJ_FLAG_HIDDEN);
-    if ((int)(scroll + MENU_VISIBLE_ROWS) < (int)count)
-        lv_obj_clear_flag(prgm_menu_scroll_ind[1], LV_OBJ_FLAG_HIDDEN);
-    else
-        lv_obj_add_flag(prgm_menu_scroll_ind[1], LV_OBJ_FLAG_HIDDEN);
-    lv_obj_clear_flag(ui_prgm_menu_screen, LV_OBJ_FLAG_HIDDEN);
-}
-
-/** Hide the runtime Menu( overlay.  Must be called under Platform_LvglLock(). */
-void PrgmUi_HideMenu(void)
-{
-    if (ui_prgm_menu_screen)
-        lv_obj_add_flag(ui_prgm_menu_screen, LV_OBJ_FLAG_HIDDEN);
-}
-
 /*---------------------------------------------------------------------------
  * Embedded PrgmOutput_t adapter — translates executor callbacks into LVGL/
  * graph calls.  Registered via Prgm_SetOutput() in PrgmUi_Init().
@@ -727,7 +641,6 @@ void PrgmUi_Init(void)
     Prgm_SetOutput(&k_hw_output);
     ui_init_prgm_screen();
     ui_init_prgm_new_screen();
-    ui_init_prgm_menu_screen();
 
     PrgmEditor_SetReturnToMenuCallback(editor_return_to_menu);
     lv_obj_t *scr = lv_scr_act();
@@ -766,22 +679,6 @@ void PrgmUi_HideScreens(void)
     PrgmExecMenu_Hide();
     PrgmMode_HideNumber();
     PrgmMode_HideGraph();
-    if (ui_prgm_menu_screen) lv_obj_add_flag(ui_prgm_menu_screen, LV_OBJ_FLAG_HIDDEN);
-}
-
-void PrgmUi_Reset(CalcMode_t target_mode)
-{
-    if (target_mode == MODE_PRGM_MENU) {
-        s_prgm_ms.nav.return_mode = Calc_GetMode();
-        Calc_SetMode(MODE_PRGM_MENU);
-        Platform_LvglLock();
-        lv_obj_clear_flag(s_prgm_ms.screen, LV_OBJ_FLAG_HIDDEN);
-        MenuScreen_ResetAndShow(&s_prgm_ms);
-        Platform_LvglUnlock();
-    } else if (target_mode == MODE_PRGM_RUNNING) {
-        s_prgm_ms.nav.return_mode = Calc_GetMode();
-        Prgm_RunStart(PrgmEditor_GetSlot());   /* sets MODE_PRGM_RUNNING (hw_running) */
-    }
 }
 
 void PrgmUi_MenuOpen(CalcMode_t return_to)
@@ -852,7 +749,9 @@ bool PrgmUi_HandleRunningKey(Token_t t)
             Ui_UpdateCalculatorDisplay();
             return true;
         }
-        /* Block keys that would navigate away or change mode */
+        /* Block keys that would navigate away or change mode, and UP/DOWN,
+         * which recall Home entries. 2nd and ALPHA never get here: the
+         * dispatcher keeps them. */
         switch (t) {
         case TOKEN_GRAPH:
         case TOKEN_Y_EQUALS:
@@ -864,19 +763,14 @@ bool PrgmUi_HandleRunningKey(Token_t t)
         case TOKEN_MATRX:
         case TOKEN_PRGM:
         case TOKEN_STO:
-        case TOKEN_INS:
-        case TOKEN_LEFT:
-        case TOKEN_RIGHT:
         case TOKEN_UP:
         case TOKEN_DOWN:
-        case TOKEN_2ND:
-        case TOKEN_ALPHA:
-        case TOKEN_A_LOCK:
         case TOKEN_QUIT:
             return true; /* consume silently */
         default: {
-            /* Route expression tokens through the normal-mode handler.
-             * Safe subset: expression-building keys never change current_mode. */
+            /* Route expression tokens, LEFT, RIGHT and INS through the
+             * normal-mode handler: the entry is edited as on the Home screen
+             * (p. 1-12). They never change current_mode. */
             CalcMode_t saved = Calc_GetMode();
             Calc_SetMode(MODE_NORMAL);
             Input_HandleKey(t);

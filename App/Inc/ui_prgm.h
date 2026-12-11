@@ -26,17 +26,8 @@ bool Prgm_IsNewScreenVisible(void);
 /* Helpers used by the slot browser, sub-menus, and execution engine */
 bool PrgmUi_SlotIsUsed(uint8_t slot);
 
-/* Thin wrapper — delegates to PrgmEditor_FlattenToStore().
- * Kept for sub-menu files that include ui_prgm.h but have not yet been
- * migrated to include prgm_editor.h directly. */
-void PrgmUi_FlattenToStore(void);
-
 void PrgmUi_Init(void);
 void PrgmUi_HideScreens(void);
-void PrgmUi_ShowMenu(const char *title, const char texts[][PRGM_MAX_LINE_LEN],
-                     uint8_t count, uint8_t cursor, uint8_t scroll);
-void PrgmUi_HideMenu(void);
-void PrgmUi_Reset(CalcMode_t target_mode);
 
 bool PrgmUi_HandleMenuKey(Token_t t);
 bool PrgmUi_HandleNameKey(Token_t t);

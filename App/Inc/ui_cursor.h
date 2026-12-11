@@ -28,12 +28,6 @@ typedef struct {
 } UICursor_t;
 
 /**
- * @brief Initialise a UICursor_t to the stopped/hidden state.
- *        Does not allocate any LVGL resources.
- */
-void UICursor_Init(UICursor_t *c);
-
-/**
  * @brief Create the blink timer and mark the cursor visible.
  *
  * @param c         Cursor instance.

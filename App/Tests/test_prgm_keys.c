@@ -184,6 +184,121 @@ static void test_long_program(void)
     TEST_ASSERT_EQUAL_STRING("9\n2\n3\n4\n5\n6\n7\n8\n9\n10", Prgm_GetBody(0));
 }
 
+/* CLEAR on the empty only command of a program goes back to the PRGM menu,
+ * on its EDIT tab. */
+static void test_clear_on_an_empty_program(void)
+{
+    start();
+    UiTest_Press("PRGM RIGHT 2");
+    UiTest_PressAlphaKeys("E");
+    UiTest_Press("ENTER CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_PRGM_MENU, UiTest_Mode());
+    assert_screen_has("EDIT", "the PRGM menu");
+    UiTest_Press("2");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_PRGM_EDITOR, UiTest_Mode(), "on the EDIT tab: 2 edits Prgm2");
+}
+
+/* LEFT and RIGHT move between the editor's menus: CTL and I/O; NUMBER and
+ * GRAPH. */
+static void test_editor_menu_tabs(void)
+{
+    start();
+    UiTest_Press("PRGM RIGHT 1 ENTER PRGM RIGHT LEFT");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_PRGM_CTL_MENU, UiTest_Mode(), "I/O, LEFT: CTL");
+    assert_screen_has("1:Lbl", "CTL again");
+    UiTest_Press("CLEAR MODE RIGHT LEFT");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_PRGM_MODE_NUMBER, UiTest_Mode(), "GRAPH, LEFT: NUMBER");
+    assert_screen_has("4:Fix", "NUMBER again");
+}
+
+/* ---- The PRGM menu ------------------------------------------------------------- */
+
+/* Another screen's or menu's key leaves the PRGM menu for it (p. 1-18). */
+static void test_menu_other_keys(void)
+{
+    start();
+    UiTest_Press("PRGM MATH");
+    TEST_ASSERT_EQUAL_INT(MODE_MATH_MENU, UiTest_Mode());
+    UiTest_Press("2nd CLEAR PRGM LEFT Y=");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_YEQ, UiTest_Mode());
+}
+
+/* ERASE on a program without a title shows Prgm and its number alone; on a
+ * program past the first screen the list comes back scrolled to it. */
+static void test_erase_untitled_and_far(void)
+{
+    start();
+    program(0, NULL, "1");
+    UiTest_Press("PRGM LEFT 1");
+    assert_screen_has("Prgm1\n1:Do not erase", "an untitled program");
+    UiTest_Press("CLEAR 2nd CLEAR");
+
+    program(10, "FAR", "2");
+    UiTest_Press("PRGM LEFT ALPHA MATH");   /* A */
+    assert_screen_has("PrgmA  FAR", "program A");
+    UiTest_Press("CLEAR");
+    assert_screen_has("A:PrgmA  FAR", "the list, scrolled to A");
+    TEST_ASSERT_FALSE_MESSAGE(screen_has("1:Prgm1"), "Prgm1 scrolled off");
+    UiTest_Press("ENTER 2");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("", Prgm_GetBody(10), "ENTER on A, then Erase");
+}
+
+/* ---- Keys while a program runs ------------------------------------------------- */
+
+/* At Input's ?, the entry is edited as on the Home screen (p. 1-12): LEFT,
+ * RIGHT, DEL, INS and CLEAR. Keys that would leave the Home screen do
+ * nothing, and the program waits on. */
+static void test_input_keys(void)
+{
+    start();
+    program(0, NULL, "Input B");
+    CalcState_Get()->vars['B' - 'A'] = 0;
+    UiTest_Press("CLEAR PRGM 1 ENTER 9 CLEAR 4 5 LEFT DEL");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("4", ExprEditor_GetBuf(), "CLEAR, then DEL the 5");
+    UiTest_Press("6 LEFT LEFT INS 1 RIGHT 7");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("147", ExprEditor_GetBuf(), "INS 1, RIGHT, 7 over the 6");
+    UiTest_Press("UP MATH Y= GRAPH STO PRGM");
+    TEST_ASSERT_EQUAL_INT_MESSAGE(MODE_PRGM_RUNNING, UiTest_Mode(), "still waiting");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("147", ExprEditor_GetBuf(), "nothing typed");
+    UiTest_Press("ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_EQUAL_DOUBLE(147, CalcState_Get()->vars['B' - 'A']);
+}
+
+/* Input without a variable shows the graph to explore (p. 8-13); CLEAR
+ * there stops the program and goes back to the Home screen. */
+static void test_input_graph_clear(void)
+{
+    start();
+    program(0, NULL, "Input\n5" CALC_STORE_ARROW "B");
+    CalcState_Get()->vars['B' - 'A'] = 0;
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
+    UiTest_Press("CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_FALSE_MESSAGE(Prgm_IsRunning(), "the program stopped");
+    TEST_ASSERT_EQUAL_DOUBLE_MESSAGE(0, CalcState_Get()->vars['B' - 'A'], "the next command didn't run");
+    UiTest_Press("2 + 3 ENTER");
+    TEST_ASSERT_EQUAL_STRING_MESSAGE("5", UiTest_LastResult(), "the Home screen has the keys");
+}
+
+/* Param, Sequence and Grid On in a program set the MODE screen's rows;
+ * Function, Simul and Grid Off set them back (p. 8-18). */
+static void test_graph_modes_from_a_program(void)
+{
+    start();
+    program(0, NULL, "Param\nSequence\nGrid On");
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->param_mode, "Param");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->plot_sequential, "Sequence");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_GetState()->grid_on, "Grid On");
+    program(0, NULL, "Function\nSimul\nGrid Off");
+    UiTest_Press("CLEAR PRGM 1 ENTER");
+    TEST_ASSERT_FALSE_MESSAGE(Graph_GetState()->param_mode, "Function");
+    TEST_ASSERT_FALSE_MESSAGE(Graph_GetState()->plot_sequential, "Simul");
+    TEST_ASSERT_FALSE_MESSAGE(Graph_GetState()->grid_on, "Grid Off");
+}
+
 /* ---- Runner ------------------------------------------------------------------- */
 
 void setUp(void) {}
@@ -201,5 +316,12 @@ int main(void)
     RUN_TEST(test_editor_matrx);
     RUN_TEST(test_label_one_character);
     RUN_TEST(test_long_program);
+    RUN_TEST(test_clear_on_an_empty_program);
+    RUN_TEST(test_editor_menu_tabs);
+    RUN_TEST(test_menu_other_keys);
+    RUN_TEST(test_erase_untitled_and_far);
+    RUN_TEST(test_input_keys);
+    RUN_TEST(test_input_graph_clear);
+    RUN_TEST(test_graph_modes_from_a_program);
     return UNITY_END();
 }
