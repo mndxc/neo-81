@@ -96,6 +96,16 @@ static void show_graph(void)
 
 static MenuScreen_t s_ms;
 
+/* Back to the screen where you were (p. 1-18). A graph is shown again as
+ * GRAPH or TRACE shows it: closing the menu alone left the graph's mode
+ * with the graph hidden. */
+static void draw_close(void)
+{
+    CalcMode_t back = Ui_MenuClose(TOKEN_DRAW);
+    if (is_graph_context(back)) Ui_NavTo(back);
+    else Ui_UpdateCalculatorDisplay();
+}
+
 static void draw_on_select(int idx, lv_obj_t *screen)
 {
     (void)screen;
@@ -103,9 +113,8 @@ static void draw_on_select(int idx, lv_obj_t *screen)
     /* ClrDraw from a graph: the drawings go at once, there is no line to
      * copy it to. Elsewhere it is copied like the others (p. 5-4). */
     if (idx == 0 && is_graph_context(s_ms.nav.return_mode)) {
-        clr_draw();
-        Ui_MenuClose(TOKEN_DRAW);
-        Ui_UpdateCalculatorDisplay();
+        Graph_ClearDrawings();
+        draw_close();
         return;
     }
 
@@ -126,8 +135,7 @@ static void draw_on_select(int idx, lv_obj_t *screen)
 static void draw_on_cancel(lv_obj_t *screen)
 {
     (void)screen;
-    Ui_MenuClose(TOKEN_DRAW);
-    Ui_UpdateCalculatorDisplay();
+    draw_close();
 }
 
 static const MenuTabDesc_t s_tab = {
@@ -151,7 +159,6 @@ static const MenuScreenDesc_t s_desc = {
  * Screen show/hide
  *---------------------------------------------------------------------------*/
 
-void Draw_ShowScreen(void) { lv_obj_clear_flag(s_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 void Draw_HideScreen(void) { lv_obj_add_flag(s_ms.screen, LV_OBJ_FLAG_HIDDEN); }
 
 /*---------------------------------------------------------------------------

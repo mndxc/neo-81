@@ -100,6 +100,45 @@ static void test_clrdraw(void)
     TEST_ASSERT_EQUAL_HEX16(0, at(5, 5));
 }
 
+/* ClrDraw picked from the DRAW menu over a graph erases the drawings at
+ * once and goes back to the graph: there is no line to copy it to
+ * (MENU_SPECS "DRAW menu"). */
+static void test_clrdraw_from_the_graph(void)
+{
+    setup();
+    type_line();
+    UiTest_Press("RIGHT");   /* the free cursor on the graph */
+    TEST_ASSERT_EQUAL_HEX16(WHITE, at(5, 5));
+    UiTest_Press("2nd PRGM 1");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
+    TEST_ASSERT_TRUE(Graph_IsVisible());
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0, at(5, 5), "the line is gone at once");
+    UiTest_Press("2nd CLEAR GRAPH");
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(0, at(5, 5), "and stays gone");
+}
+
+/* CLEAR leaves the DRAW menu for the screen where you were (p. 1-18): the
+ * Home line as it was, or the graph with its drawings. */
+static void test_clear_leaves_draw(void)
+{
+    setup();
+    UiTest_Press("CLEAR 2 2nd PRGM CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_NORMAL, UiTest_Mode());
+    TEST_ASSERT_EQUAL_STRING("2", ExprEditor_GetBuf());
+
+    UiTest_Press("CLEAR");
+    type_line();
+    UiTest_Press("RIGHT 2nd PRGM CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_FREE_CURSOR, UiTest_Mode());
+    TEST_ASSERT_TRUE(Graph_IsVisible());
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(5, 5), "the line kept");
+
+    UiTest_Press("Y= 1 GRAPH TRACE 2nd PRGM CLEAR");
+    TEST_ASSERT_EQUAL_INT(MODE_GRAPH_TRACE, UiTest_Mode());
+    TEST_ASSERT_TRUE(Graph_IsVisible());
+    TEST_ASSERT_EQUAL_HEX16_MESSAGE(WHITE, at(5, 1), "Y1=1 on the screen");
+}
+
 /* A change to Y= replots, which erases drawings (p. 5-3). */
 static void test_replot_erases(void)
 {
@@ -518,6 +557,16 @@ static void test_program_clrdraw(void)
     TEST_ASSERT_EQUAL_HEX16(0, at(5, 5));
 }
 
+/* ClrDraw while the program's graph is on the screen erases the drawings
+ * there and then, not only the next time the graph is shown. */
+static void test_program_clrdraw_on_its_graph(void)
+{
+    setup();
+    run_program("Line(" CALC_SYM_NEG "5," CALC_SYM_NEG "5,5,5)\nClrDraw");
+    TEST_ASSERT_TRUE_MESSAGE(Graph_IsVisible(), "the graph stays");
+    TEST_ASSERT_EQUAL_HEX16(0, at(5, 5));
+}
+
 /* ---- Errors (p. 5-5 to 5-9, B-4) -------------------------------------------- */
 
 /* A DRAW instruction that can't be carried out is an error, as any other
@@ -607,6 +656,8 @@ int main(void)
     RUN_TEST(test_keys_under_a_home_plot);
     RUN_TEST(test_program_ends_on_its_graph);
     RUN_TEST(test_clrdraw);
+    RUN_TEST(test_clrdraw_from_the_graph);
+    RUN_TEST(test_clear_leaves_draw);
     RUN_TEST(test_replot_erases);
     RUN_TEST(test_variables);
     RUN_TEST(test_points);
@@ -617,6 +668,7 @@ int main(void)
     RUN_TEST(test_program_draws);
     RUN_TEST(test_program_shades);
     RUN_TEST(test_program_clrdraw);
+    RUN_TEST(test_program_clrdraw_on_its_graph);
     char name[96];
     for (int i = 0; i < (int)(sizeof k_lines / sizeof k_lines[0]); i++) {
         snprintf(name, sizeof name, "Line( %s", k_lines[i].name);
