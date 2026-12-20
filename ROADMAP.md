@@ -36,7 +36,7 @@ Both rev 1 boards are frozen: anything found goes into the board's parking lot (
 
 When the carrier arrives, in this order:
 
-1. **Bring-up's programs 3 and 4** ([bringup/README.md](bringup/README.md)): `bl 4`…`bl 16`, then `lcd`: its red bar and black square pick `LCD_ROTATION`; check BGR and INVON. Record the panel's orientation.
+1. **Colours and mirroring:** rotation is set (`LCD_ROT_CW`, first light 2026-12-19, MB08). Still to check: BGR, INVON and column mirroring, from `lcd pattern`'s corners once the pattern stays up: today the home screen's cursor blink repaints over it within 530 ms (`cursor_timer_cb` → `UiDisplay_Refresh` sets every row's text). Fix: `lcd pattern` pauses the calculator's redraws until `lcd redraw`.
 2. **The calculator's display path:** `info` should say `TE seen, MDMA`; scope TE at ≈ 70 Hz. `lcd pattern`, with and without `lcd cpu`, checks rotation, chunks, MDMA and cache together ([hardware_checklist](docs/hardware_checklist.md) MB08). Scroll a long history and switch screens, looking for a diagonal tear (the full framebuffer should prevent one).
 3. **Brightness:** `[2nd][UP]`/`[2nd][DOWN]`, held too, through all ten levels.
 4. **Off and on with the panel fitted** (the §1 item), and the keypad seen on screen. Then decide about `keys watch` (§5).
