@@ -17,6 +17,9 @@
 /hardware/*/fab-outputs/*/*
 !/hardware/*/fab-outputs/*/ORDER.md
 
+# Board renders (display-carrier-rev-b: kicad-cli pcb render / export svg)
+/hardware/*/renders/
+
 # Firmware build output
 /build/
 *.elf

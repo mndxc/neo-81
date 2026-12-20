@@ -183,6 +183,8 @@ J2's flip lid opens upward, so latch the FFC with the back shell off (normal ass
 
 Rev A is frozen (ordered 2026-11-30). Anything found at fit check or bring-up that needs a board change goes here, with the reason; none of it is applied to the rev A files.
 
+**Rev B (2026-12-20):** every row below is applied in [`../display-carrier-rev-b/`](../display-carrier-rev-b/README.md) (designed, not ordered). New findings still go here until rev B is frozen.
+
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-19 | **Move J1 and the slot 7.85 mm toward the top wall** (centre bay y 25.1, was 32.95): stiffener y 12.35–37.85, J1 pin 50 → panel pin 1 at y 12.85. Re-check the bus route round the slot and the left notch | **Rev A can't take the panel in the case.** Datasheet p. 6 (front and back views, checked by pixel): the tail is centred on the module's 50.20 width. The design read the 4.50 dimension ((45.90 − 36.90) / 2) as the stiffener's distance from the panel edge. On rev A the tail's top 6.35 mm meets solid board above the slot, and its contacts are 7.85 mm off J1's pads. The case model copied the same numbers (`build_freecad.py` `sy0, sy1 = 20.2, 45.7`), so it couldn't catch it. Rev A works on the bench with the tail plugged straight into J1 (first light 2026-12-19). **Checked on a real panel (user, 2026-12-19):** about 12 mm from the module edge to the stiffener, as the datasheet says. The tail's soldered component section makes it rest slightly off-centre and skewed when folded back; it can be pushed straight, but give the slot at least rev A's ~1.5 mm a side (more if the layout allows) and don't count on a perfectly square fold |
@@ -193,7 +195,7 @@ Rev A is frozen (ordered 2026-11-30). Anything found at fit check or bring-up th
 
 ## Rev B build notes
 
-Gathered 2026-12-20 so that a later session can design rev B from here. Rev B applies **every row of the parking lot above**; this section is the order of work and the constraints. Coordinates are bay coordinates ([Board](#board)). Rev A's files stay as built: rev A is git tag `display-carrier-rev-A` and `fab-outputs/rev-A/`.
+Gathered 2026-12-20 so that a later session can design rev B from here. **Superseded the same day:** rev B is built in [`../display-carrier-rev-b/`](../display-carrier-rev-b/README.md), whose README carries the measurements, the pre-order check and the tests; this section is kept as the reasoning behind it. Rev B applies **every row of the parking lot above**; this section is the order of work and the constraints. Coordinates are bay coordinates ([Board](#board)). Rev A's files stay as built: rev A is git tag `display-carrier-rev-A` and `fab-outputs/rev-A/`.
 
 ### Fixed by the main board (frozen, tag `main-board-rev-1`)
 
