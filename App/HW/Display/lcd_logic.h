@@ -73,7 +73,7 @@ const lcd_init_cmd_t *lcd_init_find(uint8_t cmd);
  * Gotchas "Write in the panel's scan order", Firmware rule 7].
  *   LCD_ROT_CCW  logical (x, y) -> native (y, 319 - x)   (the prototype's)
  *   LCD_ROT_CW   logical (x, y) -> native (239 - y, x)
- * Which one suits the board's mounting is checked at first light. */
+ * LCD_ROTATION (below) is the one the case needs. */
 #define LCD_NATIVE_W  240u
 #define LCD_NATIVE_H  320u
 #define LCD_LOGICAL_W 320u
@@ -81,6 +81,11 @@ const lcd_init_cmd_t *lcd_init_find(uint8_t cmd);
 
 typedef enum { LCD_ROT_CCW,
                LCD_ROT_CW } lcd_rot_t;
+
+/* The way round the panel sits in the case. First light (2026-12-19, rev 1
+ * board, carrier rev A): with LCD_ROT_CCW the picture came out 180° off, so
+ * it is LCD_ROT_CW: logical top-left is native (239, 0). */
+#define LCD_ROTATION LCD_ROT_CW
 
 typedef struct {
     uint16_t x0, y0, x1, y1;               /* inclusive corners */

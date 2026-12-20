@@ -189,12 +189,12 @@ Needs the display FFC fitted (power off to plug it in).
 **You should see:**
 - `panel ID (D3h): xxxx xx00 xx93 xx41 -> ILI9341 OK` (the first word is a dummy read; only the low byte of the others counts).
 - Then 8 bars on the panel (red, green, blue, white, black, yellow, cyan, magenta, 40 lines each) inside a 1-pixel white frame, with a black square at one end of the red bar (the panel's pixel 0, 0), then the backlight.
-- **Record which edge the red bar is at, and which end of it the square is at.** Together they give the calculator's `LCD_ROTATION` (`App/HW/Display/lcd.c`), and show whether the panel's columns run mirrored. Hold the board as the calculator is held, screen above the keypad:
+- **Record which edge the red bar is at, and which end of it the square is at.** Together they give the calculator's `LCD_ROTATION` (`App/HW/Display/lcd_logic.h`; `LCD_ROT_CW` since first light, 2026-12-19), and show whether the panel's columns run mirrored. Hold the board as the calculator is held, screen above the keypad:
 
   | Red bar along | Black square at | Then |
   |---|---|---|
-  | the right edge | the top | `LCD_ROT_CCW`, as set now: nothing to change |
-  | the left edge | the bottom | `LCD_ROT_CW` in `lcd.c` |
+  | the right edge | the top | `LCD_ROT_CCW` |
+  | the left edge | the bottom | `LCD_ROT_CW`, as set now: nothing to change |
   | the right edge | the bottom | Columns mirrored: `LCD_ROT_CCW`, and MADCTL 48h (MX + BGR) instead of 08h in `lcd_init_seq` (`lcd_logic.c`) |
   | the left edge | the top | Columns mirrored: `LCD_ROT_CW`, and MADCTL 48h |
   | the top or bottom edge | either | The panel sits 90° from where the case design assumes it: report it |

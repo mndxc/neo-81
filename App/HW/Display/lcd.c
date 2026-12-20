@@ -35,10 +35,6 @@
 #define LCD_CMD (*(volatile uint16_t *)0x60000000u)
 #define LCD_DAT (*(volatile uint16_t *)0x60020000u)
 
-/* Which way round the panel sits in the case: checked at first light
- * (bringup "lcd" reports the edge the red bar is at). */
-#define LCD_ROTATION LCD_ROT_CCW
-
 #define TE_LINE     LCD_TE_Pin /* EXTI6's bit */
 #define TE_WAIT_MS  20u        /* one frame is 14.3 ms at 70 Hz */
 #define TE_MAX_MISS 3u

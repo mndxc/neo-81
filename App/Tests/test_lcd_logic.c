@@ -183,6 +183,16 @@ static void check_rotation(lcd_rot_t rot)
 static void test_rotation_ccw(void) { check_rotation(LCD_ROT_CCW); }
 static void test_rotation_cw(void) { check_rotation(LCD_ROT_CW); }
 
+/* First light (2026-12-19): the picture under LCD_ROT_CCW was 180° off in
+ * the case, so the screen's top-left must go to native (239, 0), not
+ * (0, 319). */
+static void test_case_rotation_puts_top_left_at_native_239_0(void)
+{
+    lcd_rect_t n = lcd_native_rect((lcd_rect_t){0, 0, 0, 0}, LCD_ROTATION);
+    TEST_ASSERT_EQUAL_UINT16_MESSAGE(LCD_NATIVE_W - 1u, n.x0, "native column");
+    TEST_ASSERT_EQUAL_UINT16_MESSAGE(0u, n.y0, "native row");
+}
+
 static void test_full_screen_window_is_the_whole_panel(void)
 {
     lcd_rect_t full = {0, 0, LCD_LOGICAL_W - 1u, LCD_LOGICAL_H - 1u};
@@ -396,6 +406,7 @@ int main(void)
     RUN_TEST(test_signature_clashes);
     RUN_TEST(test_rotation_ccw);
     RUN_TEST(test_rotation_cw);
+    RUN_TEST(test_case_rotation_puts_top_left_at_native_239_0);
     RUN_TEST(test_full_screen_window_is_the_whole_panel);
     RUN_TEST(test_ccw_matches_the_prototype);
     RUN_TEST(test_fifo_destination_gets_every_pixel_in_order);

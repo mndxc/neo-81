@@ -354,8 +354,8 @@ drives it; every rule is in IC_GUIDE §8.
   data register; rule 6). While that runs (0.24 ms per chunk) the CPU
   rotates the next. One transfer at a time: the next chunk's commands wait
   for the last one. A transfer that fails or takes over 10 ms is written
-  again by CPU, and the CPU writes from then on. `LCD_ROTATION` in `lcd.c`
-  picks which way round (checked at first light). The flush returns once
+  again by CPU, and the CPU writes from then on. `LCD_ROTATION` in `lcd_logic.h`
+  picks which way round: `LCD_ROT_CW`, from first light (2026-12-19). The flush returns once
   the frame has been read, before LVGL goes on, so `lv_refr_now()` is safe
   from any task holding the lock (the busy indicator uses it, GOTCHAS #16).
 - **TE** (rule 7): `Lcd_FlushFrame()` waits up to 20 ms for the start of
