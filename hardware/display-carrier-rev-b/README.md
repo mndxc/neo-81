@@ -102,7 +102,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
 1. **Re-run everything:** `sh route/build.sh`, then `sh route/make_fab.sh`. It must finish with "BOM/CPL parts: C1 C2 C3 J1 J2 R1". Read `python3 -I route/geometry.py` and check that every number agrees with the measurements.
 2. **Check the parking lot:** go through every row of the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) and confirm each is in the board, or deliberately left out.
 3. **Real connector:** buy 3–5 FPC-05FB-50PH20 from LCSC (C2856838, about $0.34 each). Confirm the FPC enters on the tab side, opposite the pads, that the height is ≤ 2.1 mm, and that the latch closes on the panel's tail. Measure the insertion depth (measurement 3).
-4. **1:1 paper fit:** print F.Cu + Edge.Cuts + F.Fab at 100 % (KiCad *File → Print*, scale 1:1). Check the scale against the 63.02 mm hole spacing, cut out the notch, and lay the panel on the print face down with the tail in its fold. Check:
+4. **1:1 paper fit:** print `renders/fit-print-1to1.pdf` at 100 % (*Actual size*, never *Fit to page*). Make it with `kicad-cli pcb export pdf --mode-single --layers Edge.Cuts,F.Fab,F.Silkscreen,F.Courtyard --sp --black-and-white --include-border-title -o renders/fit-print-1to1.pdf display-carrier-rev-b.kicad_pcb` (no F.Cu: the ground pour wastes ink). Check the scale against the 63.02 mm hole spacing, cut out the notch, and lay the panel on the print face down with the tail in its fold. Check:
    - the tail lies inside the notch with room on both sides;
    - with the real connector held on J1's outline, the tail reaches it with a little slack and no twist;
    - the holes line up with the case posts when the print sits in the front shell.
