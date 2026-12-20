@@ -93,6 +93,8 @@ With the module centred instead, the route needed 22.9 mm (3.8 spare). The windo
 
 A carrier rev B could move J1 and the slot 2.65 mm toward the FPC end and get the slack back (in the carrier's Rev B parking lot).
 
+**The tail's position across the panel is wrong in this model (found 2026-12-19):** `build_freecad.py` puts the stiffener at bay y 20.2–45.7, copied from the carrier README; the datasheet centres the tail on the module (y 12.35–37.85). The side-view length budget above doesn't depend on it, but the 3D view's tail-through-slot fit does. Fix it with the rev B carrier (its parking lot).
+
 ### Lip trim: top and bottom edges of the window (2026-12-02)
 
 The window is 41.96 mm [cal] top to bottom, but the active area is 43.20 mm, so **0.62 mm of the picture is hidden behind each long edge** (about 3–4 pixel rows top and bottom at 0.18 mm pitch). Left to right is fine: 64.93 against 57.60. The window and the panel are both centred at 25.10 mm from the bay's top wall, so the trim is the same on both edges. Distances are from the **inside face of the top wall**, measured in the lip's own (6° tilted) plane:
