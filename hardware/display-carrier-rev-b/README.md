@@ -1,6 +1,6 @@
 # Display carrier (rev B)
 
-**Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. The tail and the locating pins are measured (2026-12-20/21, measurements 2, 4 and 9); the active area is taken from the datasheet and the earlier paper fits stand (decisions 2026-12-21). Before ordering: the rest of the [pre-order error check](#pre-order-error-check) (steps 5–9).
+**Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. The tail and the locating pins are measured (2026-12-20/21, measurements 2, 4 and 9); the active area is taken from the datasheet and the earlier paper fits stand (decisions 2026-12-21). [Pre-order error check](#pre-order-error-check) steps 5–7 done 2026-12-21 (case fit unchanged, slack 1.01; pin table matches the datasheet on all 50 pins; Gerber outline closed, drills where designed). Before ordering: steps 8 (at JLCPCB) and 9 (freeze).
 
 Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), frozen, tag `display-carrier-rev-A`) with the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) applied. Anything this file doesn't mention is unchanged from rev A, and the rev A README is still the reference for it: the coordinates, the outline's keypad end, the panel straps, the J2 signal order (by contact position; [J2](#j2-the-same-part-as-j1) has new pad numbers) and the depth behind J2.
 
