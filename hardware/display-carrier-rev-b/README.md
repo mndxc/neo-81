@@ -7,7 +7,7 @@ Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), fr
 | Change | Why (parking lot entry) |
 |---|---|
 | **No slot.** A notch runs from the left edge to J1's mouth, and the tail goes straight in with no U-turn ([Tail notch](#tail-notch)) | "Room to bend the tail" and "Replace the slot with an open notch" (2026-12-19/20) |
-| **J1 is the dual-contact back-flip XUNPU FPC-05FB-50PH20** (C2856838), turned to face the panel edge | Without the U-turn, the tail's contacts face away from the board. A dual-contact part works whichever way they face |
+| **J1 is the dual-contact back-flip XUNPU FPC-05FB-50PH20** (C2856838), turned to face the panel edge | Without the U-turn, the tail's contacts face away from the board. A dual-contact part works whichever way they face. The drawing's title confirms it: "后翻双面接", back-flip, double-sided contact |
 | **J1 sits where the tail really is:** centred on the module (y 11.19–36.69), with the panel shifted 2.65 mm across (against the FPC-end wall) and **resting on the posts' tabs**, 2.73 mm off the top wall ([Top wall and posts](#top-wall-and-posts)) | "Move J1 and the slot 7.85 mm toward the top wall" and "Centre the active area on the case" |
 | **J2 is the same FPC-05FB** (2026-12-20), every signal on the same contact position as rev A's FPC-05F, mouth face in the same place ([J2](#j2-the-same-part-as-j1)) | One Extended part for the carrier instead of two (−$3.07 a run), one part to stock and bench-check (user, 2026-12-20) |
 | **No cut links** (JP1–JP22 gone); TP1 kept | "Drop the cut links" |
@@ -58,7 +58,7 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 | Wide part (45.9 mm, with parts) ends | 11.17 | 13.2 mm along the tail |
 | Tip, if it lay flat | 24.66 ± 0.5 | 26.70 ± 0.50 along the tail |
 | J1 stop (tail end, latched) | 23.49 | tip − S-curve 0.18 − **slack 1.00** |
-| **J1 mouth = notch end** | **20.49** | stop − **insertion 3.00 [guess]** |
+| **J1 mouth = notch end** | **20.49** | stop − **insertion 3.00 [datasheet bound]** |
 | J1 footprint origin | 24.02 (y 23.94), rot 270 | mouth + 3.53 (3D model) |
 
 - **Rise:** 1.6 mm over 8.8 mm of plain film, between the wide part and the stiffener.
@@ -68,7 +68,7 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 
 **J1 pin map, unchanged: J1 pad n = panel pin 51 − n.** The folds run parallel to y, so each conductor keeps its y, and panel pin 1 is the top one (y 11.69). On the FPC-05FB footprint, pad 1 is at +x. Rotated 270°, that puts pad 1 at the bottom (y 36.19) and pad 50 at the top. So the schematic's J1 connections stay as they were. `verify_revb.py` checks every pad by position against the panel's pin table.
 
-**Why the mouth is on the tab side:** the 3D model's dark actuator (lid) sits over the pin row, and the gold contacts run toward the tab side. The part is a back-flip type ("后翻"). The FPC therefore enters on the tab side, opposite the pads, just as on rev A's FPC-05F. This is checked against the real part in pre-order step 3.
+**Why the mouth is on the tab side:** the 3D model's dark actuator (lid) sits over the pin row, and the gold contacts run toward the tab side. The part is a back-flip type ("后翻"). The FPC therefore enters on the tab side, opposite the pads, just as on rev A's FPC-05F. The drawing names it a back-flip part too ("后翻": the lid hinges at the pad side), though no view labels the entry. Checked on the real part when the boards arrive (test 1).
 
 ## J2: the same part as J1
 
@@ -78,7 +78,7 @@ Since 2026-12-20, J2 is also the XUNPU FPC-05FB-50PH20 (C2856838), so the carrie
 - **Pad numbers:** the FB counts its pads from the other end. FB pad n sits where the FPC-05F's pad 51 − n was (same x, both ±12.25 at 0.5 mm), so it carries that net: **J2 pad n = rev A J2 pad 51 − n**, and **main board J4 pin n = J2 pad n** (rev A: 51 − n). In the schematic, J2's labels and power symbols are mirrored onto the matching pins.
 - **Position:** same rotation, origin 0.47 mm toward the mouth (`J2_SHIFT`: FPC-05F mouth face at +4.00, FB at +3.53, both from the 3D models), so the mouth face stays at (39.73, 53.10), where the FFC length was set. The pad row moves 0.14 mm toward the edge (y 47.81 → 47.95). The mounting tabs (2.0 × 1.8 at ±13.80, was 2.0 × 2.5 at ±13.94) still take the right-hand GND bar.
 - **Height:** both 2.0 mm (FB 2.00 ± 0.10), so the depth behind J2 doesn't change. Both take 0.30 mm FFC with contacts ≥ 3.0 mm; the GCT cables (4 mm contacts, 6 mm stiffener) fit both.
-- **Still to confirm on the bench (pre-order step 3):** the GCT cable seats and latches in a real FPC-05FB.
+- **Still to confirm when the boards arrive (test 3):** the GCT cable seats and latches in the real FPC-05FB. On paper it fits: 0.30 mm thick, 4 mm contacts against the drawing's 0.30 ± 0.02 and ≥ 3.00.
 
 ## Routing
 
@@ -116,7 +116,7 @@ Each measurement replaces a number in `route/geometry.py`. Change it there, then
 |---|---|---|---|---|
 | 1 | ~~Bay centring in the case~~ **replaced by 8** | — | — | The picture is centred on the window, and the window on the bay (8b), so the bay's position in the case no longer matters. Filing ~0.3 mm off the FPC-end wall (`../enclosure/model/README.md`) still applies: without it `PANEL_SHIFT` is 2.45 and the picture sits 0.2 off the window's centre |
 | 2 | **Where the tail sits, as shipped** | Panel face down, tail in its factory fold. Measure from the module's FPC-end edge to: the step where the tail narrows (45.9 → 25.5), the stiffener's start, and the tail's end. Also its height above the module's back at the narrow part (depth gauge) | `ROOT_X`, `ROOT_LEN`, `TAIL_LEN` (tip x 24.66 now); `RISE` | Moves J1 and the notch end. Every mm counts: it comes straight out of the 1.0 mm slack |
-| 3 | **Insertion depth** | Best on a real FPC-05FB (pre-order step 3). Otherwise in rev A's J1: latch the tail and measure how much stiffener stays outside (3.5 − that) | `J1_INSERT` (3.00 [guess]) | Moves J1 (the mouth stays where the tail needs it) |
+| 3 | ~~Insertion depth~~ **not measured (decision 2026-12-20)** | — | `J1_INSERT` (3.00 [datasheet bound]) | The drawing asks for ≥ 3.00 mm of bare contact, which is sized to reach from the stop to the mouth, so the depth is about 3.00 or less. A ZIF latch clamps wherever the fingers meet the film, so a few tenths short of the stop still contacts. Rev A's FPC-05F is a different body, so measuring it would add little. No samples are bought: the run's own 10 FB parts arrive with the boards |
 | 4 | **Tail's y position** | Module pushed against the top-wall bumps: calipers from a bump to the tail's top edge. Expect 12.35 (datasheet); with the module resting on the post tabs it is then 15.08 from the bumps | `TAIL_CY` (via `PANEL_OFF_WALL`) | Moves J1 and the notch in y. Above ±1 mm, check against the panel datasheet first |
 | 5 | **Tail thickness at the stiffener** | Calipers | — | J1 takes 0.30 ± 0.02 mm (drawing, "recommended FPC"). Rev A's J1 has the same spec and held the tail at first light, so this is a confirmation |
 | 6 | ~~Top wall to the posts~~ **done 2026-12-20** | 53.75 to the near side, 4.15 boss, 4.67 to rev A's top edge | `WALL_TO_POST_NEAR`, `POST_OD`, `WALL_TO_REV_A_TOP` | See [Top wall and posts](#top-wall-and-posts) |
@@ -129,10 +129,10 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 1. **Re-run everything:** `sh route/build.sh`, then `sh route/make_fab.sh`. It must finish with "BOM/CPL parts: C1 C2 C3 J1 J2 R1". Read `python3 -I route/geometry.py` and check that every number agrees with the measurements.
 2. **Check the parking lot:** go through every row of the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) and confirm each is in the board, or deliberately left out.
-3. **Real connector:** buy 3–5 FPC-05FB-50PH20 from LCSC (C2856838, about $0.34 each). Confirm the FPC enters on the tab side, opposite the pads, that the height is ≤ 2.1 mm, and that the latch closes on the panel's tail **and on the GCT main-board FFC** (J2 is the same part). Measure the insertion depth (measurement 3).
+3. **Connector, on paper only** (no samples, decision 2026-12-20: they would cost ≈ $14 with shipping and 2–3 weeks, against ≈ $36 for the run itself). The drawing (`_reference/datasheets/XUNPU_FPC-05FB-NPH20_C2856838.pdf`) settles dual contact ("双面接"), the height (2.00 ± 0.10, so ≤ 2.1) and the cable spec (0.30 ± 0.02 thick, contacts ≥ 3.00), which the panel tail and the GCT FFC meet. The entry side and the latch are checked when the boards arrive (tests 1 and 3).
 4. **1:1 paper fit:** print `renders/fit-print-1to1.pdf` at 100 % (*Actual size*, never *Fit to page*). Make it with `kicad-cli pcb export pdf --mode-single --layers Edge.Cuts,F.Fab,F.Silkscreen,F.Courtyard --sp --black-and-white --include-border-title -o renders/fit-print-1to1.pdf display-carrier-rev-b.kicad_pcb` (no F.Cu: the ground pour wastes ink). Check the scale against the 63.02 mm hole spacing, cut out the notch, and lay the panel on the print face down with the tail in its fold. Check:
    - the tail lies inside the notch with room on both sides;
-   - with the real connector held on J1's outline, the tail reaches it with a little slack and no twist;
+   - the tail's end reaches J1's outline with a little slack and no twist (stiffener end ≈ 3 mm past the mouth line);
    - the holes line up with the case posts when the print sits in the front shell.
 5. **Case model:** updated for rev B on 2026-12-20 (`../enclosure/model/`: real top wall and posts, the measured window, panel resting on the post tabs, rev B's tail route read from `route/geometry.py`, `export_boards.sh` exports rev B). After every rebuild here: `./export_boards.sh`, then `check_fit.py` (with FreeCAD's Python: it needs numpy) and `tail_plot.py`, and rebuild the `.FCStd`. Look at J1 and the tail against the back shell, the carrier against the main board, and the panel against the posts (check 7).
 6. **Second look at the map:** compare J1 with the panel datasheet's pin table by hand for a few pins: 1 LEDK at the top (silk "PANEL PIN 1"), 10 RESET, 17 DB15, 32 DB0, 39 TE, 40–42 VDDI/VCI. `verify_revb.py` does all 50, but it reads the pin table from this repo, so check it once against the datasheet itself.
@@ -147,13 +147,14 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 **Before the fit test: locate the module.** Rest it on the posts' tabs (don't sand them) and against the FPC-end wall. Fill the ~5.2 mm far-end gap with a spacer, and put a light foam strip between the top-wall bumps and the module to keep it on the tabs. Then bond it to the carrier with the back adhesive, keeping the tape off the tail, and screw the carrier down so the stops set the position.
 
-1. **Look:** J1's FFC entry faces the notch. Check J1 and J2 under a loupe for solder bridges.
+1. **Look:** J1's FFC entry faces the notch, on the tab side, opposite the pads (the drawing implies it but doesn't label it). Check J1 and J2 under a loupe for solder bridges.
 2. **Meter, no panel:**
    - Ohms from J2 pads 49–48 (LEDK), 47–46 (LEDA), 44–43 (+3V3) and 41 (RESX) to each other and to GND (pad 50): no shorts. These are FB pad numbers (rev A's 2–3, 4–5, 7–8, 10 and 1). RESX to +3V3 reads 10 kΩ (R1).
    - Continuity, J2 → J1, for the 21 bus lines (J2 pin p → J1 pad from the schematic). At least TE (J2 40 → J1 12), WRX (36 → 15), DB0 (32 → 19) and DB15 (14 → 34).
    - No short between neighbouring J1 pads.
 3. **Fit:**
-   - Panel in the front shell, tail into J1 and latched: no twist, a slight bow, no strain at the stiffener.
+   - Panel in the front shell, tail into J1 and latched: no twist, a slight bow, no strain at the stiffener. Note how much stiffener stays outside (3.5 − that = the real `J1_INSERT`, for any rev C).
+   - The GCT FFC seats and latches in J2, as on rev A.
    - Carrier on the posts with the screws in.
    - Back shell on: nothing presses on the tail or J1. Check with clay, as for J2 ([rev A: depth behind J2](../display-carrier/README.md#depth-behind-j2-checked-2026-11-27)).
 4. **First light,** as with rev A ([ROADMAP §2](../../ROADMAP.md), `docs/hardware_checklist.md` MB08): `info` says `TE seen`, and `lcd pattern` shows rotation and colours. Also scroll a long history and look for tearing or bad pixels.
@@ -162,4 +163,4 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 - **The picture centring rests on an unmeasured bay** (measurement 1) and on filing the FPC-end wall.
 - **The panel's FPC end is no longer covered by the carrier** over the notch. Check at the fit (test 3) that nothing relied on the carrier to hold the panel against the lip there.
-- **`J1_INSERT` and the root-fold numbers are estimates** (measurements 2–3). Until they're measured, J1's x is good to about ±1 mm, which is the size of the slack.
+- **The root-fold numbers are estimates** (measurement 2), and `J1_INSERT` is a datasheet bound, not a measurement. Until measurement 2 is taken, J1's x is good to about ±1 mm, which is the size of the slack.

@@ -60,7 +60,7 @@ RISE = 0.20 + 1.00 + 0.40              # recess centre -> J1 slot: half the 0.4 
 # ---- J1: XUNPU FPC-05FB-50PH20 (C2856838), rotated 270 so the mouth faces -x ---------------------
 J1_MOUTH_LOCAL = 3.53                  # mouth face, footprint +y [3D model]
 J1_PAD_LOCAL = 1.62                    # pad centres, footprint -y [footprint]
-J1_INSERT = 3.00                       # mouth -> tail end when latched [guess: measurement 3]
+J1_INSERT = 3.00                       # mouth -> tail end when latched [datasheet bound: contacts >= 3.00]
 SLACK = 1.00                           # tail length left over at nominal, bowed in the notch
 
 # ---- J2: the same FPC-05FB since 2026-12-20 (was rev A's FPC-05F-50PH20, C2856813) ---------------
