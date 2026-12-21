@@ -35,6 +35,22 @@ The tables below are the **pre-order estimates**, kept for reference: the carrie
 | Cut links JP1–JP22, probe pad TP1 | Copper only (2026-11-29) | $0 |
 | **Total** | | **≈ $19.94** (2 assembled: ≈ $18.47; 5 assembled: ≈ $20.70) |
 
+### Display carrier rev B: J1 candidates (JLCPCB parts API, read live 2026-12-20)
+
+Rev B's J1 needs **top or dual contacts** (the tail goes in without a U-turn), 50 pins at 0.5 mm, ≤ 2.1 mm high. J2 stays the FPC-05F-50PH20 (C2856813), as it must match the frozen main board's J4. So J1 can't share J2's part, and rev B pays **2 Extended feeder fees** (+$3.07 over rev A). "Stock" is JLCPCB's assembly stock. Price is JLCPCB's 1–49 price.
+
+| Part | LCSC | Type | Stock | Price | Notes |
+|---|---|---|---|---|---|
+| **XUNPU FPC-05FB-50PH20** (in the design) | C2856838 | flip lid (back-flip), dual | **22,866** | $0.338 | 2.00 ± 0.10 high; wants FPC 0.30 ± 0.02 with contacts ≥ 3.00. Footprint and 3D model in `libs/` |
+| Bossie BX-FPC05-2H50PSX | C18077661 | flip lid (back-flip), dual | 1,957 | $0.239 | **Same drawing as the FPC-05FB** (body 18.5/5.40/4.90, land 3.25/1.80/0.95, 2.10 section): a drop-in second source on the same footprint |
+| JXTCONN A05FC-FB50P-H20 | C42447815 | flip lid, dual | 6,411 | $0.288 | Name suggests an FB copy; no datasheet on JLCPCB, **unverified** |
+| Hong Cheng HC-FPC-0.5-50P-FHH20 | C19273943 | flip lid, dual, spot gold | 2,776 | $0.313 | 2.00 ± 0.15 high (2.15 max); wants contacts ≥ 3.5 and stiffener ≥ 4.5 (the panel's stiffener is 3.5); new footprint |
+| GUOCONN 0.5K-AS-50PWB-RW | C51901234 | slide lock, top | 4,643 | $0.180 | 5.3 deep, 2.0 high; slider at the mouth; new footprint |
+| Hong Cheng HC-FPC-0.5-50P-CSH20 | C19273957 | slide lock, top | 3,251 | $0.168 | 2.00 ± 0.15; 5.8 deep at 50 pins; wants stiffener ≥ 4.0; new footprint |
+| XUNPU FPC-0.5AS-50PWCR-H20 | C19268214 | slide lock, top | 1,974 | $0.294 | 2.00 ± 0.15; wants stiffener ≥ 4.0; new footprint |
+
+No flip-lid top-contact-only 50-pin part is in stock: the top-only parts are all slide locks. The FPC-05FB costs ≈ $0.10 more per board than the cheapest option, which is negligible next to the $3.07 feeder fee. Moving J2 onto the FB part would save that fee, but it changes the main-board contract: the FB numbers its pads the other way and has a different body. Not worth $3.07.
+
 ## Main board (full component BOM; prices read live 2026-11-28, ICs and connectors re-read 2026-12-01)
 
 Every part, with values, datasheet references and stock, is in [`h7b0-board/BOM_DRAFT.md`](h7b0-board/BOM_DRAFT.md). This replaces the earlier "~60 passives" estimate. **84 fitted parts per board** (15 ICs, connectors, inductors and crystals + 69 Basic passives and an LED; CSX pull-up R29 added 2026-11-30, BOM_DRAFT correction 14; WRX damping R28 added 2026-11-29, correction 13; Pi self-hold R27 added 2026-11-29, correction 12; Pi boost added 2026-11-28, correction 11; passives consolidated 2026-11-27, BOM_DRAFT correction 9), nothing DNP, and no BOM lines for the keypad pads, the Pi pads or the Tag-Connect footprint. *Updated 2026-11-27 for the BQ25895 charger and the Pi Zero 2 W switch (BOM_DRAFT correction 8).*
