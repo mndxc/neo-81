@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Export both rev 1 boards from KiCad as 3D meshes for ti81_case.scad.
+# Export the main board (rev 1) and the display carrier (rev B) from KiCad as 3D meshes for ti81_case.scad.
 # Read-only on the (frozen) board files: it only writes into ./boards/ (gitignored).
 # Each board is split into two meshes, so OpenSCAD can colour them: the bare board and its parts.
 set -e
@@ -13,7 +13,7 @@ export KICAD_DOCUMENTS_HOME=$(mktemp -d)
 
 # Only fitted parts get 3D models: anything excluded from the BOM (unfitted headers J5-J8 and
 # other copper-only pads) is left out.
-for b in h7b0-board/h7b0-board display-carrier/display-carrier; do
+for b in h7b0-board/h7b0-board display-carrier-rev-b/display-carrier-rev-b; do
   n=${b:t}
   fitted=$(python3 -I "$HERE/fitted_refs.py" "$HW/$b.kicad_pcb")
   "$KCLI" pcb export stl --force --subst-models --board-only \
@@ -25,5 +25,7 @@ for b in h7b0-board/h7b0-board display-carrier/display-carrier; do
 done
 
 # ASCII STL -> binary STL (about 4x smaller, and OpenSCAD loads it faster).
-python3 -I "$HERE/stl_to_binary.py" "$OUT"/*.stl
+# Needs numpy: the system python3 may not have it, FreeCAD's Python does.
+PY=python3; $PY -c 'import numpy' 2>/dev/null || PY=/Applications/FreeCAD.app/Contents/Resources/bin/python
+$PY -I "$HERE/stl_to_binary.py" "$OUT"/*.stl
 ls -la "$OUT"

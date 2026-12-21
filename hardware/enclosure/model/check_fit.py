@@ -26,14 +26,14 @@ def pv(name):
 
 BACK_DEPTH, BACK_WALL, DEPTH_UNDER = p("BACK_DEPTH"), p("BACK_WALL"), p("DEPTH_UNDER")
 BAY_W, BAY_TOP_Y, LIP_Z, TILT = p("BAY_W"), p("BAY_TOP_Y"), p("LIP_Z_POSTS"), p("TILT")
-POST_BAY_Y = p("POST_BAY_Y")
+POST_BAY_Y, BOARD_Y0 = p("POST_BAY_Y"), p("BOARD_Y0")
 PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
 FRONT_AT_BOT, FRONT_AT_TOP, CASE_L = p("FRONT_AT_BOT"), p("FRONT_AT_TOP"), p("CASE_L")
 
 FLOOR_Z = -BACK_DEPTH + BACK_WALL
 BOARD_BACK_Z = FLOOR_Z + DEPTH_UNDER
 POST_Y = BAY_TOP_Y - POST_BAY_Y
-MAIN_CX, MAIN_Y0 = 148.678, BAY_TOP_Y - 2.0
+MAIN_CX, MAIN_Y0 = 148.678, BOARD_Y0 - 2.0
 CELL_TOP = FLOOR_Z + CELL[2]
 CELL_CX = (RECESS[0] + RECESS[2]) / 2 - MAIN_CX
 CELL_CY = MAIN_Y0 - (RECESS[1] + RECESS[3]) / 2
@@ -60,7 +60,7 @@ def main_xf(v):
 
 
 def carrier_xf(v):
-    v = v * [-1, 1, -1] + [BAY_W / 2 + 50, BAY_TOP_Y + 50, LIP_Z - PANEL[2]]
+    v = v * [-1, 1, -1] + [BAY_W / 2 + 50, BOARD_Y0 + 50, LIP_Z - PANEL[2]]
     return tilt(v)
 
 
@@ -69,8 +69,8 @@ def case2main(x, y):
 
 
 main_parts = main_xf(load("h7b0-board-parts.stl"))
-car_parts = carrier_xf(load("display-carrier-parts.stl"))
-car_pcb = carrier_xf(load("display-carrier-pcb.stl"))
+car_parts = carrier_xf(load("display-carrier-rev-b-parts.stl"))
+car_pcb = carrier_xf(load("display-carrier-rev-b-pcb.stl"))
 
 print(f"Stack (Z from the seam): back outside {-BACK_DEPTH:.1f}, floor {FLOOR_Z:.1f}, "
       f"main board {BOARD_BACK_Z:.1f}..{BOARD_BACK_Z + 1.6:.1f}, lip at posts {LIP_Z:.1f}, "
@@ -131,3 +131,8 @@ aa_c = p_x0 + 8.50 + 57.60 / 2
 print(f"6. Display shifted {PANEL_SHIFT:.2f} mm toward the FPC-end wall: picture {aa_c - BAY_W / 2:+.2f} mm off the case "
       f"centreline; module edge {p_x0:+.2f} mm from the wall (+{WALL_RELIEF:.2f} relief); far end rests "
       f"{p_x0 + PANEL[0] - (BAY_W + LIP_W) / 2:+.2f} mm on the lip (negative = needs a shim/ledge)")
+
+# 7. Panel vs the top wall and the display posts (it floats between them; carrier rev B's J1 sets it).
+POST_OD, PANEL_OFF_WALL = p("POST_OD"), p("PANEL_OFF_WALL")
+print(f"7. Panel {PANEL_OFF_WALL:.2f} mm off the top wall; its bottom edge {POST_BAY_Y - POST_OD / 2 - PANEL_OFF_WALL - PANEL[1]:.2f} mm "
+      f"clear of the posts (play {POST_BAY_Y - POST_OD / 2 - PANEL[1]:.2f})")

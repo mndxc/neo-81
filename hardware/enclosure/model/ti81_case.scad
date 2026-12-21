@@ -45,15 +45,17 @@ FRONT_SKIN   = 1.5;   // [guess] front face thickness over the keypad
 
 /* [Display bay: CASE_MEASUREMENTS.md] */
 BAY_W        = 74.47;  // [cal] interior width
-BAY_TOP_Y    = 166.0;  // [photo] Y of the bay's top inner wall (= bay y 0). IMG_5015: 7.7 mm wall
+BAY_TOP_Y    = 169.89; // [cal] Y of the bay's top inner wall (= bay y 0): BOARD_Y0 + 55.61 - 51.72 (posts, 2026-12-20).
+                       // A ~3.9 mm wall; the IMG_5015 photo estimate (166.0, a 7.7 mm wall) was 3.89 short
+BOARD_Y0     = 166.0;  // case Y of the boards' frame y 0 (rev A's assumed wall): both boards are tied to the posts
 LIP_W        = 64.93;  // [cal] lip opening
 LIP_H        = 41.96;  // [cal]
 LIP_Z_POSTS  = 3.3;    // [photo] seam to the lip at the post end (IMG_4984)
 TILT         = 6;      // [photo] lip incline, degrees, deeper toward the top end
 LIP_T        = 1.0;    // [guess] lip thickness
 POST_PITCH   = 63.02;  // [cal] display posts, centre to centre
-POST_BAY_Y   = 51.72;  // [cal] posts, from the top inner wall (CASE_MEASUREMENTS + carrier README)
-POST_OD      = 4.0;    // [photo]
+POST_BAY_Y   = 55.61;  // [cal] post centres from the top inner wall, 2026-12-20 (CASE_MEASUREMENTS; carrier rev B README)
+POST_OD      = 4.15;   // [cal]
 
 /* [Panel ER-TFT028A2-4, datasheet] */
 PANEL = [69.30, 50.20, 2.80];
@@ -63,6 +65,7 @@ PANEL = [69.30, 50.20, 2.80];
 // shallow relief (WALL_RELIEF) where the tail's root bends.
 PANEL_SHIFT = 2.65;     // toward the FPC-end wall (bay x 0; case +X)
 WALL_RELIEF = 0.30;     // depth filed into the FPC-end bay wall over the tail's width
+PANEL_OFF_WALL = 0.50;  // the panel floats 3.55 mm between the top wall and the posts; carrier rev B's J1 holds it here
 
 /* [Cell] */
 CELL      = [48, 68, 8];   // [guess] largest pouch cell the Dremelled recess takes (CASE_MEASUREMENTS: ~70 x 48 x 8); rev 1 cell not bought yet
@@ -78,9 +81,9 @@ POST_Y       = BAY_TOP_Y - POST_BAY_Y;                  // case Y of the post li
 CARRIER_T    = 1.0;                                     // [kicad]
 
 // KiCad main-board coordinates -> case. Main board x = 185.92 - bay x, y = bay y - 2.0
-// (display-carrier/README.md, open item 5), bay y 0 = BAY_TOP_Y.
+// (display-carrier/README.md, open item 5), in the boards' frame (y 0 = BOARD_Y0).
 MAIN_CX = 148.678;                       // [kicad] board centre x (= bay centre)
-MAIN_Y0 = BAY_TOP_Y - 2.0;               // case Y of main-board y = 0
+MAIN_Y0 = BOARD_Y0 - 2.0;                // case Y of main-board y = 0
 function main2case(p) = [p[0] - MAIN_CX, MAIN_Y0 - p[1]];
 function bay2case(p)  = [BAY_W/2 - p[0], BAY_TOP_Y - p[1]];
 
@@ -197,7 +200,7 @@ module front_shell() {
         bay_tilt() translate([-BAY_W/2, POST_Y - 6, -20]) cube([BAY_W, BAY_TOP_Y - POST_Y + 6, 20 + LIP_Z_POSTS]);
         // relief in the FPC-end wall for the panel shift (tail root bend), over the module's full
         // 50.20 length (51 mm): a 47 mm relief left the module's corners 0.06 mm into the wall
-        bay_tilt() translate([BAY_W/2 - 0.01, BAY_TOP_Y - PANEL[1]/2 - 25.5, LIP_Z_POSTS - PANEL[2] - 0.5])
+        bay_tilt() translate([BAY_W/2 - 0.01, BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1]/2 - 25.5, LIP_Z_POSTS - PANEL[2] - 0.5])
             cube([WALL_RELIEF + 0.01, 51, PANEL[2] + 0.7]);
         // window: the lip opening, straight out through the front
         bay_tilt() translate([-LIP_W/2, BAY_TOP_Y - 4.12 - LIP_H, LIP_Z_POSTS - 1]) cube([LIP_W, LIP_H, 20]);
@@ -242,18 +245,18 @@ module main_board() {
     }
 }
 
-// The carrier is drawn seen from the back: bay x = kicad x - 50, bay y = kicad y - 50.
+// The carrier (rev B) is drawn seen from the back: bay x = kicad x - 50, boards' frame y = kicad y - 50.
 // Its B side faces the panel, its parts face the back shell.
 module carrier() {
-    bay_tilt() translate([BAY_W/2 + 50, BAY_TOP_Y + 50, LIP_Z_POSTS - PANEL[2]]) rotate([0, 180, 0]) {
-        color([0.12, 0.30, 0.55]) import("boards/display-carrier-pcb.stl");
-        color([0.60, 0.60, 0.62]) import("boards/display-carrier-parts.stl");
+    bay_tilt() translate([BAY_W/2 + 50, BOARD_Y0 + 50, LIP_Z_POSTS - PANEL[2]]) rotate([0, 180, 0]) {
+        color([0.12, 0.30, 0.55]) import("boards/display-carrier-rev-b-pcb.stl");
+        color([0.60, 0.60, 0.62]) import("boards/display-carrier-rev-b-parts.stl");
     }
 }
 
 module panel() {
-    // Panel butts the top wall (bay y 0), centred across the bay; front face on the lip.
-    bay_tilt() translate([-PANEL[0]/2 + PANEL_SHIFT, BAY_TOP_Y - PANEL[1], LIP_Z_POSTS - PANEL[2]]) {
+    // Panel PANEL_OFF_WALL from the top wall (bay y 0), shifted across the bay; front face on the lip.
+    bay_tilt() translate([-PANEL[0]/2 + PANEL_SHIFT, BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1], LIP_Z_POSTS - PANEL[2]]) {
         color([0.85, 0.85, 0.85]) cube(PANEL);
         // active area (243 x 320), shown on the front face; AA is 8.5 from the FPC end, 3.2 from the other
         color([0.15, 0.20, 0.25]) translate([3.2, (PANEL[1]-43.2)/2, PANEL[2]]) cube([57.6, 43.2, 0.05]);

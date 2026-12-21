@@ -31,9 +31,11 @@ from matplotlib.patches import Rectangle  # noqa: E402
 
 fig, ax = plt.subplots(figsize=(13, 5.5))
 ax.add_patch(Rectangle((P_X0, zb), 30, g["PANEL"][2], color="#dddddd", label="panel, 2.80 (back recess holds the tail)"))
-ax.add_patch(Rectangle((3.0, zb - 1.0), 17.05 - 3.0, 1.0, color="#33aa66", label="carrier, 1.0"))
-ax.add_patch(Rectangle((19.55, zb - 1.0), 12, 1.0, color="#33aa66"))
-ax.add_patch(Rectangle((10.7, zb - 3.0), 15.11 - 10.7, 2.0, color="#999999", label="J1 body, 2.0 (mouth at 15.11)"))
+G = g["G"]
+ax.add_patch(Rectangle((G.NOTCH_X1, zb - 1.0), 30 - G.NOTCH_X1, 1.0, color="#33aa66",
+                       label=f"carrier rev B, 1.0 (notch to x {G.NOTCH_X1:.2f})"))
+ax.add_patch(Rectangle((G.NOTCH_X1, zb - 3.0), G.J1_PAD_X + 0.6 - G.NOTCH_X1, 2.0, color="#999999",
+                       label=f"J1 body, 2.0 (mouth at {G.NOTCH_X1:.2f})"))
 ax.axvline(0, color="k", lw=2)
 ax.text(0.2, zb + 3.3, "bay wall", fontsize=8)
 ax.axvline(-g["WALL_RELIEF"], color="k", lw=1, ls="--")
@@ -53,7 +55,7 @@ for i in range(len(pts) - 1):
             ax.annotate(f"{t} ({m:.1f} mm along)", (x, z), (x - 4 + 3 * (m > 10), z + 1.5 + 0.9 * (m > 10) if z >= zb else z - 2.2),
                         fontsize=8, arrowprops=dict(arrowstyle="-", lw=0.5))
     acc += seg
-ax.annotate("slot, x 17.05-19.55", (18.3, zb - 0.5), (21, zb - 2.8), fontsize=8, arrowprops=dict(arrowstyle="->"))
+ax.annotate("notch (no board)", (12, zb - 0.5), (12, zb - 2.8), fontsize=8, arrowprops=dict(arrowstyle="->"))
 ax.annotate("root: bends down the module's end", (P_X0, zb + 1.5), (3.5, zb + 3.3), fontsize=8,
             arrowprops=dict(arrowstyle="->"))
 ax.set_aspect("equal")
@@ -62,8 +64,8 @@ ax.set_ylim(zb - 4.8, zb + 4)
 ax.set_xlabel("bay x (mm), seen from the back of the calculator")
 ax.set_ylabel("Z (mm), + toward the front")
 ax.set_title(f"Display FPC tail: the route needs {nominal:.1f} mm; datasheet length 26.70 +-0.50 -> "
-             f"{slack:.1f} mm spare, taken up as a loop at J1's mouth ({-depth:.1f} mm proud)", fontsize=10)
+             f"{slack:.1f} mm spare, taken up as a slight bow in the S (carrier rev B)", fontsize=10)
 ax.legend(loc="upper right", fontsize=8)
 os.makedirs(os.path.join(HERE, "renders"), exist_ok=True)
 fig.savefig(os.path.join(HERE, "renders", "tail_path.png"), dpi=110, bbox_inches="tight")
-print(f"route without slack {nominal:.2f} mm, slack {slack:.2f} mm, modelled {L:.2f} mm, loop {-depth:.2f} mm proud")
+print(f"route without slack {nominal:.2f} mm, slack {slack:.2f} mm, modelled {L:.2f} mm")

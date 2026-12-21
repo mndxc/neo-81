@@ -1,4 +1,5 @@
-"""Build neo81_assembly.FCStd: the TI-81 case, both rev 1 boards (KiCad STEP), the display,
+"""Build neo81_assembly.FCStd: the TI-81 case, the main board (rev 1) and the display carrier (rev B)
+(KiCad STEP), the display,
 the cell, the FFC and the keycaps, once assembled and once exploded.
 
 Run with FreeCAD's GUI (the colours are only saved from the GUI), after ./export_boards.sh:
@@ -11,6 +12,7 @@ always agree. The script saves the file and quits; a log goes to build_freecad.l
 import math
 import os
 import re
+import sys
 import traceback
 
 import FreeCAD as App
@@ -55,6 +57,7 @@ LIP_Z, TILT, POST_PITCH, POST_BAY_Y, POST_OD = (p("LIP_Z_POSTS"), p("TILT"), p("
                                                 p("POST_BAY_Y"), p("POST_OD"))
 PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
 PANEL_SHIFT, WALL_RELIEF = p("PANEL_SHIFT"), p("WALL_RELIEF")
+BOARD_Y0, PANEL_OFF_WALL = p("BOARD_Y0"), p("PANEL_OFF_WALL")
 KEY_CAP, TOPROW_CAP, CURSOR_CAP = pv("KEY_CAP"), pv("TOPROW_CAP"), pv("CURSOR_CAP")
 KEY_PROUD, KEY_GAP = p("KEY_PROUD"), p("KEY_GAP")
 ENTER_KEY, ENTER_CAP, ON_KEY = pv("ENTER_KEY"), pv("ENTER_CAP"), pv("ON_KEY")
@@ -67,7 +70,7 @@ FLOOR_Z = -BACK_DEPTH + BACK_WALL
 BOARD_BACK_Z = FLOOR_Z + DEPTH_UNDER
 BOARD_T = 1.6
 POST_Y = BAY_TOP_Y - POST_BAY_Y
-MAIN_CX, MAIN_Y0 = 148.678, BAY_TOP_Y - 2.0
+MAIN_CX, MAIN_Y0 = 148.678, BOARD_Y0 - 2.0
 SLOPE = (FRONT_AT_TOP - FRONT_AT_BOT) / CASE_L
 PANEL_BACK_Z = LIP_Z - PANEL[2]
 # FreeCAD display only: parts that touch in reality (seam, panel on the carrier, glass on the lip...)
@@ -170,8 +173,8 @@ def front_shell():
     cav = outline(-1, FRONT_AT_TOP + 5, SIDE_WALL).cut(above_front(-FRONT_SKIN))
     cav = cav.common(box(-50, 50, -1, POST_Y - 3, -1, 40))
     bay = tilted(box(-BAY_W / 2, BAY_W / 2, POST_Y - 6, BAY_TOP_Y, -20, LIP_Z))
-    relief = tilted(box(BAY_W / 2 - 0.01, BAY_W / 2 + WALL_RELIEF, BAY_TOP_Y - PANEL[1] / 2 - RELIEF_LEN / 2,
-                        BAY_TOP_Y - PANEL[1] / 2 + RELIEF_LEN / 2, PANEL_BACK_Z - 0.5, LIP_Z + 0.2))
+    relief = tilted(box(BAY_W / 2 - 0.01, BAY_W / 2 + WALL_RELIEF, BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1] / 2 - RELIEF_LEN / 2,
+                        BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1] / 2 + RELIEF_LEN / 2, PANEL_BACK_Z - 0.5, LIP_Z + 0.2))
     win = tilted(box(-LIP_W / 2, LIP_W / 2, BAY_TOP_Y - 4.12 - LIP_H, BAY_TOP_Y - 4.12, LIP_Z - 1, LIP_Z + 20))
     holes = []
     for k in KEYS:
@@ -235,7 +238,7 @@ def ffc():
 # Landscape in the bay. Bay coords, seen from the back: the FPC end is at the left (small bay x).
 P_X0 = (BAY_W - PANEL[0]) / 2 - PANEL_SHIFT   # panel's FPC-end edge, bay x (shifted to centre the picture)
 P_X1 = P_X0 + PANEL[0]
-P_Y0, P_Y1 = SHOW_GAP, SHOW_GAP + PANEL[1]   # butts the top wall
+P_Y0, P_Y1 = PANEL_OFF_WALL, PANEL_OFF_WALL + PANEL[1]   # floats; carrier rev B's J1 holds it here
 P_YC = (P_Y0 + P_Y1) / 2
 
 
@@ -245,15 +248,16 @@ def bay_box(x0, x1, y0, y1, z0, z1):
     return box(min(ax, bx), max(ax, bx), min(ay, by), max(ay, by), z0, z1)
 
 
-TAIL_LEN = 26.70        # datasheet: module outline edge -> end of contacts, +-0.50
+# The tail's route comes from carrier rev B's geometry.py (x is the same bay x in both frames).
+sys.path.insert(0, os.path.join(HERE, "..", "..", "display-carrier-rev-b", "route"))
+import geometry as G  # noqa: E402
+
+TAIL_LEN = G.TAIL_LEN   # datasheet: module outline edge -> end of contacts, +-0.50
 TAIL_T = 0.12           # [guess] single-layer polyimide film
 TAIL_RECESS = 0.40      # [guess] depth of the recess in the module's back face that the tail lies in
 TAIL_GAP = 0.05         # tail clearance from the module's end face (no shared faces: avoids z-fighting)
 TAIL_EXIT = 2.0         # [guess] height of the tail's root above the module's back face
-J1_MOUTH_X = 15.11      # [kicad] carrier README
-J1_MOUTH_H = 0.4        # [guess] tail entry height above the carrier's back face
-J1_INSERT = 3.5         # stiffener length; full insertion
-SLOT_X0 = 17.05         # [kicad] slot's left wall (bay x); the tail is pulled against it
+J1_SLOT_H = G.RISE - TAIL_RECESS / 2 - 1.0   # J1's slot above the carrier's back face (0.4 [guess])
 CARRIER_T = 1.0
 
 
@@ -268,57 +272,24 @@ def path_len(pts):
 
 def tail_path():
     """Centreline of the tail in (bay x, Z) before the tilt, from the root at the module edge to the
-    contact end. Returns (points, nominal length without the slack loop, slack)."""
+    contact end, for carrier rev B: root fold, flat in the panel's back recess past the wide part, a
+    cosine S down through the notch to J1's slot, straight in. Returns (points, nominal length,
+    slack, how far the film reaches behind the carrier's back face)."""
     zb = PANEL_BACK_Z
     zf = zb + TAIL_RECESS / 2                    # lies flat, centred in the panel's back recess
-    zc = zb - CARRIER_T - TAIL_T / 2             # film lying on the carrier's back face (loop depth reference)
-    zm = zb - CARRIER_T - J1_MOUTH_H             # J1 entry height
+    zm = zb - CARRIER_T - J1_SLOT_H              # J1's slot
     r = 0.4                                      # bend radius at the panel corner
-    # Round the slot's left wall: each bend is centred on the edge it wraps (front edge, then back
-    # edge), so the film never cuts into the carrier. Radius = the run's height over the carrier.
-    rs = zf - zb
     xr = P_X0 - TAIL_T / 2 - TAIL_GAP + r        # bend centres, hugging the module's end face
     root = arc_pts(xr, zb + TAIL_EXIT - r, r, math.pi / 2, math.pi)    # root leaves the module, turns down
     root += arc_pts(xr, zf + r, r, math.pi, 1.5 * math.pi)              # and under, behind the panel
-    run = [(SLOT_X0, zf)] + arc_pts(SLOT_X0, zb, rs, math.pi / 2, 0)
-    down = arc_pts(SLOT_X0, zb - CARRIER_T, rs, 0, -math.pi / 2)     # around the slot's back edge, turning back
-    mouth = [(J1_MOUTH_X + 0.6, zm), (J1_MOUTH_X, zm), (J1_MOUTH_X - J1_INSERT, zm)]
-    body = root + run + down
-    nominal = path_len(body + mouth)
-    slack = TAIL_LEN - nominal
-    # The slack becomes a loop between the slot and J1's mouth, bulging toward the back shell.
-    x_a, x_b = body[-1][0], J1_MOUTH_X + 0.6
-    chord = x_a - x_b
-    L = chord + max(slack, 0)
-    # circular arc with chord `chord` and length L: solve L = R*th, chord = 2R sin(th/2)
-    lo, hi = 1e-6, 2 * math.pi - 1e-6
-    for _ in range(200):
-        th = (lo + hi) / 2
-        if (th / (2 * math.sin(th / 2))) * chord < L:
-            lo = th
-        else:
-            hi = th
-    R = chord / (2 * math.sin(th / 2))
-    (xa, za_), (xb, zb_) = body[-1], (x_b, zm)
-    cx_, cz_ = (xa - xb), (za_ - zb_)
-    cl = math.hypot(cx_, cz_)
-    chord = cl
-    nx, nz = -cz_ / cl, cx_ / cl                 # unit normal to the chord
-    if nz < 0:
-        nx, nz = -nx, -nz                        # make it point toward +Z (the carrier)
-    mx, mz = (xa + xb) / 2, (za_ + zb_) / 2
-    h = R * math.cos(th / 2)                     # >0: centre on the carrier side (arc < half circle)
-    ccx, ccz = mx + nx * h, mz + nz * h
-    a0 = math.atan2(za_ - ccz, xa - ccx)
-    a1 = math.atan2(zb_ - ccz, xb - ccx)
-    # sweep the way that passes underneath (through -90 deg), i.e. clockwise from a0 to a1
-    while a1 > a0:
-        a1 -= 2 * math.pi
-    if a0 - a1 > 2 * math.pi:
-        a1 += 2 * math.pi
-    loop = arc_pts(ccx, ccz, R, a0, a1, 64)
-    pts = body + loop[1:] + mouth[1:]
-    depth = min(z for _, z in loop) - zc
+    x0 = G.x_wide_end                            # the S starts where the tail narrows
+    x1 = G.J1_MOUTH_X - (G.STIFF_LEN - G.J1_INSERT)   # and ends where the straight stiffener starts
+    s_curve = [(x0 + (x1 - x0) * i / 32, zf - (zf - zm) * (1 - math.cos(math.pi * i / 32)) / 2)
+               for i in range(33)]
+    pts = root + s_curve + [(G.J1_STOP_X, zm)]
+    nominal = path_len(pts)
+    slack = TAIL_LEN - nominal                   # bows the S a little in the notch; not drawn
+    depth = zm - TAIL_T / 2 - (zb - CARRIER_T)   # < 0: the film sits in J1's slot, behind the carrier's back face
     return pts, nominal, slack, depth
 
 
@@ -372,7 +343,7 @@ def display_parts():
     body = bay_box(P_X0, P_X1, P_Y0, P_Y1, z_back + SHOW_GAP, z_front - glass_t)
     # recess the tail's flat run lies in (FPC end, full tail width), so no tail face is coplanar with
     # a body face: coplanar faces z-fight (striped flicker) in the FreeCAD view
-    body = body.cut(bay_box(P_X0 - 1.0, SLOT_X0 + 1.0, P_YC - 23.20, P_YC + 23.20, z_back - 1.0,
+    body = body.cut(bay_box(P_X0 - 1.0, G.x_wide_end + 1.0, P_YC - 23.20, P_YC + 23.20, z_back - 1.0,
                             z_back + TAIL_RECESS))
     parts["Display_body"] = (body, (0.93, 0.93, 0.93))
     # LCD glass 64.75 x 46.20; far edge (away from the FPC) 1.70 from the module edge
@@ -388,13 +359,13 @@ def display_parts():
     parts["Display_AA_240x320"] = (bay_box(ax0, ax0 + 57.60, P_YC - 21.60, P_YC + 21.60, z_front - 0.05,
                                            z_front - 0.02), (0.10, 0.22, 0.40))
     # Tail (datasheet p.6): 45.90 wide to 8.70 from the outline edge, shoulder to 13.20, then 25.50
-    # wide; last 3.50 is the 0.30 stiffener. Position across: stiffener at bay y 20.2-45.7.
+    # wide; last 3.50 is the 0.30 stiffener. Across: centred on the module (12.35-37.85 from its top edge).
     pts, nominal, slack, depth = tail_path()
     total = path_len(pts)
     log(f"tail: path without slack {nominal:.2f} mm, datasheet {TAIL_LEN:.2f} +-0.50 -> slack {slack:.2f} mm "
-        f"(range {slack - 0.5:.2f}..{slack + 0.5:.2f}); loop reaches {-depth:.2f} mm behind the carrier; "
+        f"(range {slack - 0.5:.2f}..{slack + 0.5:.2f}; rev B wants {G.SLACK:.2f}); enters J1 {-depth:.2f} mm behind the carrier's back face; "
         f"modelled length {total:.2f}")
-    sy0, sy1 = 20.2, 45.7
+    sy0, sy1 = P_YC - G.TAIL_W / 2, P_YC + G.TAIL_W / 2
     wide = tail_solid(pts, 0, 8.70, P_YC - 22.95, P_YC + 22.95)
     shoulder = tail_solid(pts, 8.70, 13.20, sy0 - 4.5, sy1 + 0.0)
     narrow = tail_solid(pts, 13.20, total - 3.50, sy0, sy1)
@@ -474,8 +445,8 @@ def main():
     mb = import_step(doc, os.path.join(HERE, "boards", "h7b0-board.step"), "MainBoard")
     mb.Placement = Placement(Vector(-MAIN_CX, MAIN_Y0, BOARD_BACK_Z), Rotation())
     asm.addObject(mb)
-    cb = import_step(doc, os.path.join(HERE, "boards", "display-carrier.step"), "DisplayCarrier")
-    flip = Placement(Vector(BAY_W / 2 + 50, BAY_TOP_Y + 50, PANEL_BACK_Z), Rotation(Vector(0, 1, 0), 180))
+    cb = import_step(doc, os.path.join(HERE, "boards", "display-carrier-rev-b.step"), "DisplayCarrier")
+    flip = Placement(Vector(BAY_W / 2 + 50, BOARD_Y0 + 50, PANEL_BACK_Z), Rotation(Vector(0, 1, 0), 180))
     tilt = Placement(Vector(0, 0, 0), Rotation(Vector(1, 0, 0), TILT), Vector(0, POST_Y, LIP_Z))
     cb.Placement = tilt.multiply(flip)
     asm.addObject(cb)

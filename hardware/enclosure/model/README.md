@@ -1,6 +1,6 @@
-# TI-81 case model with the rev 1 boards (fit check)
+# TI-81 case model with the boards (fit check)
 
-A parametric OpenSCAD model of the TI-81 case, with the KiCad 3D models of both rev 1 boards placed in it: the main board (`h7b0-board`) and the display carrier. It's for checking fit: stack heights, clearances, the FFC route and the cell. It is **not** a model accurate enough to make a replacement shell from (yet).
+A parametric OpenSCAD model of the TI-81 case, with the KiCad 3D models of the boards placed in it: the main board (`h7b0-board`, rev 1) and the display carrier (**rev B** since 2026-12-20, `display-carrier-rev-b`). It's for checking fit: stack heights, clearances, the FFC route and the cell. It is **not** a model accurate enough to make a replacement shell from (yet).
 
 | File | What it does |
 |---|---|
@@ -19,7 +19,7 @@ A parametric OpenSCAD model of the TI-81 case, with the KiCad 3D models of both 
 ```sh
 ./export_boards.sh        # once, and after a board change (STL + STEP)
 /Applications/FreeCAD.app/Contents/Resources/bin/freecad "$PWD/build_freecad.py"   # rebuilds the .FCStd, then quits
-python3 check_fit.py
+/Applications/FreeCAD.app/Contents/Resources/bin/python check_fit.py   # needs numpy
 ./render.sh               # or open ti81_case.scad in OpenSCAD and press F5
 ```
 
@@ -35,13 +35,13 @@ The tree has two parts: **Assembled** and **Exploded** (the same objects, linked
 - **Measure** a gap: the Measure tool (ruler icon), click two faces or edges.
 - **Clash check**: select two solids, Part → Check geometry / Part → Boolean → Intersection shows any overlap as a solid.
 
-The display is drawn from the datasheet (page 6): module 69.30 × 50.20 × 2.80, glass 64.75 × 46.20, visual area 59.20 × 44.80, active area 57.60 × 43.20 (8.50 from the FPC end, 3.20 from the other), back frame 67.75 × 47.04. The split of the 2.80 between glass, body and frame is a guess. The FPC tail follows the carrier README's route: folded behind the panel (45.90 wide for 13.2 mm, then 25.50), down through the slot, U-turn into J1.
+The display is drawn from the datasheet (page 6): module 69.30 × 50.20 × 2.80, glass 64.75 × 46.20, visual area 59.20 × 44.80, active area 57.60 × 43.20 (8.50 from the FPC end, 3.20 from the other), back frame 67.75 × 47.04. The split of the 2.80 between glass, body and frame is a guess. The FPC tail follows carrier rev B's route, computed from `../../display-carrier-rev-b/route/geometry.py`: the factory root fold, flat behind the panel in its back recess (45.90 wide for 13.2 mm, then 25.50), a 1.6 mm cosine S down through the notch, straight into J1 (no slot, no U-turn). The panel sits 0.5 mm off the top wall (`PANEL_OFF_WALL`), where rev B's J1 holds it.
 
 OpenSCAD and FreeCAD: FreeCAD's OpenSCAD workbench can import a `.scad`, but `hull()`/`offset()` and imported meshes come through poorly, so the FreeCAD case is built natively. Both read the same parameters (the top of `ti81_case.scad`), so they stay in step.
 
 ## Frame
 
-X across (+ to the right, seen from the front), Y along the case (0 at the outside of the keypad end), Z through it (0 at the seam, + toward the keys). The boards are placed with the mapping already used for the FFC (`display-carrier/README.md`, open item 5): main board x = 185.92 − bay x, y = bay y − 2.0. The front-shell photo `IMG_5015` confirms it: the main board's screw bosses scale to 42.3 mm apart (board: 42.35) and the case length to 173.6 mm (caliper: 173.8).
+X across (+ to the right, seen from the front), Y along the case (0 at the outside of the keypad end), Z through it (0 at the seam, + toward the keys). The boards are placed with the mapping already used for the FFC (`display-carrier/README.md`, open item 5): main board x = 185.92 − bay x, y = board-frame y − 2.0. **The boards' frame is tied to the display posts, not to the top wall** (2026-12-20): its y 0 is case Y `BOARD_Y0` = 166.0, where rev A assumed the wall was. Calipers put the real top wall 3.89 mm further out, at `BAY_TOP_Y` = 169.89 (posts 55.61 from it, not 51.72), so the top wall is ~3.9 mm thick, not the 7.7 estimated from IMG_5015. The case features (wall, lip, window, panel) use the real wall; the boards and the posts didn't move. The front-shell photo `IMG_5015` confirms it: the main board's screw bosses scale to 42.3 mm apart (board: 42.35) and the case length to 173.6 mm (caliper: 173.8).
 
 ## Sources
 
@@ -63,22 +63,23 @@ Key positions come from the KiCad switches. The cap shapes come from the photos.
 
 The top row (Y= … GRAPH) is still 10 × 4.4 [photo]. In IMG_4381 those caps look closer to ~5 mm. It's worth a caliper check, but it doesn't change any fit result.
 
-## Results (2026-12-02, with the guessed thicknesses below)
+## Results (2026-12-20: main board rev 1, carrier rev B; the guessed thicknesses below)
 
 | Check | Result |
 |---|---|
-| Tallest part on the main board's back | 9.39 mm (J6 header area, main ≈ 117, 81): **1.1 mm** to the back shell floor |
+| Tallest part on the main board's back | 3.34 mm (main ≈ 148.5, 162.4): 7.2 mm to the floor. The 2026-12-02 run counted the unfitted J6/J7 headers (9.39 mm, 1.1 mm to the floor); `export_boards.sh` now leaves unfitted parts out |
 | Main board vs a 48 × 68 × 8 cell in the recess | **J4 (2.0 mm) is over the cell: 0.4 mm gap**, before the ~0.8 mm insulating sheet, so it doesn't fit. A cell ≤ ~50 mm long (keypad end of the recess) clears J4; or move the cell, or use a 7 mm cell. The FFC also crosses the cell's top end |
 | Carrier parts vs the back shell floor | 4.3 mm spare |
 | Carrier vs the main board where they overlap (6.6 mm strip) | 2.3 mm gap |
-| Bezel in front of the panel at the top end | 2.2 mm |
+| Bezel in front of the panel at the top end | 1.8 mm (was 2.2: the lip runs 3.9 mm further to the real top wall) |
+| Panel vs the top wall and the posts | 0.50 mm off the wall, **2.83 mm clear of the posts** (3.33 of play). The 0.4 mm overlap once feared came from the wrong post distance |
 | Main board front to the front face | 3.5 mm for the rubber keypad and the front skin |
 
 The first and last two rows depend on the `[guess]` numbers. Treat them as "probably fine, confirm", not as checked.
 
 ## Display: centred on the picture (decision 2026-12-02)
 
-The active area is centred top to bottom, but **not left to right**: 8.50 mm from the FPC end, 3.20 mm from the other. A centred module puts the picture 2.65 mm off the case centreline. **The picture must be centred** (user requirement), so the model shifts the module **2.65 mm toward the FPC-end wall** (`PANEL_SHIFT`). With the carrier fixed (rev A), that means:
+The active area is centred top to bottom, but **not left to right**: 8.50 mm from the FPC end, 3.20 mm from the other. A centred module puts the picture 2.65 mm off the case centreline. **The picture must be centred** (user requirement), so the model shifts the module **2.65 mm toward the FPC-end wall** (`PANEL_SHIFT`). With rev A's carrier, that meant (rev B's tail is below):
 
 | | Result |
 |---|---|
@@ -91,23 +92,21 @@ The active area is centred top to bottom, but **not left to right**: 8.50 mm fro
 
 With the module centred instead, the route needed 22.9 mm (3.8 spare). The window (lip opening) is centred on the case, so it now frames the picture evenly: 3.7 mm each side of the active area.
 
-A carrier rev B could move J1 and the slot 2.65 mm toward the FPC end and get the slack back (in the carrier's Rev B parking lot).
-
-**The tail's position across the panel is wrong in this model (found 2026-12-19):** `build_freecad.py` puts the stiffener at bay y 20.2–45.7, copied from the carrier README; the datasheet centres the tail on the module (y 12.35–37.85). The side-view length budget above doesn't depend on it, but the 3D view's tail-through-slot fit does. Fix it with the rev B carrier (its parking lot).
+**Carrier rev B (2026-12-20)** moved J1 to the tail and replaced the slot and U-turn: the route needs **25.70 mm** of 26.70 ± 0.50, so **1.00 mm spare** (rev B's design slack), taken up as a slight bow in the S (`renders/tail_path.png`). The tail is now centred on the module across (12.35–37.85 from the module's top edge), fixing the 2026-12-19 finding that the model had it at 20.2–45.7.
 
 ### Lip trim: top and bottom edges of the window (2026-12-02)
 
-The window is 41.96 mm [cal] top to bottom, but the active area is 43.20 mm, so **0.62 mm of the picture is hidden behind each long edge** (about 3–4 pixel rows top and bottom at 0.18 mm pitch). Left to right is fine: 64.93 against 57.60. The window and the panel are both centred at 25.10 mm from the bay's top wall, so the trim is the same on both edges. Distances are from the **inside face of the top wall**, measured in the lip's own (6° tilted) plane:
+The window is 41.96 mm [cal] top to bottom, but the active area is 43.20 mm, so **0.62 mm of the picture is hidden behind each long edge** (about 3–4 pixel rows top and bottom at 0.18 mm pitch). Left to right is fine: 64.93 against 57.60. The window is taken as centred at 25.10 mm from the bay's top wall (derived, see below) and the panel at 25.60 (0.5 mm off the wall, carrier rev B), so the bottom edge needs 1.0 mm more than the top. Distances are from the **inside face of the top wall**, measured in the lip's own (6° tilted) plane:
 
 | Edge | Now | Picture edge (AA) | **Cut to** (AA + 0.4 mm) | Do not go past (VA) |
 |---|---|---|---|---|
-| Top edge (display end) | 4.12 | 3.50 | **3.10 (remove 1.02)** | 2.70 |
-| Bottom edge (keypad end) | 46.08 | 46.70 | **47.10 (remove 1.02)** | 47.50 |
+| Top edge (display end) | 4.12 | 4.00 | **3.60 (remove 0.52)** | 3.20 |
+| Bottom edge (keypad end) | 46.08 | 47.20 | **47.60 (remove 1.52)** | 48.00 |
 | Window height | 41.96 | 43.20 | **44.00** | 44.80 |
 
-- **Minimum:** remove 0.62 mm per edge. That leaves no margin for the panel's position tolerance or for viewing at an angle.
-- **Recommended:** remove 1.0 mm per edge.
-- **Most:** remove 1.4 mm per edge. Past that you see the edge of the visual area (VA) instead of more picture.
+- **Minimum:** remove 0.12 mm at the top and 1.12 mm at the bottom. That leaves no margin for the panel's position tolerance or for viewing at an angle.
+- **Recommended:** the **Cut to** column (0.4 mm past the picture).
+- **Most:** stop at the VA column. Past that you see the edge of the visual area instead of more picture.
 - The window's width is unchanged.
 - The left/right margin around the picture is already 3.7 mm, so the long edges will still frame it more tightly.
 - **Check before cutting:** the 4.12 mm is derived, not measured ((50.20 − 41.96) / 2 in `CASE_MEASUREMENTS.md`, assuming the window is centred on the panel). Caliper the top wall → top edge and top wall → bottom edge. If they are not 4.12 and 46.08, cut each edge to the **Cut to** column, not by a fixed 1.02 mm. Easiest: lay the real panel in, lit, and trim until the outer pixel rows show.
