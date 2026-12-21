@@ -28,13 +28,20 @@ _post_direct = WALL_TO_POST_NEAR + POST_OD / 2          # 55.83
 _post_via_a = WALL_TO_REV_A_TOP + (HOLE_Y - 1.00)        # 55.39 (rev A's top edge is y 1.00)
 WALL_TO_POST = (_post_direct + _post_via_a) / 2          # 55.61; the two agree to +-0.22
 WALL_Y = HOLE_Y - WALL_TO_POST                           # top wall, this frame (-3.89)
-PANEL_PLAY = WALL_TO_POST_NEAR - PANEL_W                 # 3.55: the panel floats between wall and posts
-PANEL_OFF_WALL = 0.50                  # design point: the latched tail holds the panel here. Near the
-                                       # wall keeps the picture centred on the window (bay y 4.12-46.08);
-                                       # 0.5 covers the +-0.22 above so it never pushes into the wall
+# The top "wall" here is the snap bumps on it: what the module stops on when pushed up (2026-12-20).
+# Window (lip opening) and the posts' tabs (old standoffs, toward the window), calipers 2026-12-20:
+WINDOW_H = 42.00                       # A: window, inside edge to inside edge (the earlier 41.96 agrees)
+TAB_TO_WINDOW = 4.40                   # B: post tab -> window's bottom edge
+PANEL_TO_TAB_AT_WALL = 2.73            # C: module pushed against the bumps -> gap to the post tabs
+WIN_CY = PANEL_W + PANEL_TO_TAB_AT_WALL - TAB_TO_WINDOW - WINDOW_H / 2   # 27.53 from the bumps
+                                       # (8c: 6.0 / 49.3 from a bump -> 27.65: agrees)
+AA_CY_ON_MODULE = PANEL_W / 2          # active area centred on the module's width [datasheet p. 6]
+TAB_SANDING = 1.00                     # [plan] sand ~1 mm off the post tabs; 0 if not
+PANEL_OFF_WALL = round(WIN_CY - AA_CY_ON_MODULE, 2)   # 2.43: the picture's centre on the window's centre
+TAB_CLEAR = PANEL_TO_TAB_AT_WALL + TAB_SANDING - PANEL_OFF_WALL   # module's bottom edge -> sanded tabs
+PANEL_PLAY = PANEL_TO_TAB_AT_WALL + TAB_SANDING        # the module floats this much; J1 holds it
 P_Y0 = WALL_Y + PANEL_OFF_WALL         # module's top edge, this frame
 TAIL_CY = P_Y0 + PANEL_W / 2           # tail centred on the module's width [datasheet p. 6]
-POST_CLEAR = (HOLE_Y - POST_OD / 2) - (P_Y0 + PANEL_W)  # module's bottom edge -> posts
 BOARD_TOP_GAP = 1.00                   # board's top edge -> top wall
 Y_T = round(WALL_Y + BOARD_TOP_GAP, 2)  # board's top edge
 TAIL_W = 25.50                         # narrow part of the tail and the stiffener [datasheet]
@@ -90,5 +97,5 @@ if __name__ == '__main__':
     print('J1: stop x %.2f, mouth x %.2f, origin (%.2f, %.2f), pads x %.2f' % (J1_STOP_X, J1_MOUTH_X, J1_X, J1_Y, J1_PAD_X))
     print('stiffener outside J1  %.2f mm' % (STIFF_LEN - J1_INSERT))
     print('top wall y %.2f (post %.2f from it: direct %.2f, via rev A %.2f); board top y %.2f' % (WALL_Y, WALL_TO_POST, _post_direct, _post_via_a, Y_T))
-    print('panel y %.2f-%.2f (%.2f off the wall, %.2f clear of the posts; play %.2f)' % (P_Y0, P_Y0 + PANEL_W, PANEL_OFF_WALL, POST_CLEAR, PANEL_PLAY))
+    print('window centre %.2f from the bumps; panel y %.2f-%.2f (%.2f off the bumps, %.2f clear of the tabs sanded %.2f; play %.2f)' % (WIN_CY, P_Y0, P_Y0 + PANEL_W, PANEL_OFF_WALL, TAB_CLEAR, TAB_SANDING, PANEL_PLAY))
     print('notch x 3.00-%.2f, y %.2f-%.2f' % (NOTCH_X1, NOTCH_Y0, NOTCH_Y1))

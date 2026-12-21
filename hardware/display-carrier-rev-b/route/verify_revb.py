@@ -105,9 +105,11 @@ bb = B.GetBoardEdgesBoundingBox()
 top = pcbnew.ToMM(bb.GetTop()) - OY
 err = abs(G._post_direct - G._post_via_a) / 2                     # the two wall -> post readings
 check(top - G.WALL_Y >= 0.8, 'board top edge %.2f mm from the top wall (measured 2026-12-20; want >= 0.8)' % (top - G.WALL_Y))
-check(G.PANEL_OFF_WALL - err >= 0.2 and G.POST_CLEAR - err >= 1.5,
-      'panel %.2f mm off the top wall and %.2f clear of the posts, both after the +-%.2f wall -> post spread'
-      % (G.PANEL_OFF_WALL - err, G.POST_CLEAR - err, err))
+check(G.PANEL_OFF_WALL - err >= 0.2 and G.TAB_CLEAR - err >= 0.5,
+      'panel %.2f mm off the top-wall bumps and %.2f clear of the post tabs (sanded %.2f), both after the +-%.2f wall -> post spread'
+      % (G.PANEL_OFF_WALL - err, G.TAB_CLEAR - err, G.TAB_SANDING, err))
+check(abs(G.P_Y0 + G.AA_CY_ON_MODULE - (G.WALL_Y + G.WIN_CY)) < 0.01,
+      'picture centred on the window top to bottom (window centre %.2f from the bumps)' % G.WIN_CY)
 
 
 def on_board(x, y):

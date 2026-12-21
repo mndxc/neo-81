@@ -49,13 +49,16 @@ BAY_TOP_Y    = 169.89; // [cal] Y of the bay's top inner wall (= bay y 0): BOARD
                        // A ~3.9 mm wall; the IMG_5015 photo estimate (166.0, a 7.7 mm wall) was 3.89 short
 BOARD_Y0     = 166.0;  // case Y of the boards' frame y 0 (rev A's assumed wall): both boards are tied to the posts
 LIP_W        = 64.93;  // [cal] lip opening
-LIP_H        = 41.96;  // [cal]
+LIP_H        = 42.00;  // [cal] window, inside to inside (2026-12-20; was 41.96)
+WIN_TOP      = 6.53;   // [cal] top-wall bumps -> window's top edge (2026-12-20: via the post tabs; a direct 6.0 agrees on the centre)
 LIP_Z_POSTS  = 3.3;    // [photo] seam to the lip at the post end (IMG_4984)
 TILT         = 6;      // [photo] lip incline, degrees, deeper toward the top end
 LIP_T        = 1.0;    // [guess] lip thickness
 POST_PITCH   = 63.02;  // [cal] display posts, centre to centre
 POST_BAY_Y   = 55.61;  // [cal] post centres from the top inner wall, 2026-12-20 (CASE_MEASUREMENTS; carrier rev B README)
 POST_OD      = 4.15;   // [cal]
+TAB_GAP      = 2.73;   // [cal] module pushed against the top-wall bumps -> the posts' tabs (old standoffs, toward the window)
+TAB_SANDING  = 1.00;   // [plan] sand this much off those tabs (carrier rev B README)
 
 /* [Panel ER-TFT028A2-4, datasheet] */
 PANEL = [69.30, 50.20, 2.80];
@@ -65,7 +68,7 @@ PANEL = [69.30, 50.20, 2.80];
 // shallow relief (WALL_RELIEF) where the tail's root bends.
 PANEL_SHIFT = 2.65;     // toward the FPC-end wall (bay x 0; case +X)
 WALL_RELIEF = 0.30;     // depth filed into the FPC-end bay wall over the tail's width
-PANEL_OFF_WALL = 0.50;  // the panel floats 3.55 mm between the top wall and the posts; carrier rev B's J1 holds it here
+PANEL_OFF_WALL = 2.43;  // module off the top-wall bumps so the picture's centre is the window's centre (carrier rev B's J1 holds it)
 
 /* [Cell] */
 CELL      = [48, 68, 8];   // [guess] largest pouch cell the Dremelled recess takes (CASE_MEASUREMENTS: ~70 x 48 x 8); rev 1 cell not bought yet
@@ -203,7 +206,7 @@ module front_shell() {
         bay_tilt() translate([BAY_W/2 - 0.01, BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1]/2 - 25.5, LIP_Z_POSTS - PANEL[2] - 0.5])
             cube([WALL_RELIEF + 0.01, 51, PANEL[2] + 0.7]);
         // window: the lip opening, straight out through the front
-        bay_tilt() translate([-LIP_W/2, BAY_TOP_Y - 4.12 - LIP_H, LIP_Z_POSTS - 1]) cube([LIP_W, LIP_H, 20]);
+        bay_tilt() translate([-LIP_W/2, BAY_TOP_Y - WIN_TOP - LIP_H, LIP_Z_POSTS - 1]) cube([LIP_W, LIP_H, 20]);
         // key holes
         translate([0,0,-1]) linear_extrude(height = 40) key_shapes(KEY_GAP);
         // USB-C opening in the bottom wall [guess: no cut-out exists yet]

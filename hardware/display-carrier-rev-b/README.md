@@ -8,7 +8,7 @@ Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), fr
 |---|---|
 | **No slot.** A notch runs from the left edge to J1's mouth, and the tail goes straight in with no U-turn ([Tail notch](#tail-notch)) | "Room to bend the tail" and "Replace the slot with an open notch" (2026-12-19/20) |
 | **J1 is the dual-contact back-flip XUNPU FPC-05FB-50PH20** (C2856838), turned to face the panel edge | Without the U-turn, the tail's contacts face away from the board. A dual-contact part works whichever way they face |
-| **J1 sits where the tail really is:** centred on the module (y 8.96–34.46), with the panel shifted 2.65 mm to centre the picture on the case and held 0.5 mm off the top wall ([Top wall and posts](#top-wall-and-posts)) | "Move J1 and the slot 7.85 mm toward the top wall" and "Centre the active area on the case" |
+| **J1 sits where the tail really is:** centred on the module (y 10.89–36.39), with the panel shifted 2.65 mm across and held 2.43 mm off the top wall so **the picture's centre is the window's centre** ([Top wall and posts](#top-wall-and-posts)) | "Move J1 and the slot 7.85 mm toward the top wall" and "Centre the active area on the case" |
 | **No cut links** (JP1–JP22 gone); TP1 kept | "Drop the cut links" |
 | **Bus on F.Cu only, no vias**, over an unbroken B.Cu GND plane: 23–58 mm per line (rev A 46–114 mm, 2–4 vias each) | Follows from the above: with no slot in the way, J1's order already matches J2's |
 
@@ -38,8 +38,10 @@ New in `../libs/`: `EasyEDA.pretty/FPC-SMD_50P-P0.50_FPC-05FB-50PH20.kicad_mod`,
 Calipers, 2026-12-20: the bay's top inner wall is 53.75 mm from the near side of the display posts, whose bosses are 4.15 mm across, and 4.67 mm from rev A's top edge with rev A screwed in. That puts the post centres 55.83 (first reading) or 55.39 (second) from the wall. `geometry.py` uses the mean, 55.61 ± 0.22. Rev A assumed 51.72, so the wall is 3.89 mm further out than rev A's frame says.
 
 - **The files keep rev A's frame:** the posts at y 51.72, J2 tied to them, and the top wall at y −3.89 (`WALL_Y`).
-- **The panel floats:** 50.20 mm in 53.75, so 3.55 mm of play between the wall and the posts. Nothing in the case holds it; the latched tail does. Rev B puts it 0.5 mm off the wall (`PANEL_OFF_WALL`). That keeps the picture centred on the window, never pushes the panel into the wall within the ±0.22 spread, and leaves 2.83 mm to the posts. The 0.5 mm overlap with the posts that the old numbers predicted doesn't exist.
-- **J1 and the notch moved 3.39 mm toward the top wall** (tail centre y 25.10 → 21.71). This agrees with the paper fit, which showed the tail sitting nearer the wall than the notch's centre.
+- **The panel floats** between the top wall's snap bumps (what it stops on) and the posts' tabs (old standoffs that point toward the window): 2.73 mm of play as the case is, 3.73 once ~1 mm is sanded off the tabs. Nothing in the case holds it; the latched tail does.
+- **Window, calipers 2026-12-20:** 42.0 tall (inside to inside, ignoring the relief cut-out in the top edge), its bottom edge 4.4 from the post tabs. With the module against the bumps and 2.73 to the tabs, the window runs 6.53–48.53 from the bumps, centre 27.53. A direct reading from a bump (6.0 / 49.3) puts the centre at 27.65, which agrees. Across, the window is 4.7 from both bay walls, so it is centred on the bay; the window and bay together sit ~0.23 mm off the case's centreline (8.1 / 7.65 from the outside), too little to see.
+- **Rev B holds the module 2.43 mm off the bumps** (`PANEL_OFF_WALL`, computed from the readings above) so the active area's centre (centred on the module's width, datasheet p. 6) is the window's centre. About 0.6 mm (~3 rows) of picture is hidden behind each long edge of the window, equally. **The post tabs must be sanded ~1 mm** (`TAB_SANDING`): that leaves 1.30 mm to the module; unsanded it would be 0.30, too little for the ±0.22 spread above.
+- **J1 and the notch:** tail centre y 25.10 (rev A) → 23.64, 1.46 mm toward the top wall. This agrees with the paper fit, which showed the tail sitting nearer the wall than the notch's centre.
 - **The board grew 3.89 mm at the top:** its top edge is now 1.0 mm from the wall (y −2.89).
 
 ## Tail notch
@@ -54,14 +56,14 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 | Tip, if it lay flat | 24.66 ± 0.5 | 26.70 ± 0.50 along the tail |
 | J1 stop (tail end, latched) | 23.49 | tip − S-curve 0.18 − **slack 1.00** |
 | **J1 mouth = notch end** | **20.49** | stop − **insertion 3.00 [guess]** |
-| J1 footprint origin | 24.02 (y 21.71), rot 270 | mouth + 3.53 (3D model) |
+| J1 footprint origin | 24.02 (y 23.64), rot 270 | mouth + 3.53 (3D model) |
 
 - **Rise:** 1.6 mm over 8.8 mm of plain film, between the wide part and the stiffener.
 - **Stiffener:** 3.5 mm long, so 0.5 mm stays outside J1.
-- **Notch:** x 3.00–20.49, y 6.46–36.96. That is 2.5 mm each side of the 25.5 mm tail, against rev A's ~1.3. The inside corners are r 0.5 (JLCPCB's router bit, `../KICAD_CONVENTIONS.md` rule 15).
+- **Notch:** x 3.00–20.49, y 8.39–38.89. That is 2.5 mm each side of the 25.5 mm tail, against rev A's ~1.3. The inside corners are r 0.5 (JLCPCB's router bit, `../KICAD_CONVENTIONS.md` rule 15).
 - **J1's mounting tabs** sit 1.0 mm in from the notch end.
 
-**J1 pin map, unchanged: J1 pad n = panel pin 51 − n.** The folds run parallel to y, so each conductor keeps its y, and panel pin 1 is the top one (y 9.46). On the FPC-05FB footprint, pad 1 is at +x. Rotated 270°, that puts pad 1 at the bottom (y 33.96) and pad 50 at the top. So the schematic's J1 connections stay as they were. `verify_revb.py` checks every pad by position against the panel's pin table.
+**J1 pin map, unchanged: J1 pad n = panel pin 51 − n.** The folds run parallel to y, so each conductor keeps its y, and panel pin 1 is the top one (y 11.39). On the FPC-05FB footprint, pad 1 is at +x. Rotated 270°, that puts pad 1 at the bottom (y 35.89) and pad 50 at the top. So the schematic's J1 connections stay as they were. `verify_revb.py` checks every pad by position against the panel's pin table.
 
 **Why the mouth is on the tab side:** the 3D model's dark actuator (lid) sits over the pin row, and the gold contacts run toward the tab side. The part is a back-flip type ("后翻"). The FPC therefore enters on the tab side, opposite the pads, just as on rev A's FPC-05F. This is checked against the real part in pre-order step 3.
 
@@ -73,7 +75,7 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 | **LEDK, LEDA, +3V3, RESX** | They leave the top of J1 and must cross the bus to reach J2 pins 2–10, on its left. Each goes through a via to B.Cu, left under J1's body (x 21.4–23.8), down, right below the bus (y 37.8–44.3), and back up through a via beside J2. From there they follow rev A's split onto J2's pad pairs. 0.3 mm (RESX 0.15). B.Cu is GND everywhere else |
 | **R1** (RESX pull-up) | At J1's top, between the +3V3 and RESX vias |
 | **+3V3 to VDDI/VCI** (J1 9–11) **and C1–C3** | F.Cu rail from J1's pads past C2, C3, C1, down to J2's +3V3 via |
-| **GND** | A bar and a via at every J1 GND group (1–3, 8, 17, 35–40, 42–44), J2 38–50 to the right tab as rev A, pours on both layers, and 67 stitching vias placed by clearance check, clear of the notch, the holes and the silk |
+| **GND** | A bar and a via at every J1 GND group (1–3, 8, 17, 35–40, 42–44), J2 38–50 to the right tab as rev A, pours on both layers, and 76 stitching vias placed by clearance check, clear of the notch, the holes and the silk |
 
 ## Automated checks
 
@@ -99,14 +101,14 @@ Each measurement replaces a number in `route/geometry.py`. Change it there, then
 
 | # | Measure | How | Replaces | If it differs |
 |---|---|---|---|---|
-| 1 | **Bay centring in the case** | Calipers: case outside edge to bay inner wall, at both ends of the bay | `PANEL_SHIFT` (2.65 assumes a centred bay) | J1 and the notch move with the panel. The shift also needs ~0.3 mm filed off the FPC-end wall (`../enclosure/model/README.md`). Not filing means `PANEL_SHIFT = 2.45` |
+| 1 | ~~Bay centring in the case~~ **replaced by 8** | — | — | The picture is centred on the window, and the window on the bay (8b), so the bay's position in the case no longer matters. Filing ~0.3 mm off the FPC-end wall (`../enclosure/model/README.md`) still applies: without it `PANEL_SHIFT` is 2.45 and the picture sits 0.2 off the window's centre |
 | 2 | **Where the tail sits, as shipped** | Panel face down, tail in its factory fold. Measure from the module's FPC-end edge to: the step where the tail narrows (45.9 → 25.5), the stiffener's start, and the tail's end. Also its height above the module's back at the narrow part (depth gauge) | `ROOT_X`, `ROOT_LEN`, `TAIL_LEN` (tip x 24.66 now); `RISE` | Moves J1 and the notch end. Every mm counts: it comes straight out of the 1.0 mm slack |
 | 3 | **Insertion depth** | Best on a real FPC-05FB (pre-order step 3). Otherwise in rev A's J1: latch the tail and measure how much stiffener stays outside (3.5 − that) | `J1_INSERT` (3.00 [guess]) | Moves J1 (the mouth stays where the tail needs it) |
-| 4 | **Tail's y position** | Panel held 0.5 mm off the top wall (a 0.5 mm shim): calipers from the wall to the tail's top edge. Expect 12.85 (12.35 on the module + 0.5) | `TAIL_CY` (via `PANEL_OFF_WALL`) | Moves J1 and the notch in y. Above ±1 mm, check against the panel datasheet first |
+| 4 | **Tail's y position** | Module pushed against the top-wall bumps: calipers from a bump to the tail's top edge. Expect 12.35 (datasheet); rev B puts it 14.78 from the bumps once J1 holds the module 2.43 off | `TAIL_CY` (via `PANEL_OFF_WALL`) | Moves J1 and the notch in y. Above ±1 mm, check against the panel datasheet first |
 | 5 | **Tail thickness at the stiffener** | Calipers | — | J1 takes 0.30 ± 0.02 mm (drawing, "recommended FPC"). Rev A's J1 has the same spec and held the tail at first light, so this is a confirmation |
 | 6 | ~~Top wall to the posts~~ **done 2026-12-20** | 53.75 to the near side, 4.15 boss, 4.67 to rev A's top edge | `WALL_TO_POST_NEAR`, `POST_OD`, `WALL_TO_REV_A_TOP` | See [Top wall and posts](#top-wall-and-posts) |
 | 7 | **Active area on the real panel** (the datasheet's third check) | Panel out, lit on rev A with the console's `lcd pattern`: its outermost pixels are a white 1-px frame. Calipers from each module edge to the frame's outer edge | — (checks the datasheet) | Datasheet p. 6: 8.50 from the FPC end, 3.20 from the far end, 3.50 from each long side (the drawing gives no side offsets; it is drawn centred). If it differs by more than 0.2, use the real numbers for 8 |
-| 8 | **The window** | Panel out. (a) Front: case outside edge → window edge, left and right. (b) Back: each bay side wall → the window's nearest edge. (c) Back: top wall → the window's top edge, and → its bottom edge, along the lip. (c) is derived now (4.12 / 46.08), not measured | `PANEL_SHIFT` (across), `PANEL_OFF_WALL` (top to bottom) | They are set so the **active area's centre is the window's centre**; J1 and the notch move with them. Across, the panel can move ~2.45 toward the FPC-end wall without filing (more needs filing); top to bottom it floats over 3.33 mm, keeping ≥ 0.25 off the wall. Replaces 1 |
+| 8 | ~~The window~~ **done 2026-12-20** | 8.1 / 7.65 case outside → window; 4.7 / 4.7 bay walls → window; window 42.0 tall, 4.4 from the post tabs; module against the bumps 2.73 from the tabs | `WINDOW_H`, `TAB_TO_WINDOW`, `PANEL_TO_TAB_AT_WALL` → `PANEL_OFF_WALL` | See [Top wall and posts](#top-wall-and-posts). Replaces 1 (across, the window is centred on the bay, so `PANEL_SHIFT` already centres the picture on it) |
 
 ## Pre-order error check
 
@@ -119,7 +121,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
    - the tail lies inside the notch with room on both sides;
    - with the real connector held on J1's outline, the tail reaches it with a little slack and no twist;
    - the holes line up with the case posts when the print sits in the front shell.
-5. **Case model:** updated for rev B on 2026-12-20 (`../enclosure/model/`: real top wall and posts, panel 0.5 mm off the wall, rev B's tail route read from `route/geometry.py`, `export_boards.sh` exports rev B). After every rebuild here: `./export_boards.sh`, then `check_fit.py` (with FreeCAD's Python: it needs numpy) and `tail_plot.py`, and rebuild the `.FCStd`. Look at J1 and the tail against the back shell, the carrier against the main board, and the panel against the posts (check 7).
+5. **Case model:** updated for rev B on 2026-12-20 (`../enclosure/model/`: real top wall and posts, the measured window, panel 2.43 mm off the top-wall bumps, rev B's tail route read from `route/geometry.py`, `export_boards.sh` exports rev B). After every rebuild here: `./export_boards.sh`, then `check_fit.py` (with FreeCAD's Python: it needs numpy) and `tail_plot.py`, and rebuild the `.FCStd`. Look at J1 and the tail against the back shell, the carrier against the main board, and the panel against the posts (check 7).
 6. **Second look at the map:** compare J1 with the panel datasheet's pin table by hand for a few pins: 1 LEDK at the top (silk "PANEL PIN 1"), 10 RESET, 17 DB15, 32 DB0, 39 TE, 40–42 VDDI/VCI. `verify_revb.py` does all 50, but it reads the pin table from this repo, so check it once against the datasheet itself.
 7. **Gerbers:** open the zip in JLCPCB's viewer, or `gerbview`. Check the outline (notch, screw notches, corner cuts), the drill (2 NPTH 2.2 mm, vias 0.3 mm), and the silk.
 8. **At JLCPCB:**
@@ -129,6 +131,8 @@ Do this after the measurements and the rebuild. Each step looks at something the
 9. **Freeze:** write `fab-outputs/rev-B/ORDER.md`, commit, tag `display-carrier-rev-B`, and freeze this folder like rev A.
 
 ## Tests when the boards arrive
+
+**Before the fit test: sand ~1 mm off the posts' tabs** (the old standoffs pointing toward the window), so the module, held 2.43 mm off the top wall by J1, clears them by ~1.3 mm.
 
 1. **Look:** J1's FFC entry faces the notch. Check J1 and J2 under a loupe for solder bridges.
 2. **Meter, no panel:**

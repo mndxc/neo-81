@@ -13,6 +13,8 @@ Caliper readings from the front shell (blue case, version B). Photos are in `_re
 | Original window sticker width | 58.49 | IMG_4983 | Confirmed. This is the protective sticker on the outside of the lip, not structure. It will be replaced |
 | Display post spacing, **centre to centre** | 63.02 | — | Caliper reading by the user. Photo check: scaled to the 74.47 bay width, the centre-to-centre spacing comes out at 63.6 (IMG_4389) and 63.8 (IMG_4980). Edge to edge would give about 67.7 outside or 59.9 inside, so 63.02 is centre to centre |
 | Post boss outside diameter | 4.15 | caliper, 2026-12-20 | Was ~4 from photos |
+| Window (lip opening), inside to inside | 42.0 top to bottom; 8.1 (left) / 7.65 (right) from the case's outside edge, seen from the front; 4.7 from each bay side wall | caliper, 2026-12-20 | Ignores the relief cut-out in the middle of the top edge (slightly right of centre). The window is centred on the bay; both sit ~0.23 off the case centreline |
+| Post tabs (old standoffs, pointing toward the window) | window's bottom edge 4.4 from the tabs; the module, pushed against the top-wall snap bumps, stops 2.73 short of them | caliper, 2026-12-20 | The tabs can be sanded ~1 mm. The top wall has snap bumps; the module stops on them, so they are the top reference |
 | Post hole diameter | ~2 (photo estimate) | IMG_4980, IMG_4389 | Same method, ±0.5. It takes small self-tapping screws (shown in IMG_4389). Confirm with the caliper or a drill-bit gauge |
 | Post position | — | IMG_4389, IMG_4980 | Both posts sit at the **keypad end** of the bay, one in each corner, about 5.7 from the side walls ((74.47 − 63.02) / 2). A black foam gasket runs along the lip between them |
 

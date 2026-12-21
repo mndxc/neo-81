@@ -52,7 +52,7 @@ CASE_W, CASE_L, R_BOTTOM, R_TOP = p("CASE_W"), p("CASE_L"), p("R_BOTTOM"), p("R_
 BACK_DEPTH, BACK_WALL, DEPTH_UNDER = p("BACK_DEPTH"), p("BACK_WALL"), p("DEPTH_UNDER")
 FRONT_AT_BOT, FRONT_AT_TOP = p("FRONT_AT_BOT"), p("FRONT_AT_TOP")
 SIDE_WALL, FRONT_SKIN = p("SIDE_WALL"), p("FRONT_SKIN")
-BAY_W, BAY_TOP_Y, LIP_W, LIP_H = p("BAY_W"), p("BAY_TOP_Y"), p("LIP_W"), p("LIP_H")
+BAY_W, BAY_TOP_Y, LIP_W, LIP_H, WIN_TOP = p("BAY_W"), p("BAY_TOP_Y"), p("LIP_W"), p("LIP_H"), p("WIN_TOP")
 LIP_Z, TILT, POST_PITCH, POST_BAY_Y, POST_OD = (p("LIP_Z_POSTS"), p("TILT"), p("POST_PITCH"),
                                                 p("POST_BAY_Y"), p("POST_OD"))
 PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
@@ -175,7 +175,7 @@ def front_shell():
     bay = tilted(box(-BAY_W / 2, BAY_W / 2, POST_Y - 6, BAY_TOP_Y, -20, LIP_Z))
     relief = tilted(box(BAY_W / 2 - 0.01, BAY_W / 2 + WALL_RELIEF, BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1] / 2 - RELIEF_LEN / 2,
                         BAY_TOP_Y - PANEL_OFF_WALL - PANEL[1] / 2 + RELIEF_LEN / 2, PANEL_BACK_Z - 0.5, LIP_Z + 0.2))
-    win = tilted(box(-LIP_W / 2, LIP_W / 2, BAY_TOP_Y - 4.12 - LIP_H, BAY_TOP_Y - 4.12, LIP_Z - 1, LIP_Z + 20))
+    win = tilted(box(-LIP_W / 2, LIP_W / 2, BAY_TOP_Y - WIN_TOP - LIP_H, BAY_TOP_Y - WIN_TOP, LIP_Z - 1, LIP_Z + 20))
     holes = []
     for k in KEYS:
         x, y = main2case(*k)
