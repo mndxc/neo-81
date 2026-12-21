@@ -174,6 +174,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 ## Open questions
 
-- **The picture centring rests on an unmeasured bay** (measurement 1) and on filing the FPC-end wall.
+- **The picture centring rests on filing the FPC-end wall** (~0.3 mm, `../enclosure/model/README.md`): the module edge sits 0.06 past the unfiled wall, and the pins now fix the module on the carrier.
+- **J1's x also rests on the module's length** (69.30, datasheet, untoleranced): H3/H4 are placed from the far end, J1 from the FPC end. A few tenths either way is inside the 1.0 slack.
 - **The panel's FPC end is no longer covered by the carrier** over the notch. Check at the fit (test 3) that nothing relied on the carrier to hold the panel against the lip there.
 - **J1's x rests on hand calipers** (measurement 2, readings to ~0.2 mm; the fold sits in a recess in the module's edge, so it adds nothing) **and on `J1_INSERT`**, a datasheet bound, not a measurement. The 1.0 mm slack covers both.

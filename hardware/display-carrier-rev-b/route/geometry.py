@@ -2,8 +2,9 @@
 
 Shared by outline_carrier.py and route_carrier.py. Rev A's board frame (README "Coordinates"), mm:
 x from the bay's FPC-end wall, y with the posts at 51.72; the real top wall is at WALL_Y.
-Every number marked [guess] or [model] is replaced by a bench measurement before ordering
-(README "Measure before ordering"); change it here and re-run both scripts.
+Numbers marked [guess] or [model] that set J1's x were replaced by bench measurements; two remain,
+by decision (2026-12-21): ROOT_LEN / ROOT_X cancel out of the tip position, and RISE (the slot height
+guess) moves J1 by ~0.16 per 0.5 mm, inside the 1.0 slack. Change a number here and run build.sh.
 
     python3 -I route/geometry.py       prints the budget
 """
