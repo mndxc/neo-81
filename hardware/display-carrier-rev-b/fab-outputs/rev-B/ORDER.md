@@ -22,7 +22,8 @@ Generated 2026-12-21 by `route/make_fab.sh` (run from `hardware/display-carrier-
 | **Surface finish** | **OSP** (rev A was HASL): flat pads for the 0.5 mm FPC-05FB. Assembled straight after fabrication, single reflow, so OSP's shelf life doesn't matter; the unsoldered TP1 will dull |
 | Via covering | Tented (the files tent all 97 vias) |
 | **Hole metallization** | **Electroless copper**, as rev A |
-| Everything else | Defaults (green, 1 oz) |
+| **Solder mask** | **White** (black silkscreen); rev A was green. Cosmetic only |
+| Everything else | Defaults (1 oz) |
 
 ## PCBA options
 
