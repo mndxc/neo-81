@@ -273,6 +273,29 @@ for d in B.GetDrawings():
             d.SetPosition(pt(11.5, G.NOTCH_Y0 - 2.2))
             d.SetTextAngleDegrees(0)
 
+# ---- H3/H4: holes for the module's far-end locating pins (geometry.py PIN_*) ----------------
+# Board-only NPTH footprints (not in the schematic, BOM or CPL). Re-running replaces them.
+for f in list(B.GetFootprints()):
+    if f.GetReference() in ('H3', 'H4'):
+        B.Delete(f)
+for ref, y, d in (('H3', G.PIN_Y[0], G.PIN_HOLE[0]), ('H4', G.PIN_Y[1], G.PIN_HOLE[1])):
+    f = pcbnew.FOOTPRINT(B)
+    f.SetReference(ref)
+    f.SetValue('pin hole %.2f' % d)
+    f.Reference().SetVisible(False)
+    f.Value().SetVisible(False)
+    f.SetAttributes(pcbnew.FP_BOARD_ONLY | pcbnew.FP_EXCLUDE_FROM_BOM | pcbnew.FP_EXCLUDE_FROM_POS_FILES)
+    hole = pcbnew.PAD(f)
+    hole.SetAttribute(pcbnew.PAD_ATTRIB_NPTH)
+    hole.SetShape(pcbnew.PAD_SHAPE_CIRCLE)
+    hole.SetSize(pcbnew.VECTOR2I(MM(d), MM(d)))
+    hole.SetDrillSize(pcbnew.VECTOR2I(MM(d), MM(d)))
+    hole.SetLayerSet(pcbnew.PAD.UnplatedHoleMask())
+    f.Add(hole)
+    B.Add(f)
+    f.SetPosition(pt(G.PIN_X, y))
+    hole.SetPosition(pt(G.PIN_X, y))
+
 # ---- stitching vias where they fit ------------------------------------------------
 EDGE = []
 for d in B.GetDrawings():

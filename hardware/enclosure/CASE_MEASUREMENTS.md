@@ -32,7 +32,7 @@ Source: `_reference/datasheets/ER-TFT028A2-4_Datasheet.pdf` (local), page 6, "3.
 | Top edge (away from the FPC) to glass / VA / AA | 1.70 / 2.40 / 3.20 |
 | FPC-end edge to AA | 8.50 (= 69.30 − 3.20 − 57.60) |
 | Side margins to AA | 3.50 each side (the drawing shows AA centred across the 50.20 width) |
-| Back frame | 47.04 × 67.75, with 1.00 MAX component height in the FPC area |
+| Locating pins on the back | 4 × Φ0.95, centres 47.04 × 67.75 (± 0.10), near the corners (an earlier note read these as the back frame's size); 1.00 MAX component height in the FPC area |
 | FPC tail, from module edge to the end of the contacts | 26.70 ± 0.50 |
 | FPC wide section next to the module | 45.90 wide, extends 13.20 |
 | FPC contact end | 25.50 wide stiffener, 3.50 long, 0.30 ± 0.03 thick, 50 pins at 0.5 pitch |

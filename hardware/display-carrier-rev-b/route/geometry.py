@@ -43,6 +43,13 @@ PANEL_OFF_WALL = PANEL_TO_TAB_AT_WALL  # 2.73: module on the tabs, 2.73 below th
 PICTURE_LOW = round(PANEL_OFF_WALL + AA_CY_ON_MODULE - WIN_CY, 2)   # +0.30: picture below the window's centre
 P_Y0 = WALL_Y + PANEL_OFF_WALL         # module's top edge, this frame
 TAIL_CY = P_Y0 + PANEL_W / 2           # tail centred on the module's width [datasheet p. 6]
+# Locating pins on the module's back (datasheet p. 6, back view "4-Φ0.95"): centres 67.75 +-0.10 along x
+# 47.04 +-0.10 across, centred on the module [datasheet; drawing looks centred]. Only the far-end pair is
+# over the carrier (the FPC-end pair sit at x ~0.7, past the board's left edge, beside the tail).
+PIN_D, PIN_DX, PIN_DY = 0.95, 67.75, 47.04
+PIN_X = round(P_X0 + (PANEL_L + PIN_DX) / 2, 3)          # far-end pair
+PIN_Y = (round(P_Y0 + (PANEL_W - PIN_DY) / 2, 3), round(P_Y0 + (PANEL_W + PIN_DY) / 2, 3))
+PIN_HOLE = (1.05, 1.25)                # top: snug, locates x and y; bottom: clearance, sets rotation only
 BOARD_TOP_GAP = 1.00                   # board's top edge -> top wall
 Y_T = round(WALL_Y + BOARD_TOP_GAP, 2)  # board's top edge
 TAIL_W = 25.50                         # narrow part of the tail and the stiffener [datasheet]
@@ -112,3 +119,4 @@ if __name__ == '__main__':
     print('top wall y %.2f (post %.2f from it: direct %.2f, via rev A %.2f); board top y %.2f' % (WALL_Y, WALL_TO_POST, _post_direct, _post_via_a, Y_T))
     print('panel y %.2f-%.2f: on the post tabs, %.2f off the bumps; picture %+.2f below the window centre (%.2f from the bumps)' % (P_Y0, P_Y0 + PANEL_W, PANEL_OFF_WALL, PICTURE_LOW, WIN_CY))
     print('notch x 3.00-%.2f, y %.2f-%.2f' % (NOTCH_X1, NOTCH_Y0, NOTCH_Y1))
+    print('locating holes x %.2f, y %.2f (%.2f) and %.2f (%.2f) for the module\'s 0.95 pins' % (PIN_X, PIN_Y[0], PIN_HOLE[0], PIN_Y[1], PIN_HOLE[1]))

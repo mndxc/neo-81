@@ -1,6 +1,6 @@
 # Display carrier (rev B)
 
-**Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. The tail is measured (2026-12-20, measurements 2 and 4). Before ordering: the active-area check (measurement 7), rebuild, then run the [pre-order error check](#pre-order-error-check).
+**Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. The tail is measured (2026-12-20, measurements 2 and 4). Before ordering: the locating pins (measurement 9) and the active-area check (measurement 7), rebuild, then run the [pre-order error check](#pre-order-error-check).
 
 Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), frozen, tag `display-carrier-rev-A`) with the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) applied. Anything this file doesn't mention is unchanged from rev A, and the rev A README is still the reference for it: the coordinates, the outline's keypad end, the panel straps, the J2 signal order (by contact position; [J2](#j2-the-same-part-as-j1) has new pad numbers) and the depth behind J2.
 
@@ -10,6 +10,7 @@ Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), fr
 | **J1 is the dual-contact back-flip XUNPU FPC-05FB-50PH20** (C2856838), turned to face the panel edge | Without the U-turn, the tail's contacts face away from the board. A dual-contact part works whichever way they face. The drawing's title confirms it: "后翻双面接", back-flip, double-sided contact |
 | **J1 sits where the tail really is:** centred on the module (y 11.19–36.69), with the panel shifted 2.65 mm across (against the FPC-end wall) and **resting on the posts' tabs**, 2.73 mm off the top wall ([Top wall and posts](#top-wall-and-posts)) | "Move J1 and the slot 7.85 mm toward the top wall" and "Centre the active area on the case" |
 | **J2 is the same FPC-05FB** (2026-12-20), every signal on the same contact position as rev A's FPC-05F, mouth face in the same place ([J2](#j2-the-same-part-as-j1)) | One Extended part for the carrier instead of two (−$3.07 a run), one part to stock and bench-check (user, 2026-12-20) |
+| **H3/H4: holes for the module's locating pins** (2026-12-20): the two far-end pins of the back's "4-Φ0.95" (datasheet p. 6) drop into a 1.05 hole (H3, near the top wall: locates x and y) and a 1.25 hole (H4: sets the rotation only) | The tail and J1 need the module in exactly one place on the carrier; the pins put it there (user, 2026-12-20). See [Locating pins](#locating-pins) |
 | **No cut links** (JP1–JP22 gone); TP1 kept | "Drop the cut links" |
 | **Bus on F.Cu only, no vias**, over an unbroken B.Cu GND plane: 24–59 mm per line (rev A 46–114 mm, 2–4 vias each) | Follows from the above: with no slot in the way, J1's order already matches J2's |
 
@@ -22,7 +23,7 @@ Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), fr
 | `route/revb_pcb.py` | Board: the same changes, keeping J1's symbol link and nets by pad number |
 | `route/geometry.py` | **Every number that sets the notch and J1**, with its source (`[guess]`, `[model]`, datasheet). `python3 -I route/geometry.py` prints the budget |
 | `route/outline_carrier.py` | Edge.Cuts: rev A's outline with the notch instead of the slot |
-| `route/route_carrier.py` | Places J1, C1–C3, R1 and TP1, routes, adds stitching vias where they fit, fills the zones |
+| `route/route_carrier.py` | Places J1, C1–C3, R1, TP1 and the pin holes H3/H4 (board-only NPTH footprints), routes, adds stitching vias where they fit, fills the zones |
 | `route/verify_revb.py` | The checks DRC can't make ([Automated checks](#automated-checks)) |
 | `route/make_fab.sh` | JLCPCB files into `fab-outputs/rev-B/`. It stops on any ERC, DRC or `verify_revb.py` failure |
 
@@ -41,11 +42,20 @@ Calipers, 2026-12-20: the bay's top inner wall is 53.75 mm from the near side of
 - **The files keep rev A's frame:** the posts at y 51.72, J2 tied to them, and the top wall at y −3.89 (`WALL_Y`).
 - **The panel would float** between the top wall's snap bumps and the posts' tabs (old standoffs pointing toward the window): 2.73 mm of play. Across, the bay leaves ~5.2 mm at the far end. **The tail can't hold it:** it is a floppy film, and a module sliding toward the middle only bows it more at J1 (user's fit, 2026-12-20).
 - **So the module is located by stops (decision 2026-12-20):** it rests **on the post tabs** (unsanded, no shim) and **against the FPC-end wall**, with a spacer in the far-end gap and a light foam strip between the top-wall bumps and the module to keep it on the tabs. J1 is placed for exactly that position (`PANEL_OFF_WALL` = `PANEL_TO_TAB_AT_WALL` = 2.73).
-- **Then bond it to the carrier (user, 2026-12-20):** the module's back has factory double-sided adhesive (datasheet p. 6: T 0.1, along both long edges of the back frame). Those edges sit under solid board, clear of the notch. With the module on its stops in the front shell, screw the carrier down onto it: the stops align it once, and the bond holds it in J1's position after that. Use thin tape (≤ 0.2 mm adds nothing that matters to the 1.6 mm rise) and keep it off the tail. The wide part of the tail lies flat on the module's back at the FPC end, partly under the board's arms beside the notch.
+- **Then bond it to the carrier (user, 2026-12-20):** the module's back has factory double-sided adhesive (datasheet p. 6: T 0.115, along both long edges of the back frame). Those edges sit under solid board, clear of the notch. With the module on its stops in the front shell, screw the carrier down onto it: the stops align it once, and the bond holds it in J1's position after that. Use thin tape (≤ 0.2 mm adds nothing that matters to the 1.6 mm rise) and keep it off the tail. The wide part of the tail lies flat on the module's back at the FPC end, partly under the board's arms beside the notch.
 - **Window, calipers 2026-12-20:** 42.0 tall (inside to inside, ignoring the relief cut-out in the top edge), its bottom edge 4.4 from the post tabs, so 6.53–48.53 from the bumps (a direct reading from a bump, 6.0 / 49.3, agrees on the centre). Across, it is 4.7 from both bay walls (centred on the bay); window and bay sit ~0.23 mm off the case's centreline (8.1 / 7.65 from the outside).
 - **The picture sits 0.30 mm below the window's centre** (`PICTURE_LOW`). That's fine: the original cover's border was uneven anyway, and the new screen protector's trim will be centred on the picture (`../enclosure/model/README.md`, "Screen protector and trim").
 - **J1 and the notch:** tail centre y 25.10 (rev A) → 23.94, 1.16 mm toward the top wall. This agrees with the paper fits.
 - **The board grew 3.89 mm at the top:** its top edge is now 1.0 mm from the wall (y −2.89).
+
+## Locating pins
+
+The module's back has four Φ0.95 features near its corners (datasheet p. 6, back view: "4-Φ0.95", centres **67.75 ± 0.10 along, 47.04 ± 0.10 across**, drawn centred on the module). The user sees them as bumps. (The case model's notes had read those two numbers as the back frame's size; they are the pin centres.)
+
+- **Only the far-end pair is over the carrier:** x 68.46, y 0.42 and 47.46. The FPC-end pair sit at x ≈ 0.71, past the board's left edge (x 3.00) and 0.6 mm from the tail's wide part, so there is no room to reach them.
+- **Two pins locate the module completely.** H3 (top, y 0.42) is **1.05**: at JLCPCB's hole tolerance (+0.13 / −0.08) it is 0.97–1.18 for the 0.95 pin, so it fixes x and y. H4 (bottom, y 47.46) is **1.25** (1.17–1.38): it only sets the rotation, and leaves room for the ±0.10 pin spacing. Drilled, not routed: JLCPCB's routed slots are ≥ 1.0 wide at ±0.2, too loose for this.
+- **The positions come from `geometry.py`** (`PIN_*`), from the same module position (`P_X0`, `P_Y0`) J1 is placed for. So the pins and the case stops (post tabs, FPC-end wall) agree on paper. The carrier, screwed to the posts, now sets the module's position; the stops are a coarse guide and must not fight the pins.
+- **Check on the real panel (measurement 9).**
 
 ## Tail notch
 
@@ -122,6 +132,7 @@ Each measurement replaces a number in `route/geometry.py`. Change it there, then
 | 6 | ~~Top wall to the posts~~ **done 2026-12-20** | 53.75 to the near side, 4.15 boss, 4.67 to rev A's top edge | `WALL_TO_POST_NEAR`, `POST_OD`, `WALL_TO_REV_A_TOP` | See [Top wall and posts](#top-wall-and-posts) |
 | 7 | **Active area on the real panel** (the datasheet's third check) | Panel out, lit on rev A with the console's `lcd pattern`: its outermost pixels are a white 1-px frame. Calipers from each module edge to the frame's outer edge | — (checks the datasheet) | Datasheet p. 6: 8.50 from the FPC end, 3.20 from the far end, 3.50 from each long side (the drawing gives no side offsets; it is drawn centred). If it differs by more than 0.2, use the real numbers for 8 |
 | 8 | ~~The window~~ **done 2026-12-20** | 8.1 / 7.65 case outside → window; 4.7 / 4.7 bay walls → window; window 42.0 tall, 4.4 from the post tabs; module against the bumps 2.73 from the tabs | `WINDOW_H`, `TAB_TO_WINDOW`, `PANEL_TO_TAB_AT_WALL` → `PANEL_OFF_WALL`, `PICTURE_LOW` | See [Top wall and posts](#top-wall-and-posts). Replaces 1 (across, the window is centred on the bay, so `PANEL_SHIFT` already centres the picture on it) |
+| 9 | **Locating pins** | Panel face down. Calipers: each pin's diameter and height above the back; from the far-end edge to a pin's near side (expect 0.30: centre 0.78); from each long edge to the nearest pin's near side (expect 1.10: centre 1.58); and across, outside to outside, between the two far-end pins (expect 47.99) | `PIN_D`, `PIN_DX`, `PIN_DY` and the centring | Moves H3/H4. A pin over ~1.0 mm across needs bigger holes; if they turn out to be dimples, not bumps, drop H3/H4 |
 
 ## Pre-order error check
 
@@ -136,7 +147,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
    - the holes line up with the case posts when the print sits in the front shell.
 5. **Case model:** updated for rev B on 2026-12-20 (`../enclosure/model/`: real top wall and posts, the measured window, panel resting on the post tabs, rev B's tail route read from `route/geometry.py`, `export_boards.sh` exports rev B). After every rebuild here: `./export_boards.sh`, then `check_fit.py` (with FreeCAD's Python: it needs numpy) and `tail_plot.py`, and rebuild the `.FCStd`. Look at J1 and the tail against the back shell, the carrier against the main board, and the panel against the posts (check 7).
 6. **Second look at the map:** compare J1 with the panel datasheet's pin table by hand for a few pins: 1 LEDK at the top (silk "PANEL PIN 1"), 10 RESET, 17 DB15, 32 DB0, 39 TE, 40–42 VDDI/VCI. `verify_revb.py` does all 50, but it reads the pin table from this repo, so check it once against the datasheet itself.
-7. **Gerbers:** open the zip in JLCPCB's viewer, or `gerbview`. Check the outline (notch, screw notches, corner cuts), the drill (2 NPTH 2.2 mm, vias 0.3 mm), and the silk.
+7. **Gerbers:** open the zip in JLCPCB's viewer, or `gerbview`. Check the outline (notch, screw notches, corner cuts), the drill (2 NPTH 2.2 mm for the posts, H3 1.05 and H4 1.25 for the pins, vias 0.3 mm), and the silk.
 8. **At JLCPCB:**
    - **C2856838 in JLCPCB's assembly stock** (LCSC had 22,000 on 2026-12-20; JLCPCB's stock is counted separately).
    - **Placement preview:** J1's lid and latch ears (the FFC entry) face the notch (left), and its solder tails face right. J2 faces as rev A's did ([rev A ORDER.md](../display-carrier/fab-outputs/rev-A/ORDER.md)): FFC entry toward the board's bottom (keypad) edge. Both are now C2856838, and the BOM has one line for them.
@@ -145,7 +156,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 ## Tests when the boards arrive
 
-**Before the fit test: locate the module.** Rest it on the posts' tabs (don't sand them) and against the FPC-end wall. Fill the ~5.2 mm far-end gap with a spacer, and put a light foam strip between the top-wall bumps and the module to keep it on the tabs. Then bond it to the carrier with the back adhesive, keeping the tape off the tail, and screw the carrier down so the stops set the position.
+**Before the fit test: locate the module.** Lay the carrier face down on the module's back with its far-end pins in H3 and H4, and bond it with the back adhesive, keeping the tape off the tail. Then screw the carrier to the posts: the pins set the module's place on the carrier, and the post tabs, the FPC-end wall and a far-end spacer only need to agree with it. If the module presses on a stop, file the stop rather than force the pins.
 
 1. **Look:** J1's FFC entry faces the notch, on the tab side, opposite the pads (the drawing implies it but doesn't label it). Check J1 and J2 under a loupe for solder bridges.
 2. **Meter, no panel:**

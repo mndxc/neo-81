@@ -120,6 +120,15 @@ check(str(jb.GetFPID().GetLibItemName()) == 'FPC-SMD_50P-P0.50_FPC-05FB-50PH20' 
       'J2 is the same part as J1 (FPC-05FB-50PH20, C2856838): one Extended feeder')
 for ref in ('H1', 'H2'):
     check(fp(A, ref).GetPosition() == fp(B, ref).GetPosition(), '%s at the same place as rev A (case posts)' % ref)
+for ref, y, d in (('H3', G.PIN_Y[0], G.PIN_HOLE[0]), ('H4', G.PIN_Y[1], G.PIN_HOLE[1])):
+    h = fp(B, ref)
+    pads = list(h.Pads())
+    x_, y_ = bay(pads[0].GetPosition())
+    ok = (len(pads) == 1 and pads[0].GetAttribute() == pcbnew.PAD_ATTRIB_NPTH
+          and abs(pcbnew.ToMM(pads[0].GetDrillSize().x) - d) < 1e-3 and math.hypot(x_ - G.PIN_X, y_ - y) < 1e-3
+          and d - 0.08 >= G.PIN_D + 0.02)
+    check(ok, '%s: %.2f NPTH under the module\'s locating pin at (%.2f, %.2f) (>= %.2f after JLCPCB\'s -0.08 for the %.2f pin)'
+          % (ref, d, G.PIN_X, y, d - 0.08, G.PIN_D))
 
 # ---- 3. notch, tail and J1 ------------------------------------------------------------------------
 edge = pcbnew.SHAPE_POLY_SET()
