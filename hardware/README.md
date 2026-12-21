@@ -5,7 +5,7 @@ Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of th
 | Board | What it is | Status |
 |---|---|---|
 | [**Main board**](h7b0-board/README.md) | STM32H743, USB-C charging for a LiPo cell, 16 MB flash, the 50 keypad contacts on its front, optional Pi Zero 2 W power. 6 layers, 84 parts | Rev 1 ordered 2026-12-01, received 2026-12-09, in bring-up; frozen (tag `main-board-rev-1`) |
-| [**Display carrier**](display-carrier/README.md) | Holds the 2.8" ILI9341 panel on the case's display posts and links it to the main board by a 50-way flat cable. 2 layers, no active parts | Rev A ordered 2026-11-30; frozen (tag `display-carrier-rev-A`). [Rev B](display-carrier-rev-b/README.md) (tail notch, no U-turn) designed 2026-12-20, not ordered |
+| [**Display carrier**](display-carrier/README.md) | Holds the 2.8" ILI9341 panel on the case's display posts and links it to the main board by a 50-way flat cable. 2 layers, no active parts | Rev A ordered 2026-11-30; frozen (tag `display-carrier-rev-A`). [Rev B](display-carrier-rev-b/README.md) (tail notch, no U-turn) ordered 2026-12-21; frozen (tag `display-carrier-rev-B`) |
 
 **Frozen** means the design files match the boards as built, so they don't change. Anything found at bring-up goes into each board's rev 2 / rev B parking lot. What happens next: [ROADMAP.md](../ROADMAP.md).
 

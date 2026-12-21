@@ -84,9 +84,9 @@ Complexity is paid down as fast as it's added ([CONTRIBUTING.md](CONTRIBUTING.md
 
 ## 7. Rev 2
 
-Only the display carrier's rev B is designed so far (below). Other ideas and fixes wait in parking lots:
+The display carrier's rev B is ordered (below). Other ideas and fixes wait in parking lots:
 
 - Feature ideas: [hardware/REV1_SCOPE.md](hardware/REV1_SCOPE.md#rev-2-parking-lot)
 - Main board fixes found at bring-up: [main board README](hardware/h7b0-board/README.md#rev-2-parking-lot)
 - Display carrier fixes: [carrier README](hardware/display-carrier/README.md#rev-b-parking-lot)
-- **Display carrier rev B** designed 2026-12-20 ([hardware/display-carrier-rev-b/](hardware/display-carrier-rev-b/README.md)): bench measurements, rebuild, then the pre-order error check in its README before ordering
+- **Display carrier rev B** ordered 2026-12-21, frozen ([hardware/display-carrier-rev-b/](hardware/display-carrier-rev-b/README.md)): on arrival, the fit and first-light steps in its README
