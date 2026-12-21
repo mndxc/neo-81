@@ -6,7 +6,7 @@ The order assumed is the prototype minimum, **5 bare boards, 2 assembled**, Econ
 
 ## Summary: actual spend
 
-What has been paid so far, from the invoices (kept beside each board's order files: the carrier's in `display-carrier/fab-outputs/rev-A/`, the main board's and the panels' in `h7b0-board/fab-outputs/rev-1/`; git-ignored because they carry a home address).
+What has been paid so far, from the invoices (kept beside each board's order files: the carrier's in `display-carrier/fab-outputs/rev-A/` and `display-carrier-rev-b/fab-outputs/rev-B/`, the main board's and the panels' in `h7b0-board/fab-outputs/rev-1/`; git-ignored because they carry a home address).
 
 | Date | Purchase | Detail | Paid |
 |---|---|---|---|
@@ -14,7 +14,8 @@ What has been paid so far, from the invoices (kept beside each board's order fil
 | 2026-11-30 | Display carrier rev A (JLCPCB, order SMT026112964157-Y13) | **5 assembled** (not the 4 priced below) × $10.55 = $52.77 merchandise, − $30.00 discount, + $13.05 Global Standard Line shipping (CPT: any import duty is billed on delivery, not included) | **$35.82** |
 | 2026-12-01 | Main board rev 1 (JLCPCB, order SMT026120261046-Y14) | 2 bare × $11.38 + 3 assembled × $63.36 = $212.84, − $35.00 discount = $177.84; $36.20 UPS shipping; $62.25 import taxes; $4.44 duty fee (DDP) | **$280.73** |
 | 2026-12-02 | FFC cables (Digi-Key sales order 103283466) | GCT 3 × 50 mm 05-50-A-0050-A-4-06-4-T + 3 × 101 mm -0101-, tin, type A; $8.97 + $4.99 USPS Ground Advantage + ≈ $2.36 tariff (estimate) | **≈ $16.32** |
-| | **Total so far** | | **≈ $364.81** (+ any duty billed on the carrier's delivery) |
+| 2026-12-21 | Display carrier rev B (JLCPCB, order SMT026122162294-Y15) | 5 assembled × $10.49 = $52.44 merchandise, − $9.00 discount (the bigger coupon used on rev A had expired), + $12.55 Global Standard Direct shipping (CPT: any import duty is billed on delivery, not included) | **$55.99** |
+| | **Total so far** | | **≈ $420.80** (+ any duty billed on the carriers' deliveries) |
 
 Still to buy: the LiPo cell (not chosen yet; size depends on the battery compartment). Not counted: the TI-81 donor case and keypad, and the STM32F429 Discovery used for the prototype firmware.
 
