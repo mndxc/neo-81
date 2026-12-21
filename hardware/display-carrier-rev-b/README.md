@@ -60,7 +60,7 @@ The module's back has four Φ0.95 features near its corners (datasheet p. 6, bac
 
 ## Tail notch
 
-The tail's root fold is made at the factory, and the tail lies flush against the module's back (user, 2026-12-20). From there it runs flat toward +x, crosses the notch, rises in a gentle S of about 1.6 mm (from the module's back recess to J1's slot, 1 mm above the board's back), and goes straight into J1. Nothing on the tail is bent hard, and the stiffener stays straight.
+The tail's root fold is made at the factory, and the tail lies flush against the module's back (user, 2026-12-20). The fold sits in a recess in the module's FPC-end edge (the front view on datasheet p. 6 shows the step; user, 2026-12-21): the edge's outer corners stand proud of the fold, so they, not the film, meet the FPC-end wall, and the tail has room to bend behind them. From there it runs flat toward +x, crosses the notch, rises in a gentle S of about 1.6 mm (from the module's back recess to J1's slot, 1 mm above the board's back), and goes straight into J1. Nothing on the tail is bent hard, and the stiffener stays straight.
 
 | | x (bay) | Source |
 |---|---|---|
@@ -175,4 +175,4 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 - **The picture centring rests on an unmeasured bay** (measurement 1) and on filing the FPC-end wall.
 - **The panel's FPC end is no longer covered by the carrier** over the notch. Check at the fit (test 3) that nothing relied on the carrier to hold the panel against the lip there.
-- **J1's x rests on hand calipers** (measurement 2, readings to ~0.2 mm; the fold's film adds ~0.1) **and on `J1_INSERT`**, a datasheet bound, not a measurement. The 1.0 mm slack covers both.
+- **J1's x rests on hand calipers** (measurement 2, readings to ~0.2 mm; the fold sits in a recess in the module's edge, so it adds nothing) **and on `J1_INSERT`**, a datasheet bound, not a measurement. The 1.0 mm slack covers both.

@@ -57,9 +57,12 @@ TAIL_W = 25.50                         # narrow part of the tail and the stiffen
 
 # ---- tail along its length (case model build_freecad.py tail_path, same assumptions) ---------------
 # Calipers 2026-12-20 (measurement 2), panel face down, tail in its tight factory fold, from the
-# module's FPC-end edge (the fold's film adds ~0.1): narrows at 13.0, stiffener from 21.3, end 26.0;
+# module's FPC-end edge: narrows at 13.0, stiffener from 21.3, end 26.0;
 # bare contacts ~3.6. The datasheet's along-the-tail lengths (13.20, 26.70 +-0.50, stiffener 3.50)
 # put the tip 1.3 mm short of the real one, so the lengths below are derived from the calipers.
+# The fold sits in a recess in that edge (datasheet p. 6 front view; user, 2026-12-21): the edge's
+# outer corners stand proud of it, so they meet the FPC-end wall and the calipers read from them,
+# with no film added.
 WIDE_END_FROM_EDGE = 13.00             # where the 45.9 mm wide part ends [cal]
 TIP_FROM_EDGE = 26.00                  # end of the tail, lying flat [cal]
 STIFF_LEN = 4.70                       # stiffener at the free end, 26.0 - 21.3 [cal] (datasheet 3.50)
