@@ -45,3 +45,12 @@ The 50 pads look the same either way round, so only the 3D model or the outline 
 ## What was checked before ordering
 
 The [pre-order error check](../../README.md#pre-order-error-check) (2026-12-21), with an adversarial review from the real files: J1 against the panel datasheet's pin table (all 50; IM = 0001, 8080 16-bit), J1's mouth against the XUNPU drawing (5.15 vs 5.17 mm from the pads), J2 pad by pad against rev A by position, the Gerber outline (closed, 22 segments) and drills (H3 1.10, H4 1.25, posts 2.2 at 63.02, 97 vias 0.3), the case fit (tail slack 1.01).
+
+## JLCPCB's review (2026-12-21)
+
+JLCPCB returned `GERBER-display-carrier-rev-b_Y15.zip` (job 3621554A, kept local only) after its design check:
+
+- **Our files went through unchanged**: the ten files in its `yg/` folder are byte-identical to the zip above. AutoCAM passed, and its order parameters match the table above (1.0 mm, qty 5, tented vias, SMT).
+- **Tooling holes: on rails, not on the board.** In its production layers (`ok/`), JLCPCB added a **6 mm break-off rail along the top and the bottom edge, joined by V-score**. The four tooling holes (2.05 mm) and the two fiducial-sized holes all sit on the rails, so none is under the module, near H3/H4 or in the notch. The left-hand notch and the sides are routed as drawn.
+- **V-score clearance**: copper stays 0.5 mm from both scored edges; J2's courtyard ends 3.6 mm short of the bottom edge, so nothing overhangs into the rail.
+- **When the boards arrive**: snap the rails off by bending away from J2, and support the board next to it. The top and bottom edges will be V-score edges, a little rougher than routed ones. Sand them if they bind in the case.
