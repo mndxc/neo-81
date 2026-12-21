@@ -46,11 +46,11 @@ TAIL_CY = P_Y0 + PANEL_W / 2           # tail centred on the module's width [dat
 # Locating pins on the module's back (datasheet p. 6, back view "4-Φ0.95"): centres 67.75 +-0.10 along x
 # 47.04 +-0.10 across, centred on the module [datasheet; drawing looks centred]. Only the far-end pair is
 # over the carrier (the FPC-end pair sit at x ~0.7, past the board's left edge, beside the tail).
-PIN_D, PIN_DX, PIN_DY = 0.95, 67.75, 47.04
+PIN_D, PIN_DX, PIN_DY = 0.95, 67.75, 47.04   # [datasheet p.6; cal 2026-12-21: 0.95+, edges 0.30 / 1.10 as centred]
 PIN_H = 0.65                           # pin height above the module's back [cal 2026-12-20]
 PIN_X = round(P_X0 + (PANEL_L + PIN_DX) / 2, 3)          # far-end pair
 PIN_Y = (round(P_Y0 + (PANEL_W - PIN_DY) / 2, 3), round(P_Y0 + (PANEL_W + PIN_DY) / 2, 3))
-PIN_HOLE = (1.05, 1.25)                # top: snug, locates x and y; bottom: clearance, sets rotation only
+PIN_HOLE = (1.10, 1.25)                # top: snug (pin cal ~0.95-1.0), locates x and y; bottom: clearance, sets rotation only
 BOARD_TOP_GAP = 1.00                   # board's top edge -> top wall
 Y_T = round(WALL_Y + BOARD_TOP_GAP, 2)  # board's top edge
 TAIL_W = 25.50                         # narrow part of the tail and the stiffener [datasheet]
