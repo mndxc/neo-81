@@ -47,6 +47,7 @@ TAIL_CY = P_Y0 + PANEL_W / 2           # tail centred on the module's width [dat
 # 47.04 +-0.10 across, centred on the module [datasheet; drawing looks centred]. Only the far-end pair is
 # over the carrier (the FPC-end pair sit at x ~0.7, past the board's left edge, beside the tail).
 PIN_D, PIN_DX, PIN_DY = 0.95, 67.75, 47.04
+PIN_H = 0.65                           # pin height above the module's back [cal 2026-12-20]
 PIN_X = round(P_X0 + (PANEL_L + PIN_DX) / 2, 3)          # far-end pair
 PIN_Y = (round(P_Y0 + (PANEL_W - PIN_DY) / 2, 3), round(P_Y0 + (PANEL_W + PIN_DY) / 2, 3))
 PIN_HOLE = (1.05, 1.25)                # top: snug, locates x and y; bottom: clearance, sets rotation only

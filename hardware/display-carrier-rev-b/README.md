@@ -55,7 +55,8 @@ The module's back has four Φ0.95 features near its corners (datasheet p. 6, bac
 - **Only the far-end pair is over the carrier:** x 68.46, y 0.42 and 47.46. The FPC-end pair sit at x ≈ 0.71, past the board's left edge (x 3.00) and 0.6 mm from the tail's wide part, so there is no room to reach them.
 - **Two pins locate the module completely.** H3 (top, y 0.42) is **1.05**: at JLCPCB's hole tolerance (+0.13 / −0.08) it is 0.97–1.18 for the 0.95 pin, so it fixes x and y. H4 (bottom, y 47.46) is **1.25** (1.17–1.38): it only sets the rotation, and leaves room for the ±0.10 pin spacing. Drilled, not routed: JLCPCB's routed slots are ≥ 1.0 wide at ±0.2, too loose for this.
 - **The positions come from `geometry.py`** (`PIN_*`), from the same module position (`P_X0`, `P_Y0`) J1 is placed for. So the pins and the case stops (post tabs, FPC-end wall) agree on paper. The carrier, screwed to the posts, now sets the module's position; the stops are a coarse guide and must not fight the pins.
-- **Check on the real panel (measurement 9).**
+- **Height 0.65 (calipers, 2026-12-20):** raised pins, not dimples, and shorter than the 1.0 mm board. They only engage if the carrier can sit down on the module's back: if the posts hold it more than 0.65 off, the pins miss the holes. Rev A, with no holes, rests on the far-end pins (or above them, if the posts set its height): check which at the fit.
+- **Still to check on the real panel (measurement 9):** diameter and position.
 
 ## Tail notch
 
@@ -132,7 +133,7 @@ Each measurement replaces a number in `route/geometry.py`. Change it there, then
 | 6 | ~~Top wall to the posts~~ **done 2026-12-20** | 53.75 to the near side, 4.15 boss, 4.67 to rev A's top edge | `WALL_TO_POST_NEAR`, `POST_OD`, `WALL_TO_REV_A_TOP` | See [Top wall and posts](#top-wall-and-posts) |
 | 7 | **Active area on the real panel** (the datasheet's third check) | Panel out, lit on rev A with the console's `lcd pattern`: its outermost pixels are a white 1-px frame. Calipers from each module edge to the frame's outer edge | — (checks the datasheet) | Datasheet p. 6: 8.50 from the FPC end, 3.20 from the far end, 3.50 from each long side (the drawing gives no side offsets; it is drawn centred). If it differs by more than 0.2, use the real numbers for 8 |
 | 8 | ~~The window~~ **done 2026-12-20** | 8.1 / 7.65 case outside → window; 4.7 / 4.7 bay walls → window; window 42.0 tall, 4.4 from the post tabs; module against the bumps 2.73 from the tabs | `WINDOW_H`, `TAB_TO_WINDOW`, `PANEL_TO_TAB_AT_WALL` → `PANEL_OFF_WALL`, `PICTURE_LOW` | See [Top wall and posts](#top-wall-and-posts). Replaces 1 (across, the window is centred on the bay, so `PANEL_SHIFT` already centres the picture on it) |
-| 9 | **Locating pins** | Panel face down. Calipers: each pin's diameter and height above the back; from the far-end edge to a pin's near side (expect 0.30: centre 0.78); from each long edge to the nearest pin's near side (expect 1.10: centre 1.58); and across, outside to outside, between the two far-end pins (expect 47.99) | `PIN_D`, `PIN_DX`, `PIN_DY` and the centring | Moves H3/H4. A pin over ~1.0 mm across needs bigger holes; if they turn out to be dimples, not bumps, drop H3/H4 |
+| 9 | **Locating pins** (height done 2026-12-20: 0.65) | Panel face down. Calipers: each pin's diameter; from the far-end edge to a pin's near side (expect 0.30: centre 0.78); from each long edge to the nearest pin's near side (expect 1.10: centre 1.58); and across, outside to outside, between the two far-end pins (expect 47.99) | `PIN_D`, `PIN_DX`, `PIN_DY` and the centring | Moves H3/H4. A pin over ~1.0 mm across needs bigger holes; and with rev A screwed in, check it rests on the far-end pins, not on the posts above them |
 
 ## Pre-order error check
 

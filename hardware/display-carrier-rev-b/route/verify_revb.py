@@ -130,6 +130,8 @@ for ref, y, d in (('H3', G.PIN_Y[0], G.PIN_HOLE[0]), ('H4', G.PIN_Y[1], G.PIN_HO
     check(ok, '%s: %.2f NPTH under the module\'s locating pin at (%.2f, %.2f) (>= %.2f after JLCPCB\'s -0.08 for the %.2f pin)'
           % (ref, d, G.PIN_X, y, d - 0.08, G.PIN_D))
 
+check(G.PIN_H < 1.0, 'locating pins %.2f high: shorter than the 1.0 mm board, so they don\'t come through' % G.PIN_H)
+
 # ---- 3. notch, tail and J1 ------------------------------------------------------------------------
 edge = pcbnew.SHAPE_POLY_SET()
 B.GetBoardPolygonOutlines(edge, False)
