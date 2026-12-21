@@ -36,10 +36,11 @@ PANEL_TO_TAB_AT_WALL = 2.73            # C: module pushed against the bumps -> g
 WIN_CY = PANEL_W + PANEL_TO_TAB_AT_WALL - TAB_TO_WINDOW - WINDOW_H / 2   # 27.53 from the bumps
                                        # (8c: 6.0 / 49.3 from a bump -> 27.65: agrees)
 AA_CY_ON_MODULE = PANEL_W / 2          # active area centred on the module's width [datasheet p. 6]
-TAB_SANDING = 1.00                     # [plan] sand ~1 mm off the post tabs; 0 if not
-PANEL_OFF_WALL = round(WIN_CY - AA_CY_ON_MODULE, 2)   # 2.43: the picture's centre on the window's centre
-TAB_CLEAR = PANEL_TO_TAB_AT_WALL + TAB_SANDING - PANEL_OFF_WALL   # module's bottom edge -> sanded tabs
-PANEL_PLAY = PANEL_TO_TAB_AT_WALL + TAB_SANDING        # the module floats this much; J1 holds it
+# Datum (user, 2026-12-20): the module rests ON the post tabs (unsanded, no shim) and against the
+# FPC-end wall (a spacer fills the far end). The new screen protector's trim is centred on the
+# picture, so the window's own centre no longer sets the position.
+PANEL_OFF_WALL = PANEL_TO_TAB_AT_WALL  # 2.73: module on the tabs, 2.73 below the top-wall bumps
+PICTURE_LOW = round(PANEL_OFF_WALL + AA_CY_ON_MODULE - WIN_CY, 2)   # +0.30: picture below the window's centre
 P_Y0 = WALL_Y + PANEL_OFF_WALL         # module's top edge, this frame
 TAIL_CY = P_Y0 + PANEL_W / 2           # tail centred on the module's width [datasheet p. 6]
 BOARD_TOP_GAP = 1.00                   # board's top edge -> top wall
@@ -97,5 +98,5 @@ if __name__ == '__main__':
     print('J1: stop x %.2f, mouth x %.2f, origin (%.2f, %.2f), pads x %.2f' % (J1_STOP_X, J1_MOUTH_X, J1_X, J1_Y, J1_PAD_X))
     print('stiffener outside J1  %.2f mm' % (STIFF_LEN - J1_INSERT))
     print('top wall y %.2f (post %.2f from it: direct %.2f, via rev A %.2f); board top y %.2f' % (WALL_Y, WALL_TO_POST, _post_direct, _post_via_a, Y_T))
-    print('window centre %.2f from the bumps; panel y %.2f-%.2f (%.2f off the bumps, %.2f clear of the tabs sanded %.2f; play %.2f)' % (WIN_CY, P_Y0, P_Y0 + PANEL_W, PANEL_OFF_WALL, TAB_CLEAR, TAB_SANDING, PANEL_PLAY))
+    print('panel y %.2f-%.2f: on the post tabs, %.2f off the bumps; picture %+.2f below the window centre (%.2f from the bumps)' % (P_Y0, P_Y0 + PANEL_W, PANEL_OFF_WALL, PICTURE_LOW, WIN_CY))
     print('notch x 3.00-%.2f, y %.2f-%.2f' % (NOTCH_X1, NOTCH_Y0, NOTCH_Y1))

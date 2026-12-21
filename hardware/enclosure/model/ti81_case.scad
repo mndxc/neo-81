@@ -58,7 +58,7 @@ POST_PITCH   = 63.02;  // [cal] display posts, centre to centre
 POST_BAY_Y   = 55.61;  // [cal] post centres from the top inner wall, 2026-12-20 (CASE_MEASUREMENTS; carrier rev B README)
 POST_OD      = 4.15;   // [cal]
 TAB_GAP      = 2.73;   // [cal] module pushed against the top-wall bumps -> the posts' tabs (old standoffs, toward the window)
-TAB_SANDING  = 1.00;   // [plan] sand this much off those tabs (carrier rev B README)
+TAB_SANDING  = 0.00;   // the tabs stay: the module rests on them
 
 /* [Panel ER-TFT028A2-4, datasheet] */
 PANEL = [69.30, 50.20, 2.80];
@@ -68,7 +68,7 @@ PANEL = [69.30, 50.20, 2.80];
 // shallow relief (WALL_RELIEF) where the tail's root bends.
 PANEL_SHIFT = 2.65;     // toward the FPC-end wall (bay x 0; case +X)
 WALL_RELIEF = 0.30;     // depth filed into the FPC-end bay wall over the tail's width
-PANEL_OFF_WALL = 2.43;  // module off the top-wall bumps so the picture's centre is the window's centre (carrier rev B's J1 holds it)
+PANEL_OFF_WALL = 2.73;  // module resting on the post tabs, 2.73 below the top-wall bumps (= TAB_GAP; carrier rev B's J1 is placed for it)
 
 /* [Cell] */
 CELL      = [48, 68, 8];   // [guess] largest pouch cell the Dremelled recess takes (CASE_MEASUREMENTS: ~70 x 48 x 8); rev 1 cell not bought yet

@@ -35,7 +35,7 @@ The tree has two parts: **Assembled** and **Exploded** (the same objects, linked
 - **Measure** a gap: the Measure tool (ruler icon), click two faces or edges.
 - **Clash check**: select two solids, Part → Check geometry / Part → Boolean → Intersection shows any overlap as a solid.
 
-The display is drawn from the datasheet (page 6): module 69.30 × 50.20 × 2.80, glass 64.75 × 46.20, visual area 59.20 × 44.80, active area 57.60 × 43.20 (8.50 from the FPC end, 3.20 from the other), back frame 67.75 × 47.04. The split of the 2.80 between glass, body and frame is a guess. The FPC tail follows carrier rev B's route, computed from `../../display-carrier-rev-b/route/geometry.py`: the factory root fold, flat behind the panel in its back recess (45.90 wide for 13.2 mm, then 25.50), a 1.6 mm cosine S down through the notch, straight into J1 (no slot, no U-turn). The panel sits 2.43 mm off the top wall's snap bumps (`PANEL_OFF_WALL`), where rev B's J1 holds it so the picture's centre is the window's centre.
+The display is drawn from the datasheet (page 6): module 69.30 × 50.20 × 2.80, glass 64.75 × 46.20, visual area 59.20 × 44.80, active area 57.60 × 43.20 (8.50 from the FPC end, 3.20 from the other), back frame 67.75 × 47.04. The split of the 2.80 between glass, body and frame is a guess. The FPC tail follows carrier rev B's route, computed from `../../display-carrier-rev-b/route/geometry.py`: the factory root fold, flat behind the panel in its back recess (45.90 wide for 13.2 mm, then 25.50), a 1.6 mm cosine S down through the notch, straight into J1 (no slot, no U-turn). The panel rests on the posts' tabs, 2.73 mm off the top wall's snap bumps (`PANEL_OFF_WALL`), and against the FPC-end wall, with a spacer filling the ~5.2 mm at the far end. Rev B's J1 is placed for that position; the tail can't hold the panel anywhere by itself.
 
 OpenSCAD and FreeCAD: FreeCAD's OpenSCAD workbench can import a `.scad`, but `hull()`/`offset()` and imported meshes come through poorly, so the FreeCAD case is built natively. Both read the same parameters (the top of `ti81_case.scad`), so they stay in step.
 
@@ -72,8 +72,8 @@ The top row (Y= … GRAPH) is still 10 × 4.4 [photo]. In IMG_4381 those caps lo
 | Carrier parts vs the back shell floor | 4.3 mm spare |
 | Carrier vs the main board where they overlap (6.6 mm strip) | 2.3 mm gap |
 | Bezel in front of the panel at the top end | 1.8 mm (was 2.2: the lip runs 3.9 mm further to the real top wall) |
-| Panel vs the top wall and the posts | 2.43 mm off the top-wall bumps; **1.30 mm clear of the posts' tabs once ~1 mm is sanded off them** (0.30 unsanded). The 0.4 mm overlap once feared came from the wrong post distance |
-| Picture vs the window (top to bottom) | **centred**: window 6.53–48.53 from the bumps (calipers), picture 5.93–49.13; 0.60 mm (~3 rows) hidden at each edge |
+| Panel vs the top wall and the posts | **resting on the posts' tabs** (the datum, unsanded), 2.73 mm off the top-wall bumps. The 0.4 mm overlap once feared came from the wrong post distance |
+| Picture vs the window (top to bottom) | 0.30 mm below the window's centre: window 6.53–48.53 from the bumps (calipers), picture 6.23–49.43; 0.30 mm hidden at the top, 0.90 at the bottom. The new screen protector's trim centres on the picture (below) |
 | Main board front to the front face | 3.5 mm for the rubber keypad and the front skin |
 
 The first and last two rows depend on the `[guess]` numbers. Treat them as "probably fine, confirm", not as checked.
@@ -97,19 +97,25 @@ With the module centred instead, the route needed 22.9 mm (3.8 spare). The windo
 
 ### Lip trim: top and bottom edges of the window (2026-12-02)
 
-The window is 42.00 mm [cal] top to bottom, but the active area is 43.20 mm, so **0.60 mm of the picture is hidden behind each long edge** (about 3 pixel rows top and bottom at 0.18 mm pitch). Left to right is fine: 64.93 against 57.60. Carrier rev B holds the module so the picture is centred on the window (calipers 2026-12-20), so the trim is the same on both edges. Distances are from the **top-wall snap bumps** (what the module stops on), measured in the lip's own (6° tilted) plane:
+The window is 42.00 mm [cal] top to bottom, but the active area is 43.20 mm. With the module resting on the post tabs, the picture sits 0.30 mm below the window's centre, so **0.30 mm is hidden behind the top edge and 0.90 mm behind the bottom edge**. Left to right is fine: 64.93 against 57.60. Distances are from the **top-wall snap bumps**, measured in the lip's own (6° tilted) plane:
 
 | Edge | Now | Picture edge (AA) | **Cut to** (AA + 0.4 mm) | Do not go past (VA) |
 |---|---|---|---|---|
-| Top edge (display end) | 6.53 | 5.93 | **5.53 (remove 1.00)** | 5.13 |
-| Bottom edge (keypad end) | 48.53 | 49.13 | **49.53 (remove 1.00)** | 49.93 |
+| Top edge (display end) | 6.53 | 6.23 | **5.83 (remove 0.70)** | 5.43 |
+| Bottom edge (keypad end) | 48.53 | 49.43 | **49.83 (remove 1.30)** | 50.23 |
 | Window height | 42.00 | 43.20 | **44.00** | 44.80 |
 
-- **Minimum:** remove 0.60 mm per edge. That leaves no margin for the panel's position tolerance or for viewing at an angle.
-- **Recommended:** remove 1.0 mm per edge.
-- **Most:** remove 1.4 mm per edge. Past that you see the edge of the visual area (VA) instead of more picture.
+- **Minimum:** remove 0.30 at the top and 0.90 at the bottom. That leaves no margin for viewing at an angle.
 - The window's width is unchanged. Ignore the relief cut-out in the middle of the top edge (slightly right of centre, seen from the front); the heights above are inside edge to inside edge beside it.
-- **Check after the first fit, lit:** the window edges come from calipers via the post tabs (6.53 / 48.53) and agree with a direct reading from a bump (6.0 / 49.3) on the centre, not on each edge. Lay the panel in, lit with `lcd pattern` (white outermost pixels), and trim until the white frame just shows.
+- **Check after the first fit, lit:** lay the panel in on the tabs, lit with `lcd pattern` (white outermost pixels), and trim until the white frame just shows.
+
+### Screen protector and trim (2026-12-20)
+
+The original window cover had an opaque border, wider at the top (model markings), so the opening itself never defined the visible centre. The new cover's trim should be **centred on the picture**. The active area (57.60 × 43.20), seen from the front:
+
+- **Across:** 11.83 mm from the case's left outside edge and 11.38 from the right (window 8.1 / 7.65 from them, the picture centred in it). The picture's centre is 0.23 mm right of the case's centreline. Centring the trim on the case instead is invisible at that size; centre it on the picture.
+- **Top to bottom:** its top edge 0.30 mm above the window's top edge (behind it), its bottom edge 0.90 mm below the window's bottom edge.
+- A trim opening of about **58.6 × 44.2** (0.5 mm all round) shows every pixel. Confirm on the lit panel (measurement 7 in the carrier rev B README) before cutting the cover.
 - If the lip is thick, a small chamfer on the outside edge stops it shading the first rows when you look at the screen at an angle.
 
 ## Battery space without the headers (2026-12-02, `battery_space.py`)

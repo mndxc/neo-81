@@ -135,11 +135,11 @@ print(f"6. Display shifted {PANEL_SHIFT:.2f} mm toward the FPC-end wall: picture
 # 7. Panel vs the top wall and the posts' tabs (it floats between them; carrier rev B's J1 sets it).
 PANEL_OFF_WALL, TAB_GAP, TAB_SANDING = p("PANEL_OFF_WALL"), p("TAB_GAP"), p("TAB_SANDING")
 print(f"7. Panel {PANEL_OFF_WALL:.2f} mm off the top-wall bumps; its bottom edge {TAB_GAP + TAB_SANDING - PANEL_OFF_WALL:.2f} mm "
-      f"clear of the post tabs (sanded {TAB_SANDING:.2f}; unsanded {TAB_GAP - PANEL_OFF_WALL:.2f})")
+      f"from the post tabs (0 = resting on them, the datum)")
 
 # 8. Picture vs the window, top to bottom (active area 43.20, centred on the module's 50.20 width).
 WIN_TOP, LIP_H = p("WIN_TOP"), p("LIP_H")
 aa0 = PANEL_OFF_WALL + (PANEL[1] - 43.20) / 2
 print(f"8. Window {WIN_TOP:.2f}-{WIN_TOP + LIP_H:.2f} from the bumps, picture {aa0:.2f}-{aa0 + 43.20:.2f}: centres "
       f"{(aa0 + 21.60) - (WIN_TOP + LIP_H / 2):+.2f} mm apart; hidden {WIN_TOP - aa0:.2f} at the top, "
-      f"{aa0 + 43.20 - WIN_TOP - LIP_H:.2f} at the bottom (~{(WIN_TOP - aa0) / 0.18:.1f} rows each)")
+      f"{aa0 + 43.20 - WIN_TOP - LIP_H:.2f} at the bottom (~{(WIN_TOP - aa0) / 0.18:.1f} and ~{(aa0 + 43.20 - WIN_TOP - LIP_H) / 0.18:.1f} rows)")
