@@ -63,7 +63,7 @@ ax.set_xlim(-1, 30)
 ax.set_ylim(zb - 4.8, zb + 4)
 ax.set_xlabel("bay x (mm), seen from the back of the calculator")
 ax.set_ylabel("Z (mm), + toward the front")
-ax.set_title(f"Display FPC tail: the route needs {nominal:.1f} mm; datasheet length 26.70 +-0.50 -> "
+ax.set_title(f"Display FPC tail: the route needs {nominal:.1f} mm; measured length {G.TAIL_LEN:.2f} -> "
              f"{slack:.1f} mm spare, taken up as a slight bow in the S (carrier rev B)", fontsize=10)
 ax.legend(loc="upper right", fontsize=8)
 os.makedirs(os.path.join(HERE, "renders"), exist_ok=True)

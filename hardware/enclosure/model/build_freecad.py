@@ -252,7 +252,7 @@ def bay_box(x0, x1, y0, y1, z0, z1):
 sys.path.insert(0, os.path.join(HERE, "..", "..", "display-carrier-rev-b", "route"))
 import geometry as G  # noqa: E402
 
-TAIL_LEN = G.TAIL_LEN   # datasheet: module outline edge -> end of contacts, +-0.50
+TAIL_LEN = G.TAIL_LEN   # module outline edge -> end of contacts, from the calipers (geometry.py)
 TAIL_T = 0.12           # [guess] single-layer polyimide film
 TAIL_RECESS = 0.40      # [guess] depth of the recess in the module's back face that the tail lies in
 TAIL_GAP = 0.05         # tail clearance from the module's end face (no shared faces: avoids z-fighting)
@@ -358,18 +358,18 @@ def display_parts():
     ax0 = P_X0 + 8.50
     parts["Display_AA_240x320"] = (bay_box(ax0, ax0 + 57.60, P_YC - 21.60, P_YC + 21.60, z_front - 0.05,
                                            z_front - 0.02), (0.10, 0.22, 0.40))
-    # Tail (datasheet p.6): 45.90 wide to 8.70 from the outline edge, shoulder to 13.20, then 25.50
-    # wide; last 3.50 is the 0.30 stiffener. Across: centred on the module (12.35-37.85 from its top edge).
+    # Tail (datasheet p.6, lengths from the calipers via geometry.py): 45.90 wide to 8.70 from the outline
+    # edge, shoulder to G.WIDE_LEN, then 25.50 wide; the last G.STIFF_LEN is the 0.30 stiffener. Across: centred on the module (12.35-37.85 from its top edge).
     pts, nominal, slack, depth = tail_path()
     total = path_len(pts)
-    log(f"tail: path without slack {nominal:.2f} mm, datasheet {TAIL_LEN:.2f} +-0.50 -> slack {slack:.2f} mm "
+    log(f"tail: path without slack {nominal:.2f} mm, measured {TAIL_LEN:.2f} -> slack {slack:.2f} mm "
         f"(range {slack - 0.5:.2f}..{slack + 0.5:.2f}; rev B wants {G.SLACK:.2f}); enters J1 {-depth:.2f} mm behind the carrier's back face; "
         f"modelled length {total:.2f}")
     sy0, sy1 = P_YC - G.TAIL_W / 2, P_YC + G.TAIL_W / 2
     wide = tail_solid(pts, 0, 8.70, P_YC - 22.95, P_YC + 22.95)
-    shoulder = tail_solid(pts, 8.70, 13.20, sy0 - 4.5, sy1 + 0.0)
-    narrow = tail_solid(pts, 13.20, total - 3.50, sy0, sy1)
-    stiff = tail_solid(pts, total - 3.50, total, sy0, sy1, 0.30)
+    shoulder = tail_solid(pts, 8.70, G.WIDE_LEN, sy0 - 4.5, sy1 + 0.0)
+    narrow = tail_solid(pts, G.WIDE_LEN, total - G.STIFF_LEN, sy0, sy1)
+    stiff = tail_solid(pts, total - G.STIFF_LEN, total, sy0, sy1, 0.30)
     parts["Display_FPC_tail"] = (fuse_all([wide, shoulder, narrow]), (0.85, 0.55, 0.10))
     parts["Display_FPC_stiffener"] = (stiff, (0.30, 0.25, 0.10))
     return {k: (tilted(v[0]), v[1]) for k, v in parts.items()}

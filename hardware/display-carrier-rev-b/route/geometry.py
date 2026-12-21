@@ -48,12 +48,18 @@ Y_T = round(WALL_Y + BOARD_TOP_GAP, 2)  # board's top edge
 TAIL_W = 25.50                         # narrow part of the tail and the stiffener [datasheet]
 
 # ---- tail along its length (case model build_freecad.py tail_path, same assumptions) ---------------
-TAIL_LEN = 26.70                       # module outline edge -> end of contacts, +-0.50 [datasheet]
+# Calipers 2026-12-20 (measurement 2), panel face down, tail in its tight factory fold, from the
+# module's FPC-end edge (the fold's film adds ~0.1): narrows at 13.0, stiffener from 21.3, end 26.0;
+# bare contacts ~3.6. The datasheet's along-the-tail lengths (13.20, 26.70 +-0.50, stiffener 3.50)
+# put the tip 1.3 mm short of the real one, so the lengths below are derived from the calipers.
+WIDE_END_FROM_EDGE = 13.00             # where the 45.9 mm wide part ends [cal]
+TIP_FROM_EDGE = 26.00                  # end of the tail, lying flat [cal]
+STIFF_LEN = 4.70                       # stiffener at the free end, 26.0 - 21.3 [cal] (datasheet 3.50)
 ROOT_LEN = 2.26                        # length the factory fold uses before the tail lies flat
                                        # (model: exit 2.0 above the back [guess], r 0.4 bends)
 ROOT_X = P_X0 + 0.29                   # where the folded tail starts to lie flat [model]
-WIDE_LEN = 13.20                       # 45.9 mm wide part with parts on it, from the root [datasheet]
-STIFF_LEN = 3.50                       # stiffener at the free end [datasheet]
+TAIL_LEN = round(ROOT_LEN + TIP_FROM_EDGE - (ROOT_X - P_X0), 2)       # module edge -> end, along the tail
+WIDE_LEN = round(ROOT_LEN + WIDE_END_FROM_EDGE - (ROOT_X - P_X0), 2)  # wide part, from the root
 RISE = 0.20 + 1.00 + 0.40              # recess centre -> J1 slot: half the 0.4 recess [guess],
                                        # board 1.0, slot 0.4 above the board's back [guess]
 
@@ -99,7 +105,7 @@ NOTCH_Y1 = round(TAIL_CY + TAIL_W / 2 + NOTCH_SIDE, 2)
 if __name__ == '__main__':
     print('module FPC edge       x %6.2f' % P_X0)
     print('tail lies flat from   x %6.2f; wide part ends x %.2f' % (ROOT_X, x_wide_end))
-    print('tip if flat           x %6.2f (+-0.50 tail tolerance)' % x_tip_flat)
+    print('tip if flat           x %6.2f (calipers; tail %.2f along its length)' % (x_tip_flat, TAIL_LEN))
     print('rise %.2f over %.2f mm (S adds %.2f); slack %.2f' % (RISE, RISE_RUN, s_curve_extra(RISE, RISE_RUN), SLACK))
     print('J1: stop x %.2f, mouth x %.2f, origin (%.2f, %.2f), pads x %.2f' % (J1_STOP_X, J1_MOUTH_X, J1_X, J1_Y, J1_PAD_X))
     print('stiffener outside J1  %.2f mm' % (STIFF_LEN - J1_INSERT))

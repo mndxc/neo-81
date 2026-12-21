@@ -237,12 +237,19 @@ path(F_CU, '/RESX', SIG_W, [(VA, j1y(41)), (R1_X - 0.3, j1y(41)), r1p['2']])
 
 # ---- J1 bottom: VDDI/VCI with C1-C3, GND ---------------------------------------
 RAIL_Y, RAIL_X = (j1y(10)), 31.3
-C_X, C_Y = (27.35, 28.9, 30.45), 34.6   # rot 270: pad 1 (+3V3) up at C_Y - 0.775, pad 2 (GND) down
-for ref, cx in zip(('C2', 'C3', 'C1'), C_X):
+# C2, C3 (100n) in a row right of the GND bar, C1 (10u) below C3 beside the rail (2026-12-20: J1
+# moved 1.22 mm right with the measured tail, and the rail can't follow into the bus fan).
+C_X, C_Y = (round(PADX + 1.69, 2), round(PADX + 3.24, 2)), 34.6   # rot 270: pad 1 (+3V3) up, pad 2 (GND) down
+for ref, cx in zip(('C2', 'C3'), C_X):
     place(ref, cx, C_Y, 270)
     path(F_CU, '+3V3', PWR_W, [(cx, RAIL_Y), (cx, C_Y - 0.775)])
     path(F_CU, 'GND', GND_W, [(cx, C_Y + 0.775), (cx, 36.5)])
     via('GND', cx, 36.5)
+C1_X, C1_Y = C_X[1], 39.5
+place('C1', C1_X, C1_Y, 270)
+path(F_CU, '+3V3', PWR_W, [(RAIL_X, C1_Y - 0.775), (C1_X, C1_Y - 0.775)])
+path(F_CU, 'GND', GND_W, [(C1_X, C1_Y + 0.775), (C1_X, C1_Y + 1.8)])
+via('GND', C1_X, C1_Y + 1.8)
 bar('+3V3', (9, 10, 11), PWR_W)
 path(F_CU, '+3V3', PWR_W, [(BAR_X, RAIL_Y), (RAIL_X, RAIL_Y), (RAIL_X, 43.2), (30.735, 43.765), (30.735, 44.3)])
 bar('GND', (1, 2, 3, 8))

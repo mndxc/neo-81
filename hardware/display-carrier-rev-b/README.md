@@ -1,6 +1,6 @@
 # Display carrier (rev B)
 
-**Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. Some positions still rest on estimates. Before ordering: take the [bench measurements](#measure-before-ordering), rebuild, then run the [pre-order error check](#pre-order-error-check).
+**Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. The tail is measured (2026-12-20, measurements 2 and 4). Before ordering: the active-area check (measurement 7), rebuild, then run the [pre-order error check](#pre-order-error-check).
 
 Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), frozen, tag `display-carrier-rev-A`) with the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) applied. Anything this file doesn't mention is unchanged from rev A, and the rev A README is still the reference for it: the coordinates, the outline's keypad end, the panel straps, the J2 signal order (by contact position; [J2](#j2-the-same-part-as-j1) has new pad numbers) and the depth behind J2.
 
@@ -55,15 +55,15 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 |---|---|---|
 | Module FPC-end edge | −0.06 | (74.47 − 69.30) / 2 − 2.65 shift |
 | Tail lies flat from | 0.23 | case model's root fold (exit height 2.0 [guess]) |
-| Wide part (45.9 mm, with parts) ends | 11.17 | 13.2 mm along the tail |
-| Tip, if it lay flat | 24.66 ± 0.5 | 26.70 ± 0.50 along the tail |
-| J1 stop (tail end, latched) | 23.49 | tip − S-curve 0.18 − **slack 1.00** |
-| **J1 mouth = notch end** | **20.49** | stop − **insertion 3.00 [datasheet bound]** |
-| J1 footprint origin | 24.02 (y 23.94), rot 270 | mouth + 3.53 (3D model) |
+| Wide part (45.9 mm, with parts) ends | 12.94 | 13.0 from the module edge [cal] |
+| Tip, if it lay flat | 25.94 | 26.0 from the module edge [cal] (the datasheet's 26.70 along the tail would put it 1.3 short) |
+| J1 stop (tail end, latched) | 24.71 | tip − S-curve 0.22 − **slack 1.00** |
+| **J1 mouth = notch end** | **21.71** | stop − **insertion 3.00 [datasheet bound]** |
+| J1 footprint origin | 25.24 (y 23.94), rot 270 | mouth + 3.53 (3D model) |
 
-- **Rise:** 1.6 mm over 8.8 mm of plain film, between the wide part and the stiffener.
-- **Stiffener:** 3.5 mm long, so 0.5 mm stays outside J1.
-- **Notch:** x 3.00–20.49, y 8.69–39.19. That is 2.5 mm each side of the 25.5 mm tail, against rev A's ~1.3. The inside corners are r 0.5 (JLCPCB's router bit, `../KICAD_CONVENTIONS.md` rule 15).
+- **Rise:** 1.6 mm over 7.1 mm of plain film, between the wide part and the stiffener (`verify_revb.py` wants ≥ 6).
+- **Stiffener:** 4.7 mm long (calipers: 21.3 → 26.0; the datasheet says 3.5), so 1.7 mm stays outside J1, straight. Bare contacts ~3.6 mm, against the drawing's ≥ 3.00.
+- **Notch:** x 3.00–21.71, y 8.69–39.19. That is 2.5 mm each side of the 25.5 mm tail, against rev A's ~1.3. The inside corners are r 0.5 (JLCPCB's router bit, `../KICAD_CONVENTIONS.md` rule 15).
 - **J1's mounting tabs** sit 1.0 mm in from the notch end.
 
 **J1 pin map, unchanged: J1 pad n = panel pin 51 − n.** The folds run parallel to y, so each conductor keeps its y, and panel pin 1 is the top one (y 11.69). On the FPC-05FB footprint, pad 1 is at +x. Rotated 270°, that puts pad 1 at the bottom (y 36.19) and pad 50 at the top. So the schematic's J1 connections stay as they were. `verify_revb.py` checks every pad by position against the panel's pin table.
@@ -87,7 +87,7 @@ Since 2026-12-20, J2 is also the XUNPU FPC-05FB-50PH20 (C2856838), so the carrie
 | **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm, all F.Cu. Each line leaves its J1 pad to the right, turns down in its own column above J2 (0.8 mm pitch, x 32.8–53.6), and fans in to J2 contacts 11–37 (FB pads 40–14) from y 38.6. J1's order top to bottom (DB15 … DB0, RDX … TE) is J2's order right to left, so the L's nest without a crossing. J2's interior GND contacts run up the fan into the gaps between columns, each to a via |
 | **LEDK, LEDA, +3V3, RESX** | They leave the top of J1 and must cross the bus to reach J2 contacts 2–10 (FB pads 49–41), on its left. Each goes through a via to B.Cu, left under J1's body (x 21.4–23.8), down, right below the bus (y 37.8–44.3), and back up through a via beside J2. From there they follow rev A's split onto J2's pad pairs. 0.3 mm (RESX 0.15). B.Cu is GND everywhere else |
 | **R1** (RESX pull-up) | At J1's top, between the +3V3 and RESX vias |
-| **+3V3 to VDDI/VCI** (J1 9–11) **and C1–C3** | F.Cu rail from J1's pads past C2, C3, C1, down to J2's +3V3 via |
+| **+3V3 to VDDI/VCI** (J1 9–11) **and C1–C3** | F.Cu rail from J1's pads past C2 and C3 (in a row right of the GND bar) and C1 (10 µF, below C3, since J1 moved 1.22 mm right on 2026-12-20), down to J2's +3V3 via |
 | **GND** | A bar and a via at every J1 GND group (1–3, 8, 17, 35–40, 42–44), J2 contacts 38–50 (FB pads 13–1) to the right tab as rev A, pours on both layers, and 77 stitching vias placed by clearance check, clear of the notch, the holes and the silk |
 
 ## Automated checks
@@ -115,9 +115,9 @@ Each measurement replaces a number in `route/geometry.py`. Change it there, then
 | # | Measure | How | Replaces | If it differs |
 |---|---|---|---|---|
 | 1 | ~~Bay centring in the case~~ **replaced by 8** | — | — | The picture is centred on the window, and the window on the bay (8b), so the bay's position in the case no longer matters. Filing ~0.3 mm off the FPC-end wall (`../enclosure/model/README.md`) still applies: without it `PANEL_SHIFT` is 2.45 and the picture sits 0.2 off the window's centre |
-| 2 | **Where the tail sits, as shipped** | Panel face down, tail in its factory fold. Measure from the module's FPC-end edge to: the step where the tail narrows (45.9 → 25.5), the stiffener's start, and the tail's end. Also its height above the module's back at the narrow part (depth gauge) | `ROOT_X`, `ROOT_LEN`, `TAIL_LEN` (tip x 24.66 now); `RISE` | Moves J1 and the notch end. Every mm counts: it comes straight out of the 1.0 mm slack |
+| 2 | ~~Where the tail sits, as shipped~~ **done 2026-12-20** | Calipers from the module's FPC-end edge, tail in its tight factory fold, lying flat on the back: narrows at 13.0, stiffener from 21.3, end 26.0; bare contacts ~3.6 | `WIDE_END_FROM_EDGE`, `TIP_FROM_EDGE`, `STIFF_LEN` (4.7, datasheet 3.5) | J1 and the notch end moved 1.22 mm right; C1 moved below C3 to make room |
 | 3 | ~~Insertion depth~~ **not measured (decision 2026-12-20)** | — | `J1_INSERT` (3.00 [datasheet bound]) | The drawing asks for ≥ 3.00 mm of bare contact, which is sized to reach from the stop to the mouth, so the depth is about 3.00 or less. A ZIF latch clamps wherever the fingers meet the film, so a few tenths short of the stop still contacts. Rev A's FPC-05F is a different body, so measuring it would add little. No samples are bought: the run's own 10 FB parts arrive with the boards |
-| 4 | **Tail's y position** | Module pushed against the top-wall bumps: calipers from a bump to the tail's top edge. Expect 12.35 (datasheet); with the module resting on the post tabs it is then 15.08 from the bumps | `TAIL_CY` (via `PANEL_OFF_WALL`) | Moves J1 and the notch in y. Above ±1 mm, check against the panel datasheet first |
+| 4 | ~~Tail's y position~~ **done 2026-12-20: about 12.35, as expected** | Module pushed against the top-wall bumps: calipers from a bump to the tail's top edge. Expect 12.35 (datasheet); with the module resting on the post tabs it is then 15.08 from the bumps | `TAIL_CY` (via `PANEL_OFF_WALL`) | Moves J1 and the notch in y. Above ±1 mm, check against the panel datasheet first |
 | 5 | **Tail thickness at the stiffener** | Calipers | — | J1 takes 0.30 ± 0.02 mm (drawing, "recommended FPC"). Rev A's J1 has the same spec and held the tail at first light, so this is a confirmation |
 | 6 | ~~Top wall to the posts~~ **done 2026-12-20** | 53.75 to the near side, 4.15 boss, 4.67 to rev A's top edge | `WALL_TO_POST_NEAR`, `POST_OD`, `WALL_TO_REV_A_TOP` | See [Top wall and posts](#top-wall-and-posts) |
 | 7 | **Active area on the real panel** (the datasheet's third check) | Panel out, lit on rev A with the console's `lcd pattern`: its outermost pixels are a white 1-px frame. Calipers from each module edge to the frame's outer edge | — (checks the datasheet) | Datasheet p. 6: 8.50 from the FPC end, 3.20 from the far end, 3.50 from each long side (the drawing gives no side offsets; it is drawn centred). If it differs by more than 0.2, use the real numbers for 8 |
@@ -163,4 +163,4 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 - **The picture centring rests on an unmeasured bay** (measurement 1) and on filing the FPC-end wall.
 - **The panel's FPC end is no longer covered by the carrier** over the notch. Check at the fit (test 3) that nothing relied on the carrier to hold the panel against the lip there.
-- **The root-fold numbers are estimates** (measurement 2), and `J1_INSERT` is a datasheet bound, not a measurement. Until measurement 2 is taken, J1's x is good to about ±1 mm, which is the size of the slack.
+- **J1's x rests on hand calipers** (measurement 2, readings to ~0.2 mm; the fold's film adds ~0.1) **and on `J1_INSERT`**, a datasheet bound, not a measurement. The 1.0 mm slack covers both.
