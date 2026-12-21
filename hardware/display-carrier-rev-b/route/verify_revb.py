@@ -4,7 +4,8 @@ DRC checks the board against its own netlist and rules; this checks the netlist 
 against the outside world:
   1. J1, by position: the panel pin that lands on each J1 pad (tail centred, pin 1 at the top,
      folds parallel to y) carries the right signal, from the panel's pin table.
-  2. J2 is the main board's contract (J4 frozen): every J2 pad's net matches rev A's (minus _FFC).
+  2. J2 is the main board's contract (J4 frozen): every J2 contact position carries rev A's net
+     (minus _FFC), and its mouth face is where rev A's was. J2 is the FPC-05FB too since 2026-12-20.
   3. The notch clears the tail; J1's mouth faces the panel edge and sits on the notch's end; no
      copper in or near the notch.
   4. The bus runs on F.Cu only, over B.Cu with no other track under it.
@@ -87,12 +88,36 @@ check(str(j1.GetFPID().GetLibItemName()) == 'FPC-SMD_50P-P0.50_FPC-05FB-50PH20' 
 
 # ---- 2. J2 against rev A ------------------------------------------------------------------------
 ja, jb = fp(A, 'J2'), fp(B, 'J2')
-na = {p.GetNumber(): p.GetNetname().replace('_FFC', '') for p in ja.Pads()}
-nb = {p.GetNumber(): p.GetNetname() for p in jb.Pads()}
-check(na == nb, 'J2: every pad on the same net as rev A (main board J4 contract)')
-check(ja.GetPosition() == jb.GetPosition() and ja.GetOrientationDegrees() == jb.GetOrientationDegrees()
-      and str(ja.GetFPID().GetLibItemName()) == str(jb.GetFPID().GetLibItemName()),
-      'J2: same part, position and rotation as rev A (the FFC length was set by it)')
+# Rev B's J2 is the FPC-05FB (2026-12-20). The FFC from J4 sees contact positions, not pad
+# numbers: each rev A pad's position must carry the same net on rev B, and the mouth face (where
+# the FFC length was set) must not move.
+pos_b = {round(bay(p.GetPosition())[0], 3): p for p in jb.Pads() if p.GetNumber() != 'MP'}
+bad = []
+for p in ja.Pads():
+    if p.GetNumber() == 'MP':
+        continue
+    x = round(bay(p.GetPosition())[0], 3)
+    q = pos_b.get(x)
+    want = p.GetNetname().replace('_FFC', '')
+    if q is None or q.GetNetname() != want or int(q.GetNumber()) != 51 - int(p.GetNumber()):
+        bad.append((p.GetNumber(), x, want, q and (q.GetNumber(), q.GetNetname())))
+check(not bad and len(pos_b) == 50,
+      'J2: every contact position carries rev A\'s net (main board J4 contract); FB pad n = rev A pad 51 - n %s' % (bad[:4] or ''))
+check(all(p.GetNetname() == 'GND' for p in jb.Pads() if p.GetNumber() == 'MP'), 'J2 mounting tabs on GND')
+
+
+def mouth(f, local):
+    a = math.radians(f.GetOrientationDegrees())
+    x, y = bay(f.GetPosition())
+    return x + local * math.sin(a), y + local * math.cos(a)
+
+
+ma, mb = mouth(ja, G.J2_F_MOUTH_LOCAL), mouth(jb, G.J1_MOUTH_LOCAL)
+check(math.dist(ma, mb) < 0.01 and ja.GetOrientationDegrees() == jb.GetOrientationDegrees(),
+      'J2: mouth face at (%.2f, %.2f), where rev A\'s was (%.2f, %.2f), same rotation (the FFC length was set by it)'
+      % (mb + ma))
+check(str(jb.GetFPID().GetLibItemName()) == 'FPC-SMD_50P-P0.50_FPC-05FB-50PH20' and jb.GetFieldText('LCSC') == 'C2856838',
+      'J2 is the same part as J1 (FPC-05FB-50PH20, C2856838): one Extended feeder')
 for ref in ('H1', 'H2'):
     check(fp(A, ref).GetPosition() == fp(B, ref).GetPosition(), '%s at the same place as rev A (case posts)' % ref)
 

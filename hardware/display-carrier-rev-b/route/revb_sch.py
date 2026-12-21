@@ -8,6 +8,9 @@
    without a U-turn. The pin-to-net map does not change: the part sits turned round (mouth toward
    the panel edge) and its pads are numbered the other way, so pad n still meets panel pin 51 - n
    (README "How the panel tail reaches J1").
+3. J2 becomes the same FPC-05FB (2026-12-20: one Extended feeder for the carrier). Each signal
+   keeps its contact position, which is the main board's J4 contract; since the FB counts its pads
+   the other way, J2 pad n takes rev A pad 51 - n's net (labels and power symbols mirrored).
 
 Text edit, like rev A's scripts, so the rest of the KiCad-saved file stays byte for byte.
 Run once from hardware/display-carrier-rev-b/:  python3 -I route/revb_sch.py
@@ -90,13 +93,55 @@ for old, new in (('"FPC-05F-50PH20"', '"FPC-05FB-50PH20"'),
     b = b.replace(old, new)
 text = text[:s] + b + text[e:]
 
+# ---- 3. J2 -------------------------------------------------------------------------------------
+# Same part as J1 (one Extended feeder). Its pads count the other way from the FPC-05F, so FB pad n
+# sits where FPC-05F pad 51 - n sat and must carry that net: every label and power symbol on J2's
+# pin stubs (x 195.58, pin 1 at y 54.61 ... pin 50 at 179.07) moves to the mirrored pin row. The
+# 50 wire stubs are identical, so they stay.
+sym = [(s, e) for s, e in blocks(text, 1)
+       if text[s:e].startswith('\t(symbol') and '(property "Reference" "J2"' in text[s:e]]
+assert len(sym) == 1
+s, e = sym[0]
+b = text[s:e]
+for old, new in (('"FPC-05F-50PH20"', '"FPC-05FB-50PH20"'),
+                 ('"EasyEDA:FPC-SMD_50P-P0.50_FPC-05F-50PH20"', '"EasyEDA:FPC-SMD_50P-P0.50_FPC-05FB-50PH20"'),
+                 ('C2856813', 'C2856838')):
+    assert old in b, old
+    b = b.replace(old, new)
+text = text[:s] + b + text[e:]
+
+PIN1_Y, PIN50_Y = 54.61, 179.07
+moved = []
+out, pos = [], 0
+for s, e in blocks(text, 1):
+    blk = text[s:e]
+    m = re.match(r'\t\((label "[^"]*"|symbol)\s', blk)
+    at = re.search(r'\(at ([\d.]+) ([\d.]+)', blk)
+    if not m or not at or at.group(1) != '195.58' or not PIN1_Y - 0.01 < float(at.group(2)) < PIN50_Y + 0.01:
+        continue
+    if m.group(1) == 'symbol':
+        assert re.search(r'\(lib_id "power:(GND|\+3V3)"\)', blk), blk[:80]
+    y0 = float(at.group(2))
+    d = round(PIN1_Y + PIN50_Y - 2 * y0, 2)
+    blk = re.sub(r'\(at ([\d.]+) ([\d.]+)',
+                 lambda q: '(at %s %s' % (q.group(1), ('%.2f' % (float(q.group(2)) + d)).rstrip('0').rstrip('.')), blk)
+    moved.append(round(PIN1_Y + PIN50_Y - y0, 2))
+    out.append(text[pos:s] + blk)
+    pos = e
+text = ''.join(out) + text[pos:]
+rows = sorted(moved)
+assert len(rows) == 50 and len(set(rows)) == 50, (len(rows), len(set(rows)))   # one object per pin
+assert abs(rows[0] - PIN1_Y) < 0.01 and abs(rows[-1] - PIN50_Y) < 0.01
+
 old_note = ('J1 pad n = panel FPC pin 51-n: the ZIF mouth is opposite its pads, '
             'so the tail meets pad 50 first (labels show panel pin).')
 new_note = ('J1 pad n = panel FPC pin 51-n (rev B: dual-contact FPC-05FB, mouth toward the panel edge; '
-            'its pads count the other way, so the map is unchanged). Labels show panel pin.')
+            'its pads count the other way, so the map is unchanged). Labels show panel pin.\\n'
+            'J2 is the same FPC-05FB (rev B): pad n = rev A J2 pad 51-n, the same contact position, '
+            'so main board J4 pin n = J2 pad n.')
 assert text.count(old_note) == 1
 text = text.replace(old_note, new_note)
 
 open(SCH, 'w').write(text)
 print('removed 22 cut links (%d items) and the jumper lib symbol; %d J2 labels back on plain nets; '
-      'J1 -> FPC-05FB-50PH20' % (run_end - run_start, n))
+      'J1 and J2 -> FPC-05FB-50PH20, J2 pins mirrored (%d objects)' % (run_end - run_start, n, len(moved)))

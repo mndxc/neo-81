@@ -37,7 +37,7 @@ The tables below are the **pre-order estimates**, kept for reference: the carrie
 
 ### Display carrier rev B: J1 candidates (JLCPCB parts API, read live 2026-12-20)
 
-Rev B's J1 needs **top or dual contacts** (the tail goes in without a U-turn), 50 pins at 0.5 mm, ≤ 2.1 mm high. J2 stays the FPC-05F-50PH20 (C2856813), as it must match the frozen main board's J4. So J1 can't share J2's part, and rev B pays **2 Extended feeder fees** (+$3.07 over rev A). "Stock" is JLCPCB's assembly stock. Price is JLCPCB's 1–49 price.
+Rev B's J1 needs **top or dual contacts** (the tail goes in without a U-turn), 50 pins at 0.5 mm, ≤ 2.1 mm high. **Decision 2026-12-20: J2 is the FPC-05FB too**, placed so every signal keeps rev A's contact position (the frozen main board's J4 sees positions, not pad numbers; `display-carrier-rev-b/README.md` "J2"). So rev B, like rev A, pays **1 Extended feeder fee**. "Stock" is JLCPCB's assembly stock. Price is JLCPCB's 1–49 price.
 
 | Part | LCSC | Type | Stock | Price | Notes |
 |---|---|---|---|---|---|
@@ -49,7 +49,7 @@ Rev B's J1 needs **top or dual contacts** (the tail goes in without a U-turn), 5
 | Hong Cheng HC-FPC-0.5-50P-CSH20 | C19273957 | slide lock, top | 3,251 | $0.168 | 2.00 ± 0.15; 5.8 deep at 50 pins; wants stiffener ≥ 4.0; new footprint |
 | XUNPU FPC-0.5AS-50PWCR-H20 | C19268214 | slide lock, top | 1,974 | $0.294 | 2.00 ± 0.15; wants stiffener ≥ 4.0; new footprint |
 
-No flip-lid top-contact-only 50-pin part is in stock: the top-only parts are all slide locks. The FPC-05FB costs ≈ $0.10 more per board than the cheapest option, which is negligible next to the $3.07 feeder fee. Moving J2 onto the FB part would save that fee, but it changes the main-board contract: the FB numbers its pads the other way and has a different body. Not worth $3.07.
+No flip-lid top-contact-only 50-pin part is in stock: the top-only parts are all slide locks. The FPC-05FB costs ≈ $0.10 more per board than the cheapest option, which is negligible next to the $3.07 feeder fee. Rev B's two FB parts cost ≈ $0.68 a board (rev A: 2 × $0.27).
 
 ## Main board (full component BOM; prices read live 2026-11-28, ICs and connectors re-read 2026-12-01)
 

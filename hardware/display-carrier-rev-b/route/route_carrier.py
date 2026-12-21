@@ -121,8 +121,24 @@ def bar(netname, pads, w=GND_W):
     path(F_CU, netname, w, [(BAR_X, min(ys)), (BAR_X, max(ys))])
 
 
-J2X0, J2Y = 26.985, 47.81
-def j2x(n): return J2X0 + 0.5 * n   # J2 pad centres (J2 unchanged from rev A: fixed by the main board)
+# J2 is the FPC-05FB since 2026-12-20, placed by revb_pcb.py with every contact where rev A's
+# FPC-05F had it (the main board's J4 contract). The route names J2's contacts c = 1..50 left to
+# right by rev A's pad numbers; on the FB that is pad 51 - c.
+J2X0 = 26.985
+def j2x(c): return J2X0 + 0.5 * c   # contact c's centre x (rev A pad c = FB pad 51 - c)
+
+
+j2 = fp('J2')
+j2pad = {p.GetNumber(): p for p in j2.Pads()}
+J2Y = round(bay(j2pad['1'].GetPosition())[1], 3)
+J2_HALF = pcbnew.ToMM(j2pad['1'].GetSize().y) / 2
+for c in range(1, 51):
+    x, y = bay(j2pad[str(51 - c)].GetPosition())
+    assert abs(x - j2x(c)) < 1e-3 and abs(y - J2Y) < 1e-3, (c, x, y)
+J2_TAB_R = max((p for p in j2.Pads() if p.GetNumber() == 'MP'), key=lambda p: p.GetPosition().x)
+assert j2.GetOrientationDegrees() == 0
+J2_TAB_TOP = bay(J2_TAB_R.GetPosition())[1] - pcbnew.ToMM(J2_TAB_R.GetSize().y) / 2   # rot 0
+assert J2_TAB_R.GetNetname() == 'GND' and 49.0 < J2_TAB_TOP < 51.0, J2_TAB_TOP
 
 
 # ---- bus ------------------------------------------------------------------
@@ -138,7 +154,7 @@ def col_X(k): return COL_X0 + COL_P * k
 def slot_x(k): return j2x(11 + k)
 
 
-assert max(col_X(k) - slot_x(k) for k in range(27)) + FAN_Y < J2Y - 0.625 - 0.2   # fan ends above J2's pads
+assert max(col_X(k) - slot_x(k) for k in range(27)) + FAN_Y < J2Y - J2_HALF - 0.2   # fan ends above J2's pads
 last_k = None
 for n, p in bus:
     y = j1y(p)
@@ -195,7 +211,7 @@ for i, (n, xv, yv, w, yb, xe, ye) in enumerate(cross):
         via(n, xe, ye)
 via('/RESX', 31.985, RESX_VY)
 
-# ---- J2 left end (as rev A): pins 2-10 -------------------------------------
+# ---- J2 left end (as rev A): contacts 2-10 -------------------------------------
 for netn, xm, pads in (('/LEDK', 28.235, (2, 3)), ('/LEDA', 29.235, (4, 5)), ('+3V3', 30.735, (7, 8))):
     path(F_CU, netn, PWR_W, [(xm, 44.3), (xm, 46.3)])
     for p in pads:
@@ -206,10 +222,10 @@ path(F_CU, 'GND', 0.2, [(j2x(6), J2Y), (j2x(6), 45.3)])
 via('GND', j2x(6), 45.3)
 path(F_CU, 'GND', 0.2, [(j2x(9), J2Y), (j2x(9), 46.0), (31.3975, 45.3)])
 via('GND', 31.3975, 45.3)
-# J2 38-50 GND: bar under the body to the right mounting tab (as rev A)
+# J2 contacts 38-50 GND: bar under the body to the right mounting tab (as rev A)
 for p in range(38, 51):
     path(F_CU, 'GND', 0.2, [(j2x(p), J2Y), (j2x(p), 48.9)])
-path(F_CU, 'GND', 0.2, [(j2x(38), 48.9), (52.8, 48.9), (52.8, 49.6)])
+path(F_CU, 'GND', 0.2, [(j2x(38), 48.9), (52.8, 48.9), (52.8, J2_TAB_TOP + 0.4)])
 
 # ---- R1 (RESX pull-up) at J1's top, between the +3V3 and RESX vias ---------------------
 R1_X, R1_Y = PADX + 3.36, (j1y(45) + j1y(41)) / 2      # rot 270: pad 1 (+3V3) up, pad 2 (RESX) down

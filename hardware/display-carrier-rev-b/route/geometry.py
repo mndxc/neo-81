@@ -63,6 +63,12 @@ J1_PAD_LOCAL = 1.62                    # pad centres, footprint -y [footprint]
 J1_INSERT = 3.00                       # mouth -> tail end when latched [guess: measurement 3]
 SLACK = 1.00                           # tail length left over at nominal, bowed in the notch
 
+# ---- J2: the same FPC-05FB since 2026-12-20 (was rev A's FPC-05F-50PH20, C2856813) ---------------
+# Placed so its mouth face is where the FPC-05F's was (the main-board FFC length was set by it),
+# same rotation. Its pads count the other way, so FB pad n is FPC-05F pad 51 - n: same x.
+J2_F_MOUTH_LOCAL = 4.00                # FPC-05F mouth face, footprint +y [3D model: 1.5748 x 2.54]
+J2_SHIFT = round(J2_F_MOUTH_LOCAL - J1_MOUTH_LOCAL, 2)   # FB origin this far toward the mouth (0.47)
+
 # ---- notch ------------------------------------------------------------------------------------------
 NOTCH_SIDE = 2.50                      # clearance each side of the 25.5 mm tail (it rests skewed)
 NOTCH_R = 0.50                         # inside corners: JLCPCB router bit

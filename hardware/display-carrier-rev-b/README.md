@@ -2,22 +2,23 @@
 
 **Status (2026-12-20): designed, not ordered.** ERC 0, DRC 0 at every severity with 0 unconnected and 0 parity issues, and `route/verify_revb.py` passes. Some positions still rest on estimates. Before ordering: take the [bench measurements](#measure-before-ordering), rebuild, then run the [pre-order error check](#pre-order-error-check).
 
-Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), frozen, tag `display-carrier-rev-A`) with the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) applied. Anything this file doesn't mention is unchanged from rev A, and the rev A README is still the reference for it: the coordinates, the outline's keypad end, the panel straps, the J2 pinout and the depth behind J2.
+Rev B is rev A ([../display-carrier/README.md](../display-carrier/README.md), frozen, tag `display-carrier-rev-A`) with the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) applied. Anything this file doesn't mention is unchanged from rev A, and the rev A README is still the reference for it: the coordinates, the outline's keypad end, the panel straps, the J2 signal order (by contact position; [J2](#j2-the-same-part-as-j1) has new pad numbers) and the depth behind J2.
 
 | Change | Why (parking lot entry) |
 |---|---|
 | **No slot.** A notch runs from the left edge to J1's mouth, and the tail goes straight in with no U-turn ([Tail notch](#tail-notch)) | "Room to bend the tail" and "Replace the slot with an open notch" (2026-12-19/20) |
 | **J1 is the dual-contact back-flip XUNPU FPC-05FB-50PH20** (C2856838), turned to face the panel edge | Without the U-turn, the tail's contacts face away from the board. A dual-contact part works whichever way they face |
 | **J1 sits where the tail really is:** centred on the module (y 11.19–36.69), with the panel shifted 2.65 mm across (against the FPC-end wall) and **resting on the posts' tabs**, 2.73 mm off the top wall ([Top wall and posts](#top-wall-and-posts)) | "Move J1 and the slot 7.85 mm toward the top wall" and "Centre the active area on the case" |
+| **J2 is the same FPC-05FB** (2026-12-20), every signal on the same contact position as rev A's FPC-05F, mouth face in the same place ([J2](#j2-the-same-part-as-j1)) | One Extended part for the carrier instead of two (−$3.07 a run), one part to stock and bench-check (user, 2026-12-20) |
 | **No cut links** (JP1–JP22 gone); TP1 kept | "Drop the cut links" |
-| **Bus on F.Cu only, no vias**, over an unbroken B.Cu GND plane: 23–58 mm per line (rev A 46–114 mm, 2–4 vias each) | Follows from the above: with no slot in the way, J1's order already matches J2's |
+| **Bus on F.Cu only, no vias**, over an unbroken B.Cu GND plane: 24–59 mm per line (rev A 46–114 mm, 2–4 vias each) | Follows from the above: with no slot in the way, J1's order already matches J2's |
 
 ## Files
 
 | File | What it does |
 |---|---|
 | `route/build.sh` | **Builds rev B from rev A's frozen files**, from scratch, every time: copies them, renames the project, then runs the four scripts below. Edit the scripts and rebuild; don't hand-edit the KiCad files until the design is frozen |
-| `route/revb_sch.py` | Schematic: removes the cut links, puts J2 back on the plain nets, swaps J1's part |
+| `route/revb_sch.py` | Schematic: removes the cut links, puts J2 back on the plain nets, swaps J1 and J2 to the FPC-05FB and mirrors J2's pin labels |
 | `route/revb_pcb.py` | Board: the same changes, keeping J1's symbol link and nets by pad number |
 | `route/geometry.py` | **Every number that sets the notch and J1**, with its source (`[guess]`, `[model]`, datasheet). `python3 -I route/geometry.py` prints the budget |
 | `route/outline_carrier.py` | Edge.Cuts: rev A's outline with the notch instead of the slot |
@@ -69,15 +70,25 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 
 **Why the mouth is on the tab side:** the 3D model's dark actuator (lid) sits over the pin row, and the gold contacts run toward the tab side. The part is a back-flip type ("后翻"). The FPC therefore enters on the tab side, opposite the pads, just as on rev A's FPC-05F. This is checked against the real part in pre-order step 3.
 
+## J2: the same part as J1
+
+Since 2026-12-20, J2 is also the XUNPU FPC-05FB-50PH20 (C2856838), so the carrier has one Extended part. **The main board doesn't change:** its J4 (FPC-05F, bottom contact, frozen) and the type A FFC see contact positions, not pad numbers, and every signal sits on the same position as on rev A.
+
+- **Contacts:** the FB has contacts on both faces. The FFC's contacts face the board at J2, as before, and the FB takes them.
+- **Pad numbers:** the FB counts its pads from the other end. FB pad n sits where the FPC-05F's pad 51 − n was (same x, both ±12.25 at 0.5 mm), so it carries that net: **J2 pad n = rev A J2 pad 51 − n**, and **main board J4 pin n = J2 pad n** (rev A: 51 − n). In the schematic, J2's labels and power symbols are mirrored onto the matching pins.
+- **Position:** same rotation, origin 0.47 mm toward the mouth (`J2_SHIFT`: FPC-05F mouth face at +4.00, FB at +3.53, both from the 3D models), so the mouth face stays at (39.73, 53.10), where the FFC length was set. The pad row moves 0.14 mm toward the edge (y 47.81 → 47.95). The mounting tabs (2.0 × 1.8 at ±13.80, was 2.0 × 2.5 at ±13.94) still take the right-hand GND bar.
+- **Height:** both 2.0 mm (FB 2.00 ± 0.10), so the depth behind J2 doesn't change. Both take 0.30 mm FFC with contacts ≥ 3.0 mm; the GCT cables (4 mm contacts, 6 mm stiffener) fit both.
+- **Still to confirm on the bench (pre-order step 3):** the GCT cable seats and latches in a real FPC-05FB.
+
 ## Routing
 
 | Group | Path |
 |---|---|
-| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm, all F.Cu. Each line leaves its J1 pad to the right, turns down in its own column above J2 (0.8 mm pitch, x 32.8–53.6), and fans in to J2 pins 11–37 from y 38.6. J1's order top to bottom (DB15 … DB0, RDX … TE) is J2's order right to left, so the L's nest without a crossing. J2's interior GND pins run up the fan into the gaps between columns, each to a via |
-| **LEDK, LEDA, +3V3, RESX** | They leave the top of J1 and must cross the bus to reach J2 pins 2–10, on its left. Each goes through a via to B.Cu, left under J1's body (x 21.4–23.8), down, right below the bus (y 37.8–44.3), and back up through a via beside J2. From there they follow rev A's split onto J2's pad pairs. 0.3 mm (RESX 0.15). B.Cu is GND everywhere else |
+| **Bus**: DB0–15, RDX, WRX, DCX, CSX, TE (21 lines) | 0.15 mm, all F.Cu. Each line leaves its J1 pad to the right, turns down in its own column above J2 (0.8 mm pitch, x 32.8–53.6), and fans in to J2 contacts 11–37 (FB pads 40–14) from y 38.6. J1's order top to bottom (DB15 … DB0, RDX … TE) is J2's order right to left, so the L's nest without a crossing. J2's interior GND contacts run up the fan into the gaps between columns, each to a via |
+| **LEDK, LEDA, +3V3, RESX** | They leave the top of J1 and must cross the bus to reach J2 contacts 2–10 (FB pads 49–41), on its left. Each goes through a via to B.Cu, left under J1's body (x 21.4–23.8), down, right below the bus (y 37.8–44.3), and back up through a via beside J2. From there they follow rev A's split onto J2's pad pairs. 0.3 mm (RESX 0.15). B.Cu is GND everywhere else |
 | **R1** (RESX pull-up) | At J1's top, between the +3V3 and RESX vias |
 | **+3V3 to VDDI/VCI** (J1 9–11) **and C1–C3** | F.Cu rail from J1's pads past C2, C3, C1, down to J2's +3V3 via |
-| **GND** | A bar and a via at every J1 GND group (1–3, 8, 17, 35–40, 42–44), J2 38–50 to the right tab as rev A, pours on both layers, and 77 stitching vias placed by clearance check, clear of the notch, the holes and the silk |
+| **GND** | A bar and a via at every J1 GND group (1–3, 8, 17, 35–40, 42–44), J2 contacts 38–50 (FB pads 13–1) to the right tab as rev A, pours on both layers, and 77 stitching vias placed by clearance check, clear of the notch, the holes and the silk |
 
 ## Automated checks
 
@@ -87,7 +98,7 @@ The tail's root fold is made at the factory, and the tail lies flush against the
 - **DRC with schematic parity:** 0 violations at every severity, 0 unconnected, 0 parity issues.
 - **`route/verify_revb.py`:**
   - J1, by position: every pad carries the right signal from the panel's pin table, and pad n = panel pin 51 − n.
-  - J2: the same part, position and rotation as rev A, with every pad on rev A's net. This is the frozen main board's contract.
+  - J2, by position: every contact position carries rev A's net, FB pad n = rev A pad 51 − n, the mouth face is where rev A's was (±0.01 mm) with the same rotation, and the part is J1's. This is the frozen main board's contract.
   - H1/H2: unchanged.
   - Top wall and posts: the board's top edge ≥ 0.8 mm from the wall; the panel ≥ 0.2 mm off the wall and ≥ 1.5 mm clear of the posts after the spread between the two wall → post readings.
   - Outline: one closed outline.
@@ -118,7 +129,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 1. **Re-run everything:** `sh route/build.sh`, then `sh route/make_fab.sh`. It must finish with "BOM/CPL parts: C1 C2 C3 J1 J2 R1". Read `python3 -I route/geometry.py` and check that every number agrees with the measurements.
 2. **Check the parking lot:** go through every row of the [rev B parking lot](../display-carrier/README.md#rev-b-parking-lot) and confirm each is in the board, or deliberately left out.
-3. **Real connector:** buy 3–5 FPC-05FB-50PH20 from LCSC (C2856838, about $0.34 each). Confirm the FPC enters on the tab side, opposite the pads, that the height is ≤ 2.1 mm, and that the latch closes on the panel's tail. Measure the insertion depth (measurement 3).
+3. **Real connector:** buy 3–5 FPC-05FB-50PH20 from LCSC (C2856838, about $0.34 each). Confirm the FPC enters on the tab side, opposite the pads, that the height is ≤ 2.1 mm, and that the latch closes on the panel's tail **and on the GCT main-board FFC** (J2 is the same part). Measure the insertion depth (measurement 3).
 4. **1:1 paper fit:** print `renders/fit-print-1to1.pdf` at 100 % (*Actual size*, never *Fit to page*). Make it with `kicad-cli pcb export pdf --mode-single --layers Edge.Cuts,F.Fab,F.Silkscreen,F.Courtyard --sp --black-and-white --include-border-title -o renders/fit-print-1to1.pdf display-carrier-rev-b.kicad_pcb` (no F.Cu: the ground pour wastes ink). Check the scale against the 63.02 mm hole spacing, cut out the notch, and lay the panel on the print face down with the tail in its fold. Check:
    - the tail lies inside the notch with room on both sides;
    - with the real connector held on J1's outline, the tail reaches it with a little slack and no twist;
@@ -128,7 +139,7 @@ Do this after the measurements and the rebuild. Each step looks at something the
 7. **Gerbers:** open the zip in JLCPCB's viewer, or `gerbview`. Check the outline (notch, screw notches, corner cuts), the drill (2 NPTH 2.2 mm, vias 0.3 mm), and the silk.
 8. **At JLCPCB:**
    - **C2856838 in JLCPCB's assembly stock** (LCSC had 22,000 on 2026-12-20; JLCPCB's stock is counted separately).
-   - **Placement preview:** J1's lid and latch ears (the FFC entry) face the notch (left), and its solder tails face right. J2 is as rev A ([rev A ORDER.md](../display-carrier/fab-outputs/rev-A/ORDER.md)).
+   - **Placement preview:** J1's lid and latch ears (the FFC entry) face the notch (left), and its solder tails face right. J2 faces as rev A's did ([rev A ORDER.md](../display-carrier/fab-outputs/rev-A/ORDER.md)): FFC entry toward the board's bottom (keypad) edge. Both are now C2856838, and the BOM has one line for them.
    - **DFM check clean.** Board options are as rev A: **1.0 mm** thick, HASL, electroless copper.
 9. **Freeze:** write `fab-outputs/rev-B/ORDER.md`, commit, tag `display-carrier-rev-B`, and freeze this folder like rev A.
 
@@ -138,8 +149,8 @@ Do this after the measurements and the rebuild. Each step looks at something the
 
 1. **Look:** J1's FFC entry faces the notch. Check J1 and J2 under a loupe for solder bridges.
 2. **Meter, no panel:**
-   - Ohms from J2 pins 2–3 (LEDK), 4–5 (LEDA), 7–8 (+3V3) and 10 (RESX) to each other and to GND (pin 1): no shorts. RESX to +3V3 reads 10 kΩ (R1).
-   - Continuity, J2 → J1, for the 21 bus lines (J2 pin p → J1 pad from the schematic). At least TE (J2 11 → J1 12), WRX (15 → 15), DB0 (19 → 19) and DB15 (37 → 34).
+   - Ohms from J2 pads 49–48 (LEDK), 47–46 (LEDA), 44–43 (+3V3) and 41 (RESX) to each other and to GND (pad 50): no shorts. These are FB pad numbers (rev A's 2–3, 4–5, 7–8, 10 and 1). RESX to +3V3 reads 10 kΩ (R1).
+   - Continuity, J2 → J1, for the 21 bus lines (J2 pin p → J1 pad from the schematic). At least TE (J2 40 → J1 12), WRX (36 → 15), DB0 (32 → 19) and DB15 (14 → 34).
    - No short between neighbouring J1 pads.
 3. **Fit:**
    - Panel in the front shell, tail into J1 and latched: no twist, a slight bow, no strain at the stiffener.
