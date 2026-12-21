@@ -21,7 +21,7 @@ import sys
 import pcbnew
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from geometry import NOTCH_X1, NOTCH_Y0, NOTCH_Y1, NOTCH_R   # noqa: E402
+from geometry import NOTCH_X1, NOTCH_Y0, NOTCH_Y1, NOTCH_R, Y_T, HOLE_Y   # noqa: E402
 
 OX, OY = 50.0, 50.0
 PCB = 'display-carrier-rev-b.kicad_pcb'
@@ -30,8 +30,6 @@ MM = pcbnew.FromMM
 EDGE_W = 0.05
 
 X_L, X_R = 3.0, 73.47          # carrier side edges
-Y_T = 1.0                      # top edge
-HOLE_Y = 51.72                 # H1/H2 centres
 Y_B = HOLE_Y + 5.0             # keypad edge, as on the TIETL
 SCREW_R = 2.4                  # 4.8 mm wide U-notch
 SCREW_CY = HOLE_Y + SCREW_R    # notch bottom (top of the U) on the hole line

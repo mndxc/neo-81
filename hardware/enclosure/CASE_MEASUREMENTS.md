@@ -9,10 +9,10 @@ Caliper readings from the front shell (blue case, version B). Photos are in `_re
 | Bay interior width | 74.47 | IMG_4979 | Confirmed by the user |
 | Opening in the lip the display rests on (width) | 64.93 | IMG_4982 | Confirmed by the user. The panel sits **on top of** this lip |
 | Lip opening height | 41.96 | IMG_4981 | Confirmed. With the width, the lip opening is 64.93 × 41.96 |
-| Top inner wall to the **outer** side of the display screw posts | 53.72 | IMG_4980 | Confirmed |
+| Top inner wall to the **near** side of the display screw posts | 53.75 | caliper, 2026-12-20 | Re-measured with the calipers. The old entry (53.72 to the *outer* side, IMG_4980) put the post centres 3.9 mm too close: with rev A screwed in, its top edge is 4.67 from the wall (caliper), which also gives the post centres at ~55.4. Rev B uses 55.61 ± 0.22 (`../display-carrier-rev-b/README.md`, "Top wall and posts") |
 | Original window sticker width | 58.49 | IMG_4983 | Confirmed. This is the protective sticker on the outside of the lip, not structure. It will be replaced |
 | Display post spacing, **centre to centre** | 63.02 | — | Caliper reading by the user. Photo check: scaled to the 74.47 bay width, the centre-to-centre spacing comes out at 63.6 (IMG_4389) and 63.8 (IMG_4980). Edge to edge would give about 67.7 outside or 59.9 inside, so 63.02 is centre to centre |
-| Post boss outside diameter | ~4 (photo estimate) | IMG_4980, IMG_4389 | Measured in pixels against the bay width, ±0.5. Confirm with the caliper |
+| Post boss outside diameter | 4.15 | caliper, 2026-12-20 | Was ~4 from photos |
 | Post hole diameter | ~2 (photo estimate) | IMG_4980, IMG_4389 | Same method, ±0.5. It takes small self-tapping screws (shown in IMG_4389). Confirm with the caliper or a drill-bit gauge |
 | Post position | — | IMG_4389, IMG_4980 | Both posts sit at the **keypad end** of the bay, one in each corner, about 5.7 from the side walls ((74.47 − 63.02) / 2). A black foam gasket runs along the lip between them |
 
@@ -49,7 +49,7 @@ Panel orientation: 69.30 across the case, 50.20 top to bottom, FPC on the left o
 | Resting on the lip vertically: 50.20 over 41.96 opening | 4.12 mm overlap top and bottom |
 | AA across, panel centred in the bay | AA spans 11.09 to 68.69 mm from the FPC-side wall. Lip opening spans 4.77 to 69.70 (assuming it's centred). **All 320 columns visible.** AA sits 3.15 mm off-centre toward the far side (2.65 mm off the case centreline; **decision 2026-12-02: shift the module to centre the picture**, see `model/README.md`), because of the 8.50 / 3.20 asymmetry |
 | AA vertically: 43.20 through 41.96 | **1.24 mm short: about 7 pixel rows hidden.** Trim the lip by at least 0.62 mm top and bottom to show the whole AA (1.42 mm each to show the full VA) |
-| Height: 50.20 panel vs the posts | The far side of the posts is 53.72 from the top wall. Minus a ~4 boss, the **near** side is about 49.8, so a 50.20 panel pushed against the top wall would **overlap the bosses by ~0.4 mm** in plan view. The posts stand up from the front shell at the same depth as the panel, so this could be a real collision. Measure top wall → near side of the posts directly. If it's tight, shave the top-wall ledge or the boss faces (allowed) |
+| Height: 50.20 panel vs the posts | **Corrected 2026-12-20:** 53.75 from the top wall to the posts' near side, so the panel has 3.55 mm of play and no overlap. The ~0.4 mm overlap once predicted here came from the wrong post distance |
 | FPC | Folds flat behind the panel within the outline (2.80 total). The side gap is no longer the problem. The open question is routing the 26.70 mm tail from behind the panel to a ZIF on the carrier |
 
 ## Incline (photo estimate)

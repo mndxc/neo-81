@@ -101,6 +101,14 @@ edge = pcbnew.SHAPE_POLY_SET()
 B.GetBoardPolygonOutlines(edge, False)
 check(edge.OutlineCount() == 1 and edge.HoleCount(0) == 0, 'outline: one closed outline, no slot or holes in it')
 
+bb = B.GetBoardEdgesBoundingBox()
+top = pcbnew.ToMM(bb.GetTop()) - OY
+err = abs(G._post_direct - G._post_via_a) / 2                     # the two wall -> post readings
+check(top - G.WALL_Y >= 0.8, 'board top edge %.2f mm from the top wall (measured 2026-12-20; want >= 0.8)' % (top - G.WALL_Y))
+check(G.PANEL_OFF_WALL - err >= 0.2 and G.POST_CLEAR - err >= 1.5,
+      'panel %.2f mm off the top wall and %.2f clear of the posts, both after the +-%.2f wall -> post spread'
+      % (G.PANEL_OFF_WALL - err, G.POST_CLEAR - err, err))
+
 
 def on_board(x, y):
     return edge.Contains(pcbnew.VECTOR2I(pcbnew.FromMM(x + OX), pcbnew.FromMM(y + OY)))

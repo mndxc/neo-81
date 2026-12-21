@@ -17,7 +17,7 @@ $K pcb drc --severity-all --schematic-parity -o "$TMP/drc.rpt" $NAME.kicad_pcb >
 [ "$(grep -c 'Found 0 ' "$TMP/drc.out")" = 3 ] || { cat "$TMP/drc.out"; echo 'DRC not clean'; exit 1; }
 $PY route/verify_revb.py 2>&1 | grep -E '^(ok|FAIL|      )' > "$TMP/verify.out" || true
 grep -q FAIL "$TMP/verify.out" && { cat "$TMP/verify.out"; echo 'verify_revb.py failed'; exit 1; }
-[ "$(grep -c '^ok' "$TMP/verify.out")" -ge 19 ] || { cat "$TMP/verify.out"; echo 'verify_revb.py did not run'; exit 1; }
+[ "$(grep -c '^ok' "$TMP/verify.out")" -ge 21 ] || { cat "$TMP/verify.out"; echo 'verify_revb.py did not run'; exit 1; }
 
 rm -rf "$OUT"; mkdir -p "$OUT/gerber"
 $K pcb export gerbers -o "$OUT/gerber/" --subtract-soldermask \

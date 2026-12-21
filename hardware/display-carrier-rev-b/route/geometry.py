@@ -1,6 +1,7 @@
 """Rev B geometry: where the panel's tail ends, and so where J1 and the notch go (2026-12-20).
 
-Shared by outline_carrier.py and route_carrier.py. Bay coordinates (README "Coordinates"), mm.
+Shared by outline_carrier.py and route_carrier.py. Rev A's board frame (README "Coordinates"), mm:
+x from the bay's FPC-end wall, y with the posts at 51.72; the real top wall is at WALL_Y.
 Every number marked [guess] or [model] is replaced by a bench measurement before ordering
 (README "Measure before ordering"); change it here and re-run both scripts.
 
@@ -14,7 +15,28 @@ PANEL_SHIFT = 2.65                     # toward the FPC-end wall, to centre the 
                                        # (decision 2026-12-02); assumes the bay is centred in the
                                        # case [guess: measurement 1]
 P_X0 = (BAY_W - PANEL_L) / 2 - PANEL_SHIFT     # module's FPC-end edge, bay x (= -0.065)
-TAIL_CY = 25.10                        # tail centred on the module's 50.20 width [datasheet p. 6]
+PANEL_W = 50.20                        # module width, top wall -> posts [datasheet]
+
+# ---- top wall and posts (calipers 2026-12-20) ------------------------------------------------------
+# This file keeps rev A's frame: the posts (H1/H2) at y 51.72, J2 fixed to them. Rev A put the bay's
+# top wall at y 0, but the calipers put it 3.9 mm further out, so the wall sits at WALL_Y < 0.
+HOLE_Y = 51.72                         # H1/H2 centres, rev A's frame
+POST_OD = 4.15                         # display posts' boss [cal]
+WALL_TO_POST_NEAR = 53.75              # top inner wall -> near side of a post [cal]
+WALL_TO_REV_A_TOP = 4.67               # top inner wall -> rev A's top edge, screwed in [cal]
+_post_direct = WALL_TO_POST_NEAR + POST_OD / 2          # 55.83
+_post_via_a = WALL_TO_REV_A_TOP + (HOLE_Y - 1.00)        # 55.39 (rev A's top edge is y 1.00)
+WALL_TO_POST = (_post_direct + _post_via_a) / 2          # 55.61; the two agree to +-0.22
+WALL_Y = HOLE_Y - WALL_TO_POST                           # top wall, this frame (-3.89)
+PANEL_PLAY = WALL_TO_POST_NEAR - PANEL_W                 # 3.55: the panel floats between wall and posts
+PANEL_OFF_WALL = 0.50                  # design point: the latched tail holds the panel here. Near the
+                                       # wall keeps the picture centred on the window (bay y 4.12-46.08);
+                                       # 0.5 covers the +-0.22 above so it never pushes into the wall
+P_Y0 = WALL_Y + PANEL_OFF_WALL         # module's top edge, this frame
+TAIL_CY = P_Y0 + PANEL_W / 2           # tail centred on the module's width [datasheet p. 6]
+POST_CLEAR = (HOLE_Y - POST_OD / 2) - (P_Y0 + PANEL_W)  # module's bottom edge -> posts
+BOARD_TOP_GAP = 1.00                   # board's top edge -> top wall
+Y_T = round(WALL_Y + BOARD_TOP_GAP, 2)  # board's top edge
 TAIL_W = 25.50                         # narrow part of the tail and the stiffener [datasheet]
 
 # ---- tail along its length (case model build_freecad.py tail_path, same assumptions) ---------------
@@ -67,4 +89,6 @@ if __name__ == '__main__':
     print('rise %.2f over %.2f mm (S adds %.2f); slack %.2f' % (RISE, RISE_RUN, s_curve_extra(RISE, RISE_RUN), SLACK))
     print('J1: stop x %.2f, mouth x %.2f, origin (%.2f, %.2f), pads x %.2f' % (J1_STOP_X, J1_MOUTH_X, J1_X, J1_Y, J1_PAD_X))
     print('stiffener outside J1  %.2f mm' % (STIFF_LEN - J1_INSERT))
+    print('top wall y %.2f (post %.2f from it: direct %.2f, via rev A %.2f); board top y %.2f' % (WALL_Y, WALL_TO_POST, _post_direct, _post_via_a, Y_T))
+    print('panel y %.2f-%.2f (%.2f off the wall, %.2f clear of the posts; play %.2f)' % (P_Y0, P_Y0 + PANEL_W, PANEL_OFF_WALL, POST_CLEAR, PANEL_PLAY))
     print('notch x 3.00-%.2f, y %.2f-%.2f' % (NOTCH_X1, NOTCH_Y0, NOTCH_Y1))

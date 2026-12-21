@@ -230,7 +230,7 @@ for ref, cx in zip(('C2', 'C3', 'C1'), C_X):
 bar('+3V3', (9, 10, 11), PWR_W)
 path(F_CU, '+3V3', PWR_W, [(BAR_X, RAIL_Y), (RAIL_X, RAIL_Y), (RAIL_X, 43.2), (30.735, 43.765), (30.735, 44.3)])
 bar('GND', (1, 2, 3, 8))
-path(F_CU, 'GND', GND_W, [(BAR_X, 36.5), (C_X[0], 36.5)])
+path(F_CU, 'GND', GND_W, [(BAR_X, min(j1y(1), 36.5)), (BAR_X, 36.5), (C_X[0], 36.5)])   # bar 1-3 down to C2's via
 
 # ---- TP1, silk -----------------------------------------------------------------
 f = place('TP1', 62.0, 25.0, 0)
@@ -300,7 +300,7 @@ def fits(x, y):
     r = VIA_D / 2
     if edge_dist(x, y) < 1.5:
         return False
-    if not (3.0 < x < 73.47 and 1.0 < y < 56.72):
+    if not (3.0 < x < 73.47 and G.Y_T < y < 56.72):
         return False
     if G.NOTCH_Y0 - 1.0 < y < G.NOTCH_Y1 + 1.0 and x < G.NOTCH_X1 + 1.0:
         return False
@@ -323,7 +323,7 @@ def fits(x, y):
 
 
 n_stitch = 0
-for gy in [3.0 + 5.0 * j for j in range(11)]:
+for gy in [3.0 + 5.0 * j for j in range(-1, 11)]:
     for gx in [5.0 + 5.0 * i for i in range(14)]:
         if fits(gx, gy):
             via('GND', gx, gy)
