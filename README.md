@@ -23,8 +23,8 @@ The originals are now over 30 years old and their displays are failing. Rather t
 | | |
 |---|---|
 | **Firmware** | About 95% of the TI-81 Guidebook works: the calculator, graphing, matrices, statistics and programs. Every feature is checked against the original manual; the few deliberate differences are [listed](docs/DEVIATIONS.md) |
-| **Hardware** | Two custom boards that fit inside the original case. The main board (rev 1) arrived in December 2026 and runs the calculator firmware, in the case, with its keypad, USB and charger working; the display carrier is still on its way |
-| **Next** | First light on the display, then every feature tried on the real board ([roadmap](ROADMAP.md)) |
+| **Hardware** | Two custom boards that fit inside the original case. The main board (rev 1) arrived in December 2026 and runs the calculator firmware, in the case, with its keypad, USB and charger working. The display runs on the bench with the first display carrier; a second revision that fits the case is ordered |
+| **Next** | [Version 1.0](ROADMAP.md#version-10-a-calculator-to-carry): the calculator alone, closed in its case and running from its battery. The optional Raspberry Pi comes after that |
 
 ## What it does
 
