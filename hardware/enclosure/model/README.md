@@ -47,7 +47,7 @@ X across (+ to the right, seen from the front), Y along the case (0 at the outsi
 
 - **Outline** 80.8 × 173.8 mm, corner radii 8.3 (keypad end) and 3.65 (display end): the 2025 `CalcFrontShell.FCStd` sketch.
 - **Display bay, lip, posts, depth under the board**: `../CASE_MEASUREMENTS.md`.
-- **Board positions, keys, holes, notches, USB-C, battery recess outline**: the KiCad files (`Dwgs.User` has the "battery recess, estimated" rectangle).
+- **Board positions, keys, holes, notches, USB-C, battery recess outline**: the KiCad files.
 - **Bay top wall position, back shell depth, cap sizes**: the 2026-12-02 photos `IMG_5011`–`IMG_5024`.
 - **Cursor keys, ENTER, ON guard**: `IMG_4381` (front, straight on), checked against `IMG_5024` (the cap backs from inside). See "Keys" below.
 
@@ -67,8 +67,8 @@ The top row (Y= … GRAPH) is still 10 × 4.4 [photo]. In IMG_4381 those caps lo
 
 | Check | Result |
 |---|---|
-| Tallest part on the main board's back | 3.34 mm (main ≈ 148.5, 162.4): 7.2 mm to the floor. The 2026-12-02 run counted the unfitted J6/J7 headers (9.39 mm, 1.1 mm to the floor); `export_boards.sh` now leaves unfitted parts out |
-| Main board vs a 48 × 68 × 8 cell in the recess | **J4 (2.0 mm) is over the cell: 0.4 mm gap**, before the ~0.8 mm insulating sheet, so it doesn't fit. A cell ≤ ~50 mm long (keypad end of the recess) clears J4; or move the cell, or use a 7 mm cell. The FFC also crosses the cell's top end |
+| Tallest part on the main board's back | **J3, 5.5 mm: 5.0 mm to the floor** (added 2026-12-25; missing from the export). Next is 3.34 mm (main ≈ 148.5, 162.4). The 2026-12-02 run counted the unfitted J6/J7 headers (9.39 mm, 1.1 mm to the floor); `export_boards.sh` now leaves unfitted parts out |
+| Main board vs the cell (Adafruit #328, 50 × 60 × 7.3, 2026-12-25) | **1.1 mm** under J4 and the FFC at the cell's top end, 3.2 mm under the bare board: room for the insulating sheet |
 | Carrier parts vs the back shell floor | 4.3 mm spare |
 | Carrier vs the main board where they overlap (6.6 mm strip) | 2.3 mm gap |
 | Bezel in front of the panel at the top end | 1.8 mm (was 2.2: the lip runs 3.9 mm further to the real top wall) |
@@ -118,18 +118,38 @@ The original window cover had an opaque border, wider at the top (model markings
 - A trim opening of about **58.6 × 44.2** (0.5 mm all round) shows every pixel. Confirm on the lit panel (measurement 7 in the carrier rev B README) before cutting the cover.
 - If the lip is thick, a small chamfer on the outside edge stops it shading the first rows when you look at the screen at an angle.
 
-## Battery space without the headers (2026-12-02, `battery_space.py`)
+## Battery space (2026-12-25, battery compartment cleared; `battery_space.py`)
 
-0.8 mm kept over the cell for the insulating sheet and swelling. The depth (10.5 mm floor to board) is a caliper value; the side walls (2.0) and bottom bosses are photo guesses. The FFC and J4 are what limit the cell above 6 mm.
+The user cut out the old battery compartment. The inside was measured from the photo of the cleared shell and from IMG_4995 (nearly straight down): a camera pose for each, solved from the 80.8 × 173.8 outline. They agree to about ±1 mm.
 
-| Cell thickness | Largest flat area (W × L) | Volume | ~Capacity at ~100 mAh/cm³ |
-|---|---|---|---|
-| 6 mm | 76.8 × 90.2 | 41.6 cm³ | ~4000 mAh |
-| 7 mm | 70.0 × 71.8 | 35.2 cm³ | ~3500 mAh |
-| 8 mm | 70.0 × 51.8 | 29.0 cm³ | ~2900 mAh |
-| 9 mm | 69.8 × 44.2 | 27.8 cm³ | ~2800 mAh |
+| Inside the back shell | Value | Source |
+|---|---|---|
+| Flat floor, across | **65 mm** (X ±32.5). The sides slope up from there to the wall at X ±38.4; the model used to have a 76.8 mm flat floor | both photos |
+| Flat floor, along | from Y 7; to ~166.8 (guess, under the foam) | both |
+| Sloped sides | ~4.5 mm high, ~6 mm run | new photo |
+| Battery-door opening | ~49 × 75 mm (X ±24.5, Y 12–87), latch notch up to Y 96.5 | new photo |
+| Door's inside | 1–2 mm below the floor (not counted on) | new photo |
+| Screw posts | ~7.4 mm across, at the board's bottom notches | new photo |
 
-Take 1–2 mm off each side for real cell tolerances and the PCM. With the headers fitted, J6/J7 (8.5 mm tall) cut the 8 mm cell down to about 48 mm wide.
+**J3 was missing before.** KiCad has no 3D model of the battery connector, so the exported meshes never contained it, and the earlier results ignored it. It is 5.5 mm tall and opens toward the cell; the model now draws it with its plug (`J3_*` in the `.scad`), and the cell starts 4 mm past its mouth.
+
+With 0.8 mm kept over the cell for the insulating sheet and swelling:
+
+| Cell thickness | Largest flat area (W × L) |
+|---|---|
+| 6 mm | 65 × 80 |
+| 7 mm | 64 × 69.5 |
+| 8 mm | 64 × 49.5 |
+| 9 mm | 63.8 × 44.2 |
+
+| Cell | Along the case | Across the case |
+|---|---|---|
+| **Adafruit #328**, 50 × 60 × 7.3 | **fits, 3.0 mm clear on every side** (centre X 0, Y 51.5) | fits, 2.0 mm |
+| Same cell at 7.8 thick (what other sellers list for the LP785060) | short of the 0.8 mm by 0.1 under J4 | same |
+| Adafruit #2011, 36 × 60 × 7 | fits, 4.7 mm | fits, 2.5 mm |
+| SparkFun PRT-13855, 49.2 × 68.8 × 5.6 (its datasheet says 54 × 60 × 5.8) | fits, 5.5–6 mm | only at the datasheet's size |
+
+#328 is as wide as the door opening (50 on ~49), so its long edges lie on the cut edge of the shell: smooth that edge and pad it.
 
 ## What to measure next (caliper)
 
@@ -147,4 +167,4 @@ Update the parameters at the top of `ti81_case.scad`, change the tag to `[cal]`,
 
 ## Not modelled
 
-The slide-on cover, the battery door, ribs, the rubber keypad sheet, screw bosses in the back shell, the foam strip, and the shells' edge rounding. The USB-C opening is a plain rectangle where J2 meets the bottom wall: the original case has no such opening, so it has to be cut.
+The slide-on cover, ribs, the rubber keypad sheet, and the shells' edge rounding. The USB-C opening is a plain rectangle where J2 meets the bottom wall: the original case has no such opening, so it has to be cut.

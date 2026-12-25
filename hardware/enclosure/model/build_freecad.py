@@ -55,7 +55,11 @@ SIDE_WALL, FRONT_SKIN = p("SIDE_WALL"), p("FRONT_SKIN")
 BAY_W, BAY_TOP_Y, LIP_W, LIP_H, WIN_TOP = p("BAY_W"), p("BAY_TOP_Y"), p("LIP_W"), p("LIP_H"), p("WIN_TOP")
 LIP_Z, TILT, POST_PITCH, POST_BAY_Y, POST_OD = (p("LIP_Z_POSTS"), p("TILT"), p("POST_PITCH"),
                                                 p("POST_BAY_Y"), p("POST_OD"))
-PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
+PANEL, CELL, CELL_C = pv("PANEL"), pv("CELL"), pv("CELL_C")
+FLOOR_W, FLOOR_Y0, FLOOR_Y1, SLOPE_RISE = p("FLOOR_W"), p("FLOOR_Y0"), p("FLOOR_Y1"), p("SLOPE_RISE")
+OPENING, LATCH, DOOR_DROP = pv("OPENING"), pv("LATCH"), p("DOOR_DROP")
+POST_BACK_R, FOAM_Y, FOAM_T = p("POST_BACK_R"), p("FOAM_Y"), p("FOAM_T")
+J3_BOX, J3_H, J3_PLUG = pv("J3_BOX"), p("J3_H"), p("J3_PLUG")
 PANEL_SHIFT, WALL_RELIEF = p("PANEL_SHIFT"), p("WALL_RELIEF")
 BOARD_Y0, PANEL_OFF_WALL = p("BOARD_Y0"), p("PANEL_OFF_WALL")
 KEY_CAP, TOPROW_CAP, CURSOR_CAP = pv("KEY_CAP"), pv("TOPROW_CAP"), pv("CURSOR_CAP")
@@ -201,9 +205,44 @@ def front_shell():
 
 
 def back_shell():
-    s = outline(-BACK_DEPTH, 0)
-    s = s.cut(outline(FLOOR_Z, 1, SIDE_WALL))
-    return s.cut(usb_cut()).removeSplitter()
+    """Sloped sides, the battery-door opening (cleared 2026-12-25) and the two screw posts."""
+    s = sloped(-BACK_DEPTH, 1.0, 0, 0).cut(sloped(FLOOR_Z, 0, SIDE_WALL, 1))
+    for r in (OPENING, LATCH):
+        s = s.cut(box(r[0], r[2], r[1], r[3], -20, FLOOR_Z + 1))
+    s = s.cut(usb_cut())
+    for n in BOARD_NOTCHES[6:8]:
+        x, y = main2case(*n)
+        post = Part.makeCylinder(POST_BACK_R, DEPTH_UNDER + 0.5 - SHOW_GAP, Vector(x, y, FLOOR_Z - 0.5))
+        post = post.common(sloped(-BACK_DEPTH, 1.0, 0, BOARD_BACK_Z))    # not out through the sloped end
+        s = s.fuse(post.cut(Part.makeCylinder(1.1, DEPTH_UNDER + 3, Vector(x, y, FLOOR_Z - 1))))
+    return s
+
+
+def sloped(z, grow, inset, top):
+    """Flat floor (grown by `grow`) at z, sloping out to the outline (inset) SLOPE_RISE higher, up to `top`."""
+    x, y0, y1 = FLOOR_W / 2 + grow, FLOOR_Y0 - grow, FLOOR_Y1 + grow
+    X, z1 = CASE_W / 2 - inset, z + SLOPE_RISE
+    lo = Part.makePolygon([Vector(-x, y0, z), Vector(x, y0, z), Vector(x, y1, z), Vector(-x, y1, z), Vector(-x, y0, z)])
+    hi = Part.makePolygon([Vector(-X, inset, z1), Vector(X, inset, z1), Vector(X, CASE_L - inset, z1),
+                           Vector(-X, CASE_L - inset, z1), Vector(-X, inset, z1)])
+    # the square-cornered loft, trimmed to the rounded outline
+    return Part.makeLoft([lo, hi], True, True).common(outline(z, z1, inset)).fuse(outline(z1, top, inset))
+
+
+def door():
+    return box(OPENING[0], OPENING[2], OPENING[1], OPENING[3], -BACK_DEPTH, FLOOR_Z - DOOR_DROP)
+
+
+def foam():
+    return box(-FLOOR_W / 2, FLOOR_W / 2, FOAM_Y, FLOOR_Y1, FLOOR_Z, FLOOR_Z + FOAM_T)
+
+
+def j3():
+    """Battery connector and its plug: KiCad has no 3D model, so the board STEP lacks them."""
+    x0, y0 = main2case(J3_BOX[0], J3_BOX[3])
+    x1, y1 = main2case(J3_BOX[2], J3_BOX[1])
+    c, z = (x0 + x1) / 2, BOARD_BACK_Z - J3_H
+    return (box(x0, x1, y0, y1, z, BOARD_BACK_Z), box(c - 2.9, c + 2.9, y1, y1 + J3_PLUG, z + 0.5, z + 5.0))
 
 
 def keycaps(cursor):
@@ -217,10 +256,7 @@ def keycaps(cursor):
 
 
 def cell():
-    ax, ay = main2case(RECESS[0], RECESS[3])
-    bx, by = main2case(RECESS[2], RECESS[1])
-    cx, cy = (ax + bx) / 2, (ay + by) / 2
-    return rbox(cx, cy, CELL[0], CELL[1], FLOOR_Z, FLOOR_Z + CELL[2], 1.0)
+    return rbox(CELL_C[0], CELL_C[1], CELL[0], CELL[1], FLOOR_Z, FLOOR_Z + CELL[2], 1.0)
 
 
 def ffc():
@@ -426,6 +462,9 @@ def main():
     bs = back_shell()
     bs.translate(Vector(0, 0, -SHOW_GAP))       # seam (and the cell on the floor) apart: see SHOW_GAP
     add(doc, "BackShell", bs, navy, g_case, 35)
+    for name, shape, col in (("BatteryDoor", door(), (0.20, 0.30, 0.65)), ("FoamStrip", foam(), (0.1, 0.1, 0.1))):
+        shape.translate(Vector(0, 0, -SHOW_GAP))
+        add(doc, name, shape, col, g_case)
     g_keys = doc.addObject("App::DocumentObjectGroup", "Keycaps")
     asm.addObject(g_keys)
     add(doc, "Keys", keycaps(False), (0.18, 0.18, 0.20), g_keys)
@@ -438,8 +477,11 @@ def main():
 
     g_misc = doc.addObject("App::DocumentObjectGroup", "Cell_and_FFC")
     asm.addObject(g_misc)
-    add(doc, "Cell_48x68x8_placeholder", cell(), (0.80, 0.60, 0.20), g_misc, 20)
+    add(doc, "Cell_Adafruit_328", cell(), (0.80, 0.60, 0.20), g_misc, 20)
     add(doc, "FFC_50pin", ffc(), (0.90, 0.70, 0.15), g_misc)
+    body, plug = j3()
+    add(doc, "J3_battery_connector", body, (0.95, 0.95, 0.90), g_misc)
+    add(doc, "J3_plug", plug, (0.85, 0.20, 0.15), g_misc)
 
     # Boards from KiCad STEP (same coordinates as the STL export: x as in KiCad, y negated).
     mb = import_step(doc, os.path.join(HERE, "boards", "h7b0-board.step"), "MainBoard")
@@ -455,7 +497,7 @@ def main():
     exp = doc.addObject("App::Part", "Exploded")
     dx = CASE_W + 40
     offsets = [(g_case.Group[0], 60), (g_keys, 75), (g_disp, 30), (cb, 15), (mb, 0),
-               (g_misc, -20), (g_case.Group[1], -45)]
+               (g_misc, -20)] + [(o, -45) for o in g_case.Group[1:]]
     for obj, dz in offsets:
         ln = doc.addObject("App::Link", "x_" + obj.Name)
         ln.LinkedObject = obj

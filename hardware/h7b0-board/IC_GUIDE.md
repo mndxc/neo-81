@@ -1445,20 +1445,19 @@ These are hours **of use**. Left alone, the calculator turns itself off after 5 
 
 ### Choosing the cell
 
-Space (enclosure model, `../enclosure/model/README.md`, re-run 2026-12-08): the cell must keep 0.8 mm under the board's parts. **J4 (the display FFC connector) sits over the top end of the old battery bay**, so the thicker the cell, the shorter it must be: **7.0 mm → 71.8 mm** of length, **7.3 mm → 68.5 mm**, **8.0 mm → 51.8 mm**. Width is set by the bay, ≈ 52 mm inside **from photos only (±2 mm)**; anything wider means cutting the bay's side walls and trusting a floor that hasn't been measured outside it.
+Space (enclosure model, [`../enclosure/model/README.md`](../enclosure/model/README.md) "Battery space", re-run 2026-12-25 with the old battery compartment cut out): the flat floor is **65 mm wide**, the cell keeps 0.8 mm under the board's parts, and it sits between J3's plug and the FFC at J4. The 2026-12-08 run left J3 out (KiCad has no 3D model of it).
 
-| Cell | Size (mm) | Capacity | Fits | Runtime, brightest: calculator / + idle Pi | Price, 2026-12-08 |
+| Cell | Size (mm) | Capacity | Fits | Runtime, brightest: calculator / + idle Pi | Price, 2026-12-25 |
 |---|---|---|---|---|---|
-| **Adafruit #2011** | 60 × 36 × 7 | 2000 mAh, protected, JST PH | **Yes, with room**: 60 of 71.8 along, 36 of ≈ 52 across | 8.7 h / 4.3 h | $12.50, in stock [ADA-2011] |
-| **Adafruit #328** | 60 × 50 × 7.3 | 2500 mAh, protected, JST PH | **Yes if the bay is ≥ 51 mm wide inside**: 60 of 68.5 along, 50 across leaves ≈ 1 mm a side at the photo's 52 | 10.9 h / 5.4 h | $14.95, in stock [ADA-328] |
-| 805050 (generic) | 8 × 50 × 50 + ≈ 4 protection board | 2200–2400 mAh (vendor listings) | Only turned sideways (54 across), so the bay walls must be cut; 8 mm leaves no room under J4 | ≈ 10 h / ≈ 5 h | various; unknown quality and plug wiring |
-| 706062 (generic) | 7 × 60 × 62 | "3500 mAh" (one eBay listing; the volume suggests ≈ 2600–2900) | Needs the bay widened to ≈ 62 and an unmeasured floor | — | not recommended for rev 1 |
+| **Adafruit #328** | 60 × 50 × 7.3 | 2500 mAh, protected, JST PH | **Yes, along the case: 3 mm clear on every side** | 10.9 h / 5.4 h | $14.95, in stock [ADA-328] |
+| SparkFun PRT-13855 | 68.8 × 49.2 × 5.6 (its datasheet: 60 × 54 × 5.8) | 2000 mAh, protected, JST PH | Yes, 5.5 mm clear or more, and thinner | 8.7 h / 4.3 h | $19.41, in stock |
+| Adafruit #2011 | 60 × 36 × 7 | 2000 mAh, protected, JST PH | Yes, 4.7 mm clear | 8.7 h / 4.3 h | $12.50, **out of stock** [ADA-2011] |
 
-**Choice:** measure the bay's inside width with the caliper (after the Dremel work, at the middle and both ends). **≥ 51 mm: buy #328** (25 % more running time for $2.45). **< 51 mm: buy #2011**, which fits any plausible bay. Either way:
+**Choice: #328.** Fallback if it arrives too thick: the SparkFun cell.
 
 - **Polarity:** Adafruit only says its plug "matches all Adafruit LiPoly/LiIon chargers and boards". J3 expects **pin 1 = cell +**: check with a meter before plugging in, and re-pin the housing if it's reversed (BOM block 7).
 - **Charge current:** ICHG ≤ 0.5 C (Firmware rule, §2) gives 1.0 A for #2011 and 1.25 A for #328, and Adafruit's own limit for #328 is 1.2 A. The firmware starts at 500 mA: a full charge then takes **≈ 4.5 h (#2011) / ≈ 5.5 h (#328)**, ≈ 2.5 / 3 h at 1 A.
-- **Thickness check on arrival:** the case model needs the cell's real thickness, swollen-pouch tolerance included. Measure it; above 7.5 mm the #328's available length drops to 66 mm (still enough for 60).
+- **Thickness check on arrival:** the case model needs the cell's real thickness, swollen-pouch tolerance included. Measure it; up to 7.7 mm keeps the 0.8 mm under J4. Other sellers list the same size (LP785060) as 7.8 mm thick, which leaves 0.7.
 
 ### Checking it on the real board
 

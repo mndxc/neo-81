@@ -27,7 +27,8 @@ def pv(name):
 BACK_DEPTH, BACK_WALL, DEPTH_UNDER = p("BACK_DEPTH"), p("BACK_WALL"), p("DEPTH_UNDER")
 BAY_W, BAY_TOP_Y, LIP_Z, TILT = p("BAY_W"), p("BAY_TOP_Y"), p("LIP_Z_POSTS"), p("TILT")
 POST_BAY_Y, BOARD_Y0 = p("POST_BAY_Y"), p("BOARD_Y0")
-PANEL, CELL, RECESS = pv("PANEL"), pv("CELL"), pv("RECESS")
+PANEL, CELL, CELL_C = pv("PANEL"), pv("CELL"), pv("CELL_C")
+J3_BOX, J3_H = pv("J3_BOX"), p("J3_H")
 FRONT_AT_BOT, FRONT_AT_TOP, CASE_L = p("FRONT_AT_BOT"), p("FRONT_AT_TOP"), p("CASE_L")
 
 FLOOR_Z = -BACK_DEPTH + BACK_WALL
@@ -35,8 +36,7 @@ BOARD_BACK_Z = FLOOR_Z + DEPTH_UNDER
 POST_Y = BAY_TOP_Y - POST_BAY_Y
 MAIN_CX, MAIN_Y0 = 148.678, BOARD_Y0 - 2.0
 CELL_TOP = FLOOR_Z + CELL[2]
-CELL_CX = (RECESS[0] + RECESS[2]) / 2 - MAIN_CX
-CELL_CY = MAIN_Y0 - (RECESS[1] + RECESS[3]) / 2
+CELL_CX, CELL_CY = CELL_C
 
 
 def load(name):
@@ -68,7 +68,16 @@ def case2main(x, y):
     return x + MAIN_CX, MAIN_Y0 - y
 
 
-main_parts = main_xf(load("h7b0-board-parts.stl"))
+def box_tris(x0, y0, z0, x1, y1, z1):
+    """The 12 triangles of a box, as (36, 3) vertices."""
+    c = np.array([[x, y, z] for x in (x0, x1) for y in (y0, y1) for z in (z0, z1)], float)
+    q = [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)]
+    return np.vstack([c[[a, b, d, a, d, e]] for a, b, d, e in q])
+
+
+# J3 (battery connector) has no KiCad 3D model, so the exported mesh lacks it: add its box here.
+J3_TRIS = main_xf(box_tris(J3_BOX[0], -J3_BOX[3], -J3_H, J3_BOX[2], -J3_BOX[1], 0))
+main_parts = np.vstack([main_xf(load("h7b0-board-parts.stl")), J3_TRIS])
 car_parts = carrier_xf(load("display-carrier-rev-b-parts.stl"))
 car_pcb = carrier_xf(load("display-carrier-rev-b-pcb.stl"))
 
@@ -87,7 +96,7 @@ over_cell = back[(abs(back[:, 0] - CELL_CX) < CELL[0] / 2) & (abs(back[:, 1] - C
 if len(over_cell):
     j = np.argmin(over_cell[:, 2])
     mx, my = case2main(over_cell[j, 0], over_cell[j, 1])
-    print(f"   Over the cell ({CELL[0]:.0f} x {CELL[1]:.0f} x {CELL[2]:.0f}): tallest part "
+    print(f"   Over the cell ({CELL[0]:.0f} x {CELL[1]:.0f} x {CELL[2]:.1f}): tallest part "
           f"{BOARD_BACK_Z - over_cell[j, 2]:.2f} mm at main ({mx:.1f}, {my:.1f}); "
           f"gap to the cell {over_cell[j, 2] - CELL_TOP:.2f} mm")
 

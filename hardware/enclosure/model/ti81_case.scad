@@ -70,10 +70,29 @@ PANEL_SHIFT = 2.65;     // toward the FPC-end wall (bay x 0; case +X)
 WALL_RELIEF = 0.30;     // depth filed into the FPC-end bay wall over the tail's width
 PANEL_OFF_WALL = 2.73;  // module resting on the post tabs, 2.73 below the top-wall bumps (= TAB_GAP; carrier rev B's J1 is placed for it)
 
+/* [Back shell, inside: measured 2026-12-25 from the photo of the cleared shell and IMG_4995] */
+// Two camera poses solved from the 80.8 x 173.8 outline; they agree to ~1 mm.
+FLOOR_W      = 65.0;   // [photo] width of the FLAT floor; outside it the sides slope up
+FLOOR_Y0     = 7.0;    // [photo] flat floor starts here (keypad end)
+FLOOR_Y1     = 166.8;  // [guess] and ends here (display end, hidden by the foam)
+SLOPE_RISE   = 4.5;    // [photo] height of the sloped sides, inside, floor to the vertical wall
+OPENING      = [-24.5, 12, 24.5, 87];   // [photo] battery-door opening, case x0 y0 x1 y1 (+-1)
+LATCH        = [-9, 87, 10, 96.5];      // [photo] the door latch's notch
+DOOR_DROP    = 1.0;    // [photo] door's inside below the floor (photo says 1-2; not counted on for the cell)
+POST_BACK_R  = 3.7;    // [photo] the two screw posts on the back shell
+FOAM_Y       = 151;    // [photo] foam strip from here to the display end
+FOAM_T       = 4.0;    // [guess] its thickness
+
+/* [Battery connector J3 with the plug in: JST S2B-PH-SM4-TB drawing] */
+// KiCad has no 3D model of this part, so the exported board meshes DON'T contain it.
+J3_BOX       = [154.70, 149.6, 162.60, 157.2];  // [kicad] body, main-board x0 y0 x1 y1 (opens toward y0, the cell)
+J3_H         = 5.5;    // [cal] datasheet, max height off the board
+J3_PLUG      = 2.0;    // [cal] datasheet: mated length 9.6 - body 7.6
+J3_WIRE      = 2.0;    // [guess] room for the wires to turn
+
 /* [Cell] */
-CELL      = [48, 68, 8];   // [guess] largest pouch cell the Dremelled recess takes (CASE_MEASUREMENTS: ~70 x 48 x 8); rev 1 cell not bought yet
-// Battery recess as drawn on h7b0-board Dwgs.User ("battery recess, estimated (low parts only)"), main-board coords
-RECESS    = [121.5, 76, 176, 147];   // [kicad]
+CELL      = [50, 60, 7.3];   // [cal] Adafruit #328 lying along the case: X, Y, thickness (product page)
+CELL_C    = [0, 51.5];       // its centre, case x, y: 3 mm clear on every side (battery_space.py)
 
 $fn = 32;
 
@@ -231,13 +250,38 @@ module front_shell() {
 }
 
 // ---------------------------------------------------------------- back shell
+// Flat floor (grown by g) at height z, sloping out to the outline (inset i) SLOPE_RISE higher.
+module sloped(z, g, i, top) {
+    hull() {
+        translate([-FLOOR_W/2 - g, FLOOR_Y0 - g, z]) cube([FLOOR_W + 2*g, FLOOR_Y1 - FLOOR_Y0 + 2*g, 0.01]);
+        translate([0, 0, z + SLOPE_RISE]) linear_extrude(height = 0.01) outline2d(i);
+    }
+    translate([0, 0, z + SLOPE_RISE]) linear_extrude(height = top - z - SLOPE_RISE) outline2d(i);
+}
+module rect4(r, z0, z1) translate([r[0], r[1], z0]) cube([r[2]-r[0], r[3]-r[1], z1 - z0]);
+
 module back_shell() {
+    fz = -BACK_DEPTH + BACK_WALL;
     difference() {
-        translate([0,0,-BACK_DEPTH]) linear_extrude(height = BACK_DEPTH) outline2d();
-        translate([0,0,-BACK_DEPTH + BACK_WALL]) linear_extrude(height = BACK_DEPTH) outline2d(SIDE_WALL);
+        sloped(-BACK_DEPTH, 1.0, 0, 0);
+        sloped(fz, 0, SIDE_WALL, 1);
+        rect4(OPENING, -20, fz + 1);
+        rect4(LATCH, -20, fz + 1);
         uc = main2case(USB_C);
         translate([uc[0] - 5, -1, BOARD_BACK_Z - 3.4]) cube([10, SIDE_WALL + 6, 3.8]);
     }
+    rect4(OPENING, -BACK_DEPTH, fz - DOOR_DROP);     // the door
+    for (n = [BOARD_NOTCHES[6], BOARD_NOTCHES[7]]) { // screw posts, up to the main board
+        c = main2case(n);
+        difference() {
+            intersection() {                         // not out through the sloped end
+                translate([c[0], c[1], fz - 0.5]) cylinder(r = POST_BACK_R, h = DEPTH_UNDER + 0.5);
+                sloped(-BACK_DEPTH, 1.0, 0, BOARD_BACK_Z);
+            }
+            translate([c[0], c[1], fz - 1.5]) cylinder(r = 1.1, h = DEPTH_UNDER + 3);
+        }
+    }
+    color([0.1, 0.1, 0.1]) translate([-FLOOR_W/2, FOAM_Y, fz]) cube([FLOOR_W, FLOOR_Y1 - FOAM_Y, FOAM_T]);
 }
 
 // ---------------------------------------------------------------- boards [kicad]
@@ -267,17 +311,16 @@ module panel() {
 }
 
 module cell() {
-    a = main2case([RECESS[0], RECESS[3]]);
-    b = main2case([RECESS[2], RECESS[1]]);
-    c = (a + b) / 2;
     color([0.75, 0.55, 0.20, 0.85])
-        translate([c[0] - CELL[0]/2, c[1] - CELL[1]/2, -BACK_DEPTH + BACK_WALL]) cube(CELL);
-    // the recess outline from the board drawing, as a thin frame on the floor
-    color([0.9, 0.3, 0.2]) translate([0, 0, -BACK_DEPTH + BACK_WALL])
-        linear_extrude(height = 0.3) difference() {
-            translate(a) square(b - a);
-            translate(a + [0.4, 0.4]) square(b - a - [0.8, 0.8]);
-        }
+        translate([CELL_C[0] - CELL[0]/2, CELL_C[1] - CELL[1]/2, -BACK_DEPTH + BACK_WALL]) cube(CELL);
+}
+
+// J3 and its plug: missing from the KiCad export (no 3D model)
+module j3() {
+    a = main2case([J3_BOX[0], J3_BOX[3]]);
+    b = main2case([J3_BOX[2], J3_BOX[1]]);
+    color([0.95, 0.95, 0.90]) translate([a[0], a[1], BOARD_BACK_Z - J3_H]) cube([b[0]-a[0], b[1]-a[1], J3_H]);
+    color([0.85, 0.20, 0.15]) translate([(a[0]+b[0])/2 - 2.9, b[1], BOARD_BACK_Z - J3_H + 0.5]) cube([5.8, J3_PLUG, 4.5]);
 }
 
 // FFC from carrier J2 (main ~146.1, 51.5) to main-board J4 (146.19, 96.2), 50-pin, 0.3 mm.
@@ -312,7 +355,7 @@ module keycaps() {
 module assembly() {
     if (show_front_shell) translate([0,0, explode]) color([0.10, 0.18, 0.45, 0.55]) front_shell();
     if (show_back_shell)  translate([0,0,-explode]) color([0.10, 0.18, 0.45, 0.55]) back_shell();
-    if (show_boards) { main_board(); carrier(); }
+    if (show_boards) { main_board(); j3(); carrier(); }
     if (show_panel) panel();
     if (show_cell)  translate([0,0,-explode/2]) cell();
     if (show_ffc)   ffc();

@@ -95,6 +95,8 @@ Consequences:
 
 ## Battery compartment (photo estimate)
 
+> **Cleared 2026-12-25.** This section describes the original compartment. The space now, measured from the photo of the cut-out shell (flat floor 65 mm wide, door opening ~49 × 75 mm), and the cell that fits are in [model/README.md "Battery space"](model/README.md#battery-space-2026-12-25-battery-compartment-cleared-battery_spacepy).
+
 Source: IMG_4379 (back shell, door off, empty bays, ruler beside it), checked against IMG_4383 (angled view of the empty bays). There's no caliper reading yet.
 
 Three independent scales, all at roughly the bay-floor plane:
