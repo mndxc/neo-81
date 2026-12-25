@@ -17,13 +17,13 @@
 #include "keypad_scan.h"
 #include "lcd.h"
 #include "lcd_logic.h"
-#include "lvgl.h"
 #include "main.h"
 #include "pi.h"
 #include "platform.h"
 #include "storage.h"
 #include "thermal.h"
 #include "tusb.h"
+#include "ui_main_display.h"
 
 /* The ROM bootloader's version byte [AN2606 Table 3, H74x/75x row]. */
 #define BOOTLOADER_VERSION_ADDR 0x1FF1E7FEu
@@ -113,11 +113,12 @@ static void bq(void)
 
 /* The test pattern exactly as LVGL sends a full refresh: drawn into the
  * frame and sent from TE in native-row chunks (Lcd_FlushFrame), under the
- * LVGL lock so no refresh interleaves. It stays in the frame until LVGL
- * redraws over it (lcd redraw). */
+ * LVGL lock so no refresh interleaves. The calculator's own drawing (its
+ * cursor blinks) is paused until redraw(), so the pattern stays up. */
 static void draw_pattern(void)
 {
     Platform_LvglLock();
+    UiDisplay_PauseDrawing(true);
     uint16_t *frame = Lcd_Frame();
     for (unsigned y = 0; y < LCD_LOGICAL_H; y++)
         for (unsigned x = 0; x < LCD_LOGICAL_W; x++)
@@ -129,7 +130,7 @@ static void draw_pattern(void)
 static void redraw(void)
 {
     Platform_LvglLock();
-    lv_obj_invalidate(lv_screen_active());
+    UiDisplay_PauseDrawing(false);
     Platform_LvglUnlock();
 }
 
@@ -143,7 +144,8 @@ static void lcd(console_lcd_t what)
     case CONSOLE_LCD_PATTERN:
         draw_pattern();
         Console_Printf("pattern drawn by %s. Red top-left, green top-right, blue bottom-left, yellow\r\n"
-                       "bottom-right; a white frame; a white staircase on grey bands. lcd redraw: back\r\n",
+                       "bottom-right; a white frame; a white staircase on grey bands. It stays until\r\n"
+                       "lcd redraw (or lcd cpu, lcd dma); the keys still work, unseen\r\n",
                        Lcd_DmaOk() ? "MDMA" : "CPU writes");
         return;
     case CONSOLE_LCD_REDRAW: redraw(); break;

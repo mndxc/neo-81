@@ -52,6 +52,13 @@ const CalcMatrix_t *UiDisplay_GetHistoryMatrix(const HistoryEntry_t *e);
 const char *UiDisplay_GetRowText(uint8_t row);
 
 /*
+ * Keep the screen as it is (true): the calculator still runs, but nothing it
+ * draws is sent, until false draws it all again. For the console's test
+ * pattern, which the blinking cursor would paint over. LVGL locked.
+ */
+void UiDisplay_PauseDrawing(bool pause);
+
+/*
  * Perform the full main-screen UI initialisation sequence.
  * Creates display rows, registers the history display callback, and starts
  * the cursor blink timer.

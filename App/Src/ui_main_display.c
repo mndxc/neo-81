@@ -649,6 +649,17 @@ void UiDisplay_OutputRow(uint8_t row_1based, const char *text)
     lv_label_set_text(disp_rows[row], text);
 }
 
+void UiDisplay_PauseDrawing(bool pause)
+{
+    if (pause && lv_display_is_invalidation_enabled(NULL)) {
+        lv_refr_now(NULL); /* what is already due, so nothing comes after */
+        lv_display_enable_invalidation(NULL, false);
+    } else if (!pause) {
+        if (!lv_display_is_invalidation_enabled(NULL)) lv_display_enable_invalidation(NULL, true);
+        lv_obj_invalidate(lv_screen_active());
+    }
+}
+
 /*---------------------------------------------------------------------------
  * Top-level init — called from StartCalcCoreTask (mode_dispatcher.c)
  *---------------------------------------------------------------------------*/
