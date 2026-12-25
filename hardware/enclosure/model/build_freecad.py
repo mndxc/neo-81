@@ -533,4 +533,8 @@ finally:
     LOG.close()
     if App.GuiUp and os.environ.get("NEO81_QUIT", "1") == "1":
         import FreeCADGui as Gui
+        # Close the documents first: closing the window with one open asks "save changes?" (the view
+        # changes for the renders mark it modified, even after doc.save()) and waits for an answer.
+        for name in list(App.listDocuments()):
+            App.closeDocument(name)
         Gui.getMainWindow().close()
