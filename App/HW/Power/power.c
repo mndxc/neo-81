@@ -267,6 +267,8 @@ void Power_Off(void)
         osDelay(10);
 }
 
+bool Power_OffPending(void) { return s_off_requested; }
+
 void Power_RestartToDfu(void)
 {
     s_dfu_requested = true;

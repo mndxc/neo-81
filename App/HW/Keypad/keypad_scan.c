@@ -18,6 +18,7 @@
 #include "key_names.h"
 #include "keypad_logic.h"
 #include "main.h"
+#include "power.h"
 
 #define SCAN_MS   5u
 #define SETTLE_US 20u /* a ≈ 40 kΩ pull-up into tens of pF of key track: a few µs */
@@ -114,9 +115,11 @@ static void on_event(const kp_state_t *st, kp_repeat_t *rep, const kp_event_t *e
 
 static const char *volatile s_keys; /* a script waiting to run, or NULL */
 
+/* Not while an off is pending: the calculator is busy until ON wakes it, and
+ * the off waits for the USB task, which waits for this script to end. */
 static void wait_calc_idle(void)
 {
-    for (uint32_t t = 0; !App_CalcIdle() && t < 1000u; t += SCAN_MS)
+    for (uint32_t t = 0; !App_CalcIdle() && !Power_OffPending() && t < 1000u; t += SCAN_MS)
         osDelay(SCAN_MS);
 }
 

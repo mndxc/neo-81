@@ -1076,7 +1076,7 @@ Commands:
 | `lcd` | the panel: answering, `TE seen` / `no TE`, `MDMA` / `CPU writes` |
 | `lcd pattern` | a test pattern (`lcd_pattern_px`) drawn into the frame and sent as a full refresh is (`Lcd_FlushFrame`: from TE, in native-row chunks), under the LVGL lock. It stays up: `UiDisplay_PauseDrawing` stops the calculator's drawing (the cursor blinks) until `lcd redraw`, `lcd cpu` or `lcd dma` draws the whole screen again; the keys still work meanwhile, unseen. What each part shows: bring-up README, Program 4 |
 | `lcd cpu` / `lcd dma` | refreshes by CPU writes, or by MDMA again (`Lcd_UseDma`), then a full redraw: tells a DMA or cache fault from a drawing one |
-| `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
+| `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing. `keys 2nd ON` turns the board off: the script stops waiting for the calculator once an off is pending (`Power_OffPending`), so the USB task is free to disconnect; only the ON key turns it back on |
 | `keys watch` | prints each key the keypad scan hands the calculator, until any input: time, matrix position (`R2C4`, row 1 at the top), name, TI-81 key ID; `repeat` for each auto-repeat (offered for the newest key held; the calculator acts on it only for the arrows and brightness), `ignored: may be a ghost`, and `ignored: held since start or off` for ON. The keys still work meanwhile |
 | `dfu` | the same restart into the bootloader as `dfu-util -e` (below) |
 
