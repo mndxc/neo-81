@@ -132,7 +132,8 @@ void GraphProbe_ExpectOverlayLinePx(int c1, int r1, int c2, int r2, uint16_t col
 /** Checks the graph image against the expected picture; fails the test. */
 void GraphProbe_Verify(const char *what);
 /** Checks the screen: the picture, its overlays, and the readouts (any
- *  pixel is allowed in the bottom band while a readout shows). */
+ *  pixel is allowed in the bottom band while a readout shows, and in T's
+ *  line above its left half while T does). */
 void GraphProbe_VerifyScreen(const char *what);
 
 /* ---- Readouts ------------------------------------------------------------ */

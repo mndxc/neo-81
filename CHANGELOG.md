@@ -26,6 +26,7 @@ Found by typing the guidebook's chapters 1, 4, 8 and 9 in key by key:
 - A program's output follows line after line: `Prgm1` and each `Disp` message no longer leave a blank line (p. 8-12).
 - A bare `Input` shows the graph with the free cursor instead of ERROR 06 (p. 8-13).
 - Parametric Y= screen: the = signs now show which pairs are selected, and MATH, TEST, VARS and Y-VARS open from it (so `X₂t=Y₁t` can be typed, p. 9-10).
+- Parametric TRACE: T has a line of its own above X and Y; it used to cover part of both (p. 4-5).
 - MATRX pressed in the matrix edit screen shows the MATRX menu first, as the key always does, so MATRX, RIGHT and a number edit another matrix (p. 6-4, 9-2).
 - `Input` stores to any variable, such as `Input Xmin`; it used to store to X (p. 8-13, 9-16).
 - ENTER on a blank Home line runs a program again after it has shown messages (p. 9-13); after RESET there is no last entry to run.

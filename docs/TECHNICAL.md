@@ -737,7 +737,7 @@ typedef struct {
 - `ui_graph_yeq_screen` — Y= equation editor
 - `ui_graph_range_screen` — RANGE value editor
 - `ui_graph_zoom_screen` — ZOOM preset menu
-- `graph_screen` (in `graph.c`) — full-height canvas (320×240) + split X=/Y= readout labels
+- `graph_screen` (in `graph.c`) — full-height canvas (320×240) + split X=/Y= readout labels, with T= on a line above them in parametric TRACE
 
 ### Free navigation
 

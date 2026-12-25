@@ -16,6 +16,7 @@
 #include "calc_state.h"
 #include "graph.h"
 #include "ui_palette.h"
+#include "lvgl.h"
 
 #define SUB1   "\xE2\x82\x81"
 #define SUB2   "\xE2\x82\x82"
@@ -242,6 +243,38 @@ static void test_rose(void)
     TEST_ASSERT_DOUBLE_WITHIN(1e-9, 11 * sin(4 * t) * sin(t), CalcState_Get()->vars['Y' - 'A']);
 }
 
+/* The visible label that starts with @p start, or NULL. */
+static lv_obj_t *label_starting(lv_obj_t *obj, const char *start)
+{
+    if (lv_obj_has_flag(obj, LV_OBJ_FLAG_HIDDEN)) return NULL;
+    if (lv_obj_check_type(obj, &lv_label_class) && strncmp(lv_label_get_text(obj), start, strlen(start)) == 0) return obj;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) {
+        lv_obj_t *found = label_starting(lv_obj_get_child(obj, (int32_t)i), start);
+        if (found != NULL) return found;
+    }
+    return NULL;
+}
+
+/* X, Y and T can all be read (p. 4-6), long values too: none covers another. */
+static void test_trace_readouts_dont_overlap(void)
+{
+    start();
+    UiTest_Press(YEQ "5 COS X|T DOWN 5 SIN X|T GRAPH TRACE RIGHT RIGHT RIGHT");
+    static const char *const name[3] = {"X=", "Y=", "T="};
+    lv_area_t                at[3];
+    for (int i = 0; i < 3; i++) {
+        lv_obj_t *lbl = label_starting(lv_screen_active(), name[i]);
+        TEST_ASSERT_NOT_NULL_MESSAGE(lbl, name[i]);
+        lv_obj_get_coords(lbl, &at[i]);
+        TEST_ASSERT_TRUE_MESSAGE(at[i].x1 >= 0 && at[i].x2 < 320, name[i]);
+    }
+    for (int i = 0; i < 3; i++) {
+        const lv_area_t *a = &at[i], *b = &at[(i + 1) % 3];
+        bool             apart = a->x2 < b->x1 || b->x2 < a->x1 || a->y2 < b->y1 || b->y2 < a->y1;
+        TEST_ASSERT_TRUE_MESSAGE(apart, name[i]);
+    }
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -254,5 +287,6 @@ int main(void)
     RUN_TEST(test_simulating_motion);
     RUN_TEST(test_spiral);
     RUN_TEST(test_rose);
+    RUN_TEST(test_trace_readouts_dont_overlap);
     return UNITY_END();
 }

@@ -23,9 +23,10 @@
 #define H GRAPH_H
 
 /* This firmware's drawing style: what the guidebook leaves to the screen. */
-#define TICK_ARM     3    /* a tick mark reaches 3 dots each side of its axis */
-#define LINE_SLACK   1.5  /* a line's dots lie within 1.5 dots of the true line */
-#define READOUT_ROWS 22   /* the coordinate readouts cover the bottom rows */
+#define TICK_ARM       3    /* a tick mark reaches 3 dots each side of its axis */
+#define LINE_SLACK     1.5  /* a line's dots lie within 1.5 dots of the true line */
+#define READOUT_T_ROWS 21 /* T's line above them, in the left half */
+#define READOUT_ROWS   22   /* the coordinate readouts cover the bottom rows */
 
 #define PI 3.14159265358979323846
 
@@ -643,6 +644,10 @@ static void verify(const char *what, bool screen)
         for (int r = H - READOUT_ROWS; r < H; r++)
             for (int c = 0; c < W; c++)
                 L->px[r][c] = MUST | MAY;
+        if (GraphProbe_Readout(GRAPH_READOUT_T)[0]) /* its own line, above X */
+            for (int r = H - READOUT_ROWS - READOUT_T_ROWS; r < H - READOUT_ROWS; r++)
+                for (int c = 0; c < W / 2; c++)
+                    L->px[r][c] = MUST | MAY;
         band = s_nlayers - 1;
     }
 

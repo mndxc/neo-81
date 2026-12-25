@@ -176,7 +176,7 @@ static lv_obj_t *graph_screen = NULL;
 static lv_obj_t *graph_canvas = NULL;
 static lv_obj_t *graph_lbl_x  = NULL;  /* X= readout, bottom-left of canvas */
 static lv_obj_t *graph_lbl_y  = NULL;  /* Y= readout, bottom-right of canvas */
-static lv_obj_t *graph_lbl_t  = NULL;  /* T= readout, bottom-center (param mode) */
+static lv_obj_t *graph_lbl_t  = NULL;  /* T= readout, above X= (param mode) */
 
 /* Set a coordinate readout; an empty one is hidden, because its
  * half-transparent background would still dim whatever is under it. */
@@ -185,6 +185,19 @@ static void readout_set(lv_obj_t *lbl, const char *text)
     lv_label_set_text(lbl, text);
     if (text[0] == '\0') lv_obj_add_flag(lbl, LV_OBJ_FLAG_HIDDEN);
     else lv_obj_clear_flag(lbl, LV_OBJ_FLAG_HIDDEN);
+}
+
+static lv_obj_t *readout_create(int32_t x, int32_t y)
+{
+    lv_obj_t *lbl = lv_label_create(graph_screen);
+    lv_obj_set_pos(lbl, x, y);
+    lv_obj_set_style_text_font(lbl, &jetbrains_mono_20, 0);
+    lv_obj_set_style_text_color(lbl, lv_color_hex(COLOR_WHITE), 0);
+    lv_obj_set_style_bg_color(lbl, lv_color_hex(COLOR_BLACK), 0);
+    lv_obj_set_style_bg_opa(lbl, LV_OPA_70, 0);
+    lv_obj_set_style_pad_hor(lbl, 3, 0);
+    readout_set(lbl, "");
+    return lbl;
 }
 
 /* A function's text parsed once, for evaluating at every column or T step. */
@@ -564,34 +577,12 @@ void Graph_Init(lv_obj_t *parent)
                          LV_COLOR_FORMAT_RGB565);
     lv_obj_set_pos(graph_canvas, 0, 0);
 
-    /* X= and Y= coordinate readouts — overlaid side by side at bottom of canvas */
-    graph_lbl_x = lv_label_create(graph_screen);
-    lv_obj_set_pos(graph_lbl_x, 4, GRAPH_H - 22);
-    lv_obj_set_style_text_font(graph_lbl_x, &jetbrains_mono_20, 0);
-    lv_obj_set_style_text_color(graph_lbl_x, lv_color_hex(COLOR_WHITE), 0);
-    lv_obj_set_style_bg_color(graph_lbl_x, lv_color_hex(COLOR_BLACK), 0);
-    lv_obj_set_style_bg_opa(graph_lbl_x, LV_OPA_70, 0);
-    lv_obj_set_style_pad_hor(graph_lbl_x, 3, 0);
-    readout_set(graph_lbl_x, "");
-
-    graph_lbl_y = lv_label_create(graph_screen);
-    lv_obj_set_pos(graph_lbl_y, 160, GRAPH_H - 22);
-    lv_obj_set_style_text_font(graph_lbl_y, &jetbrains_mono_20, 0);
-    lv_obj_set_style_text_color(graph_lbl_y, lv_color_hex(COLOR_WHITE), 0);
-    lv_obj_set_style_bg_color(graph_lbl_y, lv_color_hex(COLOR_BLACK), 0);
-    lv_obj_set_style_bg_opa(graph_lbl_y, LV_OPA_70, 0);
-    lv_obj_set_style_pad_hor(graph_lbl_y, 3, 0);
-    readout_set(graph_lbl_y, "");
-
-    /* T= readout — centred at bottom, shown only in parametric trace mode */
-    graph_lbl_t = lv_label_create(graph_screen);
-    lv_obj_set_pos(graph_lbl_t, 82, GRAPH_H - 22);
-    lv_obj_set_style_text_font(graph_lbl_t, &jetbrains_mono_20, 0);
-    lv_obj_set_style_text_color(graph_lbl_t, lv_color_hex(COLOR_WHITE), 0);
-    lv_obj_set_style_bg_color(graph_lbl_t, lv_color_hex(COLOR_BLACK), 0);
-    lv_obj_set_style_bg_opa(graph_lbl_t, LV_OPA_70, 0);
-    lv_obj_set_style_pad_hor(graph_lbl_t, 3, 0);
-    readout_set(graph_lbl_t, "");
+    /* The coordinate readouts at the bottom of the canvas: X= and Y= side by
+     * side; T= (parametric TRACE only) on a line of its own above them, since
+     * three don't fit on one. */
+    graph_lbl_x = readout_create(4, GRAPH_H - 22);
+    graph_lbl_y = readout_create(160, GRAPH_H - 22);
+    graph_lbl_t = readout_create(4, GRAPH_H - 22 - lv_font_get_line_height(&jetbrains_mono_20));
 
     /* Default all equations to enabled on first init */
     for (int i = 0; i < GRAPH_NUM_EQ; i++) {
