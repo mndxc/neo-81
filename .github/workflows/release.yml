@@ -1,8 +1,8 @@
 name: Release
 
 # Push a tag vX.Y.Z to publish a release: the simulator for Linux, macOS and
-# the browser, with that version's section of CHANGELOG.md as the notes.
-# Firmware images join after the custom board's bring-up (CHANGELOG 0.2.0).
+# the browser, the main board's firmware, with that version's section of
+# CHANGELOG.md as the notes.
 
 on:
   push:
@@ -63,9 +63,31 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: web, path: "*.zip" }
 
+  firmware:
+    name: Firmware (main board rev 1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15   # a stalled step fails instead of hanging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # The toolchain and build of build.yml's "calculator, Release" job
+      - uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
+        with: { release: "14.3.Rel1" }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: |
+          cmake -G Ninja -B build/fw -DCMAKE_TOOLCHAIN_FILE=cmake/gcc-arm-none-eabi.cmake -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/fw
+      - name: Package
+        run: |
+          mkdir out
+          for f in .elf -bank1.bin -bank2.bin; do
+            cp "build/fw/neo81$f" "out/neo81-firmware-${GITHUB_REF_NAME}$f"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: firmware, path: out/ }
+
   release:
     name: Publish
-    needs: [ desktop, web ]
+    needs: [ desktop, web, firmware ]
     runs-on: ubuntu-latest
     timeout-minutes: 20   # a stalled step fails instead of hanging
     permissions:
@@ -98,8 +120,12 @@ jobs:
           - **Try it without downloading:** https://mndxc.github.io/neo-81/sim/
           - **Linux / macOS:** unpack and run `./neo81-sim` (needs SDL2: `sudo apt install libsdl2-2.0-0`, or `brew install sdl2`). On macOS, the first run may need right-click → Open, as the binary isn't signed.
           - **Web:** serve the unpacked folder from any web server (opening `index.html` as a file won't load the WebAssembly).
+          - **Firmware for the main board (rev 1):** put the board in DFU (`dfu-util -e`, or JP1 the first time), then flash the two banks, in two steps:
+            `dfu-util -a 0 -s 0x08000000 -D neo81-firmware-@TAG@-bank1.bin`, then
+            `dfu-util -a 0 -s 0x08100000:leave -D neo81-firmware-@TAG@-bank2.bin`. The `.elf` is for SWD. More: https://github.com/mndxc/neo-81/blob/main/docs/GETTING_STARTED.md
           - **Checking a download:** `sha256sum -c SHA256SUMS --ignore-missing` checks it arrived intact; `gh attestation verify <file> --repo mndxc/neo-81` checks it was built by this repository's release workflow from this tag.
           EOF
+          sed -i "s/@TAG@/${GITHUB_REF_NAME}/g" notes.md
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           name: Neo-81 ${{ github.ref_name }}
