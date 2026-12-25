@@ -54,6 +54,31 @@ def relay(fd, seconds):
     return True
 
 
+def read_until(fd, end, seconds):
+    """What arrives up to and including end, or None if it doesn't in time."""
+    got, stop = "", time.time() + seconds
+    while time.time() < stop:
+        if select.select([fd], [], [], 0.1)[0]:
+            try:
+                got += os.read(fd, 4096).decode(errors="replace")
+            except BlockingIOError:
+                continue
+            except OSError:
+                return None
+            if got.endswith(end):
+                return got
+    return None
+
+
+def find_port():
+    """The only /dev/cu.usbmodem* there is, or exit."""
+    ports = glob.glob("/dev/cu.usbmodem*")
+    if len(ports) != 1:
+        sys.exit(f"found {len(ports)} /dev/cu.usbmodem* ports: give one with -p "
+                 "(none: is the board on, and did macOS ask to allow it?)")
+    return ports[0]
+
+
 def main(argv):
     port = None
     if argv[:1] == ["-p"]:
@@ -61,11 +86,7 @@ def main(argv):
     if not argv:
         sys.exit(__doc__)
     if port is None:
-        ports = glob.glob("/dev/cu.usbmodem*")
-        if len(ports) != 1:
-            sys.exit(f"found {len(ports)} /dev/cu.usbmodem* ports: give one with -p "
-                     "(none: is the board on, and did macOS ask to allow it?)")
-        port = ports[0]
+        port = find_port()
 
     fd = open_port(port)
     if not relay(fd, 1.0):  # the banner

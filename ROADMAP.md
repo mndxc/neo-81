@@ -58,7 +58,7 @@ Steps 1–3 can run now on carrier rev A, on the bench. Repeat them briefly on r
 
 ## 3. Features on the board
 
-These pass the host tests and the simulator, but haven't run on real hardware. The Discovery is retired as a test platform (2026-12-03), so each is checked on the rev 1 board once the display works. Test steps: [docs/hardware_checklist.md](docs/hardware_checklist.md).
+These pass the host tests and the simulator, but haven't run on real hardware. The Discovery is retired as a test platform (2026-12-03), so each is checked on the rev 1 board once the display works. Quickest way: `scripts/bench_features.py --sim build-sim/neo81-sim` presses the keys for each on the board, opens what the simulator draws for the same keys, and asks whether the panel matches (it RESETs the calculator's memory). Full test steps: [docs/hardware_checklist.md](docs/hardware_checklist.md).
 
 | ID | Feature |
 |---|---|
