@@ -14,8 +14,8 @@ adds the charge current up, and stops when the charger says it's done, about
 lost. --show only reads the file, so it works from a second terminal.
 
 The Mac is kept awake while it runs (not with a laptop's lid closed), and
-2nd 2nd is pressed every 2 minutes, which changes nothing but keeps the
-calculator from turning itself off. Expect 10-15 %: the charger reports
+LEFT RIGHT is pressed every 2 minutes to keep the calculator from turning
+itself off: leave it on the Home screen, where that changes nothing. Expect 10-15 %: the charger reports
 current in 50 mA steps. It also stops at about 256 mA, a little short of
 full. Time with no readings (USB unplugged, Mac asleep) isn't counted, and is
 reported. Logs go in charge-logs/, which git ignores. Standard library only.
@@ -34,7 +34,8 @@ import console  # noqa: E402  (scripts/console.py)
 
 LOGS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "charge-logs")
 PHASES = ("not charging", "pre-charge", "charging", "done")  # REG0B CHRG_STAT
-KEEP_ON_S = 120   # the calculator turns off after 5 minutes without a key
+KEEP_ON_S = 120   # the calculator turns off after 5 minutes without a key...
+KEEP_ON = "keys LEFT RIGHT"  # ...and 2nd or ALPHA alone doesn't count as one
 GAP_S = 60        # a longer hole between readings isn't counted
 SETTLE_S = 60     # this long with no current, or "done": believe it
 FIELDS = ("time", "volts", "mA", "phase")
@@ -148,7 +149,7 @@ def log(port, path, cell, every):
             now = time.time()
             reply = ask(fd, "bq")
             if reply is not None and now - last_key >= KEEP_ON_S:
-                reply = reply if ask(fd, "keys 2nd 2nd") is not None else None
+                reply = reply if ask(fd, KEEP_ON) is not None else None
                 last_key = now
             if reply is None:
                 os.close(fd)

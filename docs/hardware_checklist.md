@@ -67,7 +67,7 @@ RESULT: ✅ PASS — all 50, ON as `R10C1 ON (PA0)`; no ghosts.
 
 ### MB07 — Off and wake
 Press 2nd then ON. Verify the board leaves USB. Press ON. Verify it is back on USB within a few seconds.
-RESULT: ✅ PASS — back about 6 s after ON. From the console too (2026-12-25): `keys 2nd ON` answers `ok` and the board leaves USB in about 1 s; ON after that not yet tried.
+RESULT: ✅ PASS — back about 6 s after ON. From the console too (2026-12-25): `keys 2nd ON` answers `ok` and the board leaves USB in about 1 s; ON brought it back the same morning.
 
 ### MB08 — Display path
 Needs the display carrier. `lcd`, then `lcd pattern` (bring-up README, Program 4), then `lcd redraw`.
