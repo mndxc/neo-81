@@ -92,6 +92,9 @@ hardware/**/jlcpcb/project.db
 __pycache__/
 /hardware/enclosure/model/*.FCStd.*
 
+# Charge logs from scripts/charge_log.py (local only)
+/charge-logs/
+
 # Oscilloscope captures from the siglent MCP server (local only)
 /scope-captures/
 sim/shots-out/

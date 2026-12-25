@@ -74,7 +74,7 @@ Needs the display carrier. `lcd`, then `lcd pattern` (bring-up README, Program 4
 RESULT: 🔶 PARTIAL (2026-12-19, carrier rev A, panel loose on the bench, firmware `fe33689`). `info`/`lcd`: panel answering, TE seen, MDMA. The calculator's screen shows and updates (`keys 1 2 + 3 4 ENTER`), backlight on; it came back after APD's off and ON. Rotation: upside down with `LCD_ROT_CCW`, upright with `LCD_ROT_CW` (now set). Not yet seen: `lcd pattern`, because the cursor blink covered it at once (fixed 2026-12-25: it now stays until `lcd redraw`); so colours, mirroring, chunks and tearing are still unchecked.
 
 ### MB09 — Battery charging
-Needs a cell. `info` shows `cell seen` and the battery voltage; `bq` 12h shows a charge current; unplug USB and verify the board runs on the cell.
+Needs a cell. `info` shows `cell seen` and the battery voltage; `bq` 12h shows a charge current; unplug USB and verify the board runs on the cell. For the cell's capacity: run it down to the low-battery icon, plug into the Mac, `scripts/charge_log.py --cell 2500` (`--show` from another terminal), and record its RESULT line.
 RESULT:
 
 ---
