@@ -11,7 +11,8 @@ To release: move the Unreleased notes under a new version heading, commit, then 
 
 - **[(-)] types its own negation sign**, raised and shorter than the minus of [-], so `9*-7` typed with [-] is ERROR 06 as on the TI-81, and [(-)] gives -63 (p. 1-9).
 - **The busy indicator** in the upper right while the calculator works (p. 1-6).
-- **The firmware runs on the main board** (rev 1, without its display so far): USB serial console (`info`, `bq`, keys by name, `keys watch`), `dfu-util -e` to update without the boot jumper, a full framebuffer so the display can't tear, sleep between key presses, and charging stopped when the board is too hot or cold. Firmware images join the releases once the display has run.
+- **The firmware runs on the main board** (rev 1, without its display so far): USB serial console (`info`, `bq`, keys by name, `keys watch`), `dfu-util -e` to update without the boot jumper, a full framebuffer so the display can't tear, sleep between key presses, and charging stopped when the board is too hot or cold. Each release now carries the firmware: an `.elf` and one `.bin` per flash bank.
+- **A low-battery warning:** a small battery in the upper right below 3.6 V ([DEVIATIONS.md](https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md)).
 - Each release carries a `SHA256SUMS` file and a signed build-provenance attestation, so a download can be checked against what this repository's release workflow built (`gh attestation verify <file> --repo mndxc/neo-81`).
 
 ### Fixed

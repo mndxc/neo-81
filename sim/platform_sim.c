@@ -102,4 +102,9 @@ void Platform_PowerOff(void)
 /* The simulator has no backlight: the level shows only in the indicator. */
 void Platform_SetBrightness(uint8_t level) { (void)level; }
 
+/* No battery: --low-battery shows the warning. */
+static bool s_battery_low;
+void        PlatformSim_SetBatteryLow(void) { s_battery_low = true; }
+bool        Platform_BatteryLow(void) { return s_battery_low; }
+
 uint16_t *Platform_GraphFrame(PlatformFrame_t frame) { return s_graph[frame]; }

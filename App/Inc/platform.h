@@ -66,6 +66,10 @@ void Platform_PowerOff(void);
  *  backlight. Called at start-up with the saved level, and on each step. */
 void Platform_SetBrightness(uint8_t level);
 
+/** Running on a battery that needs charging soon: show the warning. The
+ *  platform keeps it from flickering around its threshold. */
+bool Platform_BatteryLow(void);
+
 /*---------------------------------------------------------------------------
  * Memory
  *--------------------------------------------------------------------------*/

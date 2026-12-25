@@ -28,7 +28,7 @@ Three behaviours drive most of the design:
 
 | VBAT | What happens | Source |
 |---|---|---|
-| ~3.6 V | Firmware low-battery warning, then shutdown (planned) | The first power plan (old `docs/PCB_DESIGN.md`) |
+| ~3.6 V | Firmware low-battery warning on screen (since 2026-12-25), and no more saving (§5 rule 7); a shutdown isn't written | The first power plan (old `docs/PCB_DESIGN.md`) |
 | ~3.3 V | RT8059 runs out of headroom: +3V3 starts to sag below 3.15 V (≈ 0.1 V drop at 300 mA, so from VBAT ≈ 3.25 V) | [RT-8059 EC table], BOM block 3 |
 | 3.25–3.45 V | AW9364 loses regulation and the backlight dims (Vf + 50 mV) | [AW T-EC], [ER §4.4] |
 | < 3.0 V on +3V3 | W25Q128 limited to 104 MHz (needs ≥ 3.0 V for 133 MHz) | [WB §9.2] |

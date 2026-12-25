@@ -92,9 +92,12 @@ void Platform_LvglUnlock(void)
     }
     s_lvgl_locked = false;
 }
-void       Platform_Delay(uint32_t ms) { (void)ms; }
-void       Platform_PowerOff(void) { s_power_offs++; }
-static int s_brightness = -1;
-void       Platform_SetBrightness(uint8_t level) { s_brightness = level; }
-int        PlatformTest_Brightness(void) { return s_brightness; }
-uint16_t  *Platform_GraphFrame(PlatformFrame_t frame) { return s_graph[frame]; }
+void        Platform_Delay(uint32_t ms) { (void)ms; }
+void        Platform_PowerOff(void) { s_power_offs++; }
+static int  s_brightness = -1;
+void        Platform_SetBrightness(uint8_t level) { s_brightness = level; }
+int         PlatformTest_Brightness(void) { return s_brightness; }
+static bool s_battery_low;
+bool        Platform_BatteryLow(void) { return s_battery_low; }
+void        PlatformTest_SetBatteryLow(bool low) { s_battery_low = low; }
+uint16_t   *Platform_GraphFrame(PlatformFrame_t frame) { return s_graph[frame]; }

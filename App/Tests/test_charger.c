@@ -188,6 +188,17 @@ static void test_save_allowed(void)
     TEST_ASSERT_TRUE_MESSAGE(charger_save_allowed(true, true, 3000), "USB in: always");
 }
 
+static void test_low_battery_warning(void)
+{
+    TEST_ASSERT_FALSE_MESSAGE(charger_battery_low(false, false, false, 0), "no reading yet");
+    TEST_ASSERT_FALSE(charger_battery_low(false, false, true, 3600));
+    TEST_ASSERT_TRUE_MESSAGE(charger_battery_low(false, false, true, 3580), "on where saving stops");
+    TEST_ASSERT_FALSE(charger_save_allowed(false, true, 3580));
+    TEST_ASSERT_TRUE_MESSAGE(charger_battery_low(true, false, true, 3680), "a lighter load isn't a charge");
+    TEST_ASSERT_FALSE(charger_battery_low(true, false, true, 3700));
+    TEST_ASSERT_FALSE_MESSAGE(charger_battery_low(true, true, true, 3500), "charging");
+}
+
 int main(void)
 {
     UNITY_BEGIN();
@@ -202,5 +213,6 @@ int main(void)
     RUN_TEST(test_input_follows_the_usb_link);
     RUN_TEST(test_cell_seen_only_off_usb);
     RUN_TEST(test_save_allowed);
+    RUN_TEST(test_low_battery_warning);
     return UNITY_END();
 }

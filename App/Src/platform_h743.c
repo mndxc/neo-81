@@ -66,6 +66,11 @@ void Platform_SetBrightness(uint8_t level)
     Backlight_SetLevel(level);
 }
 
+bool Platform_BatteryLow(void)
+{
+    return Charger_BatteryLow();
+}
+
 /*---------------------------------------------------------------------------
  * Memory: the graph's two frames in AXI SRAM (.bss).
  *--------------------------------------------------------------------------*/

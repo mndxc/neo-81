@@ -139,6 +139,7 @@ set(APP_SOURCES
     App/Src/ui_vars.c
     App/Src/ui_yvars.c
     App/Src/ui_brightness.c
+    App/Src/ui_battery.c
     App/Src/ui_busy.c
     App/Src/ui_reset.c
     App/Src/ui_error.c

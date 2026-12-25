@@ -10,7 +10,7 @@ What's open, and in what order. Only open work is listed: when an item is done i
 | **Next** | [2. First light](#2-first-light-display-carrier-and-cell) | Partly done on carrier rev A, on the bench (2026-12-19). The rest of the display checks can run there now; the closed case waits for rev B (ordered 2026-12-21), the battery checks for a cell |
 | **Then** | [3. Features on the board](#3-features-on-the-board) | A dozen features pass the host tests and the simulator but haven't been tried on the board |
 | **Ongoing** | [5. Code health](#5-code-health) | Two items open |
-| **Ongoing** | [6. Releases](#6-releases) | Firmware joins the releases once it has run with the display; `v1.0.0` closes the 1.0 list below |
+| **Ongoing** | [6. Releases](#6-releases) | Firmware joins with the next release; `v1.0.0` closes the 1.0 list below |
 | **After 1.0** | [4. Before the Pi goes in](#4-before-the-pi-goes-in) | The driver exists; nothing around it is ready. No Pi work before `v1.0.0` |
 | **After 1.0** | [7. Rev 2](#7-rev-2) | Ideas and fixes wait in parking lots; nothing designed |
 
@@ -42,7 +42,7 @@ Both rev 1 boards are frozen: anything found goes into the board's parking lot (
 - **USB on a computer port** (needs a cell): the 500 mA step after configuration (a port with the default advertisement: a USB-A-to-C cable or a hub) and suspend → HIZ on a sleeping computer ([TECHNICAL "USB"](docs/TECHNICAL.md#usb-otg_fs-ic_guide-10)).
 - **Temperature.** Compare `info`'s temperature with the room right after power-on (it also settles TS_CAL2's 110 vs 130 °C), then measure the closed case ([THERMAL.md "Measuring it on the real board"](hardware/THERMAL.md#measuring-it-on-the-real-board) steps 1–2) and set `THERMAL_DIE_OFFSET_C10`.
 - **Battery life.** Replace the estimates with measurements ([IC_GUIDE "Checking it on the real board"](hardware/h7b0-board/IC_GUIDE.md#checking-it-on-the-real-board)): current per state with the idle WFI (J6 unplugged, power-cycled), both off currents and the Standby floating-pin current (IC_GUIDE §9 "Still to verify" 3) before trusting the 4-hour drop to Standby, series resistance, one real discharge and the charge put back.
-- **Low battery on screen.** There's no warning yet: the 3.6 V threshold only stops saves and the Pi. Ship mode (IC_GUIDE §9 rule 4) has no place on the TI-81's keys and isn't offered.
+- **Low battery on screen.** The warning is written (2026-12-25: a small amber battery below 3.6 V, `ui_battery.c`) but hasn't been seen on a real cell: check that it comes on and goes, and that it reads well on the panel. **To decide:** saving stops at the same 3.6 V, so by the time it shows, work can no longer be saved without USB; warning earlier (say 3.7 V) would leave time. Ship mode (IC_GUIDE §9 rule 4) has no place on the TI-81's keys and isn't offered.
 - **Checks only the real boards can answer** ([ROUTING_PLAN.md](hardware/h7b0-board/ROUTING_PLAN.md) log): flat-cable continuity through the real carrier, R28/R29 clear of the carrier, and the carrier on its posts with the depth behind the display connector. (The solder on the J5/J8/J2 legs doesn't lift the keypad mat: board 2 passed all 50 keys in the case.)
 - **If others build the board:** ask pid.codes for a USB PID of our own (the device uses their shared test ID 1209:0001).
 
@@ -50,7 +50,7 @@ Both rev 1 boards are frozen: anything found goes into the board's parking lot (
 
 Steps 1–3 can run now on carrier rev A, on the bench. Repeat them briefly on rev B, after its [fit tests](hardware/display-carrier-rev-b/README.md#tests-when-the-boards-arrive). In this order:
 
-1. **Colours and mirroring:** rotation is set (`LCD_ROT_CW`, first light 2026-12-19, MB08). Still to check: BGR, INVON and column mirroring, from `lcd pattern`'s corners once the pattern stays up: today the home screen's cursor blink repaints over it within 530 ms (`cursor_timer_cb` → `UiDisplay_Refresh` sets every row's text). Fix: `lcd pattern` pauses the calculator's redraws until `lcd redraw`.
+1. **Colours and mirroring:** rotation is set (`LCD_ROT_CW`, first light 2026-12-19, MB08). Still to check: BGR, INVON and column mirroring, from `lcd pattern`'s corners. The pattern now stays up until `lcd redraw` (fixed 2026-12-25; host-tested, not yet seen on the panel).
 2. **The calculator's display path:** `info` should say `TE seen, MDMA`; scope TE at ≈ 70 Hz. `lcd pattern`, with and without `lcd cpu`, checks rotation, chunks, MDMA and cache together ([hardware_checklist](docs/hardware_checklist.md) MB08). Scroll a long history and switch screens, looking for a diagonal tear (the full framebuffer should prevent one).
 3. **Brightness:** `[2nd][UP]`/`[2nd][DOWN]`, held too, through all ten levels.
 4. **Off and on with the panel fitted** (the §1 item), and the keypad seen on screen. Then decide about `keys watch` (§5).
@@ -93,7 +93,7 @@ Complexity is paid down as fast as it's added ([CONTRIBUTING.md](CONTRIBUTING.md
 
 ## 6. Releases
 
-- **Firmware in the releases:** add `neo81.elf` and the two per-bank `.bin` files (or a multi-element `.dfu`) to `release.yml` once the firmware has run with the display. Until then releases carry the simulator only.
+- **Firmware in the releases:** `release.yml` now builds the Release firmware and attaches `.elf` and the two per-bank `.bin` files (2026-12-25). The workflow itself hasn't run: the next `v*` tag is its first.
 - **`v1.0.0`:** tag it when every item under [Version 1.0](#version-10-a-calculator-to-carry) is ticked.
 - **Hardware CI** (KiBot): ERC, DRC, gerbers, BOM and renders on every push to `hardware/`. Rev 1 is frozen, so this starts with rev 2 (run it once on rev 1, read-only, for a baseline).
 

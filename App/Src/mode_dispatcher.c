@@ -54,6 +54,7 @@
 #include <inttypes.h>
 #include <math.h>
 #include "ui_busy.h"
+#include "ui_battery.h"
 #include "ui_brightness.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -704,6 +705,7 @@ void App_UiInit(void)
     Error_Init();
     Brightness_Init();
     Busy_Init();
+    Battery_Init();
     PrgmUi_Init();
     Zoom_UpdateDisplay();
     UiMode_UpdateDisplay();

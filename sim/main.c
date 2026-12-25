@@ -15,6 +15,7 @@
 #include "web.h"
 
 bool PlatformSim_PopToken(Token_t *out);
+void PlatformSim_SetBatteryLow(void);
 
 /* Keys reach the calculator through an SDL event watch, so LVGL's own SDL
  * driver still sees (and handles) every window event. */
@@ -111,8 +112,9 @@ int main(int argc, char **argv)
         else if (strcmp(argv[i], "--keys") == 0 && i + 1 < argc) keys = argv[++i];
         else if (strcmp(argv[i], "--shot") == 0 && i + 1 < argc) shot = argv[++i];
         else if (strcmp(argv[i], "--headless") == 0) headless = true;
+        else if (strcmp(argv[i], "--low-battery") == 0) PlatformSim_SetBatteryLow();
         else {
-            fprintf(stderr, "usage: neo81-sim [--zoom 1-4] [--keys \"KEY KEY ...\"] [--shot out.bmp] [--headless]\n");
+            fprintf(stderr, "usage: neo81-sim [--zoom 1-4] [--keys \"KEY KEY ...\"] [--shot out.bmp] [--headless] [--low-battery]\n");
             return 2;
         }
     }

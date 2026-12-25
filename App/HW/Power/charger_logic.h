@@ -70,6 +70,13 @@ uint32_t adc16_to_mv(uint32_t raw, uint32_t vdda_mv);
 #define CHARGER_LOW_BATTERY_MV 3600u
 bool charger_save_allowed(bool vbus_good, bool batv_known, uint32_t batv_mv);
 
+/** The on-screen low-battery warning: comes on below the threshold where
+ *  saving stops and stays until the cell is CHARGER_LOW_CLEAR_MV or USB is
+ *  in, so a reading that moves with the load doesn't make it flicker. was =
+ *  the last result. */
+#define CHARGER_LOW_CLEAR_MV 3700u
+bool charger_battery_low(bool was, bool vbus_good, bool batv_known, uint32_t batv_mv);
+
 /** IC_GUIDE §4 rule 2: the Pi may start only with an input limit of 1.5 A
  *  or more, or on a cell at or above the warning. With USB in at a lower
  *  limit the battery reading can't show a cell is there, so: no. */

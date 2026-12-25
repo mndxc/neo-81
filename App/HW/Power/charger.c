@@ -44,6 +44,7 @@ static bool               s_present;
 static uint32_t           s_iinlim_ma;
 static volatile bool      s_vbus_good;
 static volatile bool      s_batv_known;
+static volatile bool      s_battery_low; /* the warning, with its hysteresis */
 static volatile uint32_t  s_batv_mv;
 static bool               s_adc_started; /* a one-shot conversion was asked for */
 static charger_input_t    s_input;       /* last written; iinlim_ma 0 = not yet */
@@ -175,6 +176,7 @@ static void poll(void)
         s_batv_mv    = bq_batv_mv(r0e);
         s_batv_known = true;
     }
+    s_battery_low = charger_battery_low(s_battery_low, s_vbus_good, s_batv_known, s_batv_mv);
     s_adc_started = rmw(0x02, f_adc_start, 0); /* next second's reading */
     update_input_limit();
     Thermal_Poll();
@@ -289,3 +291,5 @@ bool Charger_SaveAllowed(void)
 {
     return charger_save_allowed(s_vbus_good, s_batv_known, s_batv_mv);
 }
+
+bool Charger_BatteryLow(void) { return s_battery_low; }

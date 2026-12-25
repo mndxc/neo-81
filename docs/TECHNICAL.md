@@ -61,6 +61,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_yvars.c                  Y-VARS menu UI — 3-tab (Y/ON/OFF): copies a name or instruction; runs ON/OFF and "expr"→Yn
     ui_param_yeq.c              Parametric Y= editor screen (X₁t/Y₁t … X₃t/Y₃t; extracted module)
     ui_brightness.c             [2nd][UP]/[2nd][DOWN] screen brightness: level 0–9, the upper-right digit, saved in persist
+    ui_battery.c                The low-battery warning: a small battery in the upper right while Platform_BatteryLow() says so
     ui_busy.c                   The busy indicator (p. 1-6): an upper-right box while it calculates, graphs or runs a program
     ui_reset.c                  RESET confirmation screen (2nd++) — memory usage display, 1:No / 2:Reset handler
     ui_error.c                  TI-81 error overlay screen — shows "ERROR nn type" title, 1:Goto Error / 2:Quit; Goto Error restores expression with cursor at fault offset
@@ -113,6 +114,7 @@ App/                            ← Custom application code (never touched by Cu
     ui_yvars.h                  Y-VARS menu UI interface (YVarsMenuState_t, handler protos)
     ui_param_yeq.h              Parametric Y= editor interface (ParamYeq_Init, handler)
     ui_brightness.h             Brightness_Get/Set/HandleKey, BRIGHTNESS_DEFAULT
+    ui_battery.h                Battery_Init
     ui_busy.h                   Busy_Show/Hide (nesting), drawn at once
     ui_reset.h                  RESET screen interface (Reset_MenuOpen, Reset_HideScreen, Reset_HandleKey)
     ui_error.h                  Error overlay interface (Error_Open, Error_HideScreen, Error_HandleKey)
@@ -984,7 +986,13 @@ number, length, CRC-32) and the data from the next page.
   is set from the bench test. TS_CAL2's temperature: the HAL's (130 °C on
   revision V) over the datasheet's 110 °C, the choice that errs early.
   The Pi isn't guarded: no Pi work until the rev 1 basics are proven.
-- **Not yet:** ship mode (the low-power off), a battery display.
+- **Low-battery warning** (`charger_battery_low`, each poll): on below
+  3.6 V on battery, where saving stops too, and off at 3.7 V or with USB
+  in, so a reading that moves with the load doesn't make it flicker.
+  `ui_battery.c` asks once a second (`Platform_BatteryLow`) and shows a
+  small amber battery over every screen (DEVIATIONS "Low-battery warning").
+  The simulator shows it with `--low-battery`.
+- **Not yet:** ship mode (the low-power off).
 
 ### Power off
 
@@ -1066,7 +1074,7 @@ Commands:
 | `info` | REV_ID, ROM bootloader byte, CPU clock; panel and flash answering; VBUS, CC, input limit or HIZ, cell seen, battery; the USB link; the Pi; the MCU die temperature, VDDA and whether charging is allowed |
 | `bq` | BQ25895 registers 00h–14h, except 0Ch: reading it clears the faults the 1 s poll watches for |
 | `lcd` | the panel: answering, `TE seen` / `no TE`, `MDMA` / `CPU writes` |
-| `lcd pattern` | a test pattern (`lcd_pattern_px`) drawn into the frame and sent as a full refresh is (`Lcd_FlushFrame`: from TE, in native-row chunks), under the LVGL lock; `lcd redraw` invalidates the screen to put the calculator back. What each part shows: bring-up README, Program 4 |
+| `lcd pattern` | a test pattern (`lcd_pattern_px`) drawn into the frame and sent as a full refresh is (`Lcd_FlushFrame`: from TE, in native-row chunks), under the LVGL lock. It stays up: `UiDisplay_PauseDrawing` stops the calculator's drawing (the cursor blinks) until `lcd redraw`, `lcd cpu` or `lcd dma` draws the whole screen again; the keys still work meanwhile, unseen. What each part shows: bring-up README, Program 4 |
 | `lcd cpu` / `lcd dma` | refreshes by CPU writes, or by MDMA again (`Lcd_UseDma`), then a full redraw: tells a DMA or cache fault from a drawing one |
 | `keys NAME...` | presses keys by their printed names (`keys 2nd x^2 2 ENTER`, the simulator's `--keys` names plus `ON`); a bad name presses nothing |
 | `keys watch` | prints each key the keypad scan hands the calculator, until any input: time, matrix position (`R2C4`, row 1 at the top), name, TI-81 key ID; `repeat` for each auto-repeat (offered for the newest key held; the calculator acts on it only for the arrows and brightness), `ignored: may be a ghost`, and `ignored: held since start or off` for ON. The keys still work meanwhile |

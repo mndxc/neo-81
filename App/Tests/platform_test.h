@@ -20,4 +20,7 @@ int PlatformTest_PowerOffCount(void);
 /** The last level passed to Platform_SetBrightness(), or -1 if never called. */
 int PlatformTest_Brightness(void);
 
+/** What Platform_BatteryLow() reports from now on (false at the start). */
+void PlatformTest_SetBatteryLow(bool low);
+
 #endif /* PLATFORM_TEST_H */

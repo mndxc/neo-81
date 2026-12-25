@@ -61,3 +61,9 @@ bool charger_pi_power_ok(bool vbus_good, uint32_t iinlim_ma, bool batv_known, ui
     if (vbus_good && iinlim_ma >= 1500u) return true;
     return !vbus_good && batv_known && batv_mv >= CHARGER_LOW_BATTERY_MV;
 }
+
+bool charger_battery_low(bool was, bool vbus_good, bool batv_known, uint32_t batv_mv)
+{
+    if (vbus_good || !batv_known) return false;
+    return batv_mv < (was ? CHARGER_LOW_CLEAR_MV : CHARGER_LOW_BATTERY_MV);
+}

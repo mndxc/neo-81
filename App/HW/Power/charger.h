@@ -35,6 +35,9 @@ void Charger_IntFromIsr(void);
 /** IC_GUIDE §5 rule 7: false only when on battery below the warning. */
 bool Charger_SaveAllowed(void);
 
+/** The low-battery warning, as of the last poll (charger_battery_low). */
+bool Charger_BatteryLow(void);
+
 /** Where the host has the USB link (usb.c): the charger task writes the
  *  input limit next, well inside a suspend's 10 ms [IC_GUIDE §10 Firmware].
  *  From any task; doesn't wait. */
