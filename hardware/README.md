@@ -1,6 +1,6 @@
 # Neo-81 hardware
 
-Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of the original circuit board, and a **display carrier** that holds the new screen where the old one sat. Both were ordered from JLCPCB at the start of December 2026. The firmware is at the repo root ([docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
+Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of the original circuit board, and a **display carrier** that holds the new screen where the old one sat. The first of each was ordered from JLCPCB at the start of December 2026. The firmware is at the repo root ([docs/GETTING_STARTED.md](../docs/GETTING_STARTED.md)).
 
 | Board | What it is | Status |
 |---|---|---|
@@ -18,7 +18,7 @@ Two custom boards turn a TI-81 case into Neo-81: a **main board** in place of th
 | [PRICING.md](PRICING.md) | What the boards and parts cost, estimated and actual |
 | [KICAD_CONVENTIONS.md](KICAD_CONVENTIONS.md) | How the KiCad projects are set up (symbols, fields, rules, libraries) and the pre-order checklist |
 | [`libs/`](libs/) | The project's own KiCad libraries: LCSC/EasyEDA parts with 3D models, the USB-C connector, symbols drawn from datasheets, the keypad pad footprints |
-| [`enclosure/`](enclosure/) | Case measurements ([CASE_MEASUREMENTS.md](enclosure/CASE_MEASUREMENTS.md)) and early FreeCAD models of the front shell and keypad |
+| [`enclosure/`](enclosure/) | Case measurements ([CASE_MEASUREMENTS.md](enclosure/CASE_MEASUREMENTS.md)), FreeCAD models of the front shell and keypad, and [`model/`](enclosure/model/README.md): the whole assembly in its case, with scripts that check what fits |
 
 ## Opening the boards
 
@@ -26,7 +26,7 @@ KiCad 10. Open `h7b0-board/h7b0-board.kicad_pro` or `display-carrier/display-car
 
 ## Fabrication files
 
-The Gerbers, drill files, BOM and CPL that were sent to JLCPCB are attached to each board's GitHub release (`main-board-rev-1`, `display-carrier-rev-A`), not kept in the tree. Each board's `fab-outputs/<rev>/ORDER.md` stays here: the options chosen at order time and the checks behind them. `route/make_fab.sh` in each board folder regenerates the files from the design.
+The Gerbers, drill files, BOM and CPL that were sent to JLCPCB are attached to each board's GitHub release (`main-board-rev-1`, `display-carrier-rev-A`, `display-carrier-rev-B`), not kept in the tree. Each board's `fab-outputs/<rev>/ORDER.md` stays here: the options chosen at order time and the checks behind them. `route/make_fab.sh` in each board folder regenerates the files from the design.
 
 ## Not in this repo
 

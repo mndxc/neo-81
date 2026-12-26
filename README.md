@@ -102,7 +102,7 @@ Each page starts simple and links down to the detail.
 
 **Why not just buy a newer TI?** A newer calculator does more for less effort, and that isn't the point. Neo-81 keeps a well-made machine in use instead of in a drawer or a landfill: the same case and keys, with working insides. It's a restoration, not a replacement.
 
-**Can I build one?** Yes. Everything is open source under the MIT license: the firmware, the board designs, and the fabrication files attached to each board's [release](https://github.com/mndxc/neo-81/releases). One caution for now: rev 1 is still being brought up (the display hasn't been tried yet, and the case needs one post trimmed), so waiting for bring-up to finish ([ROADMAP.md](ROADMAP.md)) is the safer choice.
+**Can I build one?** Yes. Everything is open source under the MIT license: the firmware, the board designs, and the fabrication files attached to each board's [release](https://github.com/mndxc/neo-81/releases). One caution for now: rev 1 is still being brought up (the display has only run on the bench, it hasn't run from a battery yet, and the case needs trimming inside), so waiting for bring-up to finish ([ROADMAP.md](ROADMAP.md)) is the safer choice.
 
 **Will there be kits?** There are no plans for kits. If you'd be interested in one, [open an issue](https://github.com/mndxc/neo-81/issues/new/choose) and say so: enough interest could change that.
 
@@ -110,7 +110,7 @@ Each page starts simple and links down to the detail.
 
 **What do I need from an original TI-81?** The case and the rubber keypad. The two boards replace everything inside, including the display.
 
-**How complete is it?** About 95% of the guidebook works in the simulator and the host tests. On the main board, everything but the display has been checked so far ([ROADMAP.md](ROADMAP.md)).
+**How complete is it?** About 95% of the guidebook works in the simulator and the host tests. On the main board, the keypad, USB, charger and flash work and the display has run on the bench; some display checks, a dozen features and everything on battery are still to be checked there ([ROADMAP.md](ROADMAP.md)).
 
 ## Related projects
 

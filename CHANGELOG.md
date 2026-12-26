@@ -1,7 +1,7 @@
 # Changelog
 
 What changed in each release, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/) (still 0.x: anything may change).
-How the project got here in milestones: [docs/DEVLOG.md](docs/DEVLOG.md). Board releases (`main-board-rev-1`, `display-carrier-rev-A`) carry their own fabrication files and aren't listed here.
+How the project got here in milestones: [docs/DEVLOG.md](docs/DEVLOG.md). Board releases (`main-board-rev-1`, `display-carrier-rev-A`, `display-carrier-rev-B`) carry their own fabrication files and aren't listed here.
 
 To release: move the Unreleased notes under a new version heading, commit, then tag `vX.Y.Z` and push the tag. Use full URLs for links in a version's notes: they also become the release page, where relative links break. `.github/workflows/release.yml` builds the simulator and publishes the release with that version's notes.
 
@@ -11,7 +11,7 @@ To release: move the Unreleased notes under a new version heading, commit, then 
 
 - **[(-)] types its own negation sign**, raised and shorter than the minus of [-], so `9*-7` typed with [-] is ERROR 06 as on the TI-81, and [(-)] gives -63 (p. 1-9).
 - **The busy indicator** in the upper right while the calculator works (p. 1-6).
-- **The firmware runs on the main board** (rev 1, without its display so far): USB serial console (`info`, `bq`, keys by name, `keys watch`), `dfu-util -e` to update without the boot jumper, a full framebuffer so the display can't tear, sleep between key presses, and charging stopped when the board is too hot or cold. Each release now carries the firmware: an `.elf` and one `.bin` per flash bank.
+- **The firmware runs on the main board** (rev 1; its display has run on the bench so far): USB serial console (`info`, `bq`, keys by name, `keys watch`), `dfu-util -e` to update without the boot jumper, a full framebuffer so the display can't tear, sleep between key presses, and charging stopped when the board is too hot or cold. Each release now carries the firmware: an `.elf` and one `.bin` per flash bank.
 - **A low-battery warning:** a small battery in the upper right below 3.6 V ([DEVIATIONS.md](https://github.com/mndxc/neo-81/blob/main/docs/DEVIATIONS.md)).
 - Each release carries a `SHA256SUMS` file and a signed build-provenance attestation, so a download can be checked against what this repository's release workflow built (`gh attestation verify <file> --repo mndxc/neo-81`).
 
