@@ -32,10 +32,10 @@ jobs:
       security-events: write   # upload the results to code scanning
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: carlosperate/arm-none-eabi-gcc-action@49f4db4520f840e77ab1e99b24cfac2c540a21b1 # v1.14.1
+      - uses: carlosperate/arm-none-eabi-gcc-action@510830b176bac0a840d261f863842d4bd5b79689 # v1.15.0
         with: { release: "14.3.Rel1" }
       - run: sudo apt-get update && sudo apt-get install -y cmake ninja-build
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: c-cpp
           build-mode: manual
@@ -48,7 +48,7 @@ jobs:
           cmake --build build/fw
           cmake -G Ninja -S bringup -B build/bringup -DCMAKE_TOOLCHAIN_FILE=$PWD/bringup/cmake/arm-gcc.cmake
           cmake --build build/bringup
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: { category: "/language:c-cpp", upload: never, output: sarif }
       # The builds compile vendored code too (LVGL, FreeRTOS, ST's HAL and
       # CubeMX output, CMSIS, TinyUSB, Unity). Its findings are upstream's to
@@ -62,5 +62,5 @@ jobs:
                "$f" > "$f.tmp" && mv "$f.tmp" "$f"
             jq -r '"\(input_filename): \([.runs[].results[]] | length) findings"' "$f"
           done
-      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with: { sarif_file: sarif, category: "/language:c-cpp" }
